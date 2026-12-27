@@ -1,220 +1,458 @@
 --!strict
-local Players=game:GetService("Players")
-Players.CharacterAutoLoads=false
-local RS=game:GetService("ReplicatedStorage")
-local C=require(RS.Titan.Config)
-local R=require(script.Parent.Reactor)(C)
-local B=require(script.Parent.Battle)(C,R)
-local I=require(script.Parent.Inventory)
-local P=require(script.Parent.Profiles)
-local input=RS.Command
-local output=RS.Frame
-local users:{[number]:any}={}
-local match:any=nil
-local launch=0
-local contract=1
-local epoch=0
-local elapsed=0
-local function tell(u:any,msg:string)
- if msg~="" then u.msg=msg u.ttl=elapsed+2.3 end
+local Players = game:GetService("Players")
+Players.CharacterAutoLoads = false
+local preview = workspace:FindFirstChild("TS_EditOnly")
+if preview then
+    preview:Destroy()
 end
-local function join(p:Player)
- local id=p.UserId
- local u=users[id]
- if not u then
-  u={id=id,p=I.new(),frame=1,kit=0,role=1,pref="Solo",seat="",index=0,ready=false,idx=1,
-   ttl=0,inventoryCd=0,lastPing=0,swap=false,saveKit=0}
-  users[id]=u
- end
- u.player=p u.seq=0 u.rate=32 u.last=elapsed u.away=nil
- if not u.loaded then P.open(u) end
+local RS = game:GetService("ReplicatedStorage")
+local C = require(RS.Titan.Config)
+local R = require(script.Parent.Reactor)(C)
+local B = require(script.Parent.Battle)(C, R)
+local I = require(script.Parent.Inventory)
+local P = require(script.Parent.Profiles)
+local O = require(script.Parent.Operations)
+local input = RS.Command
+local output = RS.Frame
+local users: { [number]: any } = {}
+local match: any = nil
+local launch = 0
+local contract = 1
+local epoch = 0
+local elapsed = 0
+local function tell(u: any, msg: string)
+    if msg ~= "" then
+        u.msg = msg
+        u.ttl = elapsed + 2.3
+    end
+end
+local function join(p: Player)
+    local id = p.UserId
+    local u = users[id]
+    if not u then
+        u = {
+            id = id,
+            p = I.new(),
+            frame = 1,
+            kit = 0,
+            role = 1,
+            pref = "Solo",
+            seat = "",
+            index = 0,
+            ready = false,
+            idx = 1,
+            ttl = 0,
+            inventoryCd = 0,
+            lastPing = 0,
+            swap = false,
+            saveKit = 0,
+        }
+        users[id] = u
+    end
+    u.player = p
+    u.seq = 0
+    u.rate = 32
+    u.last = elapsed
+    u.away = nil
+    if not u.loaded then
+        P.open(u)
+    end
 end
 Players.PlayerAdded:Connect(join)
-for _,p in ipairs(Players:GetPlayers()) do task.spawn(join,p) end
+for _, p in ipairs(Players:GetPlayers()) do
+    task.spawn(join, p)
+end
 Players.PlayerRemoving:Connect(function(p)
- local u=users[p.UserId]
- if u and u.player==p then u.away=elapsed+C.tune.seat u.player=nil u.ready=false end
+    local u = users[p.UserId]
+    if u and u.player == p then
+        u.away = elapsed + C.tune.seat
+        u.player = nil
+        u.ready = false
+    end
 end)
 local function start()
- local roster:{any}={}
- for _,u in pairs(users) do if u.ready and u.player and u.loaded then table.insert(roster,u) end end
- table.sort(roster,function(a:any,b:any) return a.id<b.id end)
- launch=0
- if #roster==0 then return end
- local specs:{any}={}
- epoch+=1
- for _,a in ipairs(roster) do
-  if a.index~=0 then continue end
-  if #specs>=4 then tell(a,"Đã đủ 4 máy") a.ready=false continue end
-  table.insert(specs,{frame=a.frame,kit=a.kit})
-  a.index=#specs a.seat="Solo" a.partner=nil
-  if a.pref~="Solo" then
-   for _,b in ipairs(roster) do
-    if b.index==0 and b.frame==a.frame and b.kit==a.kit and b.pref~="Solo" and b.pref~=a.pref then
-     a.seat=a.pref b.seat=b.pref b.index=a.index b.partner=a.id a.partner=b.id break
+    local roster: { any } = {}
+    for _, u in pairs(users) do
+        if u.ready and u.player and u.loaded then
+            table.insert(roster, u)
+        end
     end
-   end
-  end
- end
- match=B.new(specs,contract,math.random(1,99999))
- match.uid=P.guid()
- for _,u in ipairs(roster) do
-  if u.index>0 then
-   B.register(match,u.id) u.ready=false u.reward="" u.swap=false u.controls=u.seat u.last=elapsed u.engaged=0
-  end
- end
+    table.sort(roster, function(a: any, b: any)
+        return a.id < b.id
+    end)
+    launch = 0
+    if #roster == 0 then
+        return
+    end
+    local specs: { any } = {}
+    epoch += 1
+    for _, a in ipairs(roster) do
+        if a.index ~= 0 then
+            continue
+        end
+        if #specs >= 4 then
+            tell(a, "Đã đủ 4 máy")
+            a.ready = false
+            continue
+        end
+        table.insert(specs, { frame = a.frame, kit = a.kit })
+        a.index = #specs
+        a.seat = "Solo"
+        a.partner = nil
+        if a.pref ~= "Solo" then
+            for _, b in ipairs(roster) do
+                if
+                    b.index == 0
+                    and b.frame == a.frame
+                    and b.kit == a.kit
+                    and b.pref ~= "Solo"
+                    and b.pref ~= a.pref
+                then
+                    a.seat = a.pref
+                    b.seat = b.pref
+                    b.index = a.index
+                    b.partner = a.id
+                    a.partner = b.id
+                    break
+                end
+            end
+        end
+    end
+    match = B.new(specs, contract, math.random(1, 99999))
+    match.uid = P.guid()
+    O.log("Start")
+    for _, u in ipairs(roster) do
+        if u.index > 0 then
+            B.register(match, u.id)
+            u.ready = false
+            u.reward = ""
+            u.swap = false
+            u.controls = u.seat
+            u.last = elapsed
+            u.engaged = 0
+        end
+    end
 end
-local function leave(u:any)
- u.index=0 u.ready=false u.partner=nil u.seat="" u.controls="" u.swap=false
+local function leave(u: any)
+    u.index = 0
+    u.ready = false
+    u.partner = nil
+    u.seat = ""
+    u.controls = ""
+    u.swap = false
 end
 local function settle()
- match.closed=elapsed
- for _,u in pairs(users) do
-  if u.index==0 then continue end
-  local st=match.stats[u.id]
-  if match.mode==9 or u.engaged<4 or st.damage+st.block+st.aid+st.combo<1 then
-   u.reward="Tập / chưa đủ đóng góp" continue
-  end
-  local event={kind="Result",id=match.uid.."/"..u.id,win=match.status=="Win",bonus=match.bonus,
-    partner=if u.partner then tostring(u.partner) else nil,week=math.floor(os.time()/604800),
-    foe=match.enemy.kind,frame=u.frame,item=I.roll(P.guid(),math.random),route=match.branch,wave=match.wave}
-  task.spawn(function() u.reward=P.write(u,event) end)
- end
+    match.closed = elapsed
+    O.complete(match)
+    for _, u in pairs(users) do
+        if u.index == 0 then
+            continue
+        end
+        local st = match.stats[u.id]
+        if match.mode == 9 or u.engaged < 4 or st.damage + st.block + st.aid + st.combo < 1 then
+            u.reward = "Tập / chưa đủ đóng góp"
+            continue
+        end
+        local event = {
+            kind = "Result",
+            id = match.uid .. "/" .. u.id,
+            win = match.status == "Win",
+            bonus = match.bonus,
+            partner = if u.partner then tostring(u.partner) else nil,
+            week = math.floor(os.time() / 604800),
+            foe = match.enemy.kind,
+            frame = u.frame,
+            item = I.roll(P.guid(), math.random),
+            route = match.branch,
+            wave = match.wave,
+        }
+        task.spawn(function()
+            u.reward = P.write(u, event)
+        end)
+    end
 end
-local function lobby(u:any,k:string,v:number)
- if k=="Unready" then u.ready=false return end
- if u.ready or u.writing then return end
- if k=="Join" then
-  if match then tell(u,"Đang có trận • Chờ tại sảnh") return end
-  if launch<=elapsed then launch=elapsed+(if #Players:GetPlayers()>1 then 6 else .45) end
-  u.ready=true
- elseif k=="Frame" then u.frame=u.frame%3+1 u.kit=0
- elseif k=="Seat" then u.pref=if u.pref=="Solo" then "Left" elseif u.pref=="Left" then "Right" else "Solo"
- elseif k=="Role" then u.role=u.role%4+1
- elseif k=="Contract" and launch==0 and not match then contract=contract%#C.modes+1
- elseif k=="Kit" and v>=1 and v<=6 and v%1==0 then
-  local kit=bit32.bxor(u.kit,2^(v-1))
-  if C.costOf(kit)<=C.frames[u.frame].mass then u.kit=kit else tell(u,"Vượt tải trọng") end
- elseif k=="Preset" then
-  u.saveKit,u.kit=u.kit,if C.costOf(u.saveKit)<=C.frames[u.frame].mass then u.saveKit else 0
-  tell(u,"Đổi với bộ dự phòng")
- elseif k=="NextItem" then u.idx=u.idx%math.max(1,#u.p.items)+1
- elseif (k=="Fuse" or k=="Recycle" or k=="Craft" or k=="Evolve" or k=="Tune") and elapsed>=u.inventoryCd then
-  u.inventoryCd=elapsed+.7
-  local a=u.p.items[u.idx]
-  tell(u,P.write(u,{kind=k,id=P.guid(),idx=u.idx,uid=a and a.uid}))
-  u.idx=math.clamp(u.idx,1,math.max(1,#u.p.items))
- end
+local function lobby(u: any, k: string, v: number)
+    if k == "Unready" then
+        u.ready = false
+        return
+    end
+    if u.ready or u.writing then
+        return
+    end
+    if k == "Join" then
+        if match then
+            tell(u, "Đang có trận • Chờ tại sảnh")
+            return
+        end
+        if launch <= elapsed then
+            launch = elapsed + (if #Players:GetPlayers() > 1 then 6 else 0.45)
+        end
+        u.ready = true
+    elseif k == "Frame" then
+        u.frame = u.frame % #C.frames + 1
+        u.kit = 0
+    elseif k == "Seat" then
+        u.pref = if u.pref == "Solo" then "Left" elseif u.pref == "Left" then "Right" else "Solo"
+    elseif k == "Role" then
+        u.role = u.role % 4 + 1
+    elseif k == "Contract" and launch == 0 and not match then
+        contract = contract % #C.modes + 1
+    elseif k == "Kit" and v >= 1 and v <= 6 and v % 1 == 0 then
+        local kit = bit32.bxor(u.kit, 2 ^ (v - 1))
+        if C.costOf(kit) <= C.frames[u.frame].mass then
+            u.kit = kit
+        else
+            tell(u, "Vượt tải trọng")
+        end
+    elseif k == "Preset" then
+        u.saveKit, u.kit = u.kit, if C.costOf(u.saveKit) <= C.frames[u.frame].mass then u.saveKit else 0
+        tell(u, "Đổi với bộ dự phòng")
+    elseif k == "NextItem" then
+        u.idx = u.idx % math.max(1, #u.p.items) + 1
+    elseif
+        (k == "Fuse" or k == "Recycle" or k == "Craft" or k == "Evolve" or k == "Tune")
+        and elapsed >= u.inventoryCd
+    then
+        u.inventoryCd = elapsed + 0.7
+        local a = u.p.items[u.idx]
+        tell(u, P.write(u, { kind = k, id = P.guid(), idx = u.idx, uid = a and a.uid }))
+        u.idx = math.clamp(u.idx, 1, math.max(1, #u.p.items))
+    end
 end
-local function finite(n:any):boolean return typeof(n)=="number" and n==n and math.abs(n)<1e10 end
-input.OnServerEvent:Connect(function(p:Player,version:any,seq:any,k:any,v:any,w:any)
- local u=users[p.UserId]
- if not u or not u.loaded or u.player~=p or u.rate<1 then return end
- u.rate-=1
- if version~=epoch or not finite(seq) or seq<=u.seq or seq%1~=0 or typeof(k)~="string" or #k>18
-  or not finite(v) or not finite(w) then return end
- u.seq=seq
- if u.index==0 or not match then lobby(u,k,v) return end
- if k=="Home" then leave(u) return end
- if match.status~="Play" then
-  if k=="Again" then u.ready=true end
-  if k=="Swap" and u.partner then
-   u.swap=true
-   local partner=users[u.partner]
-   if partner and partner.swap then
-    u.pref,partner.pref=partner.pref,u.pref
-    u.swap=false partner.swap=false tell(u,"Đã đổi ghế") tell(partner,"Đã đổi ghế")
-   end
-  end
-  return
- end
- local m=match.mechs[u.index]
- if k=="Move" then
-  if u.controls=="Right" then return end
-  local q=math.max(1,math.sqrt(v*v+w*w))
-  m.dx=v/q m.dz=w/q m.control=elapsed
-  if q==1 and v==0 and w==0 then return end
- elseif k=="Signal" and elapsed>=u.lastPing and C.pings[v] then
-  u.lastPing=elapsed+2 match.notice=u.seat.."  /  "..C.pings[v] match.expiry=match.t+2
- elseif k=="Cannon" then B.rail(match)
- else tell(u,B.act(match,u.index,u.id,u.controls,k,u.role)) end
- u.last=elapsed
+local function finite(n: any): boolean
+    return typeof(n) == "number" and n == n and math.abs(n) < 1e10
+end
+input.OnServerEvent:Connect(function(p: Player, version: any, seq: any, k: any, v: any, w: any)
+    local u = users[p.UserId]
+    if not u or not u.loaded or u.player ~= p or u.rate < 1 then
+        return
+    end
+    u.rate -= 1
+    if
+        version ~= epoch
+        or not finite(seq)
+        or seq <= u.seq
+        or seq % 1 ~= 0
+        or typeof(k) ~= "string"
+        or #k > 18
+        or not finite(v)
+        or not finite(w)
+    then
+        return
+    end
+    u.seq = seq
+    if u.index == 0 or not match then
+        lobby(u, k, v)
+        return
+    end
+    if k == "Home" then
+        leave(u)
+        return
+    end
+    if match.status ~= "Play" then
+        if k == "Again" then
+            u.ready = true
+        end
+        if k == "Swap" and u.partner then
+            u.swap = true
+            local partner = users[u.partner]
+            if partner and partner.swap then
+                u.pref, partner.pref = partner.pref, u.pref
+                u.swap = false
+                partner.swap = false
+                tell(u, "Đã đổi ghế")
+                tell(partner, "Đã đổi ghế")
+            end
+        end
+        return
+    end
+    local m = match.mechs[u.index]
+    if k == "Move" then
+        if u.controls == "Right" then
+            return
+        end
+        local q = math.max(1, math.sqrt(v * v + w * w))
+        m.dx = v / q
+        m.dz = w / q
+        m.control = elapsed
+        if q == 1 and v == 0 and w == 0 then
+            return
+        end
+    elseif k == "Aim" then
+        if u.controls == "Left" then
+            return
+        end
+        m.aim = math.clamp(v, -1, 1)
+        if math.abs(m.aim) > 0.36 then
+            m.target = if m.aim < 0 then 2 else 3
+        end
+        return
+    elseif k == "Signal" and elapsed >= u.lastPing and C.pings[v] then
+        u.lastPing = elapsed + 2
+        match.notice = u.seat .. "  /  " .. C.pings[v]
+        match.expiry = match.t + 2
+    elseif k == "Cannon" then
+        B.rail(match)
+    else
+        tell(u, B.act(match, u.index, u.id, u.controls, k, u.role))
+    end
+    u.last = elapsed
 end)
-local function advance(dt:number)
- elapsed+=dt
- for id,u in pairs(users) do
-  u.rate=math.min(36,u.rate+dt*26)
-  if u.away and elapsed>=u.away then users[id]=nil end
- end
- if not match then
-  if launch>0 and elapsed>=launch then start() end
-  return
- end
- local present,waiting=0,0
- for _,u in pairs(users) do
-  if u.index==0 or not u.player then continue end
-  present+=1
-  if not u.ready then waiting+=1 end
-  local partner=u.partner and users[u.partner]
-  local m=match.mechs[u.index]
-  local assist=not partner or not partner.player or partner.index~=u.index or elapsed-partner.last>18
-  if assist then u.controls="Solo"
-  elseif not m.pending and m.ask=="" then u.controls=u.seat end
-  if elapsed-u.last<3 then u.engaged+=dt end
- end
- for _,m in ipairs(match.mechs :: {any}) do
-  if elapsed-(m.control or 0)>.4 then m.dx=0 m.dz=0 end
- end
- if present>0 then match.empty=nil else match.empty=match.empty or elapsed end
- if match.status=="Play" then
-  B.step(match,dt)
-  if match.status~="Play" then settle() end
- end
- if (match.empty and elapsed-match.empty> (if #Players:GetPlayers()>0 then 1 else 90))
-  or (match.closed and (waiting==0 or elapsed-match.closed>45)) then
-  local again=false
-  for _,u in pairs(users) do
-   if u.index>0 then
-    local ready=u.ready and u.player~=nil
-    leave(u) u.ready=ready
-    if ready then again=true end
-   end
-  end
-  match=nil epoch+=1
-  if again then launch=elapsed+2 end
- end
+local function advance(dt: number)
+    elapsed += dt
+    for id, u in pairs(users) do
+        u.rate = math.min(36, u.rate + dt * 26)
+        if u.away and elapsed >= u.away then
+            users[id] = nil
+        end
+    end
+    if not match then
+        if launch > 0 and elapsed >= launch then
+            start()
+        end
+        return
+    end
+    local present, waiting = 0, 0
+    for _, u in pairs(users) do
+        if u.index == 0 or not u.player then
+            continue
+        end
+        present += 1
+        if not u.ready then
+            waiting += 1
+        end
+        local partner = u.partner and users[u.partner]
+        local m = match.mechs[u.index]
+        local assist = not partner
+            or not partner.player
+            or partner.index ~= u.index
+            or elapsed - partner.last > 18
+        if assist then
+            u.controls = "Solo"
+            m.aim = 0
+        elseif not m.pending and m.ask == "" then
+            u.controls = u.seat
+        end
+        if elapsed - u.last < 3 then
+            u.engaged += dt
+        end
+    end
+    for _, m in ipairs(match.mechs :: { any }) do
+        if elapsed - (m.control or 0) > 0.4 then
+            m.dx = 0
+            m.dz = 0
+        end
+    end
+    if present > 0 then
+        match.empty = nil
+    else
+        match.empty = match.empty or elapsed
+    end
+    if match.status == "Play" then
+        B.step(match, dt)
+        if match.status ~= "Play" then
+            settle()
+        end
+    end
+    if
+        (match.empty and elapsed - match.empty > (if #Players:GetPlayers() > 0 then 1 else 90))
+        or (match.closed and (waiting == 0 or elapsed - match.closed > 45))
+    then
+        local again = false
+        for _, u in pairs(users) do
+            if u.index > 0 then
+                local ready = u.ready and u.player ~= nil
+                leave(u)
+                u.ready = ready
+                if ready then
+                    again = true
+                end
+            end
+        end
+        match = nil
+        epoch += 1
+        if again then
+            launch = elapsed + 2
+        end
+    end
 end
 local function broadcast()
- local scene:any=nil
- if match then
-  scene=table.clone(match) scene.stats=nil scene.votes=nil scene.uid=nil
- end
- local team={}
- for _,u in pairs(users) do
-  if u.player then table.insert(team,{u.player.DisplayName,u.pref,u.frame,u.kit,u.ready,u.p.wins}) end
- end
- for _,u in pairs(users) do
-  if not u.player or not u.loaded then continue end
-  local data:any={epoch=epoch,seat=u.controls,index=u.index,msg=if u.ttl>elapsed then u.msg else "",
-   ready=u.ready,frame=u.frame,pref=u.pref,kit=u.kit,role=u.role,contract=contract,transient=not P.persist or u.readonly,
-   countdown=math.max(0,math.ceil(launch-elapsed)),busy=match~=nil,team=team}
-  if match and u.index>0 then
-   data.s=scene data.stat=match.stats[u.id] data.reward=u.reward data.dual=u.partner~=nil
-   data.vote=match.votes[tostring(u.id)] data.swap=u.swap
-   if u.partner then data.other=match.stats[u.partner] end
-  else
-   local p=u.p
-   data.credits=p.credits data.scrap=p.scrap data.wins=p.wins data.weekly=p.weekly data.solo=p.solo
-   data.rank=p.mastery[u.frame] data.owned=#p.items data.idx=u.idx data.item=I.label(p.items[u.idx])
-   data.codex=#p.codex data.legacy=p.legacy[1]
-   local bond=0 for _,num in pairs(p.bonds) do bond=math.max(bond,num) end data.bond=bond
-  end
-  output:FireClient(u.player,data)
- end
+    local scene: any = nil
+    if match then
+        scene = table.clone(match)
+        scene.stats = nil
+        scene.votes = nil
+        scene.uid = nil
+    end
+    local team = {}
+    for _, u in pairs(users) do
+        if u.player then
+            table.insert(team, { u.player.DisplayName, u.pref, u.frame, u.kit, u.ready, u.p.wins })
+        end
+    end
+    for _, u in pairs(users) do
+        if not u.player or not u.loaded then
+            continue
+        end
+        local data: any = {
+            epoch = epoch,
+            seat = u.controls,
+            index = u.index,
+            msg = if u.ttl > elapsed then u.msg else "",
+            ready = u.ready,
+            frame = u.frame,
+            pref = u.pref,
+            kit = u.kit,
+            role = u.role,
+            contract = contract,
+            transient = not P.persist or u.readonly,
+            countdown = math.max(0, math.ceil(launch - elapsed)),
+            busy = match ~= nil,
+            team = team,
+        }
+        if match and u.index > 0 then
+            data.s = scene
+            data.stat = match.stats[u.id]
+            data.reward = u.reward
+            data.dual = u.partner ~= nil
+            data.vote = match.votes[tostring(u.id)]
+            data.swap = u.swap
+            if u.partner then
+                data.other = match.stats[u.partner]
+            end
+        else
+            local p = u.p
+            data.world = O.summary()
+            data.credits = p.credits
+            data.scrap = p.scrap
+            data.wins = p.wins
+            data.weekly = p.weekly
+            data.solo = p.solo
+            data.rank = p.mastery[u.frame] or 0
+            data.owned = #p.items
+            data.idx = u.idx
+            data.item = I.label(p.items[u.idx])
+            data.codex = #p.codex
+            data.legacy = p.legacy[1]
+            local bond = 0
+            for _, num in pairs(p.bonds :: { [string]: number }) do
+                bond = math.max(bond, num)
+            end
+            data.bond = bond
+        end
+        output:FireClient(u.player, data)
+    end
 end
-local bank,net=0,0
+local bank, net = 0, 0
 game:GetService("RunService").Heartbeat:Connect(function(dt)
- bank+=math.min(dt,.25) net+=dt
- while bank>=C.tune.step do bank-=C.tune.step advance(C.tune.step) end
- if net>=(if match then .08 else .2) then net=0 broadcast() end
+    bank += math.min(dt, 0.25)
+    net += dt
+    while bank >= C.tune.step do
+        bank -= C.tune.step
+        advance(C.tune.step)
+    end
+    if net >= (if match then 0.08 else 0.2) then
+        net = 0
+        broadcast()
+    end
 end)

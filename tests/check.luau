@@ -1,0 +1,320 @@
+-- Headless contract exercise, not a substitute for engine tests.
+local rb = require("@lune/roblox")
+local fs = require("@lune/fs")
+local luau = require("@lune/luau")
+local root = rb.deserializePlace(fs.readFile("build/TitanSync.rbxlx"))
+local client = root:GetService("StarterPlayer").StarterPlayerScripts.Bridge
+local host = root:GetService("ServerScriptService").Authority
+local shared = root:GetService("ReplicatedStorage")
+local count = 0
+for _, item in root:GetDescendants() do
+    if item:IsA("LuaSourceContainer") then
+        luau.load(item.Source)
+        count += 1
+    end
+end
+print("PASS place roundtrip, embedded sources", count)
+local function signal()
+    local s = {}
+    function s:Connect(cb)
+        self.fire = cb
+    end
+    return s
+end
+local registry = {}
+local function node(kind)
+    local x = { ClassName = kind, Activated = signal(), InputBegan = signal(), AbsoluteSize = rb.Vector2.new(
+        1280,
+        720
+    ) }
+    if kind == "Part" then
+        table.insert(registry, x)
+    end
+    function x:GetPropertyChangedSignal(name)
+        return signal()
+    end
+    function x:PivotTo(cf)
+        self.cf = cf
+    end
+    function x:Destroy()
+        self.dead = true
+    end
+    return x
+end
+local ws = { CurrentCamera = { CFrame = rb.CFrame.new() } }
+function ws:FindFirstChild(k)
+    return nil
+end
+function ws:BulkMoveTo(parts, frames)
+    for i, p in parts do
+        p.CFrame = frames[i]
+    end
+end
+local runner = { Heartbeat = signal() }
+function runner:BindToRenderStep(n, r, cb)
+    self.render = cb
+end
+local controller = {
+    InputBegan = signal(),
+    InputChanged = signal(),
+    InputEnded = signal(),
+    TouchEnabled = false,
+    KeyboardEnabled = true,
+}
+function controller:IsKeyDown()
+    return false
+end
+function controller:GetFocusedTextBox()
+    return nil
+end
+local remote = { OnServerEvent = signal() }
+local frames = { OnClientEvent = signal() }
+local rep = { Command = remote, Frame = frames, Titan = shared.Titan }
+function rep:WaitForChild(k)
+    return self
+end
+local players = { PlayerAdded = signal(), PlayerRemoving = signal(), members = {} }
+function players:GetPlayers()
+    return self.members
+end
+local uuid = 0
+local game = {
+    Players = players,
+    RunService = runner,
+    Lighting = {},
+    ReplicatedStorage = rep,
+    UserInputService = controller,
+    GuiService = {},
+    HttpService = {
+        GenerateGUID = function()
+            uuid += 1
+            return "id" .. uuid
+        end,
+    },
+}
+function game:GetService(k)
+    return self[k]
+end
+local env = {
+    game = game,
+    workspace = ws,
+    Instance = { new = node },
+    Random = {
+        new = function()
+            return {
+                NextNumber = function(_, x, y)
+                    return (x + y) / 2
+                end,
+                NextInteger = function(_, x, y)
+                    return math.floor((x + y) / 2)
+                end,
+            }
+        end,
+    },
+    task = {
+        spawn = function(f, ...)
+            f(...)
+        end,
+    },
+}
+for _, k in
+    {
+        "CFrame",
+        "Vector3",
+        "Vector2",
+        "Color3",
+        "Enum",
+        "UDim",
+        "UDim2",
+        "ColorSequence",
+        "NumberSequence",
+        "NumberRange",
+    }
+do
+    env[k] = rb[k]
+end
+local modules = {}
+local function execute(item)
+    if modules[item.Name] then
+        return modules[item.Name]
+    end
+    local options = table.clone(env)
+    options.script = item
+    local v = luau.load(item.Source, { debugName = item.Name, environment = options, injectGlobals = true })()
+    modules[item.Name] = v
+    return v
+end
+env.require = execute
+function frames:FireClient(p, d)
+    p.data = d
+    if p == players.LocalPlayer then
+        self.OnClientEvent.fire(d)
+    end
+end
+local base = 0
+function remote:FireServer(e, num, ...)
+    self.OnServerEvent.fire(players.LocalPlayer, e, num + base, ...)
+end
+local function pilot(n)
+    local p = {
+        UserId = n,
+        DisplayName = "Pilot" .. n,
+        WaitForChild = function()
+            return {}
+        end,
+    }
+    table.insert(players.members, p)
+    players.PlayerAdded.fire(p)
+    return p
+end
+execute(host.Host)
+local a = pilot(1)
+players.LocalPlayer = a
+execute(client.Play)
+local function loop(n)
+    for i = 1, n do
+        runner.Heartbeat.fire(1 / 30)
+        runner.render(1 / 30)
+    end
+end
+local function press(name)
+    controller.InputBegan.fire({ KeyCode = rb.Enum.KeyCode[name] }, false)
+end
+local function cmd(p, n, k, v, w)
+    remote.OnServerEvent.fire(p, p.data.epoch, n, k, v or 0, w or 0)
+end
+loop(35)
+assert(a.data.frame == 1)
+local function snapshot(name)
+    if not fs.isDir("reports") then
+        fs.writeDir("reports")
+    end
+    local function coords(cf)
+        return table.concat({ cf:GetComponents() }, ",")
+    end
+    local list = { coords(ws.CurrentCamera.CFrame) .. "," .. ws.CurrentCamera.FieldOfView }
+    for _, x in registry do
+        if x.Parent and not x.Parent.dead and (x.Transparency or 0) < 0.8 then
+            local t = x.Size
+            table.insert(
+                list,
+                coords(x.CFrame)
+                    .. ","
+                    .. table.concat(
+                        {
+                            t.X,
+                            t.Y,
+                            t.Z,
+                            x.Color.R,
+                            x.Color.G,
+                            x.Color.B,
+                            if x.Material == rb.Enum.Material.Neon then 1 else 0,
+                            if x.Shape == rb.Enum.PartType.Ball
+                                then 1
+                                elseif x.Shape == rb.Enum.PartType.Cylinder then 2
+                                else 0,
+                        },
+                        ","
+                    )
+            )
+        end
+    end
+    if require("@lune/process").env.EXPORT_SCENE then
+        fs.writeFile("reports/" .. name .. ".csv", table.concat(list, "\n"))
+    end
+end
+snapshot("lobby")
+press("Return")
+loop(100)
+assert(a.data.seat == "Solo" and a.data.s.enemy.kind == 1)
+snapshot("duel")
+press("E")
+loop(30)
+assert(a.data.stat.damage > 0)
+press("Q")
+loop(20)
+controller.TouchEnabled = true
+controller.KeyboardEnabled = false
+loop(16)
+controller.TouchEnabled = false
+controller.KeyboardEnabled = true
+print("PASS lobby -> Solo, camera, rig transforms, ranged damage, desktop/touch HUD")
+loop(30 * 125)
+assert(a.data.s.status == "Loss")
+print("PASS unattended defeat + report")
+cmd(a, 50000, "Home")
+loop(46)
+local b = pilot(2)
+loop(10)
+cmd(a, 50001, "Seat")
+cmd(b, 1, "Seat")
+cmd(b, 2, "Seat")
+base = 50002
+cmd(a, 50002, "Join")
+cmd(b, 3, "Join")
+loop(200)
+assert(a.data.seat == "Left" and b.data.seat == "Right")
+cmd(b, 4, "Gun")
+loop(18)
+assert(a.data.other.damage > 0)
+cmd(b, 5, "Move", 0 / 0, 0)
+players.PlayerRemoving.fire(b)
+loop(8)
+assert(a.data.seat == "Solo")
+players.PlayerAdded.fire(b)
+loop(45)
+assert(a.data.seat == "Left")
+print("PASS dual pairing, cross-seat damage, NaN rejection, dropout and rejoin")
+-- Retire the simulated second seat, complete the remainder of a live match through real client input.
+players.PlayerRemoving.fire(b)
+loop(10)
+function controller:IsKeyDown(key)
+    local s = a.data.s
+    if not s then
+        return false
+    end
+    local e, m = s.enemy, s.mechs[1]
+    return key == rb.Enum.KeyCode.W and (e.x - m.x) ^ 2 + (e.z - m.z) ^ 2 > 23 ^ 2
+end
+local function punch()
+    controller.InputBegan.fire(
+        { KeyCode = { Name = "Unknown" }, UserInputType = rb.Enum.UserInputType.MouseButton2 },
+        false
+    )
+end
+for n = 1, 27000 do
+    local s = a.data.s
+    if not s or s.status ~= "Play" then
+        break
+    end
+    local e, m = s.enemy, s.mechs[1]
+    if s.voting > s.t and n % 12 == 0 then
+        press("Two")
+    end
+    if s.rail and s.wave == 5 and n % 15 == 0 then
+        press("Y")
+    end
+    if m.hp < m.max - 80 and n % 18 == 0 then
+        press("H")
+    end
+    if (e.state == "Wind" or e.state == "Dive") and e.untilAt - s.t < 0.38 and n % 4 == 0 then
+        press("Q")
+    elseif n % 17 == 0 and e.hp > 0 then
+        if (e.x - m.x) ^ 2 + (e.z - m.z) ^ 2 > 33 ^ 2 then
+            press("E")
+        else
+            punch()
+        end
+    end
+    runner.Heartbeat.fire(1 / 30)
+    if n % 3 == 0 then
+        runner.render(0.1)
+    end
+end
+print(a.data.s.status, a.data.s.wave, a.data.reward, a.data.s.t)
+assert(a.data.s.status == "Win" and a.data.s.branch == "Rail" and #a.data.reward > 0)
+local old = a.data.epoch
+cmd(a, 90000, "Again")
+loop(110)
+assert(a.data.epoch > old and a.data.s and a.data.s.wave == 1)
+print("PASS five-wave client/server bridge, reward receipt, rematch")

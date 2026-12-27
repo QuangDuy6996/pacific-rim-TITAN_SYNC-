@@ -34,7 +34,12 @@ C.frames = {
  {name="VANGUARD  /  MK I",hp=520,speed=30,power=1,armor=1,color=0x18cfc9,gun="PLASMA",mass=10},
  {name="STRIKER  /  MK III",hp=390,speed=39,power=1.18,armor=1.1,color=0xff6949,gun="ARC",mass=9},
  {name="BASTION  /  MK IV",hp=670,speed=23,power=.93,armor=.85,color=0xffbe4e,gun="MISSILE",mass=12},
+ {name="MERIDIAN  /  MK V",hp=420,speed=25,power=.89,armor=1,color=0x91bbff,gun="RAIL",mass=11},
+ {name="HALO  /  MK VI",hp=475,speed=31,power=.88,armor=.95,color=0x92f275,gun="PULSE",mass=10},
+ {name="ANCHOR  /  MK VII",hp=560,speed=27,power=.92,armor=1,color=0xc896ff,gun="TETHER",mass=11},
 }
+C.serial={1,3,4,5,6,7}
+C.perk={"Cân bằng • Plasma","Tốc chiến • Song đao","Chống chịu • Khiên tên lửa","Pháo kích • Tầm xa +35%","Hỗ trợ • Hồi phục lan","Khống chế • Ghìm lâu hơn"}
 C.roles={"Assault","Defensive","Tactical","Technical"}
 C.slots={
  {"Pháo","Xuyên","Tản xạ"},{"Phụ","Móc","Chấn động"},{"Thủ","Khiên","Phản lực"},
@@ -60,7 +65,7 @@ C.combos={"Pin & Execute","Shield Break","Counter Launch","Aerial Punisher","Rea
 C.parts={"Ngực","Chân","Đuôi"}
 C.tune={step=1/30, energy=100,hot=100,warn=80,dash=20,gun=30,gunHeat=24,
  punchHeat=6, cooling=9, recharge=12,vent=35,overdrive=8,critical=6,lock=3,
- vote=12,seat=90,rescue=15,limit=900,stages={2,2,1,2,1}}
+ vote=12,seat=90,rescue=15,hpScale=1.9,limit=900,stages={2,2,1,2,1}}
 function C.costOf(kit:number):number
  local mass=6
  for i,v in ipairs(C.cost) do if C.alt(kit,i) then mass+=v end end
@@ -105,12 +110,12 @@ return function(C:any,R:any)
  local function spawn(s:any)
   local k=if s.wave==5 then 3 elseif s.wave==2 or (s.wave==4 and s.remaining==1) then 2 else 1
   local f=C.foes[k]
-  local hp=math.floor(f.hp*(1+.66*(#s.mechs-1))*(if s.mode==9 then .65 else 1))
+  local hp=math.floor(f.hp*(1+.66*(#s.mechs-1))*(if s.mode==9 then .65 elseif s.mode==2 then 1.32 elseif s.serial==0 then 1 else T.hpScale))
   s.serial+=1
   s.enemy={x=0,z=if s.serial==1 then -48 else -111,yaw=math.pi,hp=hp,max=hp,kind=k,phase=1,
    state="Chase",ready=s.t+2,untilAt=0,stun=0,immune=0,attack="",ax=0,az=0,tx=0,tz=0,
    plates={130,110,105},opened=0,limp=0,tail=0,hit=0,turn=0,blocks=0,air=0,step=0,slow=0}
-  s.hazard=nil s.respawn=0
+  s.hazard=nil s.respawn=0 s.add=nil
  end
  function B.new(specs:any,mode:number,seed:number):any
   local s:any={t=0,mode=mode,seed=seed,mechs={},wave=1,remaining=T.stages[1],serial=0,score=0,core=100,
@@ -172,13 +177,18 @@ return function(C:any,R:any)
   if e.hp<=0 or not st then return end
   local ranged=k=="Gun" or k=="Burst"
   local d=dist(m,e)
+  if k=="Gun" and s.add and dist(m,s.add)<110 then
+   s.add.hp-=52 s.add.hit=t m.impact=t st.damage+=52 R.sync(m,4)
+   return
+  end
   local reach=if ranged then 230 elseif k=="Pull" then 78 else 38
   if d>reach or e.state=="Dive" then note(s,"Ngoài tầm • Áp sát mục tiêu") return end
   local damage=({Left=38,Right=44,Gun=58,Pull=24,Pin=18,Finish=9999,Burst=115} :: {[string]:number})[k] or 0
   if k=="Finish" and e.hp>e.max*.12 then return end
   local combo=0
   if k=="Pin" then
-   stun(e,t,1.5) m.pinned=t+1.5
+   local length=if m.frame==6 then 2.25 else 1.5
+   stun(e,t,length) m.pinned=t+length
   elseif k=="Pull" and m.counter>t then
    combo=3 m.counter=0 e.air=t+1.3 stun(e,t,1.35)
   elseif e.air>t and not ranged then combo=4 e.air=0
@@ -197,8 +207,9 @@ return function(C:any,R:any)
   local i=m.target
   local power:number=f.power*(if m.mode=="Critical" then 1.25 elseif m.od>t then 1.15 else 1)
   if m.arm<30 then power*=.76 end
+  if m.mode=="Lock" or m.mode=="Hot" or m.mode=="Vent" then power*=.55 end
   if k=="Gun" then
-   damage*=({1,1.08,1.18})[m.frame]*(if C.alt(m.kit,1) then (if d<60 then 1.34 else .66) else 1)
+   damage*=({1,1.08,1.18,if d>46 then 1.35 else .86,1,1})[m.frame]*(if C.alt(m.kit,1) then (if d<60 then 1.34 else .66) else 1)
   elseif k=="Pull" and C.alt(m.kit,2) then damage+=15 end
   if m.pulse>t then damage*=1.2 end
   if m.mark>t or C.alt(m.kit,6) then damage*=1.08 end
@@ -247,7 +258,12 @@ return function(C:any,R:any)
    end
    if b.hp==b.max and math.min(b.arm,b.leg,b.chest)>=100 then return "Máy nguyên vẹn" end
    if b.hp==0 and t>b.revive then return "Đã hết thời gian" end
-   m.aid=t+30 b.hp=math.min(b.max,b.hp+(if C.alt(m.kit,6) then 40 else 90))
+   if m.frame==5 then
+    for _,ally in ipairs(s.mechs :: {any}) do
+     if ally~=b and ally.hp>0 and dist(m,ally)<68 then ally.hp=math.min(ally.max,ally.hp+42) end
+    end
+   end
+   m.aid=t+(if m.frame==5 then 21 else 30) b.hp=math.min(b.max,b.hp+(if C.alt(m.kit,6) then 40 else 90))
    b.leg=100 b.chest=100 b.arm=100 st.aid+=1 return "Đã sửa"
   end
   if k=="Skill" and t>=m.skill then
@@ -340,7 +356,8 @@ return function(C:any,R:any)
   if s.mode==9 then spawn(s) return end
   if s.respawn==0 then
    s.score+=1 s.remaining-=1 s.respawn=t+3.5 s.hazard=nil
-   if s.remaining==0 and s.wave==3 then s.voting=t+T.vote s.respawn=s.voting end
+   if s.remaining==0 and s.wave==3 then s.crisis=0 s.voting=t+T.vote s.respawn=s.voting end
+   if s.remaining==0 and s.wave==5 and s.mode==6 and t<330 then s.remaining=1 end
    if s.remaining==0 and s.wave==5 then
     if s.mode==4 and s.saved<3 then finish(s,"Loss","Cứu đủ 3 điểm xanh trước khi hạ boss")
     elseif s.mode==5 and s.cart<90 then finish(s,"Loss","Đi cùng xe màu vàng đến cửa thoát")
@@ -412,11 +429,26 @@ return function(C:any,R:any)
     s.core-=dt*1.2 s.leak+=dt
    end
    if s.crisis>0 then
-    if dist(nearest,{x=80,z=-85})<23 then
+    local secured=false
+    for _,a in ipairs(s.mechs :: {any}) do if a.hp>0 and dist(a,{x=80,z=-85})<23 then secured=true end end
+    if secured then
      s.crisis=0 s.bonus+=1 note(s,"Đã khôi phục điện")
     elseif t>=s.crisis then s.crisis=0 s.core-=13 note(s,"Trạm điện hỏng  /  -13%") end
    elseif t>s.nextCrisis and e.state=="Chase" and t>s.blackout and e.hp>0 then
-    s.crisis=t+23 s.nextCrisis=t+87
+    s.nextCrisis=t+87
+    if e.kind==3 and e.turn%2==0 and not s.add then
+     s.add={x=if nearest.x>0 then -95 else 95,z=-128,expires=t+30,hp=90,step=0,yaw=math.pi,hit=0,
+       state="Chase",air=0,stun=0,kind=1}
+     note(s,"Viện binh • Dùng E gần quái nhỏ để bảo vệ lõi")
+    elseif not s.add and s.voting<t then s.crisis=t+23 end
+   end
+   if s.add then
+    local a=s.add
+    local dx,dz=unit(-a.x,144-a.z)
+    a.yaw=math.atan2(dx,-dz)
+    move(a,dx*11*dt,dz*11*dt) a.step+=dt*2.4
+    if a.hp<=0 then s.add=nil s.bonus+=1 note(s,"Đã chặn viện binh")
+    elseif a.z>123 or t>a.expires then s.core-=10 s.add=nil end
    end
    if s.core<=(if s.mode==3 then 35 else 0) or (s.mode==8 and s.leak>=22) then
     finish(s,"Loss","Lõi cảng thất thủ • Dẫn quái ra xa") return
@@ -442,12 +474,15 @@ end
           <string name="Source"><![CDATA[--!strict
 local Players=game:GetService("Players")
 Players.CharacterAutoLoads=false
+local preview=workspace:FindFirstChild("TS_EditOnly")
+if preview then preview:Destroy() end
 local RS=game:GetService("ReplicatedStorage")
 local C=require(RS.Titan.Config)
 local R=require(script.Parent.Reactor)(C)
 local B=require(script.Parent.Battle)(C,R)
 local I=require(script.Parent.Inventory)
 local P=require(script.Parent.Profiles)
+local O=require(script.Parent.Operations)
 local input=RS.Command
 local output=RS.Frame
 local users:{[number]:any}={}
@@ -499,6 +534,7 @@ local function start()
  end
  match=B.new(specs,contract,math.random(1,99999))
  match.uid=P.guid()
+ O.log("Start")
  for _,u in ipairs(roster) do
   if u.index>0 then
    B.register(match,u.id) u.ready=false u.reward="" u.swap=false u.controls=u.seat u.last=elapsed u.engaged=0
@@ -510,6 +546,7 @@ local function leave(u:any)
 end
 local function settle()
  match.closed=elapsed
+ O.complete(match)
  for _,u in pairs(users) do
   if u.index==0 then continue end
   local st=match.stats[u.id]
@@ -529,7 +566,7 @@ local function lobby(u:any,k:string,v:number)
   if match then tell(u,"Đang có trận • Chờ tại sảnh") return end
   if launch<=elapsed then launch=elapsed+(if #Players:GetPlayers()>1 then 6 else .45) end
   u.ready=true
- elseif k=="Frame" then u.frame=u.frame%3+1 u.kit=0
+ elseif k=="Frame" then u.frame=u.frame%#C.frames+1 u.kit=0
  elseif k=="Seat" then u.pref=if u.pref=="Solo" then "Left" elseif u.pref=="Left" then "Right" else "Solo"
  elseif k=="Role" then u.role=u.role%4+1
  elseif k=="Contract" and launch==0 and not match then contract=contract%#C.modes+1
@@ -575,6 +612,11 @@ input.OnServerEvent:Connect(function(p:Player,version:any,seq:any,k:any,v:any,w:
   local q=math.max(1,math.sqrt(v*v+w*w))
   m.dx=v/q m.dz=w/q m.control=elapsed
   if q==1 and v==0 and w==0 then return end
+ elseif k=="Aim" then
+  if u.controls=="Left" then return end
+  m.aim=math.clamp(v,-1,1)
+  if math.abs(m.aim)>.36 then m.target=if m.aim<0 then 2 else 3 end
+  return
  elseif k=="Signal" and elapsed>=u.lastPing and C.pings[v] then
   u.lastPing=elapsed+2 match.notice=u.seat.."  /  "..C.pings[v] match.expiry=match.t+2
  elseif k=="Cannon" then B.rail(match)
@@ -599,7 +641,7 @@ local function advance(dt:number)
   local partner=u.partner and users[u.partner]
   local m=match.mechs[u.index]
   local assist=not partner or not partner.player or partner.index~=u.index or elapsed-partner.last>18
-  if assist then u.controls="Solo"
+  if assist then u.controls="Solo" m.aim=0
   elseif not m.pending and m.ask=="" then u.controls=u.seat end
   if elapsed-u.last<3 then u.engaged+=dt end
  end
@@ -645,10 +687,11 @@ local function broadcast()
    if u.partner then data.other=match.stats[u.partner] end
   else
    local p=u.p
+   data.world=O.summary()
    data.credits=p.credits data.scrap=p.scrap data.wins=p.wins data.weekly=p.weekly data.solo=p.solo
-   data.rank=p.mastery[u.frame] data.owned=#p.items data.idx=u.idx data.item=I.label(p.items[u.idx])
+   data.rank=p.mastery[u.frame] or 0 data.owned=#p.items data.idx=u.idx data.item=I.label(p.items[u.idx])
    data.codex=#p.codex data.legacy=p.legacy[1]
-   local bond=0 for _,num in pairs(p.bonds) do bond=math.max(bond,num) end data.bond=bond
+   local bond=0 for _,num in pairs(p.bonds :: {[string]:number}) do bond=math.max(bond,num) end data.bond=bond
   end
   output:FireClient(u.player,data)
  end
@@ -680,7 +723,7 @@ function I.pick(n:number,tableOfWeights:{number}):number
  error("roll outside table")
 end
 function I.new():any
- return {schemaVersion=1,credits=0,scrap=0,items={},wins=0,solo=0,bonds={},mastery={0,0,0},codex={},receipts={},legacy={},weekly=0,week=0}
+ return {schemaVersion=1,credits=0,scrap=0,items={},wins=0,solo=0,bonds={},mastery={0,0,0,0,0,0},codex={},receipts={},legacy={},weekly=0,week=0}
 end
 function I.roll(id:string,rng:any):any
  return {uid=id,tier=I.pick(rng(1,10000),I.chances),grade=I.pick(rng(1,100),I.quality),
@@ -700,7 +743,7 @@ function I.apply(p:any,event:any):string
   p.credits+=n p.scrap+=if event.win then 12 else 3
   msg="+"..n.." CR"
   if event.win then
-   p.wins+=1 p.weekly+=1 p.mastery[event.frame]+=1
+   p.wins+=1 p.weekly+=1 p.mastery[event.frame]=(p.mastery[event.frame] or 0)+1
    if p.weekly==3 then p.scrap+=25 end
    if event.partner then p.bonds[event.partner]=(p.bonds[event.partner] or 0)+1 else p.solo+=1 end
    if #p.items<80 then table.insert(p.items,event.item) msg=msg.."  /  "..I.label(event.item)
@@ -810,6 +853,53 @@ return J
       </Item>
       <Item class="ModuleScript" referent="12">
         <Properties>
+          <string name="Name">Operations</string>
+          <string name="Source"><![CDATA[--!strict
+local S=require(script.Parent.Season)
+local DS=game:GetService("DataStoreService")
+local active:any=S.new(math.floor(os.time()/604800))
+local O:any={cloud=false}
+local pending=0
+local metrics:any={}
+local function week() return math.floor(os.time()/604800) end
+function O.log(event:string)
+ metrics[event]=(metrics[event] or 0)+1
+end
+function O.complete(s:any)
+ if s.mode==9 then return end
+ O.log(s.status)
+ if s.status~="Win" then return end
+ local w=week()
+ if active.week~=w then active=S.new(w) end
+ local damage=math.min(1000,500+s.bonus*100)
+ local function update(v:any) return S.reduce(v,w,s.uid,damage) end
+ if not O.cloud or game.GameId==0 then active=update(active) return end
+ if pending>4 then O.log("QueueFull") return end
+ pending+=1
+ task.spawn(function()
+  for i=1,4 do
+   local ok,res=pcall(function()
+    return DS:GetDataStore("TS_Sandbox_Challenge"):UpdateAsync("week/"..w,update)
+   end)
+   if ok and res then
+    if active.week==w and res.damage>active.damage then active=res end
+    pending-=1 return
+   end
+   task.wait(i*1.6)
+  end
+  O.log("Unverified") pending-=1
+ end)
+end
+function O.summary()
+ return {amount=active.damage,goal=active.goal,cloud=O.cloud and game.GameId~=0}
+end
+function O.report() return table.clone(metrics) end
+return O
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="13">
+        <Properties>
           <string name="Name">Profiles</string>
           <string name="Source"><![CDATA[--!strict
 local Store=game:GetService("DataStoreService")
@@ -858,7 +948,7 @@ return P
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="13">
+      <Item class="ModuleScript" referent="14">
         <Properties>
           <string name="Name">Reactor</string>
           <string name="Source"><![CDATA[--!strict
@@ -941,21 +1031,110 @@ end
 ]]></string>
         </Properties>
       </Item>
+      <Item class="ModuleScript" referent="15">
+        <Properties>
+          <string name="Name">Season</string>
+          <string name="Source"><![CDATA[--!strict
+-- Pure reducer for a bounded weekly community challenge. No personal data in shared totals.
+local S:any={}
+function S.new(week:number):any
+ return {week=week,damage=0,goal=25000,claims={},count=0}
+end
+function S.reduce(old:any,week:number,key:string,damage:number):any
+ local p=old or S.new(week)
+ if p.week~=week or p.claims[key] or p.damage>=p.goal or damage<=0 or damage~=damage then return p end
+ local contribution=math.clamp(math.floor(damage),1,1000)
+ p.damage=math.min(p.goal,p.damage+contribution)
+ p.claims[key]=true p.count+=1
+ return p
+end
+return S
+]]></string>
+        </Properties>
+      </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="14">
+  <Item class="StarterPlayer" referent="16">
     <Properties>
       <string name="Name">StarterPlayer</string>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="15">
+    <Item class="StarterPlayerScripts" referent="17">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="16">
+      <Item class="Folder" referent="18">
         <Properties>
           <string name="Name">Bridge</string>
         </Properties>
-        <Item class="ModuleScript" referent="17">
+        <Item class="ModuleScript" referent="19">
+          <Properties>
+            <string name="Name">Effects</string>
+            <string name="Source"><![CDATA[--!strict
+-- Pooled shock rings and fragments. Local only, no interaction with the simulation.
+local W=require(script.Parent.Port)
+local V,F,A=Vector3.new,CFrame.new,CFrame.Angles
+return function()
+ local folder=Instance.new("Folder")
+ folder.Name="Wake" folder.Parent=workspace
+ local motes:{Part}={}
+ for i=1,14 do
+  local p=W.box(folder,V(.26,.26,1.8),F(0,-20,0),Color3.fromHex("ffab39"),Enum.Material.Neon)
+  motes[i]=p
+ end
+ local shock=W.ring(folder,Color3.fromHex("ffde9b"),1)
+ local wake=W.ring(folder,Color3.fromHex("86d3ec"),1)
+ local function sound(file:string,pitch:number,volume:number)
+  local x=Instance.new("Sound")
+  x.SoundId="rbxasset://sounds/"..file..".mp3" x.PlaybackSpeed=pitch x.Volume=volume x.Parent=folder
+  return x
+ end
+ local boom=sound("action_jump",.48,.45)
+ local clang=sound("action_get_up",.58,.28)
+ local last=-1
+ local strike=-1
+ local start=-5
+ local landed=-5
+ local origin=Vector3.zero
+ local step=Vector3.zero
+ local function update(m:any,e:any,time:number,lite:boolean)
+  if not m then
+   for _,p in ipairs(motes) do p.Transparency=1 end
+   shock.Transparency=1 wake.Transparency=1
+   return
+  end
+  local beat=math.floor(m.step/math.pi)
+  if beat~=last and m.walk>3 and m.hp>0 then
+   last=beat landed=time step=V(m.x+(if beat%2==0 then -3 else 3),.23,m.z)
+   if clang.Play then clang:Play() end
+  end
+  if strike~=m.impact and m.impact>0 then
+   strike=m.impact start=time origin=V(e.x,9,e.z)
+   if boom.Play then boom:Play() end
+  end
+  local u=(time-start)/.53
+  local v=(time-landed)/.43
+  if u>=0 and u<=1 then
+   shock.Size=V(.2,31*u+.2,31*u+.2) W.place(shock,origin.X,origin.Z,2.4)
+   shock.Transparency=.56+.44*u
+  else shock.Transparency=1 end
+  if v>=0 and v<1 then
+   wake.Size=V(.13,v*14+.2,v*14+.2) W.place(wake,step.X,step.Z,.2) wake.Transparency=.63+.37*v
+  else wake.Transparency=1 end
+  for i,p in ipairs(motes) do
+   if u>=0 and u<1 and (not lite or i<=4) then
+    local a=i*2.4
+    local dir=V(math.sin(a),.15+i%5*.25,math.cos(a))
+    local pos=origin+dir*u*14-V(0,u*u*11,0)
+    p.CFrame=F(pos)*A(u*7,a,0) p.Transparency=u
+   else p.Transparency=1 end
+  end
+ end
+ return update
+end
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="20">
           <Properties>
             <string name="Name">Hud</string>
             <string name="Source"><![CDATA[--!strict
@@ -1008,7 +1187,7 @@ local function make(callback:any)
  local spec=button(lobby,227,206,211,50,"","Role")
  local mode=button(lobby,26,264,412,47,"","Contract")
  local info=label(lobby,27,315,414,49,"",16,gold)
- local slots={}
+ local slots:{TextButton}={}
  for i=1,6 do
   slots[i]=button(lobby,26+((i-1)%3)*139,371+math.floor((i-1)/3)*48,134,44,"","Kit",i)
  end
@@ -1019,6 +1198,7 @@ local function make(callback:any)
  local profile=label(right,17,7,250,122,"",16,light)
  button(right,12,136,120,38,"KHO ĐỒ","Bag")
  button(right,138,136,128,38,"ẢNH  /  V","Photo")
+ local community=label(canvas,523,30,550,42,"",17,cyan,true)
  local pilots=label(canvas,535,581,700,84,"",17,light,true)
  local bag=box(canvas,540,72,401,535,ink,.02)
  local bagInfo=label(bag,20,10,359,219,"",17,light)
@@ -1040,7 +1220,7 @@ local function make(callback:any)
  alert.TextStrokeTransparency=.28
  local readout=box(hud,36,456,300,191,ink,.1)
  local callsign=label(readout,13,3,279,34,"",17,cyan)
- local bars={}
+ local bars:{any}={}
  for i,k in ipairs({"VỎ","PIN","NHIỆT","SYNC"}) do
   local y=16+28*i
   label(readout,12,y-6,83,23,k,14,light)
@@ -1074,13 +1254,13 @@ local function make(callback:any)
  stick.InputBegan:Connect(function(o) if o.UserInputType==Enum.UserInputType.Touch then joy=o drag(o) end end)
  UIS.InputChanged:Connect(function(o) if o==joy then drag(o) end end)
  UIS.InputEnded:Connect(function(o) if o==joy then joy=nil axis=Vector2.zero nub.Position=UDim2.fromOffset(59,59) end end)
- local main={}
+ local main:{TextButton}={}
  for j=1,4 do main[j]=button(touch,994+(j-1)%2*113,476+math.floor((j-1)/2)*91,105,83,"","Pad",j,j==1) end
  local menu=box(hud,340,220,600,276,ink,.04)
  local actions={{"Đấm trái","Left"},{"Đấm phải","Right"},{"Đỡ","Guard"},{"Lướt","Dash"},{"Ghìm","Pin"},{"Kéo","Pull"},{"Pháo","Gun"},{"Kết liễu","Finish"},{"Tản nhiệt","Vent"},{"Sửa","Repair"},{"Kỹ năng","Skill"},{"Đổi đích","Target"},{"Overdrive","Drive"},{"Khẩn cấp","Emergency"},{"Burst","Burst"},{"Pháo ray","Cannon"},{"Liên lạc","Ping"},{"Chậm","Slow"},{"Buồng lái","Cockpit"},{"Về sảnh","Home"}}
  for j,a in ipairs(actions) do button(menu,10+(j-1)%4*146,11+math.floor((j-1)/4)*51,141,46,a[1],a[2]) end
  local signals=box(hud,350,267,580,122,ink,.04)
- for j,a in ipairs(C.pings) do button(signals,10+(j-1)%3*188,12+math.floor((j-1)/3)*51,180,46,a,"Signal",j) end
+ for j,a in ipairs(C.pings :: {string}) do button(signals,10+(j-1)%3*188,12+math.floor((j-1)/3)*51,180,46,a,"Signal",j) end
  local context=button(hud,473,575,334,59,"","Context",0,true)
  local menuKey=button(hud,1090,24,148,40,"TAB   /   LỆNH","Menu")
  local options=button(canvas,39,16,173,38,"LITE     /    L","Lite")
@@ -1101,6 +1281,7 @@ local function make(callback:any)
   local final=s and s.status~="Play" and not state.watch
   local gameOn=not home and not final
   lobby.Visible=home and not state.photo right.Visible=lobby.Visible pilots.Visible=lobby.Visible
+  community.Visible=lobby.Visible
   bag.Visible=lobby.Visible and state.bag back.Visible=home and state.photo
   report.Visible=final==true hud.Visible=gameOn
   options.Visible=not state.photo
@@ -1108,16 +1289,17 @@ local function make(callback:any)
   toast.Text=if state.confirm then "Nhấn lại để xác nhận • "..state.confirm else d.msg
   if home then
    local f=C.frames[d.frame]
+   community.Text=string.format("KHE NỨT    /    %s     •     %d    /    %d",if d.world.cloud then "CỘNG ĐỒNG" else "PHIÊN THỬ",d.world.amount,d.world.goal)
    frame.Text=f.name.."    ›" seat.Text=d.pref.."   ›" spec.Text=C.roles[d.role].."   ›"
-   mode.Text="0"..d.contract.."   /   "..C.modes[d.contract].."     ›" info.Text=C.info[d.contract]
+   mode.Text="0"..d.contract.."   /   "..C.modes[d.contract].."     ›" info.Text=C.info[d.contract].."\n"..C.perk[d.frame]
    credits.Text=string.format("%d CR    /    %d phế liệu    •    %s",d.credits,d.scrap,if d.transient then "THỬ THEO PHIÊN" else "TEST")
    for i,b in ipairs(slots) do b.Text=C.slots[i][1].."\n"..C.slots[i][if C.alt(d.kit,i) then 3 else 2] end
-   mass.Text=string.format("TẢI  %d/%d   •   %d HP   /   %d m/s",C.costOf(d.kit),f.mass,f.hp,f.speed)
+   mass.Text=string.format("TẢI  %d/%d   •   %d HP   /   %d studs/s",C.costOf(d.kit),f.mass,f.hp,f.speed)
    start.Text=if d.busy then "TRẬN ĐANG DIỄN RA" elseif d.ready then "HỦY SẴN SÀNG    /    "..d.countdown else "XUẤT KÍCH     →     ENTER"
    profile.Text=string.format("HỒ SƠ    /    %d trận thắng\nMáy %d   •   Solo %d   •   Bond %d\nTuần %d/3   •   Codex %d/3\n%s",d.wins,d.rank,d.solo,d.bond,math.min(3,d.weekly),d.codex,if d.legacy then "Lần trước  /  "..d.legacy.route.."  •  Đợt "..d.legacy.wave else "Hai ghế • Một thân máy")
    bagInfo.Text=string.format("KHO  /  %d trên 80     •     %s\n\nRơi miễn phí khi thắng\nCommon 68%% • Rare 24%% • Epic 6,5%%\nLegendary 1,2%% • Mythic 0,25%%\nRiftborn 0,05%%   /   Đặc tính 5%%\nGrade C B A S S+   45/30/17/6/2%%",d.owned,d.item)
    local lines={}
-   for _,a in ipairs(d.team) do table.insert(lines,a[1].."  /  "..a[2].."  •  MK "..a[3].."  /  bộ "..a[4]..(if a[5] then " ✓" else "")) end
+   for _,a in ipairs(d.team) do table.insert(lines,a[1].."  /  "..a[2].."  •  MK "..C.serial[a[3]].."  /  bộ "..a[4]..(if a[5] then " ✓" else "")) end
    pilots.Text=table.concat(lines,"     ").."\nDual cần cùng máy và bộ đồ, chọn Left + Right. Thiếu ghế sẽ lái Solo."
    return
   end
@@ -1140,7 +1322,7 @@ local function make(callback:any)
   enemy.Text=C.foes[e.kind].name.."    /    "..math.ceil(e.hp).."    •    PHA 0"..e.phase
   health.Size=UDim2.fromOffset(560*e.hp/e.max,7)
   mission.Text=string.format("%s   /   ĐỢT %d • 5       LÕI %d%%       %02d:%02d       CỨU %d/3",C.modes[s.mode],s.wave,math.ceil(s.core),math.floor(t/60),math.floor(t%60),s.saved)
-  objective.Text=if s.crisis>t then "SỰ CỐ ĐIỆN  /  Đến vòng cam phía đông bắc • "..math.ceil(s.crisis-t).."s" elseif s.rail and s.wave==5 then "Y   /   BẮN PHÁO RAY" elseif s.expiry>t then s.notice else C.info[s.mode]
+  objective.Text=if s.add then "VIỆN BINH   /   E bắn trong 110 studs  •  "..s.add.hp.." HP" elseif s.crisis>t then "SỰ CỐ ĐIỆN  /  Đến vòng cam phía đông bắc • "..math.ceil(s.crisis-t).."s" elseif s.rail and s.wave==5 then "Y   /   BẮN PHÁO RAY" elseif s.expiry>t then s.notice else C.info[s.mode]
   local threat=e.hp>0 and (e.state=="Wind" or e.state=="Dive")
   alert.Text=if state.watch then "▶   REPLAY   /   1×" elseif m.hp<=0 then "MẤT ĐỘNG LỰC  /  "..math.max(0,math.ceil(m.revive-t)) elseif threat then string.format("%s     %.1f",if e.attack=="Shock" then "NÉ • KHÔNG THỂ ĐỠ" else e.attack.."  /  Q",math.max(0,e.untilAt-t)) elseif m.mode~="Normal" then m.mode elseif m.od>t then "OVERDRIVE" else ""
   alert.TextColor3=if threat then gold else cyan
@@ -1169,19 +1351,21 @@ return make
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="18">
+        <Item class="LocalScript" referent="21">
           <Properties>
             <string name="Name">Play</string>
             <string name="Source"><![CDATA[--!strict
 local RS=game:GetService("ReplicatedStorage")
 local Run=game:GetService("RunService")
 local UIS=game:GetService("UserInputService")
-local C=require(RS.Titan.Config)
+RS:WaitForChild("Titan"):WaitForChild("Config")
+RS:WaitForChild("Command") RS:WaitForChild("Frame")
 local W=require(script.Parent.Port)
 local rig=require(script.Parent.Rig)
 local make=require(script.Parent.Hud)
-local V,F,A=Vector3.new,CFrame.new,CFrame.Angles
+local V,F=Vector3.new,CFrame.new
 local port=W.build()
+local effects=require(script.Parent.Effects)()
 local cam=workspace.CurrentCamera :: Camera
 cam.CameraType=Enum.CameraType.Scriptable
 local state:any={lite=true,menu=false,photo=false,bag=false,watch=false,signals=false,cockpit=false,pads={},use=""}
@@ -1195,6 +1379,7 @@ local replayAt=0
 local lastPage=""
 local clock=0
 local stick=Vector2.zero
+local aim=0
 local facing=V(0,0,-1)
 local function send(k:string,v:number?,w:number?)
  if not latest or state.watch then return end
@@ -1270,11 +1455,14 @@ UIS.InputBegan:Connect(function(o,used)
  elseif map[k] then act(map[k]) end
 end)
 UIS.InputChanged:Connect(function(o)
+ if o.KeyCode==Enum.KeyCode.Thumbstick2 then aim=o.Position.X end
+ if o.UserInputType==Enum.UserInputType.MouseMovement and latest and latest.seat=="Right" then aim=math.clamp(o.Position.X/math.max(1,cam.ViewportSize.X)*2-1,-1,1) end
  if o.KeyCode==Enum.KeyCode.Thumbstick1 then stick=Vector2.new(o.Position.X,-o.Position.Y) end
 end)
 local function key(k:Enum.KeyCode):number return if UIS:IsKeyDown(k) then 1 else 0 end
 local team:any={}
 local beast:any=nil
+local add:any=nil
 local sent=0
 local function ensure(old:any,foe:boolean,keyId:number):any
  if old and old.key==keyId then return old end
@@ -1310,24 +1498,27 @@ local function update(dt:number)
  local d=rendered
  local s=d.s
  port(s,state.lite)
+ if add and (not s or not s.add) then add.root:Destroy() add=nil end
  local count=if s then #s.mechs else 1
  for i=#team,count+1,-1 do team[i].root:Destroy() team[i]=nil end
  if not s then
   if beast then beast.root:Destroy() beast=nil end
-  beam.Transparency=1 flare.Transparency=1
+  beam.Transparency=1 flare.Transparency=1 effects(nil,nil,clock,state.lite)
   team[1]=ensure(team[1],false,d.frame)
   team[1].draw({x=0,z=0,yaw=0,hp=100,step=0,walk=0,hit=0,action="",aim=0,guard=0},clock,dt)
   local theta=if state.photo then clock*.38 else .62+math.sin(clock*.23)*.16
-  local off=if state.photo then 0 else 7.2
-  local focus=V(-math.cos(theta)*off,12,-math.sin(theta)*off)
-  view(focus+V(math.sin(theta)*39,2,-math.cos(theta)*39),focus,49,dt)
+  local off=if state.photo then 0 else -8.4
+  local focus=V(-math.cos(theta)*off,13,-math.sin(theta)*off)
+  view(focus+V(math.sin(theta)*43,2,-math.cos(theta)*43),focus,49,dt)
   return
  end
  local m,e=s.mechs[d.index],s.enemy
  if simT~=s.t then simT=s.t lastClock=clock end
  local t=s.t+math.min(.1,clock-lastClock)
+ effects(m,e,clock,state.lite)
  local center=V(m.x,14,m.z)
  local target=V(e.x,if e.kind==3 then 16 else 9,e.z)
+ if m.target==2 then target-=V(0,6,0) elseif m.target==3 then target+=V(-math.sin(e.yaw)*11,0,math.cos(e.yaw)*11) end
  local dir=V(e.x-m.x,0,e.z-m.z)
  if dir.Magnitude>.1 then facing=dir.Unit end
  local right=facing:Cross(Vector3.yAxis)
@@ -1338,7 +1529,7 @@ local function update(dt:number)
    if stick.Magnitude>.13 then axis+=stick end
    local move=right*axis.X-facing*axis.Y
    send("Move",move.X,move.Z)
-  end
+  else send("Aim",aim) end
  end
  if m.impact~=lastHit then
   lastHit=m.impact
@@ -1347,11 +1538,13 @@ local function update(dt:number)
  local freeze=if not state.lite and clock<hitTime then .001 else dt
  if not state.lite or clock-prev>=1/45 then
   prev=clock
-  for i,b in ipairs(s.mechs) do team[i]=ensure(team[i],false,b.frame) team[i].draw(b,t,freeze) end
+  for i,b in ipairs(s.mechs :: {any}) do team[i]=ensure(team[i],false,b.frame) team[i].draw(b,t,freeze) end
   beast=ensure(beast,true,e.kind) beast.draw(e,t,freeze)
+  if s.add then add=ensure(add,true,1) add.draw(s.add,t,freeze) end
  end
  local fire=m.action=="Gun" or m.action=="Burst"
  if fire and t>=m.when-.03 and t<m.when+.19 then
+  if m.action=="Gun" and s.add and (m.x-s.add.x)^2+(m.z-s.add.z)^2<110^2 then target=V(s.add.x,9,s.add.z) end
   local start=center+right*7+facing*8
   beam.Size=V(1.3,1.3,(target-start).Magnitude)
   beam.CFrame=CFrame.lookAt((start+target)*.5,target) beam.Transparency=.12
@@ -1365,7 +1558,7 @@ local function update(dt:number)
   view(eye,eye+facing*40+V(0,-5,0),82,dt,true)
  else
   local radius=math.clamp(dir.Magnitude*.36,16,39)
-  local focus=center+facing*radius+right*4
+  local focus=center+facing*radius+right*(4+(if d.seat=="Right" then 5*m.aim else 0))
   local side=if state.watch then -41 else math.clamp(41-dir.Magnitude*.2,16,39)
   local pos=center-facing*(29+kick)+right*side+V(0,if state.watch then 12 else 24,0)
   if m.action=="Finish" and not state.lite then pos=center+right*42+V(0,1,0) end
@@ -1376,7 +1569,7 @@ Run:BindToRenderStep("TSBridge",Enum.RenderPriority.Camera.Value+1,update)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="19">
+        <Item class="ModuleScript" referent="22">
           <Properties>
             <string name="Name">Port</string>
             <string name="Source"><![CDATA[--!strict
@@ -1422,10 +1615,10 @@ function W.build()
   box(i*23,.02,0,.17,.05,317,dark)
   box(0,.02,i*24,300,.05,.16,dark)
  end
- local pins={}
- local floods={}
- local lamps={}
- local bridge={}
+ local pins:{any}={}
+ local floods:{any}={}
+ local lamps:{any}={}
+ local bridge:{any}={}
  for _,sign in ipairs({-1,1}) do
   for _,x in ipairs({70,139}) do
    box(sign*x,.04,0,.6,.08,309,if x==70 then pale else amber)
@@ -1531,7 +1724,7 @@ return W
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="20">
+        <Item class="ModuleScript" referent="23">
           <Properties>
             <string name="Name">Rig</string>
             <string name="Source"><![CDATA[--!strict
@@ -1558,9 +1751,9 @@ local function rig(foe:boolean,id:number)
   if light then table.insert(lit,p) end
   table.insert(parts,p) table.insert(offsets,F(x,y,z)*(angle or F())) table.insert(joints,j)
  end
- local S=if foe then ({1,1.15,1.75})[id] else ({1,.92,1.07})[id]
+ local S=if foe then ({1,1.15,1.75})[id] else ({1,.92,1.07,1.02,.95,1.04})[id]
  if not foe then
-  local armor=if id==1 then white elseif id==2 then Color3.fromHex("a73329") else Color3.fromHex("bf8534")
+  local armor=if id==1 then white elseif id==2 then Color3.fromHex("a73329") elseif id==3 then Color3.fromHex("bf8534") elseif id==4 then trim elseif id==5 then white else Color3.fromHex("655080")
   add("body",0,0,0,9,7.5,6,dark)
   add("body",0,2,-.3,12,4,6,armor,A(.1,0,0))
   add("body",0,-3,0,6,3.7,4,trim)
@@ -1597,7 +1790,15 @@ local function rig(foe:boolean,id:number)
    add(hand,0,-2.7,-2.33,1,3,.5,accent,nil,true)
    add(hand,0,-6,0,4.1,3.6,4.4,dark)
    for j=-1,1 do add(hand,j*1.2,-6.8,-2,1,1.65,1,trim) end
-   if id==2 then
+   if id==4 then
+    add("body",i*4.8,5.2,-3,2.8,2.8,15,dark,A(.12,0,0))
+    add("body",i*4.8,6.1,-10.5,1.4,1.4,.5,accent,nil,true)
+   elseif id==5 then
+    add("body",i*8,5,4,11,1.8,3,white,A(0,0,i*.52))
+    add("body",i*10,6,2,7,.62,.68,accent,A(0,0,i*.52),true)
+   elseif id==6 then
+    for k=-1,1,2 do add(hand,i*2,-6,k*2,1,6,1.25,accent,A(k*.19,0,0),true) end
+   elseif id==2 then
     add(hand,i*2.1,-6,-.4,.64,12,2,trim,A(.12,0,0))
     add(hand,i*2.2,-6,-1.4,.42,12,.38,accent,A(.12,0,0),true)
    elseif id==3 and i<0 then
@@ -1705,7 +1906,7 @@ return rig
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="21">
+  <Item class="Workspace" referent="24">
     <Properties>
       <string name="Name">Workspace</string>
       <bool name="NeedsPivotMigration">false</bool>

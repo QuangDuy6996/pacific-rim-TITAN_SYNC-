@@ -2,3 +2,6 @@
 *.rbxl.lock
 *.tmp
 .DS_Store
+reports/duel.csv
+reports/lobby.csv
+reports/*.png

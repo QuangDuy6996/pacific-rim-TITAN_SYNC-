@@ -1,201 +1,403 @@
 --!strict
-local RS=game:GetService("ReplicatedStorage")
-local Run=game:GetService("RunService")
-local UIS=game:GetService("UserInputService")
-local C=require(RS.Titan.Config)
-local W=require(script.Parent.Port)
-local rig=require(script.Parent.Rig)
-local make=require(script.Parent.Hud)
-local V,F,A=Vector3.new,CFrame.new,CFrame.Angles
-local port=W.build()
-local cam=workspace.CurrentCamera :: Camera
-cam.CameraType=Enum.CameraType.Scriptable
-local state:any={lite=true,menu=false,photo=false,bag=false,watch=false,signals=false,cockpit=false,pads={},use=""}
-local latest:any=nil
-local rendered:any=nil
-local hud:any=nil
-local number=0
-local history:{any}={}
-local replay:{any}={}
-local replayAt=0
-local lastPage=""
-local clock=0
-local stick=Vector2.zero
-local facing=V(0,0,-1)
-local function send(k:string,v:number?,w:number?)
- if not latest or state.watch then return end
- number+=1 RS.Command:FireServer(latest.epoch,number,k,v or 0,w or 0)
+local RS = game:GetService("ReplicatedStorage")
+local Run = game:GetService("RunService")
+local UIS = game:GetService("UserInputService")
+RS:WaitForChild("Titan"):WaitForChild("Config")
+RS:WaitForChild("Command")
+RS:WaitForChild("Frame")
+local W = require(script.Parent.Port)
+local rig = require(script.Parent.Rig)
+local make = require(script.Parent.Hud)
+local V, F = Vector3.new, CFrame.new
+local port = W.build()
+local effects = require(script.Parent.Effects)()
+local cam = workspace.CurrentCamera :: Camera
+cam.CameraType = Enum.CameraType.Scriptable
+local state: any = {
+    lite = true,
+    menu = false,
+    photo = false,
+    bag = false,
+    watch = false,
+    signals = false,
+    cockpit = false,
+    pads = {},
+    use = "",
+}
+local latest: any = nil
+local rendered: any = nil
+local hud: any = nil
+local number = 0
+local history: { any } = {}
+local replay: { any } = {}
+local replayAt = 0
+local lastPage = ""
+local clock = 0
+local stick = Vector2.zero
+local aim = 0
+local facing = V(0, 0, -1)
+local function send(k: string, v: number?, w: number?)
+    if not latest or state.watch then
+        return
+    end
+    number += 1
+    RS.Command:FireServer(latest.epoch, number, k, v or 0, w or 0)
 end
-local function refresh(d:any)
- if not d then return end
- rendered=d
- hud.paint(d,state)
- local page=if not d.s then "Home" elseif d.s.status=="Play" or state.watch then "Play" else "Report"
- if page~=lastPage then hud.select(page) lastPage=page end
+local function refresh(d: any)
+    if not d then
+        return
+    end
+    rendered = d
+    hud.paint(d, state)
+    local page = if not d.s then "Home" elseif d.s.status == "Play" or state.watch then "Play" else "Report"
+    if page ~= lastPage then
+        hud.select(page)
+        lastPage = page
+    end
 end
-local function act(k:string,v:number?)
- if not latest or state.watch then return end
- local s=latest.s
- if k=="Lite" then state.lite=not state.lite
- elseif k=="Photo" then state.photo=not state.photo
- elseif k=="Bag" then state.bag=not state.bag
- elseif k=="Menu" then state.menu=not state.menu state.signals=false
- elseif k=="Cockpit" then
-  if not s then state.photo=not state.photo else state.cockpit=not state.cockpit end
-  state.menu=false
- elseif k=="Ping" then state.signals=not state.signals state.menu=false
- elseif k=="Replay" and #history>0 then
-  state.watch=true replay=table.clone(history) replayAt=clock refresh(replay[1]) return
- else
-  state.menu=false state.signals=false
-  if k=="Pad" then k=state.pads[v] or "" end
-  if k=="Context" then k=state.use end
-  if k=="Join" and latest.ready then k="Unready" end
-  if k=="Skill" or k=="Tune" or k=="Evolve" or k=="Fuse" or k=="Recycle" or k=="Craft" or k=="Home" then
-   if k~="Skill" and not (k=="Home" and s and s.status~="Play") and (state.confirm~=k or state.timeout<clock) then
-    state.confirm=k state.timeout=clock+3 state.menu=k=="Home" refresh(latest) return
-   end
-  end
-  state.confirm=nil
-  if k~="" then send(k,v) end
- end
- refresh(latest)
+local function act(k: string, v: number?)
+    if not latest or state.watch then
+        return
+    end
+    local s = latest.s
+    if k == "Lite" then
+        state.lite = not state.lite
+    elseif k == "Photo" then
+        state.photo = not state.photo
+    elseif k == "Bag" then
+        state.bag = not state.bag
+    elseif k == "Menu" then
+        state.menu = not state.menu
+        state.signals = false
+    elseif k == "Cockpit" then
+        if not s then
+            state.photo = not state.photo
+        else
+            state.cockpit = not state.cockpit
+        end
+        state.menu = false
+    elseif k == "Ping" then
+        state.signals = not state.signals
+        state.menu = false
+    elseif k == "Replay" and #history > 0 then
+        state.watch = true
+        replay = table.clone(history)
+        replayAt = clock
+        refresh(replay[1])
+        return
+    else
+        state.menu = false
+        state.signals = false
+        if k == "Pad" then
+            k = state.pads[v] or ""
+        end
+        if k == "Context" then
+            k = state.use
+        end
+        if k == "Join" and latest.ready then
+            k = "Unready"
+        end
+        if
+            k == "Skill"
+            or k == "Tune"
+            or k == "Evolve"
+            or k == "Fuse"
+            or k == "Recycle"
+            or k == "Craft"
+            or k == "Home"
+        then
+            if
+                k ~= "Skill"
+                and not (k == "Home" and s and s.status ~= "Play")
+                and (state.confirm ~= k or state.timeout < clock)
+            then
+                state.confirm = k
+                state.timeout = clock + 3
+                state.menu = k == "Home"
+                refresh(latest)
+                return
+            end
+        end
+        state.confirm = nil
+        if k ~= "" then
+            send(k, v)
+        end
+    end
+    refresh(latest)
 end
-hud=make(act)
-RS.Frame.OnClientEvent:Connect(function(d:any)
- if not latest or latest.epoch~=d.epoch or (latest.s and not d.s) then
-  history={} state.watch=false state.menu=false state.photo=false state.cockpit=false state.confirm=nil state.signals=false
- end
- latest=d
- if d.s and d.s.status=="Play" then
-  table.insert(history,d)
-  while #history>1 and d.s.t-history[1].s.t>8 do table.remove(history,1) end
- end
- if not state.watch then refresh(d) end
+hud = make(act)
+RS.Frame.OnClientEvent:Connect(function(d: any)
+    if not latest or latest.epoch ~= d.epoch or (latest.s and not d.s) then
+        history = {}
+        state.watch = false
+        state.menu = false
+        state.photo = false
+        state.cockpit = false
+        state.confirm = nil
+        state.signals = false
+    end
+    latest = d
+    if d.s and d.s.status == "Play" then
+        table.insert(history, d)
+        while #history > 1 and d.s.t - history[1].s.t > 8 do
+            table.remove(history, 1)
+        end
+    end
+    if not state.watch then
+        refresh(d)
+    end
 end)
-local map:any={Q="Guard",LeftShift="Dash",E="Gun",R="Finish",X="Vent",H="Repair",Z="Ping",K="Skill",T="Slow",
- G="Emergency",B="Target",V="Cockpit",L="Lite",One="Pump",Two="Rail",Y="Cannon",J="Burst",Tab="Menu",
- ButtonL2="Guard",ButtonR1="Gun",ButtonL1="Dash",ButtonB="Repair",DPadUp="Menu",DPadRight="Target",DPadLeft="Vent",DPadDown="Ping"}
-UIS.InputBegan:Connect(function(o,used)
- if not latest or UIS:GetFocusedTextBox() then return end
- local k=o.KeyCode.Name
- if used and k~="Tab" then return end
- if not latest.s then
-  if k=="Return" then act("Join") elseif k=="L" or k=="V" then act(map[k]) end
-  return
- end
- if latest.s.status~="Play" then return end
- local seat=latest.seat
- if o.UserInputType==Enum.UserInputType.MouseButton1 or k=="ButtonR2" then act(if seat=="Right" then "Right" else "Left")
- elseif o.UserInputType==Enum.UserInputType.MouseButton2 then
-  if seat=="Right" then act("Target") else act("Right") end
- elseif k=="F" or k=="ButtonX" then
-  local m=latest.s.mechs[latest.index]
-  act(if seat=="Right" or (seat=="Solo" and m.counter>latest.s.t) then "Pull" else "Pin")
- elseif k=="C" or k=="ButtonY" then act(if state.use~="" then state.use else "Drive")
- elseif map[k] then act(map[k]) end
+local map: any = {
+    Q = "Guard",
+    LeftShift = "Dash",
+    E = "Gun",
+    R = "Finish",
+    X = "Vent",
+    H = "Repair",
+    Z = "Ping",
+    K = "Skill",
+    T = "Slow",
+    G = "Emergency",
+    B = "Target",
+    V = "Cockpit",
+    L = "Lite",
+    One = "Pump",
+    Two = "Rail",
+    Y = "Cannon",
+    J = "Burst",
+    Tab = "Menu",
+    ButtonL2 = "Guard",
+    ButtonR1 = "Gun",
+    ButtonL1 = "Dash",
+    ButtonB = "Repair",
+    DPadUp = "Menu",
+    DPadRight = "Target",
+    DPadLeft = "Vent",
+    DPadDown = "Ping",
+}
+UIS.InputBegan:Connect(function(o, used)
+    if not latest or UIS:GetFocusedTextBox() then
+        return
+    end
+    local k = o.KeyCode.Name
+    if used and k ~= "Tab" then
+        return
+    end
+    if not latest.s then
+        if k == "Return" then
+            act("Join")
+        elseif k == "L" or k == "V" then
+            act(map[k])
+        end
+        return
+    end
+    if latest.s.status ~= "Play" then
+        return
+    end
+    local seat = latest.seat
+    if o.UserInputType == Enum.UserInputType.MouseButton1 or k == "ButtonR2" then
+        act(if seat == "Right" then "Right" else "Left")
+    elseif o.UserInputType == Enum.UserInputType.MouseButton2 then
+        if seat == "Right" then
+            act("Target")
+        else
+            act("Right")
+        end
+    elseif k == "F" or k == "ButtonX" then
+        local m = latest.s.mechs[latest.index]
+        act(if seat == "Right" or (seat == "Solo" and m.counter > latest.s.t) then "Pull" else "Pin")
+    elseif k == "C" or k == "ButtonY" then
+        act(if state.use ~= "" then state.use else "Drive")
+    elseif map[k] then
+        act(map[k])
+    end
 end)
 UIS.InputChanged:Connect(function(o)
- if o.KeyCode==Enum.KeyCode.Thumbstick1 then stick=Vector2.new(o.Position.X,-o.Position.Y) end
+    if o.KeyCode == Enum.KeyCode.Thumbstick2 then
+        aim = o.Position.X
+    end
+    if o.UserInputType == Enum.UserInputType.MouseMovement and latest and latest.seat == "Right" then
+        aim = math.clamp(o.Position.X / math.max(1, cam.ViewportSize.X) * 2 - 1, -1, 1)
+    end
+    if o.KeyCode == Enum.KeyCode.Thumbstick1 then
+        stick = Vector2.new(o.Position.X, -o.Position.Y)
+    end
 end)
-local function key(k:Enum.KeyCode):number return if UIS:IsKeyDown(k) then 1 else 0 end
-local team:any={}
-local beast:any=nil
-local sent=0
-local function ensure(old:any,foe:boolean,keyId:number):any
- if old and old.key==keyId then return old end
- if old then old.root:Destroy() end
- return rig(foe,keyId)
+local function key(k: Enum.KeyCode): number
+    return if UIS:IsKeyDown(k) then 1 else 0
 end
-local beam=W.box(workspace,V(1,1,1),F(0,-20,0),Color3.fromHex("5fffea"),Enum.Material.Neon)
-local flare=W.box(workspace,V(1,1,1),F(0,-20,0),Color3.fromHex("ffc958"),Enum.Material.Neon,"Ball")
-local hitTime=0
-local lastHit=-1
-local flash=0
-local function view(pos:Vector3,focus:Vector3,fov:number,dt:number,fast:boolean?)
- local cf=CFrame.lookAt(pos,focus)
- cam.CameraType=Enum.CameraType.Scriptable
- cam.CFrame=cam.CFrame:Lerp(cf,if fast then 1 else 1-math.exp(-dt*8))
- cam.Focus=F(focus) cam.FieldOfView=fov
+local team: any = {}
+local beast: any = nil
+local add: any = nil
+local sent = 0
+local function ensure(old: any, foe: boolean, keyId: number): any
+    if old and old.key == keyId then
+        return old
+    end
+    if old then
+        old.root:Destroy()
+    end
+    return rig(foe, keyId)
 end
-local prev=0
-local lastClock=0
-local simT=-1
-local function update(dt:number)
- clock+=dt
- if not latest then return end
- if state.confirm and clock>state.timeout then state.confirm=nil end
- if state.watch then
-  local elapsed=clock-replayAt
-  if elapsed>8 or not latest.s then state.watch=false refresh(latest)
-  else
-   while #replay>1 and replay[2].s.t-replay[1].s.t<=elapsed-(replay[1].s.t-history[1].s.t) do table.remove(replay,1) end
-   if rendered~=replay[1] then refresh(replay[1]) end
-  end
- end
- local d=rendered
- local s=d.s
- port(s,state.lite)
- local count=if s then #s.mechs else 1
- for i=#team,count+1,-1 do team[i].root:Destroy() team[i]=nil end
- if not s then
-  if beast then beast.root:Destroy() beast=nil end
-  beam.Transparency=1 flare.Transparency=1
-  team[1]=ensure(team[1],false,d.frame)
-  team[1].draw({x=0,z=0,yaw=0,hp=100,step=0,walk=0,hit=0,action="",aim=0,guard=0},clock,dt)
-  local theta=if state.photo then clock*.38 else .62+math.sin(clock*.23)*.16
-  local off=if state.photo then 0 else 7.2
-  local focus=V(-math.cos(theta)*off,12,-math.sin(theta)*off)
-  view(focus+V(math.sin(theta)*39,2,-math.cos(theta)*39),focus,49,dt)
-  return
- end
- local m,e=s.mechs[d.index],s.enemy
- if simT~=s.t then simT=s.t lastClock=clock end
- local t=s.t+math.min(.1,clock-lastClock)
- local center=V(m.x,14,m.z)
- local target=V(e.x,if e.kind==3 then 16 else 9,e.z)
- local dir=V(e.x-m.x,0,e.z-m.z)
- if dir.Magnitude>.1 then facing=dir.Unit end
- local right=facing:Cross(Vector3.yAxis)
- if not state.watch and s.status=="Play" and clock-sent>=.075 then
-  sent=clock
-  if d.seat~="Right" then
-   local axis=Vector2.new(key(Enum.KeyCode.D)-key(Enum.KeyCode.A),key(Enum.KeyCode.S)-key(Enum.KeyCode.W))+hud.axis()
-   if stick.Magnitude>.13 then axis+=stick end
-   local move=right*axis.X-facing*axis.Y
-   send("Move",move.X,move.Z)
-  end
- end
- if m.impact~=lastHit then
-  lastHit=m.impact
-  if lastHit>0 then hitTime=clock+.105 flash=clock+.24 end
- end
- local freeze=if not state.lite and clock<hitTime then .001 else dt
- if not state.lite or clock-prev>=1/45 then
-  prev=clock
-  for i,b in ipairs(s.mechs) do team[i]=ensure(team[i],false,b.frame) team[i].draw(b,t,freeze) end
-  beast=ensure(beast,true,e.kind) beast.draw(e,t,freeze)
- end
- local fire=m.action=="Gun" or m.action=="Burst"
- if fire and t>=m.when-.03 and t<m.when+.19 then
-  local start=center+right*7+facing*8
-  beam.Size=V(1.3,1.3,(target-start).Magnitude)
-  beam.CFrame=CFrame.lookAt((start+target)*.5,target) beam.Transparency=.12
- else beam.Transparency=1 end
- if clock<flash then
-  flare.Position=target-facing*5 flare.Size=Vector3.one*(2+10*(1-(flash-clock)/.24)) flare.Transparency=1-(flash-clock)/.24
- else flare.Transparency=1 end
- local kick=if state.lite then 0 else math.max(0,flash-clock)*9
- if state.cockpit and not state.watch then
-  local eye=center+V(0,8,0)+facing*6
-  view(eye,eye+facing*40+V(0,-5,0),82,dt,true)
- else
-  local radius=math.clamp(dir.Magnitude*.36,16,39)
-  local focus=center+facing*radius+right*4
-  local side=if state.watch then -41 else math.clamp(41-dir.Magnitude*.2,16,39)
-  local pos=center-facing*(29+kick)+right*side+V(0,if state.watch then 12 else 24,0)
-  if m.action=="Finish" and not state.lite then pos=center+right*42+V(0,1,0) end
-  view(pos,focus+V(0,kick,0),if state.watch then 54 else 61,dt)
- end
+local beam = W.box(workspace, V(1, 1, 1), F(0, -20, 0), Color3.fromHex("5fffea"), Enum.Material.Neon)
+local flare = W.box(workspace, V(1, 1, 1), F(0, -20, 0), Color3.fromHex("ffc958"), Enum.Material.Neon, "Ball")
+local hitTime = 0
+local lastHit = -1
+local flash = 0
+local function view(pos: Vector3, focus: Vector3, fov: number, dt: number, fast: boolean?)
+    local cf = CFrame.lookAt(pos, focus)
+    cam.CameraType = Enum.CameraType.Scriptable
+    cam.CFrame = cam.CFrame:Lerp(cf, if fast then 1 else 1 - math.exp(-dt * 8))
+    cam.Focus = F(focus)
+    cam.FieldOfView = fov
 end
-Run:BindToRenderStep("TSBridge",Enum.RenderPriority.Camera.Value+1,update)
+local prev = 0
+local lastClock = 0
+local simT = -1
+local function update(dt: number)
+    clock += dt
+    if not latest then
+        return
+    end
+    if state.confirm and clock > state.timeout then
+        state.confirm = nil
+    end
+    if state.watch then
+        local elapsed = clock - replayAt
+        if elapsed > 8 or not latest.s then
+            state.watch = false
+            refresh(latest)
+        else
+            while
+                #replay > 1 and replay[2].s.t - replay[1].s.t <= elapsed - (replay[1].s.t - history[1].s.t)
+            do
+                table.remove(replay, 1)
+            end
+            if rendered ~= replay[1] then
+                refresh(replay[1])
+            end
+        end
+    end
+    local d = rendered
+    local s = d.s
+    port(s, state.lite)
+    if add and (not s or not s.add) then
+        add.root:Destroy()
+        add = nil
+    end
+    local count = if s then #s.mechs else 1
+    for i = #team, count + 1, -1 do
+        team[i].root:Destroy()
+        team[i] = nil
+    end
+    if not s then
+        if beast then
+            beast.root:Destroy()
+            beast = nil
+        end
+        beam.Transparency = 1
+        flare.Transparency = 1
+        effects(nil, nil, clock, state.lite)
+        team[1] = ensure(team[1], false, d.frame)
+        team[1].draw(
+            { x = 0, z = 0, yaw = 0, hp = 100, step = 0, walk = 0, hit = 0, action = "", aim = 0, guard = 0 },
+            clock,
+            dt
+        )
+        local theta = if state.photo then clock * 0.38 else 0.62 + math.sin(clock * 0.23) * 0.16
+        local off = if state.photo then 0 else -8.4
+        local focus = V(-math.cos(theta) * off, 13, -math.sin(theta) * off)
+        view(focus + V(math.sin(theta) * 43, 2, -math.cos(theta) * 43), focus, 49, dt)
+        return
+    end
+    local m, e = s.mechs[d.index], s.enemy
+    if simT ~= s.t then
+        simT = s.t
+        lastClock = clock
+    end
+    local t = s.t + math.min(0.1, clock - lastClock)
+    effects(m, e, clock, state.lite)
+    local center = V(m.x, 14, m.z)
+    local target = V(e.x, if e.kind == 3 then 16 else 9, e.z)
+    if m.target == 2 then
+        target -= V(0, 6, 0)
+    elseif m.target == 3 then
+        target += V(-math.sin(e.yaw) * 11, 0, math.cos(e.yaw) * 11)
+    end
+    local dir = V(e.x - m.x, 0, e.z - m.z)
+    if dir.Magnitude > 0.1 then
+        facing = dir.Unit
+    end
+    local right = facing:Cross(Vector3.yAxis)
+    if not state.watch and s.status == "Play" and clock - sent >= 0.075 then
+        sent = clock
+        if d.seat ~= "Right" then
+            local axis = Vector2.new(
+                key(Enum.KeyCode.D) - key(Enum.KeyCode.A),
+                key(Enum.KeyCode.S) - key(Enum.KeyCode.W)
+            ) + hud.axis()
+            if stick.Magnitude > 0.13 then
+                axis += stick
+            end
+            local move = right * axis.X - facing * axis.Y
+            send("Move", move.X, move.Z)
+        else
+            send("Aim", aim)
+        end
+    end
+    if m.impact ~= lastHit then
+        lastHit = m.impact
+        if lastHit > 0 then
+            hitTime = clock + 0.105
+            flash = clock + 0.24
+        end
+    end
+    local freeze = if not state.lite and clock < hitTime then 0.001 else dt
+    if not state.lite or clock - prev >= 1 / 45 then
+        prev = clock
+        for i, b in ipairs(s.mechs :: { any }) do
+            team[i] = ensure(team[i], false, b.frame)
+            team[i].draw(b, t, freeze)
+        end
+        beast = ensure(beast, true, e.kind)
+        beast.draw(e, t, freeze)
+        if s.add then
+            add = ensure(add, true, 1)
+            add.draw(s.add, t, freeze)
+        end
+    end
+    local fire = m.action == "Gun" or m.action == "Burst"
+    if fire and t >= m.when - 0.03 and t < m.when + 0.19 then
+        if m.action == "Gun" and s.add and (m.x - s.add.x) ^ 2 + (m.z - s.add.z) ^ 2 < 110 ^ 2 then
+            target = V(s.add.x, 9, s.add.z)
+        end
+        local start = center + right * 7 + facing * 8
+        beam.Size = V(1.3, 1.3, (target - start).Magnitude)
+        beam.CFrame = CFrame.lookAt((start + target) * 0.5, target)
+        beam.Transparency = 0.12
+    else
+        beam.Transparency = 1
+    end
+    if clock < flash then
+        flare.Position = target - facing * 5
+        flare.Size = Vector3.one * (2 + 10 * (1 - (flash - clock) / 0.24))
+        flare.Transparency = 1 - (flash - clock) / 0.24
+    else
+        flare.Transparency = 1
+    end
+    local kick = if state.lite then 0 else math.max(0, flash - clock) * 9
+    if state.cockpit and not state.watch then
+        local eye = center + V(0, 8, 0) + facing * 6
+        view(eye, eye + facing * 40 + V(0, -5, 0), 82, dt, true)
+    else
+        local radius = math.clamp(dir.Magnitude * 0.36, 16, 39)
+        local focus = center + facing * radius + right * (4 + (if d.seat == "Right" then 5 * m.aim else 0))
+        local side = if state.watch then -41 else math.clamp(41 - dir.Magnitude * 0.2, 16, 39)
+        local pos = center - facing * (29 + kick) + right * side + V(0, if state.watch then 12 else 24, 0)
+        if m.action == "Finish" and not state.lite then
+            pos = center + right * 42 + V(0, 1, 0)
+        end
+        view(pos, focus + V(0, kick, 0), if state.watch then 54 else 61, dt)
+    end
+end
+Run:BindToRenderStep("TSBridge", Enum.RenderPriority.Camera.Value + 1, update)

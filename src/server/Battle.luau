@@ -1,348 +1,807 @@
 --!strict
 -- Deterministic simulation. Coordinates are X,Z in studs, angles use forward = -Z.
-return function(C:any,R:any)
- local B:any={}
- local T=C.tune
- local function dist(a:any,b:any):number
-  return math.sqrt((a.x-b.x)^2+(a.z-b.z)^2)
- end
- local function unit(x:number,z:number)
-  local d=math.max(.001,math.sqrt(x*x+z*z))
-  return x/d,z/d
- end
- local function move(a:any,x:number,z:number)
-  a.x=math.clamp(a.x+x,-138,138) a.z=math.clamp(a.z+z,-147,147)
- end
- local function note(s:any,msg:string)
-  s.notice=msg s.expiry=s.t+2.6
- end
- local function spawn(s:any)
-  local k=if s.wave==5 then 3 elseif s.wave==2 or (s.wave==4 and s.remaining==1) then 2 else 1
-  local f=C.foes[k]
-  local hp=math.floor(f.hp*(1+.66*(#s.mechs-1))*(if s.mode==9 then .65 else 1))
-  s.serial+=1
-  s.enemy={x=0,z=if s.serial==1 then -48 else -111,yaw=math.pi,hp=hp,max=hp,kind=k,phase=1,
-   state="Chase",ready=s.t+2,untilAt=0,stun=0,immune=0,attack="",ax=0,az=0,tx=0,tz=0,
-   plates={130,110,105},opened=0,limp=0,tail=0,hit=0,turn=0,blocks=0,air=0,step=0,slow=0}
-  s.hazard=nil s.respawn=0
- end
- function B.new(specs:any,mode:number,seed:number):any
-  local s:any={t=0,mode=mode,seed=seed,mechs={},wave=1,remaining=T.stages[1],serial=0,score=0,core=100,
-   votes={},branch="",voting=0,respawn=0,loss=0,status="Play",notice="",expiry=0,
-   fx=0,rail=false,cart=-86,saved=0,breaks=0,leak=0,blackout=0,
-   rescue={x=-85,z=12},slow=false,stats={},nextCrisis=70,crisis=0,bonus=0,tip="",pins={true,true,true,true}}
-  for i,p in ipairs(specs) do
-   local f=C.frames[p.frame]
-   local m:any={frame=p.frame,kit=p.kit,hp=f.hp,max=f.hp,energy=100,heat=0,sync=0,mode="Normal",
-    x=(i-(#specs+1)/2)*32,z=47,vx=0,vz=0,dx=0,dz=0,yaw=0,step=0,walk=0,od=0,aim=0,used=false,
-    untilAt=0,ask="",deadline=0,window=0,retry=0,driveWait=0,nextCool=0,nextEnergy=0,arm=100,leg=100,chest=100,
-    guard=0,parry=0,ready=0,shieldReady=0,dash=0,target=1,action="",hit=0,when=0,pending=false,cd=0,
-    counter=0,pinned=0,shove=0,impact=0,revive=0,aid=0,skill=0,pulse=0,boost=0,mark=0}
-   table.insert(s.mechs,m)
-  end
-  spawn(s)
-  note(s,"Q  /  Đỡ cú húc khi vòng đỏ khép lại")
-  return s
- end
- function B.register(s:any,id:number)
-  if not s.stats[id] then s.stats[id]={damage=0,block=0,aid=0,combo=0,breaks=0,active=0} end
- end
- local function finish(s:any,result:string,reason:string)
-  s.status=result s.tip=reason
-  for _,m in ipairs(s.mechs :: {any}) do R.stop(m) m.pending=false end
- end
- local function stun(e:any,t:number,d:number)
-  if e.immune<=t then
-   e.stun=t+d e.immune=e.stun+3 e.state="Stun" e.ready=e.stun+.8
-  end
- end
- local function hurt(s:any,m:any,dmg:number,blockable:boolean)
-  local t,e=s.t,s.enemy
-  if m.hp<=0 or m.dash>t then return end
-  if blockable and m.guard>t then
-   local stat=s.stats[m.defender]
-   if stat then stat.block+=1 end
-   if m.parry>t then
-    stun(e,t,1.1) m.counter=t+1 m.shove=t+1.2 R.sync(m,8)
-    note(s,"PARRY  •  F kéo ngược hoặc E phá giáp")
-    return
-   end
-   dmg*=if C.alt(m.kit,3) then .4 else .18
-   e.blocks+=1
-  elseif s.serial==1 and not m.cover and blockable then
-   m.cover=true note(s,"Đã che đòn đầu • Giữ Q khi quái chuẩn bị húc") return
-  end
-  local n=dmg*C.frames[m.frame].armor*(if m.boost>t then .55 else 1)
-  m.hp=if s.mode==9 then math.max(1,m.hp-n) else math.max(0,m.hp-n)
-  m.hit=t
-  local part=({"arm","leg","chest"})[1+e.turn%3]
-  m[part]=math.max(0,m[part]-n*.58)
-  if m.hp==0 then m.pending=false m.revive=t+T.rescue end
-  R.check(m,t)
- end
- local function strike(s:any,m:any)
-  local e,t,k=s.enemy,s.t,m.action
-  local st=s.stats[m.by]
-  if e.hp<=0 or not st then return end
-  local ranged=k=="Gun" or k=="Burst"
-  local d=dist(m,e)
-  local reach=if ranged then 230 elseif k=="Pull" then 78 else 38
-  if d>reach or e.state=="Dive" then note(s,"Ngoài tầm • Áp sát mục tiêu") return end
-  local damage=({Left=38,Right=44,Gun=58,Pull=24,Pin=18,Finish=9999,Burst=115} :: {[string]:number})[k] or 0
-  if k=="Finish" and e.hp>e.max*.12 then return end
-  local combo=0
-  if k=="Pin" then
-   stun(e,t,1.5) m.pinned=t+1.5
-  elseif k=="Pull" and m.counter>t then
-   combo=3 m.counter=0 e.air=t+1.3 stun(e,t,1.35)
-  elseif e.air>t and not ranged then combo=4 e.air=0
-  elseif k=="Burst" then combo=5
-  elseif k=="Gun" and m.shove>t then combo=2 m.shove=0
-  elseif m.pinned>t then m.pinned=0 combo=1 end
-  if combo>0 then
-   note(s,C.combos[combo]) R.sync(m,12) st.combo+=1
-   damage*=if m.sync>=70 then 1.85 else 1.45
-  end
-  if k=="Pull" then
-   local x,z=unit(m.x-e.x,m.z-e.z)
-   move(e,x*math.min(d-19,23),z*math.min(d-19,23))
-  end
-  local f=C.frames[m.frame]
-  local i=m.target
-  local power:number=f.power*(if m.mode=="Critical" then 1.25 elseif m.od>t then 1.15 else 1)
-  if m.arm<30 then power*=.76 end
-  if k=="Gun" then
-   damage*=({1,1.08,1.18})[m.frame]*(if C.alt(m.kit,1) then (if d<60 then 1.34 else .66) else 1)
-  elseif k=="Pull" and C.alt(m.kit,2) then damage+=15 end
-  if m.pulse>t then damage*=1.2 end
-  if m.mark>t or C.alt(m.kit,6) then damage*=1.08 end
-  if e.plates[i]>0 then
-   e.plates[i]-=if combo==1 then 1000 else damage*power
-   if e.plates[i]<=0 then
-    R.sync(m,12) s.breaks+=1 st.breaks+=1
-    if i==1 then e.opened=t+7 elseif i==2 then e.limp=t+12 else e.tail=t+15 end
-    if combo==0 then note(s,"GIÁP VỠ  /  "..C.parts[i]) end
-    stun(e,t,1)
-   else damage*=.75 end
-  elseif e.opened>t then damage*=1.22 end
-  if combo==2 then e.opened=t+5 end
-  if k=="Left" or k=="Right" or k=="Finish" then
-   local x,z=unit(e.x-m.x,e.z-m.z)
-   local push=if e.kind==3 then 2 else 7
-   move(e,x*push,z*push)
-   for j,p in ipairs({{-62,-55},{62,-55},{-62,55},{62,55}}) do
-    if s.pins[j] and (e.x-p[1])^2+(e.z-p[2])^2<18^2 then
-     s.pins[j]=false damage+=75 stun(e,t,1.6) note(s,"TRỤ NEO  /  +75")
+return function(C: any, R: any)
+    local B: any = {}
+    local T = C.tune
+    local function dist(a: any, b: any): number
+        return math.sqrt((a.x - b.x) ^ 2 + (a.z - b.z) ^ 2)
     end
-   end
-  end
-  local dealt=math.min(e.hp,math.floor(damage*power))
-  st.damage+=dealt e.hp-=dealt e.hit=t m.impact=t s.fx+=1
-  if k~="Burst" then R.sync(m,3) end
-  if e.kind==3 then
-   while e.phase<3 and e.hp<=e.max*(if e.phase==1 then .70 else .35) do
-    e.phase+=1 e.plates={170,130,130} note(s,"LEVIATHAN   //   PHA 0"..e.phase)
-   end
-  end
- end
- function B.act(s:any,i:number,id:number,seat:string,k:string,spec:number):string
-  if s.status~="Play" then return "" end
-  local m,e,t=s.mechs[i],s.enemy,s.t
-  local st=s.stats[id]
-  if not st or not m or (seat=="Left" and C.right[k]) or (seat=="Right" and C.left[k]) then return "Sai ghế" end
-  if k=="Slow" and s.mode==9 then s.slow=not s.slow return "" end
-  if (k=="Pump" or k=="Rail") and s.voting>t then s.votes[tostring(id)]=k return "Đã chọn" end
-  if m.hp<=0 then return "Cần cứu hộ" end
-  if k=="Target" then m.target=m.target%3+1 return C.parts[m.target] end
-  if k=="Repair" and t>=m.aid then
-   local b:any=m
-   for _,a in ipairs(s.mechs :: {any}) do
-    if a~=m and a.hp<a.max and dist(a,m)<46 and a.hp/a.max<b.hp/b.max then b=a end
-   end
-   if b.hp==b.max and math.min(b.arm,b.leg,b.chest)>=100 then return "Máy nguyên vẹn" end
-   if b.hp==0 and t>b.revive then return "Đã hết thời gian" end
-   m.aid=t+30 b.hp=math.min(b.max,b.hp+(if C.alt(m.kit,6) then 40 else 90))
-   b.leg=100 b.chest=100 b.arm=100 st.aid+=1 return "Đã sửa"
-  end
-  if k=="Skill" and t>=m.skill then
-   m.skill=t+24
-   if spec==1 then m.pulse=t+7 elseif spec==2 then m.boost=t+9
-   elseif spec==3 then m.mark=t+12 e.opened=t+6
-   else m.heat=math.max(0,m.heat-30) m.hp=math.min(m.max,m.hp+55) end
-   st.aid+=1 return C.roles[spec]
-  end
-  if (k=="Drive" or k=="Emergency" or k=="Burst") then
-   if k=="Burst" and (t<m.ready or e.hp<=0) then return "" end
-   local ans=R.request(m,t,id,k,seat=="Solo",e.opened>t)
-   if ans~="OK" or k~="Burst" then return ans end
-  end
-  if k=="Guard" and t>=m.shieldReady and not m.pending then
-   m.guard=t+1.3 m.parry=t+.45 m.defender=id m.shieldReady=t+1.7
-   if C.alt(m.kit,3) then m.shove=t+1.2 end
-   return ""
-  end
-  if k=="Vent" and m.mode=="Normal" and not m.pending then m.mode="Vent" m.untilAt=t+1.5 return "" end
-  if t<m.ready or m.pending then return "" end
-  local weak=m.mode~="Normal" and m.mode~="Critical"
-  if k=="Dash" and not weak and m.leg>=25 and t>=m.cd then
-   if not R.spend(m,t,T.dash,0) then return "Thiếu pin" end
-   m.cd=t+1.6 m.dash=t+(if C.alt(m.kit,4) then .17 else .26)
-   local x,z=m.dx,m.dz
-   if x*x+z*z<.1 then x=math.cos(m.yaw) z=math.sin(m.yaw) end
-   m.vx=x*108 m.vz=z*108 return ""
-  end
-  if e.hp<=0 or not (C.left[k] or C.right[k] or k=="Burst") or k=="Guard" or k=="Dash" then return "" end
-  if weak and k~="Left" and k~="Right" and k~="Burst" then return "Đang hạ nhiệt" end
-  if k=="Finish" and (e.hp>e.max*.12 or dist(m,e)>38) then return "Áp sát khi HP quái ≤ 12%" end
-  if k=="Gun" then
-   if not R.spend(m,t,T.gun,T.gunHeat) then return "Cần 30 pin" end
-  elseif not weak and k~="Burst" then R.spend(m,t,0,T.punchHeat) end
-  m.action=k m.by=id m.pending=true m.guard=0 m.start=t
-  m.when=t+(if k=="Gun" then .23 elseif k=="Pin" then .22 else .45)
-  m.ready=m.when+(if k=="Pin" then .24 elseif m.frame==2 then .5 else .61)
-  return ""
- end
- B.hurt=hurt
- local function enemyStep(s:any,dt:number,a:any)
-  local e,t=s.enemy,s.t
-  local f=C.foes[e.kind]
-  local d=dist(e,a)
-  if e.stun>t then return end
-  if e.state=="Stun" then e.state="Chase" end
-  if e.state=="Chase" then
-   local x,z=unit(a.x-e.x,a.z-e.z)
-   e.yaw=math.atan2(x,-z)
-   local r=if e.kind==2 then 72 elseif e.kind==3 then 54 else 58
-   if d>24 and (d>r or t<e.ready) then
-    local step=f.speed*dt*(if e.limp>t then .52 else 1)
-    move(e,x*step,z*step) e.step+=step/6
-   end
-   if (d<=r or (e.kind==3 and e.phase>=2)) and t>=e.ready then
-    e.state="Wind" e.turn+=1
-    e.attack=if e.blocks>=2 then "Shock" elseif e.kind==2 then "Acid"
-     elseif e.kind==3 and e.phase>=2 and e.turn%2==0 then "Dive"
-     elseif e.kind==3 and e.tail<=t and e.turn%3==1 then "Tail" else "Rush"
-    if e.attack=="Shock" then e.blocks=0 end
-    e.ax=e.x e.az=e.z e.tx=a.x e.tz=a.z
-    if e.attack=="Tail" or e.attack=="Shock" then e.tx=e.x e.tz=e.z end
-    e.radius=({Shock=34,Acid=23,Dive=29,Tail=54,Rush=23})[e.attack]
-    e.duration=if e.attack=="Dive" or e.attack=="Shock" then 2.3 else 1.65
-    if s.mode==9 then e.duration=2 end
-    e.untilAt=t+e.duration
-    if e.attack=="Dive" then e.state="Dive" end
-   end
-  elseif e.state=="Recover" then
-   if t>=e.untilAt then e.state="Chase" end
-  else
-   if e.attack=="Rush" then
-    local fwd=math.clamp(1-(e.untilAt-t)/.38,0,1)
-    e.x=e.ax+(e.tx-e.ax)*fwd*.78 e.z=e.az+(e.tz-e.az)*fwd*.78
-   end
-   if t<e.untilAt then return end
-   if e.attack=="Dive" then e.x=e.tx e.z=e.tz end
-   if e.attack=="Acid" then s.hazard={x=e.tx,z=e.tz,expire=t+5} end
-   for _,m in ipairs(s.mechs :: {any}) do
-    if (m.x-e.tx)^2+(m.z-e.tz)^2<=e.radius^2 then hurt(s,m,f.damage,e.attack~="Shock") end
-   end
-   if e.state~="Stun" then e.state="Recover" e.untilAt=t+1.35 end
-   e.ready=t+3.7-e.phase*.33
-   if e.phase==3 then e.opened=t+2.8 end
-  end
- end
- local function wave(s:any)
-  local t=s.t
-  if s.mode==9 then spawn(s) return end
-  if s.respawn==0 then
-   s.score+=1 s.remaining-=1 s.respawn=t+3.5 s.hazard=nil
-   if s.remaining==0 and s.wave==3 then s.voting=t+T.vote s.respawn=s.voting end
-   if s.remaining==0 and s.wave==5 then
-    if s.mode==4 and s.saved<3 then finish(s,"Loss","Cứu đủ 3 điểm xanh trước khi hạ boss")
-    elseif s.mode==5 and s.cart<90 then finish(s,"Loss","Đi cùng xe màu vàng đến cửa thoát")
-    elseif s.mode==7 and s.breaks<3 then finish(s,"Loss","Chuyển điểm ngắm để phá thêm giáp")
-    else finish(s,"Win","Đã khóa khe nứt và bảo vệ cảng") end
-   end
-  elseif t>=s.respawn then
-   if s.remaining==0 then
-    s.wave+=1 s.remaining=T.stages[s.wave]
-    if s.wave==4 then
-     local vote=0
-     for _,v in pairs(s.votes) do vote+=if v=="Rail" then 1 else -1 end
-     s.branch=if vote>0 then "Rail" else "Pump" s.rail=vote>0 s.blackout=t+12
-     note(s,if s.rail then "Ngập hai bên • Đi giữa • Y bắn pháo ở đợt 5" else "Trạm bơm online • Sửa tại vòng xanh")
+    local function unit(x: number, z: number)
+        local d = math.max(0.001, math.sqrt(x * x + z * z))
+        return x / d, z / d
     end
-    for _,m in ipairs(s.mechs :: {any}) do if m.hp>0 then m.hp=math.min(m.max,m.hp+56) end end
-   end
-   spawn(s)
-  end
- end
- function B.step(s:any,dt:number)
-  if s.status~="Play" then return end
-  if s.slow then dt*=.5 end
-  s.t+=dt
-  local t,e=s.t,s.enemy
-  local nearest:any=nil
-  local escort=false
-  for _,m in ipairs(s.mechs :: {any}) do
-   R.tick(m,t,dt)
-   if m.hp<=0 then continue end
-   if m.pending and t>=m.when then m.pending=false strike(s,m) end
-   if t>=m.ready then m.action="" end
-   local speed=C.frames[m.frame].speed
-   if m.mode=="Vent" or m.leg<25 or m.guard>t then speed*=.6 end
-   if s.branch=="Rail" and math.abs(m.x)>70 then speed*=.56 end
-   if m.pending then speed*=.61 end
-   if t>m.dash then
-    local a=math.min(1,dt*8)
-    m.vx+=(m.dx*speed-m.vx)*a m.vz+=(m.dz*speed-m.vz)*a
-   end
-   move(m,m.vx*dt,m.vz*dt)
-   m.walk=math.sqrt(m.vx^2+m.vz^2) m.step+=m.walk*dt/6
-   local d=dist(m,e)
-   if d<16 and e.state~="Dive" then
-    local x,z=unit(m.x-e.x,m.z-e.z) move(m,x*(16-d),z*(16-d))
-   end
-   local aim=math.atan2(e.x-m.x,m.z-e.z)-m.yaw
-   m.yaw+=math.clamp(math.atan2(math.sin(aim),math.cos(aim)),-dt*3.2,dt*3.2)
-   if s.hazard and s.hazard.expire>t and dist(m,s.hazard)<23 then hurt(s,m,9*dt,false) end
-   if s.branch=="Pump" and dist(m,{x=-87,z=95})<18 then m.hp=math.min(m.max,m.hp+20*dt) end
-   if s.saved<3 and dist(m,s.rescue)<19 then
-    s.saved+=1 s.bonus+=1 s.rescue={x=if s.saved==1 then 87 else 0,z=if s.saved==1 then 55 else -96}
-    note(s,"SƠ TÁN  /  "..s.saved.." • 3")
-   end
-   if dist(m,{x=s.cart,z=90})<45 then escort=true end
-   if m.hp>0 and (not nearest or dist(nearest,e)>d) then nearest=m end
-  end
-  if escort or s.mode~=5 then s.cart=math.min(90,s.cart+dt*(if s.mode==5 then 8 else 2)) end
-  if not nearest then
-   if s.loss==0 then s.loss=t+T.rescue end
-   if t>=s.loss then finish(s,"Loss","Đội mất tín hiệu • Đỡ sớm và sửa bằng H") end
-   return
-  end
-  s.loss=0
-  if s.mode~=9 then
-   if s.mode==6 and t>=330 then finish(s,"Win","Tiếp viện đã đến") return end
-   if t>(if s.mode==2 then 540 else T.limit) then finish(s,"Loss","Hết thời gian") return end
-   if e.hp>0 and dist(e,{x=0,z=144})<52 then
-    s.core-=dt*1.2 s.leak+=dt
-   end
-   if s.crisis>0 then
-    if dist(nearest,{x=80,z=-85})<23 then
-     s.crisis=0 s.bonus+=1 note(s,"Đã khôi phục điện")
-    elseif t>=s.crisis then s.crisis=0 s.core-=13 note(s,"Trạm điện hỏng  /  -13%") end
-   elseif t>s.nextCrisis and e.state=="Chase" and t>s.blackout and e.hp>0 then
-    s.crisis=t+23 s.nextCrisis=t+87
-   end
-   if s.core<=(if s.mode==3 then 35 else 0) or (s.mode==8 and s.leak>=22) then
-    finish(s,"Loss","Lõi cảng thất thủ • Dẫn quái ra xa") return
-   end
-  end
-  if e.hp<=0 then wave(s) else enemyStep(s,dt,nearest) end
- end
- function B.rail(s:any)
-  if s.rail and s.wave==5 and s.enemy.hp>0 and s.status=="Play" then
-   s.rail=false s.enemy.plates={0,0,0} s.enemy.opened=s.t+12
-   s.enemy.hp=math.max(1,s.enemy.hp-s.enemy.max*.16) note(s,"PHÁO RAY  /  Lõi mở 12 giây")
-  end
- end
- return B
+    local function move(a: any, x: number, z: number)
+        a.x = math.clamp(a.x + x, -138, 138)
+        a.z = math.clamp(a.z + z, -147, 147)
+    end
+    local function note(s: any, msg: string)
+        s.notice = msg
+        s.expiry = s.t + 2.6
+    end
+    local function spawn(s: any)
+        local k = if s.wave == 5 then 3 elseif s.wave == 2 or (s.wave == 4 and s.remaining == 1) then 2 else 1
+        local f = C.foes[k]
+        local hp = math.floor(
+            f.hp
+                * (1 + 0.66 * (#s.mechs - 1))
+                * (
+                    if s.mode == 9
+                        then 0.65
+                        elseif s.mode == 2 then 1.32
+                        elseif s.serial == 0 then 1
+                        else T.hpScale
+                )
+        )
+        s.serial += 1
+        s.enemy = {
+            x = 0,
+            z = if s.serial == 1 then -48 else -111,
+            yaw = math.pi,
+            hp = hp,
+            max = hp,
+            kind = k,
+            phase = 1,
+            state = "Chase",
+            ready = s.t + 2,
+            untilAt = 0,
+            stun = 0,
+            immune = 0,
+            attack = "",
+            ax = 0,
+            az = 0,
+            tx = 0,
+            tz = 0,
+            plates = { 130, 110, 105 },
+            opened = 0,
+            limp = 0,
+            tail = 0,
+            hit = 0,
+            turn = 0,
+            blocks = 0,
+            air = 0,
+            step = 0,
+            slow = 0,
+        }
+        s.hazard = nil
+        s.respawn = 0
+        s.add = nil
+    end
+    function B.new(specs: any, mode: number, seed: number): any
+        local s: any = {
+            t = 0,
+            mode = mode,
+            seed = seed,
+            mechs = {},
+            wave = 1,
+            remaining = T.stages[1],
+            serial = 0,
+            score = 0,
+            core = 100,
+            votes = {},
+            branch = "",
+            voting = 0,
+            respawn = 0,
+            loss = 0,
+            status = "Play",
+            notice = "",
+            expiry = 0,
+            fx = 0,
+            rail = false,
+            cart = -86,
+            saved = 0,
+            breaks = 0,
+            leak = 0,
+            blackout = 0,
+            rescue = { x = -85, z = 12 },
+            slow = false,
+            stats = {},
+            nextCrisis = 70,
+            crisis = 0,
+            bonus = 0,
+            tip = "",
+            pins = { true, true, true, true },
+        }
+        for i, p in ipairs(specs) do
+            local f = C.frames[p.frame]
+            local m: any = {
+                frame = p.frame,
+                kit = p.kit,
+                hp = f.hp,
+                max = f.hp,
+                energy = 100,
+                heat = 0,
+                sync = 0,
+                mode = "Normal",
+                x = (i - (#specs + 1) / 2) * 32,
+                z = 47,
+                vx = 0,
+                vz = 0,
+                dx = 0,
+                dz = 0,
+                yaw = 0,
+                step = 0,
+                walk = 0,
+                od = 0,
+                aim = 0,
+                used = false,
+                untilAt = 0,
+                ask = "",
+                deadline = 0,
+                window = 0,
+                retry = 0,
+                driveWait = 0,
+                nextCool = 0,
+                nextEnergy = 0,
+                arm = 100,
+                leg = 100,
+                chest = 100,
+                guard = 0,
+                parry = 0,
+                ready = 0,
+                shieldReady = 0,
+                dash = 0,
+                target = 1,
+                action = "",
+                hit = 0,
+                when = 0,
+                pending = false,
+                cd = 0,
+                counter = 0,
+                pinned = 0,
+                shove = 0,
+                impact = 0,
+                revive = 0,
+                aid = 0,
+                skill = 0,
+                pulse = 0,
+                boost = 0,
+                mark = 0,
+            }
+            table.insert(s.mechs, m)
+        end
+        spawn(s)
+        note(s, "Q  /  Đỡ cú húc khi vòng đỏ khép lại")
+        return s
+    end
+    function B.register(s: any, id: number)
+        if not s.stats[id] then
+            s.stats[id] = { damage = 0, block = 0, aid = 0, combo = 0, breaks = 0, active = 0 }
+        end
+    end
+    local function finish(s: any, result: string, reason: string)
+        s.status = result
+        s.tip = reason
+        for _, m in ipairs(s.mechs :: { any }) do
+            R.stop(m)
+            m.pending = false
+        end
+    end
+    local function stun(e: any, t: number, d: number)
+        if e.immune <= t then
+            e.stun = t + d
+            e.immune = e.stun + 3
+            e.state = "Stun"
+            e.ready = e.stun + 0.8
+        end
+    end
+    local function hurt(s: any, m: any, dmg: number, blockable: boolean)
+        local t, e = s.t, s.enemy
+        if m.hp <= 0 or m.dash > t then
+            return
+        end
+        if blockable and m.guard > t then
+            local stat = s.stats[m.defender]
+            if stat then
+                stat.block += 1
+            end
+            if m.parry > t then
+                stun(e, t, 1.1)
+                m.counter = t + 1
+                m.shove = t + 1.2
+                R.sync(m, 8)
+                note(s, "PARRY  •  F kéo ngược hoặc E phá giáp")
+                return
+            end
+            dmg *= if C.alt(m.kit, 3) then 0.4 else 0.18
+            e.blocks += 1
+        elseif s.serial == 1 and not m.cover and blockable then
+            m.cover = true
+            note(s, "Đã che đòn đầu • Giữ Q khi quái chuẩn bị húc")
+            return
+        end
+        local n = dmg * C.frames[m.frame].armor * (if m.boost > t then 0.55 else 1)
+        m.hp = if s.mode == 9 then math.max(1, m.hp - n) else math.max(0, m.hp - n)
+        m.hit = t
+        local part = ({ "arm", "leg", "chest" })[1 + e.turn % 3]
+        m[part] = math.max(0, m[part] - n * 0.58)
+        if m.hp == 0 then
+            m.pending = false
+            m.revive = t + T.rescue
+        end
+        R.check(m, t)
+    end
+    local function strike(s: any, m: any)
+        local e, t, k = s.enemy, s.t, m.action
+        local st = s.stats[m.by]
+        if e.hp <= 0 or not st then
+            return
+        end
+        local ranged = k == "Gun" or k == "Burst"
+        local d = dist(m, e)
+        if k == "Gun" and s.add and dist(m, s.add) < 110 then
+            s.add.hp -= 52
+            s.add.hit = t
+            m.impact = t
+            st.damage += 52
+            R.sync(m, 4)
+            return
+        end
+        local reach = if ranged then 230 elseif k == "Pull" then 78 else 38
+        if d > reach or e.state == "Dive" then
+            note(s, "Ngoài tầm • Áp sát mục tiêu")
+            return
+        end
+        local damage = (
+            { Left = 38, Right = 44, Gun = 58, Pull = 24, Pin = 18, Finish = 9999, Burst = 115 } :: {
+                [string]: number,
+            }
+        )[k] or 0
+        if k == "Finish" and e.hp > e.max * 0.12 then
+            return
+        end
+        local combo = 0
+        if k == "Pin" then
+            local length = if m.frame == 6 then 2.25 else 1.5
+            stun(e, t, length)
+            m.pinned = t + length
+        elseif k == "Pull" and m.counter > t then
+            combo = 3
+            m.counter = 0
+            e.air = t + 1.3
+            stun(e, t, 1.35)
+        elseif e.air > t and not ranged then
+            combo = 4
+            e.air = 0
+        elseif k == "Burst" then
+            combo = 5
+        elseif k == "Gun" and m.shove > t then
+            combo = 2
+            m.shove = 0
+        elseif m.pinned > t then
+            m.pinned = 0
+            combo = 1
+        end
+        if combo > 0 then
+            note(s, C.combos[combo])
+            R.sync(m, 12)
+            st.combo += 1
+            damage *= if m.sync >= 70 then 1.85 else 1.45
+        end
+        if k == "Pull" then
+            local x, z = unit(m.x - e.x, m.z - e.z)
+            move(e, x * math.min(d - 19, 23), z * math.min(d - 19, 23))
+        end
+        local f = C.frames[m.frame]
+        local i = m.target
+        local power: number = f.power * (if m.mode == "Critical" then 1.25 elseif m.od > t then 1.15 else 1)
+        if m.arm < 30 then
+            power *= 0.76
+        end
+        if m.mode == "Lock" or m.mode == "Hot" or m.mode == "Vent" then
+            power *= 0.55
+        end
+        if k == "Gun" then
+            damage *= ({ 1, 1.08, 1.18, if d > 46 then 1.35 else 0.86, 1, 1 })[m.frame] * (if C.alt(m.kit, 1)
+                then (if d < 60 then 1.34 else 0.66)
+                else 1)
+        elseif k == "Pull" and C.alt(m.kit, 2) then
+            damage += 15
+        end
+        if m.pulse > t then
+            damage *= 1.2
+        end
+        if m.mark > t or C.alt(m.kit, 6) then
+            damage *= 1.08
+        end
+        if e.plates[i] > 0 then
+            e.plates[i] -= if combo == 1 then 1000 else damage * power
+            if e.plates[i] <= 0 then
+                R.sync(m, 12)
+                s.breaks += 1
+                st.breaks += 1
+                if i == 1 then
+                    e.opened = t + 7
+                elseif i == 2 then
+                    e.limp = t + 12
+                else
+                    e.tail = t + 15
+                end
+                if combo == 0 then
+                    note(s, "GIÁP VỠ  /  " .. C.parts[i])
+                end
+                stun(e, t, 1)
+            else
+                damage *= 0.75
+            end
+        elseif e.opened > t then
+            damage *= 1.22
+        end
+        if combo == 2 then
+            e.opened = t + 5
+        end
+        if k == "Left" or k == "Right" or k == "Finish" then
+            local x, z = unit(e.x - m.x, e.z - m.z)
+            local push = if e.kind == 3 then 2 else 7
+            move(e, x * push, z * push)
+            for j, p in ipairs({ { -62, -55 }, { 62, -55 }, { -62, 55 }, { 62, 55 } }) do
+                if s.pins[j] and (e.x - p[1]) ^ 2 + (e.z - p[2]) ^ 2 < 18 ^ 2 then
+                    s.pins[j] = false
+                    damage += 75
+                    stun(e, t, 1.6)
+                    note(s, "TRỤ NEO  /  +75")
+                end
+            end
+        end
+        local dealt = math.min(e.hp, math.floor(damage * power))
+        st.damage += dealt
+        e.hp -= dealt
+        e.hit = t
+        m.impact = t
+        s.fx += 1
+        if k ~= "Burst" then
+            R.sync(m, 3)
+        end
+        if e.kind == 3 then
+            while e.phase < 3 and e.hp <= e.max * (if e.phase == 1 then 0.70 else 0.35) do
+                e.phase += 1
+                e.plates = { 170, 130, 130 }
+                note(s, "LEVIATHAN   //   PHA 0" .. e.phase)
+            end
+        end
+    end
+    function B.act(s: any, i: number, id: number, seat: string, k: string, spec: number): string
+        if s.status ~= "Play" then
+            return ""
+        end
+        local m, e, t = s.mechs[i], s.enemy, s.t
+        local st = s.stats[id]
+        if not st or not m or (seat == "Left" and C.right[k]) or (seat == "Right" and C.left[k]) then
+            return "Sai ghế"
+        end
+        if k == "Slow" and s.mode == 9 then
+            s.slow = not s.slow
+            return ""
+        end
+        if (k == "Pump" or k == "Rail") and s.voting > t then
+            s.votes[tostring(id)] = k
+            return "Đã chọn"
+        end
+        if m.hp <= 0 then
+            return "Cần cứu hộ"
+        end
+        if k == "Target" then
+            m.target = m.target % 3 + 1
+            return C.parts[m.target]
+        end
+        if k == "Repair" and t >= m.aid then
+            local b: any = m
+            for _, a in ipairs(s.mechs :: { any }) do
+                if a ~= m and a.hp < a.max and dist(a, m) < 46 and a.hp / a.max < b.hp / b.max then
+                    b = a
+                end
+            end
+            if b.hp == b.max and math.min(b.arm, b.leg, b.chest) >= 100 then
+                return "Máy nguyên vẹn"
+            end
+            if b.hp == 0 and t > b.revive then
+                return "Đã hết thời gian"
+            end
+            if m.frame == 5 then
+                for _, ally in ipairs(s.mechs :: { any }) do
+                    if ally ~= b and ally.hp > 0 and dist(m, ally) < 68 then
+                        ally.hp = math.min(ally.max, ally.hp + 42)
+                    end
+                end
+            end
+            m.aid = t + (if m.frame == 5 then 21 else 30)
+            b.hp = math.min(b.max, b.hp + (if C.alt(m.kit, 6) then 40 else 90))
+            b.leg = 100
+            b.chest = 100
+            b.arm = 100
+            st.aid += 1
+            return "Đã sửa"
+        end
+        if k == "Skill" and t >= m.skill then
+            m.skill = t + 24
+            if spec == 1 then
+                m.pulse = t + 7
+            elseif spec == 2 then
+                m.boost = t + 9
+            elseif spec == 3 then
+                m.mark = t + 12
+                e.opened = t + 6
+            else
+                m.heat = math.max(0, m.heat - 30)
+                m.hp = math.min(m.max, m.hp + 55)
+            end
+            st.aid += 1
+            return C.roles[spec]
+        end
+        if k == "Drive" or k == "Emergency" or k == "Burst" then
+            if k == "Burst" and (t < m.ready or e.hp <= 0) then
+                return ""
+            end
+            local ans = R.request(m, t, id, k, seat == "Solo", e.opened > t)
+            if ans ~= "OK" or k ~= "Burst" then
+                return ans
+            end
+        end
+        if k == "Guard" and t >= m.shieldReady and not m.pending then
+            m.guard = t + 1.3
+            m.parry = t + 0.45
+            m.defender = id
+            m.shieldReady = t + 1.7
+            if C.alt(m.kit, 3) then
+                m.shove = t + 1.2
+            end
+            return ""
+        end
+        if k == "Vent" and m.mode == "Normal" and not m.pending then
+            m.mode = "Vent"
+            m.untilAt = t + 1.5
+            return ""
+        end
+        if t < m.ready or m.pending then
+            return ""
+        end
+        local weak = m.mode ~= "Normal" and m.mode ~= "Critical"
+        if k == "Dash" and not weak and m.leg >= 25 and t >= m.cd then
+            if not R.spend(m, t, T.dash, 0) then
+                return "Thiếu pin"
+            end
+            m.cd = t + 1.6
+            m.dash = t + (if C.alt(m.kit, 4) then 0.17 else 0.26)
+            local x, z = m.dx, m.dz
+            if x * x + z * z < 0.1 then
+                x = math.cos(m.yaw)
+                z = math.sin(m.yaw)
+            end
+            m.vx = x * 108
+            m.vz = z * 108
+            return ""
+        end
+        if e.hp <= 0 or not (C.left[k] or C.right[k] or k == "Burst") or k == "Guard" or k == "Dash" then
+            return ""
+        end
+        if weak and k ~= "Left" and k ~= "Right" and k ~= "Burst" then
+            return "Đang hạ nhiệt"
+        end
+        if k == "Finish" and (e.hp > e.max * 0.12 or dist(m, e) > 38) then
+            return "Áp sát khi HP quái ≤ 12%"
+        end
+        if k == "Gun" then
+            if not R.spend(m, t, T.gun, T.gunHeat) then
+                return "Cần 30 pin"
+            end
+        elseif not weak and k ~= "Burst" then
+            R.spend(m, t, 0, T.punchHeat)
+        end
+        m.action = k
+        m.by = id
+        m.pending = true
+        m.guard = 0
+        m.start = t
+        m.when = t + (if k == "Gun" then 0.23 elseif k == "Pin" then 0.22 else 0.45)
+        m.ready = m.when + (if k == "Pin" then 0.24 elseif m.frame == 2 then 0.5 else 0.61)
+        return ""
+    end
+    B.hurt = hurt
+    local function enemyStep(s: any, dt: number, a: any)
+        local e, t = s.enemy, s.t
+        local f = C.foes[e.kind]
+        local d = dist(e, a)
+        if e.stun > t then
+            return
+        end
+        if e.state == "Stun" then
+            e.state = "Chase"
+        end
+        if e.state == "Chase" then
+            local x, z = unit(a.x - e.x, a.z - e.z)
+            e.yaw = math.atan2(x, -z)
+            local r = if e.kind == 2 then 72 elseif e.kind == 3 then 54 else 58
+            if d > 24 and (d > r or t < e.ready) then
+                local step = f.speed * dt * (if e.limp > t then 0.52 else 1)
+                move(e, x * step, z * step)
+                e.step += step / 6
+            end
+            if (d <= r or (e.kind == 3 and e.phase >= 2)) and t >= e.ready then
+                e.state = "Wind"
+                e.turn += 1
+                e.attack = if e.blocks >= 2
+                    then "Shock"
+                    elseif e.kind == 2 then "Acid"
+                    elseif e.kind == 3 and e.phase >= 2 and e.turn % 2 == 0 then "Dive"
+                    elseif e.kind == 3 and e.tail <= t and e.turn % 3 == 1 then "Tail"
+                    else "Rush"
+                if e.attack == "Shock" then
+                    e.blocks = 0
+                end
+                e.ax = e.x
+                e.az = e.z
+                e.tx = a.x
+                e.tz = a.z
+                if e.attack == "Tail" or e.attack == "Shock" then
+                    e.tx = e.x
+                    e.tz = e.z
+                end
+                e.radius = ({ Shock = 34, Acid = 23, Dive = 29, Tail = 54, Rush = 23 })[e.attack]
+                e.duration = if e.attack == "Dive" or e.attack == "Shock" then 2.3 else 1.65
+                if s.mode == 9 then
+                    e.duration = 2
+                end
+                e.untilAt = t + e.duration
+                if e.attack == "Dive" then
+                    e.state = "Dive"
+                end
+            end
+        elseif e.state == "Recover" then
+            if t >= e.untilAt then
+                e.state = "Chase"
+            end
+        else
+            if e.attack == "Rush" then
+                local fwd = math.clamp(1 - (e.untilAt - t) / 0.38, 0, 1)
+                e.x = e.ax + (e.tx - e.ax) * fwd * 0.78
+                e.z = e.az + (e.tz - e.az) * fwd * 0.78
+            end
+            if t < e.untilAt then
+                return
+            end
+            if e.attack == "Dive" then
+                e.x = e.tx
+                e.z = e.tz
+            end
+            if e.attack == "Acid" then
+                s.hazard = { x = e.tx, z = e.tz, expire = t + 5 }
+            end
+            for _, m in ipairs(s.mechs :: { any }) do
+                if (m.x - e.tx) ^ 2 + (m.z - e.tz) ^ 2 <= e.radius ^ 2 then
+                    hurt(s, m, f.damage, e.attack ~= "Shock")
+                end
+            end
+            if e.state ~= "Stun" then
+                e.state = "Recover"
+                e.untilAt = t + 1.35
+            end
+            e.ready = t + 3.7 - e.phase * 0.33
+            if e.phase == 3 then
+                e.opened = t + 2.8
+            end
+        end
+    end
+    local function wave(s: any)
+        local t = s.t
+        if s.mode == 9 then
+            spawn(s)
+            return
+        end
+        if s.respawn == 0 then
+            s.score += 1
+            s.remaining -= 1
+            s.respawn = t + 3.5
+            s.hazard = nil
+            if s.remaining == 0 and s.wave == 3 then
+                s.crisis = 0
+                s.voting = t + T.vote
+                s.respawn = s.voting
+            end
+            if s.remaining == 0 and s.wave == 5 and s.mode == 6 and t < 330 then
+                s.remaining = 1
+            end
+            if s.remaining == 0 and s.wave == 5 then
+                if s.mode == 4 and s.saved < 3 then
+                    finish(s, "Loss", "Cứu đủ 3 điểm xanh trước khi hạ boss")
+                elseif s.mode == 5 and s.cart < 90 then
+                    finish(s, "Loss", "Đi cùng xe màu vàng đến cửa thoát")
+                elseif s.mode == 7 and s.breaks < 3 then
+                    finish(s, "Loss", "Chuyển điểm ngắm để phá thêm giáp")
+                else
+                    finish(s, "Win", "Đã khóa khe nứt và bảo vệ cảng")
+                end
+            end
+        elseif t >= s.respawn then
+            if s.remaining == 0 then
+                s.wave += 1
+                s.remaining = T.stages[s.wave]
+                if s.wave == 4 then
+                    local vote = 0
+                    for _, v in pairs(s.votes) do
+                        vote += if v == "Rail" then 1 else -1
+                    end
+                    s.branch = if vote > 0 then "Rail" else "Pump"
+                    s.rail = vote > 0
+                    s.blackout = t + 12
+                    note(
+                        s,
+                        if s.rail
+                            then "Ngập hai bên • Đi giữa • Y bắn pháo ở đợt 5"
+                            else "Trạm bơm online • Sửa tại vòng xanh"
+                    )
+                end
+                for _, m in ipairs(s.mechs :: { any }) do
+                    if m.hp > 0 then
+                        m.hp = math.min(m.max, m.hp + 56)
+                    end
+                end
+            end
+            spawn(s)
+        end
+    end
+    function B.step(s: any, dt: number)
+        if s.status ~= "Play" then
+            return
+        end
+        if s.slow then
+            dt *= 0.5
+        end
+        s.t += dt
+        local t, e = s.t, s.enemy
+        local nearest: any = nil
+        local escort = false
+        for _, m in ipairs(s.mechs :: { any }) do
+            R.tick(m, t, dt)
+            if m.hp <= 0 then
+                continue
+            end
+            if m.pending and t >= m.when then
+                m.pending = false
+                strike(s, m)
+            end
+            if t >= m.ready then
+                m.action = ""
+            end
+            local speed = C.frames[m.frame].speed
+            if m.mode == "Vent" or m.leg < 25 or m.guard > t then
+                speed *= 0.6
+            end
+            if s.branch == "Rail" and math.abs(m.x) > 70 then
+                speed *= 0.56
+            end
+            if m.pending then
+                speed *= 0.61
+            end
+            if t > m.dash then
+                local a = math.min(1, dt * 8)
+                m.vx += (m.dx * speed - m.vx) * a
+                m.vz += (m.dz * speed - m.vz) * a
+            end
+            move(m, m.vx * dt, m.vz * dt)
+            m.walk = math.sqrt(m.vx ^ 2 + m.vz ^ 2)
+            m.step += m.walk * dt / 6
+            local d = dist(m, e)
+            if d < 16 and e.state ~= "Dive" then
+                local x, z = unit(m.x - e.x, m.z - e.z)
+                move(m, x * (16 - d), z * (16 - d))
+            end
+            local aim = math.atan2(e.x - m.x, m.z - e.z) - m.yaw
+            m.yaw += math.clamp(math.atan2(math.sin(aim), math.cos(aim)), -dt * 3.2, dt * 3.2)
+            if s.hazard and s.hazard.expire > t and dist(m, s.hazard) < 23 then
+                hurt(s, m, 9 * dt, false)
+            end
+            if s.branch == "Pump" and dist(m, { x = -87, z = 95 }) < 18 then
+                m.hp = math.min(m.max, m.hp + 20 * dt)
+            end
+            if s.saved < 3 and dist(m, s.rescue) < 19 then
+                s.saved += 1
+                s.bonus += 1
+                s.rescue = { x = if s.saved == 1 then 87 else 0, z = if s.saved == 1 then 55 else -96 }
+                note(s, "SƠ TÁN  /  " .. s.saved .. " • 3")
+            end
+            if dist(m, { x = s.cart, z = 90 }) < 45 then
+                escort = true
+            end
+            if m.hp > 0 and (not nearest or dist(nearest, e) > d) then
+                nearest = m
+            end
+        end
+        if escort or s.mode ~= 5 then
+            s.cart = math.min(90, s.cart + dt * (if s.mode == 5 then 8 else 2))
+        end
+        if not nearest then
+            if s.loss == 0 then
+                s.loss = t + T.rescue
+            end
+            if t >= s.loss then
+                finish(s, "Loss", "Đội mất tín hiệu • Đỡ sớm và sửa bằng H")
+            end
+            return
+        end
+        s.loss = 0
+        if s.mode ~= 9 then
+            if s.mode == 6 and t >= 330 then
+                finish(s, "Win", "Tiếp viện đã đến")
+                return
+            end
+            if t > (if s.mode == 2 then 540 else T.limit) then
+                finish(s, "Loss", "Hết thời gian")
+                return
+            end
+            if e.hp > 0 and dist(e, { x = 0, z = 144 }) < 52 then
+                s.core -= dt * 1.2
+                s.leak += dt
+            end
+            if s.crisis > 0 then
+                local secured = false
+                for _, a in ipairs(s.mechs :: { any }) do
+                    if a.hp > 0 and dist(a, { x = 80, z = -85 }) < 23 then
+                        secured = true
+                    end
+                end
+                if secured then
+                    s.crisis = 0
+                    s.bonus += 1
+                    note(s, "Đã khôi phục điện")
+                elseif t >= s.crisis then
+                    s.crisis = 0
+                    s.core -= 13
+                    note(s, "Trạm điện hỏng  /  -13%")
+                end
+            elseif t > s.nextCrisis and e.state == "Chase" and t > s.blackout and e.hp > 0 then
+                s.nextCrisis = t + 87
+                if e.kind == 3 and e.turn % 2 == 0 and not s.add then
+                    s.add = {
+                        x = if nearest.x > 0 then -95 else 95,
+                        z = -128,
+                        expires = t + 30,
+                        hp = 90,
+                        step = 0,
+                        yaw = math.pi,
+                        hit = 0,
+                        state = "Chase",
+                        air = 0,
+                        stun = 0,
+                        kind = 1,
+                    }
+                    note(s, "Viện binh • Dùng E gần quái nhỏ để bảo vệ lõi")
+                elseif not s.add and s.voting < t then
+                    s.crisis = t + 23
+                end
+            end
+            if s.add then
+                local a = s.add
+                local dx, dz = unit(-a.x, 144 - a.z)
+                a.yaw = math.atan2(dx, -dz)
+                move(a, dx * 11 * dt, dz * 11 * dt)
+                a.step += dt * 2.4
+                if a.hp <= 0 then
+                    s.add = nil
+                    s.bonus += 1
+                    note(s, "Đã chặn viện binh")
+                elseif a.z > 123 or t > a.expires then
+                    s.core -= 10
+                    s.add = nil
+                end
+            end
+            if s.core <= (if s.mode == 3 then 35 else 0) or (s.mode == 8 and s.leak >= 22) then
+                finish(s, "Loss", "Lõi cảng thất thủ • Dẫn quái ra xa")
+                return
+            end
+        end
+        if e.hp <= 0 then
+            wave(s)
+        else
+            enemyStep(s, dt, nearest)
+        end
+    end
+    function B.rail(s: any)
+        if s.rail and s.wave == 5 and s.enemy.hp > 0 and s.status == "Play" then
+            s.rail = false
+            s.enemy.plates = { 0, 0, 0 }
+            s.enemy.opened = s.t + 12
+            s.enemy.hp = math.max(1, s.enemy.hp - s.enemy.max * 0.16)
+            note(s, "PHÁO RAY  /  Lõi mở 12 giây")
+        end
+    end
+    return B
 end
