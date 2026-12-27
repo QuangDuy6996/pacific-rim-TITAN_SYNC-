@@ -24,8 +24,17 @@ return function(C: any)
         end
         local hp = m.hp <= m.max * 0.2
         local hot = m.heat >= 100
-        if not m.used and t >= m.retry and ((hp and not m.low) or (hot and not m.hot)) then
-            m.window = t + 3
+        if m.window > 0 and t >= m.window then
+            m.retry = m.window + T.emergencyRetry
+            m.window = 0
+            if m.ask == "Emergency" then
+                m.ask = ""
+                m.deadline = 0
+            end
+        end
+        local crossed = (hp and not m.low) or (hot and not m.hot)
+        if not m.used and m.window == 0 and t >= m.retry and crossed then
+            m.window = t + T.emergencyWindow
         end
         m.low = hp
         m.hot = hot
@@ -61,10 +70,6 @@ return function(C: any)
                 R.sync(m, -5)
             end
             m.ask = ""
-        end
-        if m.window > 0 and t > m.window then
-            m.window = 0
-            m.retry = t + 20
         end
         if t >= m.nextEnergy then
             m.energy += dt * (T.recharge + (C.alt(m.kit, 5) and 5 or 0))

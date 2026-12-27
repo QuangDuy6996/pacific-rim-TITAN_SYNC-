@@ -1,4 +1,4 @@
-# TITAN SYNC • 0.1.1 • 28/12/2026
+# TITAN SYNC • 0.1.2 • 28/12/2026
 Đặc tả V4.0. Bản thử cục bộ để mở Studio, đã thử một phần Solo trong Studio, chưa nghiệm thu P0–P5. Tệp chính build/TitanSync.rbxlx, cấu trúc được kiểm tra bởi Lune. Xem báo cáo tests.txt trong reports và TEST_REPORT.md.
 
 - P0–P2 đã lập trình vòng chính, mô phỏng có thể thắng, thua, chơi lại. Cần thử hai máy khách và hoàn tất cả hai nhánh trong Studio.

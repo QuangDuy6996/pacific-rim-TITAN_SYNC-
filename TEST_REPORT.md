@@ -23,3 +23,6 @@ Dữ liệu gốc trong Git 068196b, reports/tests.txt. Đã chạy bằng máy 
 
 ## Kiểm chứng replay 0.1.1 trong Studio
 Trận Solo 94 giây, thua ở đợt 1. Xem pha nổi bật mở góc máy khác, hiển thị REPLAY 1× ở giây 02 rồi tự trở về báo cáo. Số liệu hiển thị trước và sau đều là 43 sát thương và +20 CR.
+
+## Alpha 0.1.2
+Trước sửa, tests/sim.luau báo heat extended the emergency deadline. Sau sửa, tools/build.py đạt, xem reports/tests.txt. Đã thử ngưỡng chồng nhau, đúng hạn, chờ 20 giây và vượt lại, chuyển Dual sang Solo và yêu cầu lặp. Chưa nghiệm thu bản mới trong Studio.

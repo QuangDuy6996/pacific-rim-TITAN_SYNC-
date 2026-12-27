@@ -128,3 +128,31 @@ B.act(s, 1, 1, "Left", "Drive", 1)
 tick(93)
 assert(m.ask == "" and m.sync == 100)
 print("PASS defensive controls while hot, recovery and expired duo offer")
+
+-- A second threshold must not refresh the same three-second opportunity.
+s, m = battle(1, 1)
+m.hp = m.max * 0.2
+R.check(m, 10)
+assert(m.window == 13)
+R.request(m, 10, 1, "Emergency", false, false)
+m.heat = 100
+R.check(m, 12.9)
+assert(m.window == 13, "heat extended the emergency deadline")
+R.tick(m, 13, 0)
+assert(m.window == 0 and m.retry == 33 and m.ask == "" and not m.used)
+m.heat = 0
+R.check(m, 14)
+m.heat = 100
+R.check(m, 32)
+R.check(m, 33)
+assert(m.window == 0)
+m.heat = 0
+R.check(m, 34)
+m.heat = 100
+R.check(m, 35)
+assert(m.window == 38)
+R.request(m, 36, 1, "Emergency", false, false)
+assert(R.request(m, 37, 1, "Emergency", true, false) == "OK")
+assert(R.request(m, 37, 1, "Emergency", true, false) ~= "OK")
+assert(m.used and m.untilAt == 37 + C.tune.critical)
+print("PASS emergency deadline, cooldown, fresh crossing, Solo takeover and duplicate")

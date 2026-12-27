@@ -1,5 +1,5 @@
 $ luau-compile --null src/client/Effects.luau src/client/Highlights.luau src/client/Hud.luau src/client/Play.client.luau src/client/Port.luau src/client/Rig.luau src/server/Battle.luau src/server/Host.server.luau src/server/Inventory.luau src/server/Journal.luau src/server/Operations.luau src/server/Profiles.luau src/server/Reactor.luau src/server/Season.luau src/shared/Config.luau
-Compiled 3 KLOC into 116 KB bytecode (read 0.02s, parse 0.00s, compile 0.00s)
+Compiled 3 KLOC into 116 KB bytecode (read 0.17s, parse 0.00s, compile 0.01s)
 
 $ luau-analyze src/client/Highlights.luau src/server/Battle.luau src/server/Inventory.luau src/server/Journal.luau src/server/Reactor.luau src/server/Season.luau src/shared/Config.luau
 
@@ -19,6 +19,7 @@ PASS authority, double confirmation, critical, forced cooling, defeat
 6	Pump	Win	654	8	497
 PASS mode-specific defeat gates, survival timer, practice reset/slow motion
 PASS defensive controls while hot, recovery and expired duo offer
+PASS emergency deadline, cooldown, fresh crossing, Solo takeover and duplicate
 PASS 10 squad loops • pilots	2	wins	10
 PASS 10 squad loops • pilots	4	wins	10
 PASS 10 squad loops • pilots	8	wins	10
@@ -37,7 +38,7 @@ PASS place roundtrip, embedded sources 15
 PASS lobby -> Solo, camera, rig transforms, ranged damage, desktop/touch HUD
 PASS unattended defeat + report
 PASS dual pairing, cross-seat damage, NaN rejection, dropout and rejoin
-Win 5 +120 CR  /  Common  C 419.13333333345116
+Win 5 +120 CR  /  Epic  B 419.13333333345116
 PASS five-wave client/server bridge, reward receipt, rematch
 
 $ lune run tools/stage
@@ -49,5 +50,5 @@ PASS place roundtrip, embedded sources 15
 PASS lobby -> Solo, camera, rig transforms, ranged damage, desktop/touch HUD
 PASS unattended defeat + report
 PASS dual pairing, cross-seat damage, NaN rejection, dropout and rejoin
-Win 5 +120 CR  /  Common  B 419.13333333345116
+Win 5 +120 CR  /  Rare  B 419.13333333345116
 PASS five-wave client/server bridge, reward receipt, rematch
