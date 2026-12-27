@@ -90,6 +90,24 @@ function I.apply(p: any, event: any): string
         if #p.legacy > 12 then
             table.remove(p.legacy)
         end
+    elseif k == "Equip" then
+        local item = p.items[event.idx]
+        if not item or item.uid ~= event.uid or item.lock then
+            return "Chọn màu trong kho"
+        end
+        local wear = not item.equipped
+        for _, v in ipairs(p.items :: { any }) do
+            if v.equipped then
+                v.equipped = false
+                v.version += 1
+            end
+        end
+        if wear then
+            item.equipped = true
+            item.version += 1
+        end
+        p.tint = if wear then item.tier else 0
+        msg = if wear then "Đã lắp lõi màu" else "Đã tháo lõi màu"
     elseif k == "Craft" then
         if p.scrap < 45 or p.credits < 120 or #p.items >= 80 then
             return "Cần 45 phế liệu, 120 CR và chỗ trống"

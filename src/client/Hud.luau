@@ -115,10 +115,12 @@ local function make(callback: any)
     button(right, 12, 136, 120, 38, "KHO ĐỒ", "Bag")
     button(right, 138, 136, 128, 38, "ẢNH  /  V", "Photo")
     local community = label(canvas, 523, 30, 550, 42, "", 17, cyan, true)
+    button(right, 12, 191, 254, 40, "Đổi tay điều khiển mobile", "Hand")
     local pilots = label(canvas, 535, 581, 700, 84, "", 17, light, true)
     local bag = box(canvas, 540, 72, 401, 535, ink, 0.02)
     local bagInfo = label(bag, 20, 10, 359, 219, "", 17, light)
-    button(bag, 20, 235, 360, 43, "MÓN TIẾP THEO   ›", "NextItem")
+    button(bag, 20, 235, 174, 43, "Món kế tiếp  ›", "NextItem")
+    button(bag, 202, 235, 178, 43, "Lắp / tháo màu", "Equip")
     button(bag, 20, 286, 174, 45, "Rèn Rare A", "Craft")
     button(bag, 202, 286, 178, 45, "Tháo rã", "Recycle")
     button(bag, 20, 338, 174, 45, "Tăng Grade", "Tune")
@@ -160,6 +162,30 @@ local function make(callback: any)
     local hint = label(hintBar, 7, 1, 1210, 39, "", 15, light, true)
     local keys = label(hud, 894, 488, 340, 142, "", 17, light, true)
     keys.TextStrokeTransparency = 0.32
+    local chart = box(hud, 1054, 149, 182, 188, ink, 0.18)
+    for j = 1, 3 do
+        box(chart, 45 * j, 0, 1, 188, slate)
+        box(chart, 0, 47 * j, 182, 1, slate)
+    end
+    local marks: { TextLabel } = {}
+    for i, v in ipairs({ "•", "•", "•", "•", "✚", "P", "!", "▰", "◆", "×", "▲" }) do
+        marks[i] = label(
+            chart,
+            0,
+            0,
+            24,
+            24,
+            v,
+            if i == 11 then 18 else 20,
+            if i == 11 then light elseif i == 9 or i == 10 then red elseif i == 7 or i == 8 then gold else cyan,
+            true
+        )
+    end
+    local function mark(i: number, x: number, z: number, on: boolean)
+        marks[i].Visible = on
+        marks[i].Position = UDim2.fromOffset(79 + x * 0.54, 82 + z * 0.54)
+    end
+    label(chart, 0, 188, 182, 38, "▲ Máy   ◆ Quái   ✚ Cứu", 14, light, true)
     local target = label(hud, 969, 65, 275, 77, "", 16, light, true)
     target.TextStrokeTransparency = 0.35
     local vote = box(hud, 368, 356, 544, 150, ink, 0.05)
@@ -247,7 +273,7 @@ local function make(callback: any)
     end
     local context = button(hud, 473, 575, 334, 59, "", "Context", 0, true)
     local menuKey = button(hud, 1090, 24, 148, 40, "TAB   /   LỆNH", "Menu")
-    local options = button(canvas, 39, 16, 173, 38, "LITE     /    L", "Lite")
+    local options = button(canvas, 153, 16, 173, 38, "LITE     /    L", "Lite")
     local back = button(canvas, 1032, 640, 190, 51, "TRỞ VỀ    V", "Photo")
     local report = box(canvas, 304, 99, 672, 531, ink, 0.035)
     box(report, 0, 0, 672, 5, cyan)
@@ -376,6 +402,18 @@ local function make(callback: any)
             return
         end
         local m, e, t = s.mechs[d.index], s.enemy, s.t
+        for i = 1, 4 do
+            local ally = s.mechs[i]
+            mark(i, if ally then ally.x else 0, if ally then ally.z else 0, ally ~= nil and i ~= d.index)
+        end
+        mark(5, s.rescue.x, s.rescue.z, s.saved < 3)
+        mark(6, -87, 95, s.branch == "Pump")
+        mark(7, 80, -85, s.crisis > t)
+        mark(8, s.cart, 90, s.cart < 90)
+        mark(9, e.x, e.z, e.hp > 0)
+        mark(10, if s.add then s.add.x else 0, if s.add then s.add.z else 0, s.add ~= nil)
+        mark(11, m.x, m.z, true)
+        marks[11].Rotation = math.deg(m.yaw)
         local pad = UIS.TouchEnabled and not UIS.KeyboardEnabled
         touch.Visible = pad and not state.watch
         keys.Visible = not pad
@@ -403,6 +441,13 @@ local function make(callback: any)
                 .. "s"
             elseif s.rail and s.wave == 5 then "Y   /   BẮN PHÁO RAY"
             elseif s.expiry > t then s.notice
+            elseif s.serial == 1 and t < 16 then "W áp sát • Q đỡ khi còn 0,4 giây • E bắn xa"
+            elseif
+                s.serial == 1 and t < 32
+            then "F ghìm rồi đấm • Dưới 38 studs mới đánh trúng"
+            elseif
+                s.serial == 1 and t < 55
+            then "H sửa máy • Đi theo ▲ đến dấu ✚ để cứu hộ"
             else C.info[s.mode]
         local threat = e.hp > 0 and (e.state == "Wind" or e.state == "Dive")
         alert.Text = if state.watch
@@ -453,8 +498,13 @@ local function make(callback: any)
             else { "Right", "Guard", "Gun", "Dash" }
         for i, b in ipairs(main) do
             b.Text = state.pads[i]
+            b.Position = UDim2.fromOffset(
+                (if state.hand then 56 else 994) + (i - 1) % 2 * 113,
+                476 + math.floor((i - 1) / 2) * 91
+            )
         end
         stick.Visible = d.seat ~= "Right"
+        stick.Position = UDim2.fromOffset(if state.hand then 1050 else 60, 476)
         state.use = if m.window > t
             then "Emergency"
             elseif m.ask ~= "" then m.ask

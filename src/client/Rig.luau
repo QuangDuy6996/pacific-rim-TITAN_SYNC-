@@ -7,11 +7,14 @@ local trim = Color3.fromHex("688299")
 local white = Color3.fromHex("e0e8ec")
 local amber = Color3.fromHex("ffb447")
 local neon = Enum.Material.Neon
-local function rig(foe: boolean, id: number)
+local function rig(foe: boolean, id: number, tint: number?)
     local root = Instance.new("Model")
     root.Name = if foe then C.foes[id].name else C.frames[id].name
     root.Parent = workspace
     local accent = Color3.fromHex(string.format("%06x", if foe then C.foes[id].color else C.frames[id].color))
+    if not foe and tint and tint > 0 then
+        accent = Color3.fromHex(({ "f4ffff", "40b7ff", "be72ff", "ffbb30", "ff4379", "58ff9b" })[tint])
+    end
     local parts: { BasePart } = {}
     local offsets: { CFrame } = {}
     local joints: { string } = {}
@@ -225,11 +228,8 @@ local function rig(foe: boolean, id: number)
             end
             local tail = body * F(0, 0, 8)
             for j = 1, 6 do
-                tail = tail * A(
-                    if j < 3 then 0.22 else -0.13,
-                    0.23 * math.sin(t * 2 - j * 0.42) + wind * 0.25,
-                    0
-                )
+                tail = tail
+                    * A(if j < 3 then 0.22 else -0.13, 0.23 * math.sin(t * 2 - j * 0.42) + wind * 0.25, 0)
                 pose["tail" .. j] = tail
                 tail = tail * F(0, 0, 4)
             end

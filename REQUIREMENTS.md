@@ -1,0 +1,18 @@
+# Đối chiếu 13 phần của MASTER_PROMPT.md
+Mọi dòng liên quan đến Roblox Studio đều chờ thử máy thật. Dấu hiệu kiểm tra bên dưới chỉ áp dụng phần đã lập trình.
+
+| Mục | Mốc và mã | Có trong bản này | Việc còn mở |
+|---|---|---|---|
+|01|P0 tools/build.py|Rojo, Git, Luau, lưu trạng thái|Cài môi trường có quyền ghi trên máy đích|
+|02|P0 Port, Rig|Cảng và nhân vật gốc, đèn, cơ cấu và phong cách khối|Art pass, tỷ lệ so với người, âm thanh riêng|
+|03|P2 Battle, Hud|5 đợt, 2 nhánh, radar, 3 điểm cứu, phòng tập, báo cáo. tests/sim|Thử hướng dẫn người mới, dàn cảnh thay đổi trong 90 giây đầu và nhịp trận|
+|04|P1 Host, Play, Reactor|Hai ghế, nối lại cùng server, điều khiển dự phòng, báo hiệu. tests/check|Ghép party theo mạng, AI ghế trống đầy đủ, đổi phím, thử tay cầm và điện thoại thật|
+|05|P0–2 Rig, Effects, Battle|Chân hai đoạn, chuyển trọng tâm, khiên, phản công, giáp, trụ neo|IK bề mặt dốc, khóa chân chính xác, sát thương theo mesh, drone, nhiều vật thể phá được, test camera|
+|06|P2–3 Config, Hud, Reactor, Port|8 nhóm cơ chế dạng thử gồm nhiệt, ngập, 6 ô, 5 combo, biến cố, 4 chuyên môn, camera, replay|Replay hiện là 8 giây cuối, cần chấm pha hay, thêm cảnh intro, tinh chỉnh cử động, cân bằng giờ chơi|
+|07|P1 Reactor|Khẩn cấp một lần và khóa làm mát. tests/sim|Đang bấm xác nhận, chưa có minigame giữ thả hai ghế|
+|08|P3–4 Config, Rig, Inventory, Season, Operations|6 biến thể, 3 quái, 7 nhiệm vụ dùng chung cảnh, số liệu Mastery/Bond/Codex và thử thách phiên|Truyện Legacy, Codex đầy đủ, bóng tập từ trận trước, hangar đi bộ, bang hội, xếp hạng, sự kiện mùa và boss nhiều server thật|
+|09|P3 Inventory, tools/economy.py|Tỷ lệ, thu hồi, chế tạo, màu trang bị, 216 dòng kịch bản. tests/ledger|Cần dữ liệu người thật, tối ưu nguồn tiêu, xử lý đầy kho dài hạn, giám sát giá thật|
+|10|P4 Journal|Máy trạng thái độc lập có kiểm thử timeout. Không giao dịch runtime|Kho UUID chung, giao diện hai bên, xác nhận và hủy, kho lưu bền, kiểm thử đồng thời, điều kiện nền tảng|
+|11|P3–5 Host, Profiles, Operations|Server kiểm tra ý định, giới hạn tần suất, client Lite và đếm sự kiện cơ bản|Đo FPS p95, mạng, bộ nhớ, D1/7/30, phiên dữ liệu có khóa, migration, bản dịch Anh, kiểm tra kiểu Roblox|
+|12|P0–5 reports/tests.txt|Mô phỏng CLI, Lune và kiểm tra xuất bản cục bộ|Nghiệm thu Studio từng mốc và QA chính thức|
+|13|P5 README, NEXT_SESSION, reports|Mã, build, tài liệu, test, Git bundle|Phát hành sau khi có phép và vượt kiểm tra|

@@ -105,6 +105,7 @@ return function(C: any, R: any)
             local f = C.frames[p.frame]
             local m: any = {
                 frame = p.frame,
+                tint = p.tint or 0,
                 kit = p.kit,
                 hp = f.hp,
                 max = f.hp,

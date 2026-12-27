@@ -1,0 +1,52 @@
+$ luau-compile --null src/client/Effects.luau src/client/Hud.luau src/client/Play.client.luau src/client/Port.luau src/client/Rig.luau src/server/Battle.luau src/server/Host.server.luau src/server/Inventory.luau src/server/Journal.luau src/server/Operations.luau src/server/Profiles.luau src/server/Reactor.luau src/server/Season.luau src/shared/Config.luau
+Compiled 3 KLOC into 115 KB bytecode (read 0.00s, parse 0.00s, compile 0.01s)
+
+$ luau-analyze src/server/Battle.luau src/server/Inventory.luau src/server/Journal.luau src/server/Reactor.luau src/server/Season.luau src/shared/Config.luau
+
+$ luau tests/sim.luau tests/squad.luau tests/ledger.luau
+PASS authority, double confirmation, critical, forced cooling, defeat
+1	Rail	Win	565	8	462
+1	Pump	Win	607	8	496
+2	Rail	Win	490	8	328
+2	Pump	Win	528	8	328
+3	Rail	Win	604	8	664
+3	Pump	Win	645	8	664
+4	Rail	Win	625	8	363
+4	Pump	Win	666	8	362
+5	Rail	Win	666	8	459
+5	Pump	Win	685	8	459
+6	Rail	Win	612	8	531
+6	Pump	Win	654	8	497
+PASS mode-specific defeat gates, survival timer, practice reset/slow motion
+PASS defensive controls while hot, recovery and expired duo offer
+PASS 10 squad loops • pilots	2	wins	10
+PASS 10 squad loops • pilots	4	wins	10
+PASS 10 squad loops • pilots	8	wins	10
+PASS frequency boundaries, 200 calls = 4 payments, inventory UID guards
+PASS 20 journal fault cases, repeat recovery and stale trade rejection
+PASS challenge idempotence + cap
+PASS cosmetic equip, locked salvage and unequip
+
+$ rojo build -o build/TitanSync.rbxlx
+Building project 'TitanSync'
+Built project to TitanSync.rbxlx
+
+$ lune run tests/check
+PASS place roundtrip, embedded sources 14
+PASS lobby -> Solo, camera, rig transforms, ranged damage, desktop/touch HUD
+PASS unattended defeat + report
+PASS dual pairing, cross-seat damage, NaN rejection, dropout and rejoin
+Win 5 +120 CR  /  Rare  B 419.13333333345116
+PASS five-wave client/server bridge, reward receipt, rematch
+
+$ lune run tools/stage
+PASS edit view 726 parts
+
+PASS exact source equality 14 scripts
+$ lune run tests/check
+PASS place roundtrip, embedded sources 14
+PASS lobby -> Solo, camera, rig transforms, ranged damage, desktop/touch HUD
+PASS unattended defeat + report
+PASS dual pairing, cross-seat damage, NaN rejection, dropout and rejoin
+Win 5 +120 CR  /  Common  B 419.13333333345116
+PASS five-wave client/server bridge, reward receipt, rematch

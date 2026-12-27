@@ -84,3 +84,10 @@ for i = 1, 100 do
 end
 assert(world.damage == world.goal and world.count == 26)
 print("PASS challenge idempotence + cap")
+I.apply(p, { kind = "Equip", id = "equip", idx = 1, uid = "item4" })
+assert(p.items[1].equipped and p.tint == 1)
+I.apply(p, { kind = "Recycle", id = "locked", idx = 1, uid = "item4" })
+assert(#p.items == 1)
+I.apply(p, { kind = "Equip", id = "remove", idx = 1, uid = "item4" })
+assert(p.tint == 0)
+print("PASS cosmetic equip, locked salvage and unequip")

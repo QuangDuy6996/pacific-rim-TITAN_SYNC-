@@ -95,7 +95,7 @@ local function start()
             a.ready = false
             continue
         end
-        table.insert(specs, { frame = a.frame, kit = a.kit })
+        table.insert(specs, { frame = a.frame, kit = a.kit, tint = a.p.tint or 0 })
         a.index = #specs
         a.seat = "Solo"
         a.partner = nil
@@ -111,6 +111,9 @@ local function start()
                     a.seat = a.pref
                     b.seat = b.pref
                     b.index = a.index
+                    if b.pref == "Right" then
+                        specs[a.index].tint = b.p.tint or 0
+                    end
                     b.partner = a.id
                     a.partner = b.id
                     break
@@ -210,7 +213,7 @@ local function lobby(u: any, k: string, v: number)
     elseif k == "NextItem" then
         u.idx = u.idx % math.max(1, #u.p.items) + 1
     elseif
-        (k == "Fuse" or k == "Recycle" or k == "Craft" or k == "Evolve" or k == "Tune")
+        (k == "Equip" or k == "Fuse" or k == "Recycle" or k == "Craft" or k == "Evolve" or k == "Tune")
         and elapsed >= u.inventoryCd
     then
         u.inventoryCd = elapsed + 0.7
@@ -267,6 +270,12 @@ input.OnServerEvent:Connect(function(p: Player, version: any, seq: any, k: any, 
         return
     end
     local m = match.mechs[u.index]
+    if u.controls == "Solo" and u.partner then
+        local other = users[u.partner]
+        if other and other.player and other.index == u.index and elapsed - other.last < 18 then
+            u.controls = u.seat
+        end
+    end
     if k == "Move" then
         if u.controls == "Right" then
             return
@@ -326,7 +335,7 @@ local function advance(dt: number)
         local assist = not partner
             or not partner.player
             or partner.index ~= u.index
-            or elapsed - partner.last > 18
+            or (elapsed - partner.last > 18 and elapsed - u.last < 18)
         if assist then
             u.controls = "Solo"
             m.aim = 0
@@ -423,6 +432,7 @@ local function broadcast()
         else
             local p = u.p
             data.world = O.summary()
+            data.tint = p.tint or 0
             data.credits = p.credits
             data.scrap = p.scrap
             data.wins = p.wins
@@ -432,6 +442,7 @@ local function broadcast()
             data.owned = #p.items
             data.idx = u.idx
             data.item = I.label(p.items[u.idx])
+                .. (if p.items[u.idx] and p.items[u.idx].equipped then " ✓" else "")
             data.codex = #p.codex
             data.legacy = p.legacy[1]
             local bond = 0

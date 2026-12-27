@@ -126,5 +126,5 @@ s, m = battle(1, 1)
 m.sync = 100
 B.act(s, 1, 1, "Left", "Drive", 1)
 tick(93)
-assert(m.ask == "" and m.sync == 95)
+assert(m.ask == "" and m.sync == 100)
 print("PASS defensive controls while hot, recovery and expired duo offer")

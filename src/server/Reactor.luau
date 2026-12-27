@@ -57,8 +57,9 @@ return function(C: any)
         if m.ask ~= "" and t > m.deadline then
             if m.ask == "Drive" then
                 m.driveWait = t + 5
+            elseif m.ask == "Burst" then
+                R.sync(m, -5)
             end
-            R.sync(m, -5)
             m.ask = ""
         end
         if m.window > 0 and t > m.window then

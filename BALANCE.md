@@ -1,0 +1,12 @@
+# Cân bằng thử nghiệm
+Thông số chính ở Config, Battle, Reactor và Inventory. Tăng độ bền từ đối thủ thứ hai lên ×1,9 trong Cảng Đêm sau khi bot hoàn thành quá nhanh. Không áp dụng tăng cho phòng tập. Tăng theo số thân máy, không theo số ghế. Tốc độ người chơi thật cần đo lại. Ghế Right chọn màu của máy Dual. Màu chỉ thay đổi đèn, không tăng sức mạnh.
+
+Mỗi người đủ đóng góp nhận một lần, không tính số ghế trống. Thắng 120 CR + tối đa 30 CR theo mục tiêu phụ, 12 phế liệu, một lượt màu. Thua nhận 20 CR và 3 phế liệu nếu đủ điều kiện. Đủ 3 thắng trong tuần nhận thêm 25 phế liệu. Tháo rã nhận 3 × bậc. Chế tạo Rare A tốn 120 CR và 45 phế liệu. Hợp nhất ba món cùng độ hiếm tốn 90 CR, đầu ra khóa và tối đa Legendary. Tăng Grade có trần 180 CR. Chưa bật tiền thật hoặc giao dịch.
+
+## Kiểm tra xác suất
+Riftborn 5/10.000. S+ 2/100 và đặc tính 5/100 độc lập. Giao ba điều kiện là 1 trên 2 triệu, không phải cơ chế đảm bảo. Kỳ vọng 25 Riftborn trên 50.000 lượt. Ba mẫu NumPy cho 28, 31 và 19. Bài kiểm tra Luau kiểm tra cả hai đầu mọi khoảng xác suất thực.
+
+## Mô hình nguồn cung
+Xem reports/economy.csv. 3 quy mô DAU × 3 seed × 3 kịch bản tiêu × 4 tình huống × 2 mốc = 216 dòng. Giả định nhóm mới/thường/chơi nhiều 45/45/10%, số trận mỗi ngày 1/3/8, tỷ lệ thắng 42/62/79%. Tổng theo DAU ổn định. Mẫu cá nhân giả định 6% nghỉ ngày, theo dõi tối đa 5.000 người đại diện. Kịch bản double tăng gấp đôi lượt, slump giảm nửa nhu cầu, hoard còn 25%. Giả lập chỉ đo độ nhạy, không mô phỏng sổ lệnh hay toàn bộ lựa chọn craft. Chỉ số giá là đại lượng quy ước theo cung và nhu cầu. Chưa có giá giao dịch thật.
+
+Với 10.000 DAU, seed 17, điều kiện thường ngày 90, kịch bản tiêu thấp / vừa / cao cho tồn kho mỗi người 7,125 / 3,676 / 2,152 và dư CR toàn hệ thống khoảng 112,69 / 51,55 / 0 triệu. Chọn mức vừa để thử kín. Dư CR vẫn dương nên thử thêm tùy chỉnh sơn hấp dẫn trước khi tăng phí. Mức cao hút cạn CR theo giả định. Không bật chợ. Khi đủ mẫu trong tương lai, cảnh báo nếu tồn kho/người tăng trên 20% và giá trung vị giảm trên 15% trong 7 ngày. Điều tra nguồn bất thường trước khi đổi giá.

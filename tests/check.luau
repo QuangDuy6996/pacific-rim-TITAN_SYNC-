@@ -23,10 +23,12 @@ local function signal()
 end
 local registry = {}
 local function node(kind)
-    local x = { ClassName = kind, Activated = signal(), InputBegan = signal(), AbsoluteSize = rb.Vector2.new(
-        1280,
-        720
-    ) }
+    local x = {
+        ClassName = kind,
+        Activated = signal(),
+        InputBegan = signal(),
+        AbsoluteSize = rb.Vector2.new(1280, 720),
+    }
     if kind == "Part" then
         table.insert(registry, x)
     end
@@ -196,27 +198,19 @@ local function snapshot(name)
     for _, x in registry do
         if x.Parent and not x.Parent.dead and (x.Transparency or 0) < 0.8 then
             local t = x.Size
-            table.insert(
-                list,
-                coords(x.CFrame)
-                    .. ","
-                    .. table.concat(
-                        {
-                            t.X,
-                            t.Y,
-                            t.Z,
-                            x.Color.R,
-                            x.Color.G,
-                            x.Color.B,
-                            if x.Material == rb.Enum.Material.Neon then 1 else 0,
-                            if x.Shape == rb.Enum.PartType.Ball
-                                then 1
-                                elseif x.Shape == rb.Enum.PartType.Cylinder then 2
-                                else 0,
-                        },
-                        ","
-                    )
-            )
+            table.insert(list, coords(x.CFrame) .. "," .. table.concat({
+                t.X,
+                t.Y,
+                t.Z,
+                x.Color.R,
+                x.Color.G,
+                x.Color.B,
+                if x.Material == rb.Enum.Material.Neon then 1 else 0,
+                if x.Shape == rb.Enum.PartType.Ball
+                    then 1
+                    elseif x.Shape == rb.Enum.PartType.Cylinder then 2
+                    else 0,
+            }, ","))
         end
     end
     if require("@lune/process").env.EXPORT_SCENE then

@@ -60,7 +60,9 @@ local function act(k: string, v: number?)
         return
     end
     local s = latest.s
-    if k == "Lite" then
+    if k == "Hand" then
+        state.hand = not state.hand
+    elseif k == "Lite" then
         state.lite = not state.lite
     elseif k == "Photo" then
         state.photo = not state.photo
@@ -230,14 +232,16 @@ local team: any = {}
 local beast: any = nil
 local add: any = nil
 local sent = 0
-local function ensure(old: any, foe: boolean, keyId: number): any
-    if old and old.key == keyId then
+local function ensure(old: any, foe: boolean, keyId: number, tint: number?): any
+    if old and old.key == keyId and old.tint == tint then
         return old
     end
     if old then
         old.root:Destroy()
     end
-    return rig(foe, keyId)
+    local built = rig(foe, keyId, tint)
+    built.tint = tint
+    return built
 end
 local beam = W.box(workspace, V(1, 1, 1), F(0, -20, 0), Color3.fromHex("5fffea"), Enum.Material.Neon)
 local flare = W.box(workspace, V(1, 1, 1), F(0, -20, 0), Color3.fromHex("ffc958"), Enum.Material.Neon, "Ball")
@@ -269,7 +273,8 @@ local function update(dt: number)
             refresh(latest)
         else
             while
-                #replay > 1 and replay[2].s.t - replay[1].s.t <= elapsed - (replay[1].s.t - history[1].s.t)
+                #replay > 1
+                and replay[2].s.t - replay[1].s.t <= elapsed - (replay[1].s.t - history[1].s.t)
             do
                 table.remove(replay, 1)
             end
@@ -298,7 +303,7 @@ local function update(dt: number)
         beam.Transparency = 1
         flare.Transparency = 1
         effects(nil, nil, clock, state.lite)
-        team[1] = ensure(team[1], false, d.frame)
+        team[1] = ensure(team[1], false, d.frame, d.tint)
         team[1].draw(
             { x = 0, z = 0, yaw = 0, hp = 100, step = 0, walk = 0, hit = 0, action = "", aim = 0, guard = 0 },
             clock,
@@ -356,7 +361,7 @@ local function update(dt: number)
     if not state.lite or clock - prev >= 1 / 45 then
         prev = clock
         for i, b in ipairs(s.mechs :: { any }) do
-            team[i] = ensure(team[i], false, b.frame)
+            team[i] = ensure(team[i], false, b.frame, b.tint)
             team[i].draw(b, t, freeze)
         end
         beast = ensure(beast, true, e.kind)
