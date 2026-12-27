@@ -6,7 +6,20 @@ return function(C: any)
     function R.sync(m: any, n: number)
         m.sync = math.clamp(m.sync + n, 0, 100)
     end
+    local function clearHold(m: any)
+        m.stabilizer, m.releasePilot = nil, nil
+        m.stableAt, m.rightAt = nil, nil
+        if m.ask == "Emergency" then
+            m.ask, m.deadline = "", 0
+        end
+    end
+    function R.detach(m: any, id: number)
+        if m.stabilizer == id then m.stabilizer, m.stableAt = nil, nil end
+        if m.releasePilot == id then m.releasePilot, m.rightAt = nil, nil end
+        if not m.stabilizer and not m.releasePilot then clearHold(m) end
+    end
     function R.stop(m: any)
+        clearHold(m)
         m.od = 0
         m.mode = "Normal"
         m.untilAt = 0
@@ -27,13 +40,11 @@ return function(C: any)
         if m.window > 0 and t >= m.window then
             m.retry = m.window + T.emergencyRetry
             m.window = 0
-            if m.ask == "Emergency" then
-                m.ask = ""
-                m.deadline = 0
-            end
+            clearHold(m)
         end
         local crossed = (hp and not m.low) or (hot and not m.hot)
         if not m.used and m.window == 0 and t >= m.retry and crossed then
+            m.attempt = (m.attempt or 0) + 1
             m.window = t + T.emergencyWindow
         end
         m.low = hp
@@ -100,40 +111,68 @@ return function(C: any)
         end
         R.check(m, t)
     end
-    function R.request(m: any, t: number, id: number, key: string, solo: boolean, open: boolean): string
-        local emergency = key == "Emergency"
-        if emergency then
-            if m.used or m.window <= t then
-                return "Chưa ở ngưỡng khẩn cấp"
+    function R.emergency(m: any, t: number, id: number, seat: string, key: string, token: number?, dir: number?): string
+        if m.hp <= 0 or m.used or m.window <= t or token ~= m.attempt then
+            return "Hết cơ hội khẩn cấp"
+        end
+        if key == "Drop" then
+            R.detach(m, id)
+            return ""
+        end
+        if key == "Hold" then
+            if seat == "Right" then
+                if not m.releasePilot then m.releasePilot, m.rightAt = id, t + T.emergencyHold end
+            elseif seat == "Left" or seat == "Solo" then
+                if not m.stabilizer then m.stabilizer, m.stableAt = id, t + T.emergencyHold end
+            else
+                return "Sai ghế"
             end
-        elseif m.mode ~= "Normal" then
+            m.ask, m.deadline = "Emergency", m.window
+            return ""
+        end
+        local left = m.stabilizer == id
+        local right = m.releasePilot == id
+        local ready = m.stableAt and t >= m.stableAt
+        local soloReady = (left and ready) or (right and t >= m.rightAt)
+        local paired = seat == "Right" and right and not left and ready
+        R.detach(m, id)
+        if seat == "Left" then return "Giữ cho tới khi ghế phải nhả" end
+        if key ~= "Release" or not (paired or (seat == "Solo" and soloReady)) then
+            return "Chưa ổn định • giữ lại"
+        end
+        if paired then
+            if dir ~= -1 and dir ~= 1 then return "Chọn hướng trái hoặc phải" end
+            m.target = if dir == -1 then 2 else 3
+        end
+        clearHold(m)
+        m.used, m.window, m.od = true, 0, 0
+        m.mode, m.untilAt = "Critical", t + T.critical
+        m.energy = math.min(100, m.energy + 30)
+        return "OK"
+    end
+    function R.request(m: any, t: number, id: number, key: string, solo: boolean, open: boolean): string
+        if key ~= "Drive" and key ~= "Burst" then return "" end
+        if m.mode ~= "Normal" then
             return "Lò đang bận"
         elseif key == "Drive" and (m.sync < 100 or t < m.driveWait or m.od > t) then
             return "Cần 100 Sync"
         elseif key == "Burst" and (not open or m.energy < 40) then
             return "Cần lõi mở và 40 pin"
         end
-        if m.ask ~= "" and m.ask ~= key and not emergency then
+        if m.ask ~= "" and m.ask ~= key then
             return "Đang chờ đồng lái"
         end
         if not solo and (m.ask ~= key or m.deadline < t) then
             m.ask = key
             m.askedBy = id
-            m.deadline = if emergency then m.window else t + (if key == "Burst" then 2 else 3)
+            m.deadline = t + (if key == "Burst" then 2 else 3)
             return "Đã gửi tín hiệu"
         end
         if not solo and m.askedBy == id then
             return "Chờ ghế kia"
         end
         m.ask = ""
-        if emergency then
-            m.used = true
-            m.window = 0
-            m.od = 0
-            m.mode = "Critical"
-            m.untilAt = t + T.critical
-            m.energy = math.min(100, m.energy + 30)
-        elseif key == "Drive" then
+        if key == "Drive" then
             m.sync = 0
             m.od = t + T.overdrive
         else

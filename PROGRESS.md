@@ -11,3 +11,6 @@ $env:Path = "$(Resolve-Path ../../kit);$env:Path"
 4. Studio Solo thua ở giây 94, báo cáo 43 sát thương, +20 CR. Nút Xem pha nổi bật đã đưa camera về đầu trận ở giây 02 với REPLAY 1×.
 ## Alpha 0.1.2
 Mục 07. Tái hiện lỗi quá nhiệt ở giây 12,9 kéo dài cơ hội đã mở ở giây 10. Hạn cố định giây 13, được thử lại khi vượt ngưỡng mới từ giây 33. Cấu hình trong Config.tune. Đã kiểm thử mô phỏng, chưa thử lại Studio. Trong các worktree mở từ TITAN_AI.cmd, dùng python -X utf8 tools/build.py. Cần tiếp tục cơ chế giữ và nhả hai ghế.
+
+## Alpha 0.1.3
+1. Reactor và Host xử lý giữ/nhả trên server, mã theo lần vượt ngưỡng. Luau analyze Reactor/Battle và sim, squad đạt. Chưa nối HUD ở mốc này.

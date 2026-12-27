@@ -360,7 +360,7 @@ return function(C: any, R: any)
             end
         end
     end
-    function B.act(s: any, i: number, id: number, seat: string, k: string, spec: number): string
+    function B.act(s: any, i: number, id: number, seat: string, k: string, spec: number, token: number?, dir: number?): string
         if s.status ~= "Play" then
             return ""
         end
@@ -428,7 +428,10 @@ return function(C: any, R: any)
             st.aid += 1
             return C.roles[spec]
         end
-        if k == "Drive" or k == "Emergency" or k == "Burst" then
+        if k == "Hold" or k == "Release" or k == "Drop" then
+            return R.emergency(m, t, id, seat, k, token, dir)
+        end
+        if k == "Drive" or k == "Burst" then
             if k == "Burst" and (t < m.ready or e.hp <= 0) then
                 return ""
             end

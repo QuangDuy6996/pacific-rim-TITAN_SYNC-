@@ -128,6 +128,7 @@ C.tune = {
     overdrive = 8,
     critical = 6,
     emergencyWindow = 3,
+    emergencyHold = 0.5,
     emergencyRetry = 20,
     lock = 3,
     vote = 12,

@@ -15,10 +15,10 @@ local function run(num, seed)
         tick += 1
         for i, m in s.mechs do
             local function left(k)
-                return B.act(s, i, i * 2 - 1, "Left", k, 2)
+                return B.act(s, i, i * 2 - 1, "Left", k, 2, m.attempt, 0)
             end
             local function right(k)
-                return B.act(s, i, i * 2, "Right", k, 4)
+                return B.act(s, i, i * 2, "Right", k, 4, m.attempt, 1)
             end
             local e = s.enemy
             local dx, dz = e.x - m.x, e.z - m.z
@@ -43,8 +43,9 @@ local function run(num, seed)
                 right("Drive")
             end
             if m.window > s.t then
-                right("Emergency")
-                left("Emergency")
+                left("Hold")
+                right("Hold")
+                if m.stableAt and s.t >= m.stableAt then right("Release") end
             end
             if
                 s.hazard

@@ -65,6 +65,7 @@ end
 Players.PlayerRemoving:Connect(function(p)
     local u = users[p.UserId]
     if u and u.player == p then
+        if match and u.index > 0 then R.detach(match.mechs[u.index], u.id) end
         u.away = elapsed + C.tune.seat
         u.player = nil
         u.ready = false
@@ -137,6 +138,7 @@ local function start()
     end
 end
 local function leave(u: any)
+    if match and u.index > 0 then R.detach(match.mechs[u.index], u.id) end
     u.index = 0
     u.ready = false
     u.partner = nil
@@ -303,7 +305,7 @@ input.OnServerEvent:Connect(function(p: Player, version: any, seq: any, k: any, 
     elseif k == "Cannon" then
         B.rail(match)
     else
-        tell(u, B.act(match, u.index, u.id, u.controls, k, u.role))
+        tell(u, B.act(match, u.index, u.id, u.controls, k, u.role, v, w))
     end
     u.last = elapsed
 end)
