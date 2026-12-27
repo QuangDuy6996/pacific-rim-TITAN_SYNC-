@@ -1,5 +1,12 @@
-# Kết quả kiểm tra 0.1.0
-Dữ liệu gốc trong reports/tests.txt. Đã chạy bằng máy Linux. Không dùng Studio, GPU laptop, mạng thật, API thật hoặc người thật.
+# Kết quả kiểm tra 0.1.1 trên Windows
+
+- Bộ kiểm thử trong reports/tests.txt đạt sau khi build lại. Luau biên dịch 15 script, phân tích kiểu 7 module. Lune chạy trước và sau khi tạo cảnh Edit. Công cụ đối chiếu 15 nội dung nhúng với nguồn.
+- tests/highlights.luau kiểm tra chọn đoạn có combo và cứu hộ trước cuối trận, giới hạn thời lượng, xem lại, xóa lịch sử khi sang trận mới và trận ngắn.
+- Studio Play, một máy khách, Vanguard Solo, Cảng Đêm. Thấy hangar, radar, cảnh báo Rush và vùng sát thương. E giảm HP Razorback từ 570 xuống 527. Studio thông báo tự chuyển ánh sáng sang Voxel. Log có lỗi HTTP của dịch vụ xã hội Roblox. Chưa đo hiệu năng hoặc thử mạng nhiều máy.
+- Điểm replay thử nghiệm tính trên hiệu số thống kê trong 6–8 giây. Mỗi sát thương cộng 1, đỡ 100, phá giáp 250, combo 400, hỗ trợ 500, cứu trạm 500. Cộng cả ghế đồng lái khi có thống kê ở hai đầu đoạn. Nếu không có điểm, phát phần cuối hiện có. Camera dùng lại cảnh cục bộ. Chưa dựng bản sao cảnh riêng.
+
+## Lịch sử 0.1.0
+Dữ liệu gốc trong Git 068196b, reports/tests.txt. Đã chạy bằng máy Linux. Không dùng Studio, GPU laptop, mạng thật, API thật hoặc người thật.
 
 - Biên dịch Luau tất cả tệp nguồn. Phân tích kiểu bằng luau-analyze cho Config, Battle, Reactor, Inventory, Journal, Season. Các module Roblox gọi engine chỉ kiểm tra cú pháp và chạy trong mô phỏng. Dùng kiểu any cho nhiều trạng thái động.
 - Rojo đóng gói, Lune giải tuần tự và chạy 14 script/module dưới lớp mô phỏng dịch vụ. Công cụ so nội dung từng script nhúng với tệp gốc. Cảnh Edit 726 khối gồm cả mô hình tĩnh. Phần giao diện được kiểm tra bằng đối tượng giả, không đo vùng chạm hay chồng chữ.

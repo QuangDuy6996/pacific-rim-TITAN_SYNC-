@@ -1,3 +1,10 @@
 ﻿# Alpha 0.1.1 — 28/12/2026
 1. Khôi phục Git 068196b, kiểm tra đọc ghi và chạy thành công tools/build.py trên Windows với bộ công cụ cục bộ ../../kit. Giữ nguyên PROJECT.bundle gốc.
 2. Replay 6–8 giây theo điểm hành động, giới hạn hai đoạn lưu. Kiểm thử highlights và build đạt, 15 script trùng khớp.
+3. Studio trên Windows mở TitanSync.rbxlx, tự chuyển Compatibility sang Voxel. Play Solo vào Cảng Đêm. Pháo E hạ Razorback từ 570 xuống 527 HP. Nhật ký có HttpError của dịch vụ xã hội Roblox. Chưa thử Dual trên engine.
+
+Để build lại từ thư mục chứa README.md, đóng place rồi chạy PowerShell
+```powershell
+$env:Path = "$(Resolve-Path ../../kit);$env:Path"
+../../kit/python.exe -X utf8 tools/build.py
+```

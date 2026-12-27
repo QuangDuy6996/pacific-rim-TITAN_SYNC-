@@ -1,5 +1,5 @@
 # TITAN SYNC  •  CẢNG ĐÊM
-**Bản thử 0.1.0 · Đặc tả V4.0 · Tiếng Việt · Ưu tiên máy Intel UHD**
+**Bản thử 0.1.1 · Đặc tả V4.0 · Tiếng Việt · Ưu tiên máy Intel UHD**
 
 ## Chơi trên Windows
 
@@ -32,7 +32,7 @@
 
 - Chỉ thấy mô hình đứng yên thì kiểm tra đã chọn **Play**. Nếu thiếu HUD, mở **Output**, chép dòng lỗi đầu tiên kèm tệp và số dòng. Không gửi thông tin đăng nhập.
 - Mặc định Lite. Nếu giật, giảm mức đồ họa Studio, dừng Blender và các client phụ. Chưa có số đo trên i5-12450H.
-- Hết trận chọn Xem lại trước khi tái đấu. Máy chủ trả người chơi về sảnh sau tối đa 45 giây. Tập phản đòn là chế độ thứ 9, có thể thoát bằng Lệnh → Về sảnh hai lần.
+- Hết trận chọn Xem pha nổi bật trước khi tái đấu. Máy chủ trả người chơi về sảnh sau tối đa 45 giây. Tập phản đòn là chế độ thứ 9, có thể thoát bằng Lệnh → Về sảnh hai lần.
 - Không lưu đè bản build khi đang Play. Sao lưu thay đổi trực tiếp từ Studio bằng Save As. Build lại từ Rojo sẽ thay tệp build.
 
 ## Dành cho phát triển
@@ -42,6 +42,6 @@ Mã gốc ở src/shared, src/server và src/client. Phiên bản thử đã dù
 - Tạo nhanh tệp có thể Play bằng `rojo build -o build/Quick.rbxlx`. Cảnh chỉ xuất hiện khi Play.
 - Tạo bản đủ cảnh Edit và chạy các bài kiểm tra bằng `python tools/build.py`. Cần rojo, luau, luau-analyze, luau-compile và lune trong PATH. Chạy từ gốc repo.
 - Chạy `python tools/economy.py` sau khi cài NumPy. Sau khi build đủ, có thể dựng hai góc kiểm tra với `blender -b -P tools/preview.py`. Ảnh Blender mô phỏng camera, khác ánh sáng, giao diện và cách render của Studio.
-- Bản ZIP có mã, tài liệu, báo cáo và tệp lịch sử Git. Để khôi phục lịch sử ở một thư mục mới, tại thư mục chứa PROJECT.bundle chạy `git clone PROJECT.bundle ../TITAN_SYNC_DEV`. Không cần bước này để chơi.
+- Bản ZIP có mã, tài liệu, báo cáo và tệp lịch sử Git. Để khôi phục lịch sử ở một thư mục mới, tại thư mục chứa PROJECT.bundle gốc (0.1.0), dùng bản mới bằng lệnh `git clone ../../Alpha-0.1.1.bundle ../TITAN_SYNC_DEV`. Không cần bước này để chơi.
 
 Đọc PROJECT_STATUS.md, REQUIREMENTS.md và NEXT_SESSION.md trước khi sửa. Master Prompt là đặc tả, không phải biên bản hoàn thành.
