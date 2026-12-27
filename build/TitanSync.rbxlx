@@ -1,0 +1,1715 @@
+<roblox version="4">
+  <Item class="Lighting" referent="0">
+    <Properties>
+      <string name="Name">Lighting</string>
+      <float name="Brightness">2</float>
+      <float name="ClockTime">5.7</float>
+      <bool name="GlobalShadows">false</bool>
+    </Properties>
+  </Item>
+  <Item class="ReplicatedStorage" referent="1">
+    <Properties>
+      <string name="Name">ReplicatedStorage</string>
+    </Properties>
+    <Item class="RemoteEvent" referent="2">
+      <Properties>
+        <string name="Name">Command</string>
+      </Properties>
+    </Item>
+    <Item class="RemoteEvent" referent="3">
+      <Properties>
+        <string name="Name">Frame</string>
+      </Properties>
+    </Item>
+    <Item class="Folder" referent="4">
+      <Properties>
+        <string name="Name">Titan</string>
+      </Properties>
+      <Item class="ModuleScript" referent="5">
+        <Properties>
+          <string name="Name">Config</string>
+          <string name="Source"><![CDATA[--!strict
+local C:any = {}
+C.frames = {
+ {name="VANGUARD  /  MK I",hp=520,speed=30,power=1,armor=1,color=0x18cfc9,gun="PLASMA",mass=10},
+ {name="STRIKER  /  MK III",hp=390,speed=39,power=1.18,armor=1.1,color=0xff6949,gun="ARC",mass=9},
+ {name="BASTION  /  MK IV",hp=670,speed=23,power=.93,armor=.85,color=0xffbe4e,gun="MISSILE",mass=12},
+}
+C.roles={"Assault","Defensive","Tactical","Technical"}
+C.slots={
+ {"Pháo","Xuyên","Tản xạ"},{"Phụ","Móc","Chấn động"},{"Thủ","Khiên","Phản lực"},
+ {"Cơ động","Lướt","Neo"},{"Lò","Lạnh","Pin"},{"Hỗ trợ","Sửa","Radar"}
+}
+C.cost={2,1,2,1,1,1}
+C.modes={"Cảng Đêm","Elimination","Defense","Rescue","Escort","Survival","Hunt","Containment","Tập phản đòn"}
+C.info={
+ "Bảo vệ cảng • Chọn nguồn điện • Hạ Leviathan","Diệt toàn bộ mục tiêu trước khi hết giờ",
+ "Giữ lõi trên 35% đến hết trận","Đến các vòng cứu hộ màu lục trước khi hạ boss",
+ "Theo sát đoàn xe đến cửa thoát","Trụ vững cho tới khi tiếp viện đến",
+ "Phá giáp 3 lần và hạ boss","Giữ quái xa lõi để tránh vỡ đê","Q đỡ đúng nhịp • T đổi tốc độ • Không thưởng"
+}
+C.foes={
+ {name="RAZORBACK",hp=570,speed=19,damage=37,color=0xff8253},
+ {name="VENOMJAW",hp=710,speed=16,damage=32,color=0xb6fc4d},
+ {name="LEVIATHAN",hp=3400,speed=14,damage=56,color=0xff487e},
+}
+C.left={Guard=true,Dash=true,Left=true,Pin=true}
+C.right={Right=true,Gun=true,Pull=true,Finish=true,Target=true}
+C.pings={"Đỡ!","Ghìm!","Nhắm lõi!","Xả nhiệt!","Rút lui!","Cứu hộ!"}
+C.combos={"Pin & Execute","Shield Break","Counter Launch","Aerial Punisher","Reactor Burst"}
+C.parts={"Ngực","Chân","Đuôi"}
+C.tune={step=1/30, energy=100,hot=100,warn=80,dash=20,gun=30,gunHeat=24,
+ punchHeat=6, cooling=9, recharge=12,vent=35,overdrive=8,critical=6,lock=3,
+ vote=12,seat=90,rescue=15,limit=900,stages={2,2,1,2,1}}
+function C.costOf(kit:number):number
+ local mass=6
+ for i,v in ipairs(C.cost) do if C.alt(kit,i) then mass+=v end end
+ return mass
+end
+function C.alt(kit:number,i:number):boolean return bit32.btest(kit,2^(i-1)) end
+return C
+]]></string>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="ServerScriptService" referent="6">
+    <Properties>
+      <string name="Name">ServerScriptService</string>
+    </Properties>
+    <Item class="Folder" referent="7">
+      <Properties>
+        <string name="Name">Authority</string>
+      </Properties>
+      <Item class="ModuleScript" referent="8">
+        <Properties>
+          <string name="Name">Battle</string>
+          <string name="Source"><![CDATA[--!strict
+-- Deterministic simulation. Coordinates are X,Z in studs, angles use forward = -Z.
+return function(C:any,R:any)
+ local B:any={}
+ local T=C.tune
+ local function dist(a:any,b:any):number
+  return math.sqrt((a.x-b.x)^2+(a.z-b.z)^2)
+ end
+ local function unit(x:number,z:number)
+  local d=math.max(.001,math.sqrt(x*x+z*z))
+  return x/d,z/d
+ end
+ local function move(a:any,x:number,z:number)
+  a.x=math.clamp(a.x+x,-138,138) a.z=math.clamp(a.z+z,-147,147)
+ end
+ local function note(s:any,msg:string)
+  s.notice=msg s.expiry=s.t+2.6
+ end
+ local function spawn(s:any)
+  local k=if s.wave==5 then 3 elseif s.wave==2 or (s.wave==4 and s.remaining==1) then 2 else 1
+  local f=C.foes[k]
+  local hp=math.floor(f.hp*(1+.66*(#s.mechs-1))*(if s.mode==9 then .65 else 1))
+  s.serial+=1
+  s.enemy={x=0,z=if s.serial==1 then -48 else -111,yaw=math.pi,hp=hp,max=hp,kind=k,phase=1,
+   state="Chase",ready=s.t+2,untilAt=0,stun=0,immune=0,attack="",ax=0,az=0,tx=0,tz=0,
+   plates={130,110,105},opened=0,limp=0,tail=0,hit=0,turn=0,blocks=0,air=0,step=0,slow=0}
+  s.hazard=nil s.respawn=0
+ end
+ function B.new(specs:any,mode:number,seed:number):any
+  local s:any={t=0,mode=mode,seed=seed,mechs={},wave=1,remaining=T.stages[1],serial=0,score=0,core=100,
+   votes={},branch="",voting=0,respawn=0,loss=0,status="Play",notice="",expiry=0,
+   fx=0,rail=false,cart=-86,saved=0,breaks=0,leak=0,blackout=0,
+   rescue={x=-85,z=12},slow=false,stats={},nextCrisis=70,crisis=0,bonus=0,tip="",pins={true,true,true,true}}
+  for i,p in ipairs(specs) do
+   local f=C.frames[p.frame]
+   local m:any={frame=p.frame,kit=p.kit,hp=f.hp,max=f.hp,energy=100,heat=0,sync=0,mode="Normal",
+    x=(i-(#specs+1)/2)*32,z=47,vx=0,vz=0,dx=0,dz=0,yaw=0,step=0,walk=0,od=0,aim=0,used=false,
+    untilAt=0,ask="",deadline=0,window=0,retry=0,driveWait=0,nextCool=0,nextEnergy=0,arm=100,leg=100,chest=100,
+    guard=0,parry=0,ready=0,shieldReady=0,dash=0,target=1,action="",hit=0,when=0,pending=false,cd=0,
+    counter=0,pinned=0,shove=0,impact=0,revive=0,aid=0,skill=0,pulse=0,boost=0,mark=0}
+   table.insert(s.mechs,m)
+  end
+  spawn(s)
+  note(s,"Q  /  Đỡ cú húc khi vòng đỏ khép lại")
+  return s
+ end
+ function B.register(s:any,id:number)
+  if not s.stats[id] then s.stats[id]={damage=0,block=0,aid=0,combo=0,breaks=0,active=0} end
+ end
+ local function finish(s:any,result:string,reason:string)
+  s.status=result s.tip=reason
+  for _,m in ipairs(s.mechs :: {any}) do R.stop(m) m.pending=false end
+ end
+ local function stun(e:any,t:number,d:number)
+  if e.immune<=t then
+   e.stun=t+d e.immune=e.stun+3 e.state="Stun" e.ready=e.stun+.8
+  end
+ end
+ local function hurt(s:any,m:any,dmg:number,blockable:boolean)
+  local t,e=s.t,s.enemy
+  if m.hp<=0 or m.dash>t then return end
+  if blockable and m.guard>t then
+   local stat=s.stats[m.defender]
+   if stat then stat.block+=1 end
+   if m.parry>t then
+    stun(e,t,1.1) m.counter=t+1 m.shove=t+1.2 R.sync(m,8)
+    note(s,"PARRY  •  F kéo ngược hoặc E phá giáp")
+    return
+   end
+   dmg*=if C.alt(m.kit,3) then .4 else .18
+   e.blocks+=1
+  elseif s.serial==1 and not m.cover and blockable then
+   m.cover=true note(s,"Đã che đòn đầu • Giữ Q khi quái chuẩn bị húc") return
+  end
+  local n=dmg*C.frames[m.frame].armor*(if m.boost>t then .55 else 1)
+  m.hp=if s.mode==9 then math.max(1,m.hp-n) else math.max(0,m.hp-n)
+  m.hit=t
+  local part=({"arm","leg","chest"})[1+e.turn%3]
+  m[part]=math.max(0,m[part]-n*.58)
+  if m.hp==0 then m.pending=false m.revive=t+T.rescue end
+  R.check(m,t)
+ end
+ local function strike(s:any,m:any)
+  local e,t,k=s.enemy,s.t,m.action
+  local st=s.stats[m.by]
+  if e.hp<=0 or not st then return end
+  local ranged=k=="Gun" or k=="Burst"
+  local d=dist(m,e)
+  local reach=if ranged then 230 elseif k=="Pull" then 78 else 38
+  if d>reach or e.state=="Dive" then note(s,"Ngoài tầm • Áp sát mục tiêu") return end
+  local damage=({Left=38,Right=44,Gun=58,Pull=24,Pin=18,Finish=9999,Burst=115} :: {[string]:number})[k] or 0
+  if k=="Finish" and e.hp>e.max*.12 then return end
+  local combo=0
+  if k=="Pin" then
+   stun(e,t,1.5) m.pinned=t+1.5
+  elseif k=="Pull" and m.counter>t then
+   combo=3 m.counter=0 e.air=t+1.3 stun(e,t,1.35)
+  elseif e.air>t and not ranged then combo=4 e.air=0
+  elseif k=="Burst" then combo=5
+  elseif k=="Gun" and m.shove>t then combo=2 m.shove=0
+  elseif m.pinned>t then m.pinned=0 combo=1 end
+  if combo>0 then
+   note(s,C.combos[combo]) R.sync(m,12) st.combo+=1
+   damage*=if m.sync>=70 then 1.85 else 1.45
+  end
+  if k=="Pull" then
+   local x,z=unit(m.x-e.x,m.z-e.z)
+   move(e,x*math.min(d-19,23),z*math.min(d-19,23))
+  end
+  local f=C.frames[m.frame]
+  local i=m.target
+  local power:number=f.power*(if m.mode=="Critical" then 1.25 elseif m.od>t then 1.15 else 1)
+  if m.arm<30 then power*=.76 end
+  if k=="Gun" then
+   damage*=({1,1.08,1.18})[m.frame]*(if C.alt(m.kit,1) then (if d<60 then 1.34 else .66) else 1)
+  elseif k=="Pull" and C.alt(m.kit,2) then damage+=15 end
+  if m.pulse>t then damage*=1.2 end
+  if m.mark>t or C.alt(m.kit,6) then damage*=1.08 end
+  if e.plates[i]>0 then
+   e.plates[i]-=if combo==1 then 1000 else damage*power
+   if e.plates[i]<=0 then
+    R.sync(m,12) s.breaks+=1 st.breaks+=1
+    if i==1 then e.opened=t+7 elseif i==2 then e.limp=t+12 else e.tail=t+15 end
+    if combo==0 then note(s,"GIÁP VỠ  /  "..C.parts[i]) end
+    stun(e,t,1)
+   else damage*=.75 end
+  elseif e.opened>t then damage*=1.22 end
+  if combo==2 then e.opened=t+5 end
+  if k=="Left" or k=="Right" or k=="Finish" then
+   local x,z=unit(e.x-m.x,e.z-m.z)
+   local push=if e.kind==3 then 2 else 7
+   move(e,x*push,z*push)
+   for j,p in ipairs({{-62,-55},{62,-55},{-62,55},{62,55}}) do
+    if s.pins[j] and (e.x-p[1])^2+(e.z-p[2])^2<18^2 then
+     s.pins[j]=false damage+=75 stun(e,t,1.6) note(s,"TRỤ NEO  /  +75")
+    end
+   end
+  end
+  local dealt=math.min(e.hp,math.floor(damage*power))
+  st.damage+=dealt e.hp-=dealt e.hit=t m.impact=t s.fx+=1
+  if k~="Burst" then R.sync(m,3) end
+  if e.kind==3 then
+   while e.phase<3 and e.hp<=e.max*(if e.phase==1 then .70 else .35) do
+    e.phase+=1 e.plates={170,130,130} note(s,"LEVIATHAN   //   PHA 0"..e.phase)
+   end
+  end
+ end
+ function B.act(s:any,i:number,id:number,seat:string,k:string,spec:number):string
+  if s.status~="Play" then return "" end
+  local m,e,t=s.mechs[i],s.enemy,s.t
+  local st=s.stats[id]
+  if not st or not m or (seat=="Left" and C.right[k]) or (seat=="Right" and C.left[k]) then return "Sai ghế" end
+  if k=="Slow" and s.mode==9 then s.slow=not s.slow return "" end
+  if (k=="Pump" or k=="Rail") and s.voting>t then s.votes[tostring(id)]=k return "Đã chọn" end
+  if m.hp<=0 then return "Cần cứu hộ" end
+  if k=="Target" then m.target=m.target%3+1 return C.parts[m.target] end
+  if k=="Repair" and t>=m.aid then
+   local b:any=m
+   for _,a in ipairs(s.mechs :: {any}) do
+    if a~=m and a.hp<a.max and dist(a,m)<46 and a.hp/a.max<b.hp/b.max then b=a end
+   end
+   if b.hp==b.max and math.min(b.arm,b.leg,b.chest)>=100 then return "Máy nguyên vẹn" end
+   if b.hp==0 and t>b.revive then return "Đã hết thời gian" end
+   m.aid=t+30 b.hp=math.min(b.max,b.hp+(if C.alt(m.kit,6) then 40 else 90))
+   b.leg=100 b.chest=100 b.arm=100 st.aid+=1 return "Đã sửa"
+  end
+  if k=="Skill" and t>=m.skill then
+   m.skill=t+24
+   if spec==1 then m.pulse=t+7 elseif spec==2 then m.boost=t+9
+   elseif spec==3 then m.mark=t+12 e.opened=t+6
+   else m.heat=math.max(0,m.heat-30) m.hp=math.min(m.max,m.hp+55) end
+   st.aid+=1 return C.roles[spec]
+  end
+  if (k=="Drive" or k=="Emergency" or k=="Burst") then
+   if k=="Burst" and (t<m.ready or e.hp<=0) then return "" end
+   local ans=R.request(m,t,id,k,seat=="Solo",e.opened>t)
+   if ans~="OK" or k~="Burst" then return ans end
+  end
+  if k=="Guard" and t>=m.shieldReady and not m.pending then
+   m.guard=t+1.3 m.parry=t+.45 m.defender=id m.shieldReady=t+1.7
+   if C.alt(m.kit,3) then m.shove=t+1.2 end
+   return ""
+  end
+  if k=="Vent" and m.mode=="Normal" and not m.pending then m.mode="Vent" m.untilAt=t+1.5 return "" end
+  if t<m.ready or m.pending then return "" end
+  local weak=m.mode~="Normal" and m.mode~="Critical"
+  if k=="Dash" and not weak and m.leg>=25 and t>=m.cd then
+   if not R.spend(m,t,T.dash,0) then return "Thiếu pin" end
+   m.cd=t+1.6 m.dash=t+(if C.alt(m.kit,4) then .17 else .26)
+   local x,z=m.dx,m.dz
+   if x*x+z*z<.1 then x=math.cos(m.yaw) z=math.sin(m.yaw) end
+   m.vx=x*108 m.vz=z*108 return ""
+  end
+  if e.hp<=0 or not (C.left[k] or C.right[k] or k=="Burst") or k=="Guard" or k=="Dash" then return "" end
+  if weak and k~="Left" and k~="Right" and k~="Burst" then return "Đang hạ nhiệt" end
+  if k=="Finish" and (e.hp>e.max*.12 or dist(m,e)>38) then return "Áp sát khi HP quái ≤ 12%" end
+  if k=="Gun" then
+   if not R.spend(m,t,T.gun,T.gunHeat) then return "Cần 30 pin" end
+  elseif not weak and k~="Burst" then R.spend(m,t,0,T.punchHeat) end
+  m.action=k m.by=id m.pending=true m.guard=0 m.start=t
+  m.when=t+(if k=="Gun" then .23 elseif k=="Pin" then .22 else .45)
+  m.ready=m.when+(if k=="Pin" then .24 elseif m.frame==2 then .5 else .61)
+  return ""
+ end
+ B.hurt=hurt
+ local function enemyStep(s:any,dt:number,a:any)
+  local e,t=s.enemy,s.t
+  local f=C.foes[e.kind]
+  local d=dist(e,a)
+  if e.stun>t then return end
+  if e.state=="Stun" then e.state="Chase" end
+  if e.state=="Chase" then
+   local x,z=unit(a.x-e.x,a.z-e.z)
+   e.yaw=math.atan2(x,-z)
+   local r=if e.kind==2 then 72 elseif e.kind==3 then 54 else 58
+   if d>24 and (d>r or t<e.ready) then
+    local step=f.speed*dt*(if e.limp>t then .52 else 1)
+    move(e,x*step,z*step) e.step+=step/6
+   end
+   if (d<=r or (e.kind==3 and e.phase>=2)) and t>=e.ready then
+    e.state="Wind" e.turn+=1
+    e.attack=if e.blocks>=2 then "Shock" elseif e.kind==2 then "Acid"
+     elseif e.kind==3 and e.phase>=2 and e.turn%2==0 then "Dive"
+     elseif e.kind==3 and e.tail<=t and e.turn%3==1 then "Tail" else "Rush"
+    if e.attack=="Shock" then e.blocks=0 end
+    e.ax=e.x e.az=e.z e.tx=a.x e.tz=a.z
+    if e.attack=="Tail" or e.attack=="Shock" then e.tx=e.x e.tz=e.z end
+    e.radius=({Shock=34,Acid=23,Dive=29,Tail=54,Rush=23})[e.attack]
+    e.duration=if e.attack=="Dive" or e.attack=="Shock" then 2.3 else 1.65
+    if s.mode==9 then e.duration=2 end
+    e.untilAt=t+e.duration
+    if e.attack=="Dive" then e.state="Dive" end
+   end
+  elseif e.state=="Recover" then
+   if t>=e.untilAt then e.state="Chase" end
+  else
+   if e.attack=="Rush" then
+    local fwd=math.clamp(1-(e.untilAt-t)/.38,0,1)
+    e.x=e.ax+(e.tx-e.ax)*fwd*.78 e.z=e.az+(e.tz-e.az)*fwd*.78
+   end
+   if t<e.untilAt then return end
+   if e.attack=="Dive" then e.x=e.tx e.z=e.tz end
+   if e.attack=="Acid" then s.hazard={x=e.tx,z=e.tz,expire=t+5} end
+   for _,m in ipairs(s.mechs :: {any}) do
+    if (m.x-e.tx)^2+(m.z-e.tz)^2<=e.radius^2 then hurt(s,m,f.damage,e.attack~="Shock") end
+   end
+   if e.state~="Stun" then e.state="Recover" e.untilAt=t+1.35 end
+   e.ready=t+3.7-e.phase*.33
+   if e.phase==3 then e.opened=t+2.8 end
+  end
+ end
+ local function wave(s:any)
+  local t=s.t
+  if s.mode==9 then spawn(s) return end
+  if s.respawn==0 then
+   s.score+=1 s.remaining-=1 s.respawn=t+3.5 s.hazard=nil
+   if s.remaining==0 and s.wave==3 then s.voting=t+T.vote s.respawn=s.voting end
+   if s.remaining==0 and s.wave==5 then
+    if s.mode==4 and s.saved<3 then finish(s,"Loss","Cứu đủ 3 điểm xanh trước khi hạ boss")
+    elseif s.mode==5 and s.cart<90 then finish(s,"Loss","Đi cùng xe màu vàng đến cửa thoát")
+    elseif s.mode==7 and s.breaks<3 then finish(s,"Loss","Chuyển điểm ngắm để phá thêm giáp")
+    else finish(s,"Win","Đã khóa khe nứt và bảo vệ cảng") end
+   end
+  elseif t>=s.respawn then
+   if s.remaining==0 then
+    s.wave+=1 s.remaining=T.stages[s.wave]
+    if s.wave==4 then
+     local vote=0
+     for _,v in pairs(s.votes) do vote+=if v=="Rail" then 1 else -1 end
+     s.branch=if vote>0 then "Rail" else "Pump" s.rail=vote>0 s.blackout=t+12
+     note(s,if s.rail then "Ngập hai bên • Đi giữa • Y bắn pháo ở đợt 5" else "Trạm bơm online • Sửa tại vòng xanh")
+    end
+    for _,m in ipairs(s.mechs :: {any}) do if m.hp>0 then m.hp=math.min(m.max,m.hp+56) end end
+   end
+   spawn(s)
+  end
+ end
+ function B.step(s:any,dt:number)
+  if s.status~="Play" then return end
+  if s.slow then dt*=.5 end
+  s.t+=dt
+  local t,e=s.t,s.enemy
+  local nearest:any=nil
+  local escort=false
+  for _,m in ipairs(s.mechs :: {any}) do
+   R.tick(m,t,dt)
+   if m.hp<=0 then continue end
+   if m.pending and t>=m.when then m.pending=false strike(s,m) end
+   if t>=m.ready then m.action="" end
+   local speed=C.frames[m.frame].speed
+   if m.mode=="Vent" or m.leg<25 or m.guard>t then speed*=.6 end
+   if s.branch=="Rail" and math.abs(m.x)>70 then speed*=.56 end
+   if m.pending then speed*=.61 end
+   if t>m.dash then
+    local a=math.min(1,dt*8)
+    m.vx+=(m.dx*speed-m.vx)*a m.vz+=(m.dz*speed-m.vz)*a
+   end
+   move(m,m.vx*dt,m.vz*dt)
+   m.walk=math.sqrt(m.vx^2+m.vz^2) m.step+=m.walk*dt/6
+   local d=dist(m,e)
+   if d<16 and e.state~="Dive" then
+    local x,z=unit(m.x-e.x,m.z-e.z) move(m,x*(16-d),z*(16-d))
+   end
+   local aim=math.atan2(e.x-m.x,m.z-e.z)-m.yaw
+   m.yaw+=math.clamp(math.atan2(math.sin(aim),math.cos(aim)),-dt*3.2,dt*3.2)
+   if s.hazard and s.hazard.expire>t and dist(m,s.hazard)<23 then hurt(s,m,9*dt,false) end
+   if s.branch=="Pump" and dist(m,{x=-87,z=95})<18 then m.hp=math.min(m.max,m.hp+20*dt) end
+   if s.saved<3 and dist(m,s.rescue)<19 then
+    s.saved+=1 s.bonus+=1 s.rescue={x=if s.saved==1 then 87 else 0,z=if s.saved==1 then 55 else -96}
+    note(s,"SƠ TÁN  /  "..s.saved.." • 3")
+   end
+   if dist(m,{x=s.cart,z=90})<45 then escort=true end
+   if m.hp>0 and (not nearest or dist(nearest,e)>d) then nearest=m end
+  end
+  if escort or s.mode~=5 then s.cart=math.min(90,s.cart+dt*(if s.mode==5 then 8 else 2)) end
+  if not nearest then
+   if s.loss==0 then s.loss=t+T.rescue end
+   if t>=s.loss then finish(s,"Loss","Đội mất tín hiệu • Đỡ sớm và sửa bằng H") end
+   return
+  end
+  s.loss=0
+  if s.mode~=9 then
+   if s.mode==6 and t>=330 then finish(s,"Win","Tiếp viện đã đến") return end
+   if t>(if s.mode==2 then 540 else T.limit) then finish(s,"Loss","Hết thời gian") return end
+   if e.hp>0 and dist(e,{x=0,z=144})<52 then
+    s.core-=dt*1.2 s.leak+=dt
+   end
+   if s.crisis>0 then
+    if dist(nearest,{x=80,z=-85})<23 then
+     s.crisis=0 s.bonus+=1 note(s,"Đã khôi phục điện")
+    elseif t>=s.crisis then s.crisis=0 s.core-=13 note(s,"Trạm điện hỏng  /  -13%") end
+   elseif t>s.nextCrisis and e.state=="Chase" and t>s.blackout and e.hp>0 then
+    s.crisis=t+23 s.nextCrisis=t+87
+   end
+   if s.core<=(if s.mode==3 then 35 else 0) or (s.mode==8 and s.leak>=22) then
+    finish(s,"Loss","Lõi cảng thất thủ • Dẫn quái ra xa") return
+   end
+  end
+  if e.hp<=0 then wave(s) else enemyStep(s,dt,nearest) end
+ end
+ function B.rail(s:any)
+  if s.rail and s.wave==5 and s.enemy.hp>0 and s.status=="Play" then
+   s.rail=false s.enemy.plates={0,0,0} s.enemy.opened=s.t+12
+   s.enemy.hp=math.max(1,s.enemy.hp-s.enemy.max*.16) note(s,"PHÁO RAY  /  Lõi mở 12 giây")
+  end
+ end
+ return B
+end
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="Script" referent="9">
+        <Properties>
+          <string name="Name">Host</string>
+          <token name="RunContext">0</token>
+          <string name="Source"><![CDATA[--!strict
+local Players=game:GetService("Players")
+Players.CharacterAutoLoads=false
+local RS=game:GetService("ReplicatedStorage")
+local C=require(RS.Titan.Config)
+local R=require(script.Parent.Reactor)(C)
+local B=require(script.Parent.Battle)(C,R)
+local I=require(script.Parent.Inventory)
+local P=require(script.Parent.Profiles)
+local input=RS.Command
+local output=RS.Frame
+local users:{[number]:any}={}
+local match:any=nil
+local launch=0
+local contract=1
+local epoch=0
+local elapsed=0
+local function tell(u:any,msg:string)
+ if msg~="" then u.msg=msg u.ttl=elapsed+2.3 end
+end
+local function join(p:Player)
+ local id=p.UserId
+ local u=users[id]
+ if not u then
+  u={id=id,p=I.new(),frame=1,kit=0,role=1,pref="Solo",seat="",index=0,ready=false,idx=1,
+   ttl=0,inventoryCd=0,lastPing=0,swap=false,saveKit=0}
+  users[id]=u
+ end
+ u.player=p u.seq=0 u.rate=32 u.last=elapsed u.away=nil
+ if not u.loaded then P.open(u) end
+end
+Players.PlayerAdded:Connect(join)
+for _,p in ipairs(Players:GetPlayers()) do task.spawn(join,p) end
+Players.PlayerRemoving:Connect(function(p)
+ local u=users[p.UserId]
+ if u and u.player==p then u.away=elapsed+C.tune.seat u.player=nil u.ready=false end
+end)
+local function start()
+ local roster:{any}={}
+ for _,u in pairs(users) do if u.ready and u.player and u.loaded then table.insert(roster,u) end end
+ table.sort(roster,function(a:any,b:any) return a.id<b.id end)
+ launch=0
+ if #roster==0 then return end
+ local specs:{any}={}
+ epoch+=1
+ for _,a in ipairs(roster) do
+  if a.index~=0 then continue end
+  if #specs>=4 then tell(a,"Đã đủ 4 máy") a.ready=false continue end
+  table.insert(specs,{frame=a.frame,kit=a.kit})
+  a.index=#specs a.seat="Solo" a.partner=nil
+  if a.pref~="Solo" then
+   for _,b in ipairs(roster) do
+    if b.index==0 and b.frame==a.frame and b.kit==a.kit and b.pref~="Solo" and b.pref~=a.pref then
+     a.seat=a.pref b.seat=b.pref b.index=a.index b.partner=a.id a.partner=b.id break
+    end
+   end
+  end
+ end
+ match=B.new(specs,contract,math.random(1,99999))
+ match.uid=P.guid()
+ for _,u in ipairs(roster) do
+  if u.index>0 then
+   B.register(match,u.id) u.ready=false u.reward="" u.swap=false u.controls=u.seat u.last=elapsed u.engaged=0
+  end
+ end
+end
+local function leave(u:any)
+ u.index=0 u.ready=false u.partner=nil u.seat="" u.controls="" u.swap=false
+end
+local function settle()
+ match.closed=elapsed
+ for _,u in pairs(users) do
+  if u.index==0 then continue end
+  local st=match.stats[u.id]
+  if match.mode==9 or u.engaged<4 or st.damage+st.block+st.aid+st.combo<1 then
+   u.reward="Tập / chưa đủ đóng góp" continue
+  end
+  local event={kind="Result",id=match.uid.."/"..u.id,win=match.status=="Win",bonus=match.bonus,
+    partner=if u.partner then tostring(u.partner) else nil,week=math.floor(os.time()/604800),
+    foe=match.enemy.kind,frame=u.frame,item=I.roll(P.guid(),math.random),route=match.branch,wave=match.wave}
+  task.spawn(function() u.reward=P.write(u,event) end)
+ end
+end
+local function lobby(u:any,k:string,v:number)
+ if k=="Unready" then u.ready=false return end
+ if u.ready or u.writing then return end
+ if k=="Join" then
+  if match then tell(u,"Đang có trận • Chờ tại sảnh") return end
+  if launch<=elapsed then launch=elapsed+(if #Players:GetPlayers()>1 then 6 else .45) end
+  u.ready=true
+ elseif k=="Frame" then u.frame=u.frame%3+1 u.kit=0
+ elseif k=="Seat" then u.pref=if u.pref=="Solo" then "Left" elseif u.pref=="Left" then "Right" else "Solo"
+ elseif k=="Role" then u.role=u.role%4+1
+ elseif k=="Contract" and launch==0 and not match then contract=contract%#C.modes+1
+ elseif k=="Kit" and v>=1 and v<=6 and v%1==0 then
+  local kit=bit32.bxor(u.kit,2^(v-1))
+  if C.costOf(kit)<=C.frames[u.frame].mass then u.kit=kit else tell(u,"Vượt tải trọng") end
+ elseif k=="Preset" then
+  u.saveKit,u.kit=u.kit,if C.costOf(u.saveKit)<=C.frames[u.frame].mass then u.saveKit else 0
+  tell(u,"Đổi với bộ dự phòng")
+ elseif k=="NextItem" then u.idx=u.idx%math.max(1,#u.p.items)+1
+ elseif (k=="Fuse" or k=="Recycle" or k=="Craft" or k=="Evolve" or k=="Tune") and elapsed>=u.inventoryCd then
+  u.inventoryCd=elapsed+.7
+  local a=u.p.items[u.idx]
+  tell(u,P.write(u,{kind=k,id=P.guid(),idx=u.idx,uid=a and a.uid}))
+  u.idx=math.clamp(u.idx,1,math.max(1,#u.p.items))
+ end
+end
+local function finite(n:any):boolean return typeof(n)=="number" and n==n and math.abs(n)<1e10 end
+input.OnServerEvent:Connect(function(p:Player,version:any,seq:any,k:any,v:any,w:any)
+ local u=users[p.UserId]
+ if not u or not u.loaded or u.player~=p or u.rate<1 then return end
+ u.rate-=1
+ if version~=epoch or not finite(seq) or seq<=u.seq or seq%1~=0 or typeof(k)~="string" or #k>18
+  or not finite(v) or not finite(w) then return end
+ u.seq=seq
+ if u.index==0 or not match then lobby(u,k,v) return end
+ if k=="Home" then leave(u) return end
+ if match.status~="Play" then
+  if k=="Again" then u.ready=true end
+  if k=="Swap" and u.partner then
+   u.swap=true
+   local partner=users[u.partner]
+   if partner and partner.swap then
+    u.pref,partner.pref=partner.pref,u.pref
+    u.swap=false partner.swap=false tell(u,"Đã đổi ghế") tell(partner,"Đã đổi ghế")
+   end
+  end
+  return
+ end
+ local m=match.mechs[u.index]
+ if k=="Move" then
+  if u.controls=="Right" then return end
+  local q=math.max(1,math.sqrt(v*v+w*w))
+  m.dx=v/q m.dz=w/q m.control=elapsed
+  if q==1 and v==0 and w==0 then return end
+ elseif k=="Signal" and elapsed>=u.lastPing and C.pings[v] then
+  u.lastPing=elapsed+2 match.notice=u.seat.."  /  "..C.pings[v] match.expiry=match.t+2
+ elseif k=="Cannon" then B.rail(match)
+ else tell(u,B.act(match,u.index,u.id,u.controls,k,u.role)) end
+ u.last=elapsed
+end)
+local function advance(dt:number)
+ elapsed+=dt
+ for id,u in pairs(users) do
+  u.rate=math.min(36,u.rate+dt*26)
+  if u.away and elapsed>=u.away then users[id]=nil end
+ end
+ if not match then
+  if launch>0 and elapsed>=launch then start() end
+  return
+ end
+ local present,waiting=0,0
+ for _,u in pairs(users) do
+  if u.index==0 or not u.player then continue end
+  present+=1
+  if not u.ready then waiting+=1 end
+  local partner=u.partner and users[u.partner]
+  local m=match.mechs[u.index]
+  local assist=not partner or not partner.player or partner.index~=u.index or elapsed-partner.last>18
+  if assist then u.controls="Solo"
+  elseif not m.pending and m.ask=="" then u.controls=u.seat end
+  if elapsed-u.last<3 then u.engaged+=dt end
+ end
+ for _,m in ipairs(match.mechs :: {any}) do
+  if elapsed-(m.control or 0)>.4 then m.dx=0 m.dz=0 end
+ end
+ if present>0 then match.empty=nil else match.empty=match.empty or elapsed end
+ if match.status=="Play" then
+  B.step(match,dt)
+  if match.status~="Play" then settle() end
+ end
+ if (match.empty and elapsed-match.empty> (if #Players:GetPlayers()>0 then 1 else 90))
+  or (match.closed and (waiting==0 or elapsed-match.closed>45)) then
+  local again=false
+  for _,u in pairs(users) do
+   if u.index>0 then
+    local ready=u.ready and u.player~=nil
+    leave(u) u.ready=ready
+    if ready then again=true end
+   end
+  end
+  match=nil epoch+=1
+  if again then launch=elapsed+2 end
+ end
+end
+local function broadcast()
+ local scene:any=nil
+ if match then
+  scene=table.clone(match) scene.stats=nil scene.votes=nil scene.uid=nil
+ end
+ local team={}
+ for _,u in pairs(users) do
+  if u.player then table.insert(team,{u.player.DisplayName,u.pref,u.frame,u.kit,u.ready,u.p.wins}) end
+ end
+ for _,u in pairs(users) do
+  if not u.player or not u.loaded then continue end
+  local data:any={epoch=epoch,seat=u.controls,index=u.index,msg=if u.ttl>elapsed then u.msg else "",
+   ready=u.ready,frame=u.frame,pref=u.pref,kit=u.kit,role=u.role,contract=contract,transient=not P.persist or u.readonly,
+   countdown=math.max(0,math.ceil(launch-elapsed)),busy=match~=nil,team=team}
+  if match and u.index>0 then
+   data.s=scene data.stat=match.stats[u.id] data.reward=u.reward data.dual=u.partner~=nil
+   data.vote=match.votes[tostring(u.id)] data.swap=u.swap
+   if u.partner then data.other=match.stats[u.partner] end
+  else
+   local p=u.p
+   data.credits=p.credits data.scrap=p.scrap data.wins=p.wins data.weekly=p.weekly data.solo=p.solo
+   data.rank=p.mastery[u.frame] data.owned=#p.items data.idx=u.idx data.item=I.label(p.items[u.idx])
+   data.codex=#p.codex data.legacy=p.legacy[1]
+   local bond=0 for _,num in pairs(p.bonds) do bond=math.max(bond,num) end data.bond=bond
+  end
+  output:FireClient(u.player,data)
+ end
+end
+local bank,net=0,0
+game:GetService("RunService").Heartbeat:Connect(function(dt)
+ bank+=math.min(dt,.25) net+=dt
+ while bank>=C.tune.step do bank-=C.tune.step advance(C.tune.step) end
+ if net>=(if match then .08 else .2) then net=0 broadcast() end
+end)
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="10">
+        <Properties>
+          <string name="Name">Inventory</string>
+          <string name="Source"><![CDATA[--!strict
+local I:any={}
+I.tiers={"Common","Rare","Epic","Legendary","Mythic","Riftborn"}
+I.grades={"C","B","A","S","S+"}
+I.chances={6800,2400,650,120,25,5}
+I.quality={45,30,17,6,2}
+function I.pick(n:number,tableOfWeights:{number}):number
+ assert(n>=1 and n%1==0)
+ for i,v in ipairs(tableOfWeights) do
+  n-=v
+  if n<=0 then return i end
+ end
+ error("roll outside table")
+end
+function I.new():any
+ return {schemaVersion=1,credits=0,scrap=0,items={},wins=0,solo=0,bonds={},mastery={0,0,0},codex={},receipts={},legacy={},weekly=0,week=0}
+end
+function I.roll(id:string,rng:any):any
+ return {uid=id,tier=I.pick(rng(1,10000),I.chances),grade=I.pick(rng(1,100),I.quality),
+  trait=rng(1,100)<=5,origin="Earned",rerolls=0,version=1}
+end
+function I.label(a:any):string
+ if not a then return "—" end
+ return I.tiers[a.tier].."  "..I.grades[a.grade]..(if a.trait then "  ✦" else "")
+end
+function I.apply(p:any,event:any):string
+ if p.schemaVersion~=1 or p.receipts[event.id] then return "Đã xử lý" end
+ local k=event.kind
+ local msg=""
+ if k=="Result" then
+  if event.week>p.week then p.week=event.week p.weekly=0 end
+  local n=if event.win then 120+math.min(30,10*event.bonus) else 20
+  p.credits+=n p.scrap+=if event.win then 12 else 3
+  msg="+"..n.." CR"
+  if event.win then
+   p.wins+=1 p.weekly+=1 p.mastery[event.frame]+=1
+   if p.weekly==3 then p.scrap+=25 end
+   if event.partner then p.bonds[event.partner]=(p.bonds[event.partner] or 0)+1 else p.solo+=1 end
+   if #p.items<80 then table.insert(p.items,event.item) msg=msg.."  /  "..I.label(event.item)
+   else p.scrap+=30 msg=msg.."  /  Kho đầy +30 phế liệu" end
+  end
+  for i=1,event.foe do p.codex[i]=true end
+  table.insert(p.legacy,1,{win=event.win,route=event.route,wave=event.wave})
+  if #p.legacy>12 then table.remove(p.legacy) end
+ elseif k=="Craft" then
+  if p.scrap<45 or p.credits<120 or #p.items>=80 then return "Cần 45 phế liệu, 120 CR và chỗ trống" end
+  p.scrap-=45 p.credits-=120
+  table.insert(p.items,{uid=event.id,tier=2,grade=3,trait=false,origin="Bound",rerolls=0,version=1})
+  msg="Rare A"
+ else
+  local idx=event.idx
+  local item=p.items[idx]
+  if not item or item.uid~=event.uid or item.lock or item.equipped then return "Vật phẩm đã thay đổi" end
+  if k=="Recycle" then
+   p.scrap+=item.tier*3 table.remove(p.items,idx) msg="Đã tháo rã"
+  elseif k=="Tune" or k=="Evolve" then
+   local cost=if k=="Tune" then math.min(180,50+20*item.rerolls) else 300
+   if p.credits<cost or p.scrap<18 then return "Cần "..cost.." CR + 18 phế liệu" end
+   if (k=="Tune" and item.grade>=5) or (k=="Evolve" and item.tier>=4) then return "Đạt giới hạn" end
+   p.credits-=cost p.scrap-=18
+   if k=="Tune" then item.grade+=1 item.rerolls+=1 else item.tier+=1 end
+   item.origin="Bound" item.version+=1 msg=I.label(item)
+  elseif k=="Fuse" then
+   if item.tier>=4 or p.credits<90 then return "Tối đa Legendary • Cần 90 CR" end
+   local take:{number}={}
+   for j,v in ipairs(p.items :: {any}) do
+    if j~=idx and not v.equipped and not v.lock and v.tier==item.tier then table.insert(take,j) end
+   end
+   if #take<2 then return "Cần ba món cùng cấp" end
+   p.credits-=90 table.remove(p.items,take[2]) table.remove(p.items,take[1])
+   item.tier+=1 item.origin="Bound" item.version+=1 msg=I.label(item)
+  else return "Không hợp lệ" end
+ end
+ p.receipts[event.id]=true
+ return msg
+end
+return I
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="11">
+        <Properties>
+          <string name="Name">Journal</string>
+          <string name="Source"><![CDATA[--!strict
+-- Isolated transactional core. Requires linearizable single-key mutations and durable pending scan.
+-- No network binding until persistence, policy and inventory integration pass verification.
+local J:any={enabled=false}
+function J.resume(db:any,id:string,abort:boolean):string
+ local j=db.read(id)
+ if not j then return "Missing" end
+ if j.done then return j.decision end
+ if j.decision=="Preparing" then
+  local valid=not abort
+  for i=1,2 do
+   if not valid then break end
+   local a=db.update(j.keys[i],function(v:any)
+    if not v or v.owner~=j.from[i] or v.version~=j.versions[i] or v.origin~="Earned" or v.equipped or (v.lock and v.lock~=id) then return v end
+    -- fencing token must advance when either outcome releases a lock
+    v.lock=id return v
+   end)
+   valid=a~=nil and a.lock==id
+  end
+  j=db.update(id,function(v:any)
+   if v.decision=="Preparing" then v.decision=if valid then "Commit" else "Abort" end
+   return v
+  end)
+ end
+ if j.done then return j.decision end
+ for i=1,2 do
+  local a=db.update(j.keys[i],function(v:any)
+   if v and v.lock==id then
+    if j.decision=="Commit" then v.owner=j.from[3-i] end
+    v.last=id v.version=j.versions[i]+1
+   end
+   return v
+  end)
+  if j.decision=="Commit" and (not a or a.last~=id) then
+   if db.read(id).done then return "Commit" end
+   return "Quarantine"
+  end
+ end
+ db.update(id,function(v:any) v.applied=true return v end)
+ for i=1,2 do
+  db.update(j.keys[i],function(v:any)
+   if v and v.lock==id then v.lock=nil end
+   return v
+  end)
+ end
+ db.update(id,function(v:any) v.done=true return v end)
+ return j.decision
+end
+function J.begin(db:any,id:string,a:any,b:any):string
+ assert(a.uid~=b.uid and a.owner~=b.owner)
+ if a.uid>b.uid then a,b=b,a end
+ db.update(id,function(v:any)
+  return v or {decision="Preparing",keys={a.uid,b.uid},from={a.owner,b.owner},versions={a.version,b.version}}
+ end)
+ return J.resume(db,id,false)
+end
+return J
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="12">
+        <Properties>
+          <string name="Name">Profiles</string>
+          <string name="Source"><![CDATA[--!strict
+local Store=game:GetService("DataStoreService")
+local Http=game:GetService("HttpService")
+local I=require(script.Parent.Inventory)
+local P:any={persist=false}
+-- Explicit test-universe gate. No API calls or writes in a downloaded place.
+local data:any=nil
+if P.persist and game.GameId~=0 then data=Store:GetDataStore("TS_Sandbox_1") end
+local function retry(fn:any)
+ for i=1,4 do
+  local ok,res=pcall(fn)
+  if ok then return true,res end
+  task.wait(.4*2^(i-1))
+ end
+ return false,nil
+end
+function P.open(u:any)
+ if data then
+  local ok,value=retry(function() return data:GetAsync("pilot:"..u.id) end)
+  if not ok or (value and value.schemaVersion~=1) then u.readonly=true else u.p=value or I.new() end
+ end
+ u.loaded=true
+end
+function P.write(u:any,event:any)
+ if u.readonly or not u.loaded then return "Chế độ tập" end
+ if not data then return I.apply(u.p,event) end
+ while u.writing do task.wait() end
+ if u.readonly then return "Chưa xác minh lưu" end
+ u.writing=true
+ local result=""
+ local ok,value=retry(function()
+  return data:UpdateAsync("pilot:"..u.id,function(p:any)
+   p=p or I.new()
+   if p.schemaVersion~=1 then return nil end
+   result=I.apply(p,event)
+   return p
+  end)
+ end)
+ if ok and value then u.p=value else u.readonly=true result="Tạm dừng ghi" end
+ u.writing=false
+ return result
+end
+function P.guid():string return Http:GenerateGUID(false) end
+return P
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="13">
+        <Properties>
+          <string name="Name">Reactor</string>
+          <string name="Source"><![CDATA[--!strict
+-- All clocks are simulation seconds. A shared reactor belongs to a chassis, never a seat.
+return function(C:any)
+ local R:any={}
+ local T=C.tune
+ function R.sync(m:any,n:number)
+  m.sync=math.clamp(m.sync+n,0,100)
+ end
+ function R.stop(m:any)
+  m.od=0 m.mode="Normal" m.untilAt=0 m.ask="" m.window=0 m.guard=0 m.action=""
+ end
+ function R.check(m:any,t:number)
+  m.heat=math.clamp(m.heat,0,100)
+  m.energy=math.clamp(m.energy,0,100)
+  if m.hp<=0 then R.stop(m) return end
+  local hp=m.hp<=m.max*.2
+  local hot=m.heat>=100
+  if not m.used and t>=m.retry and ((hp and not m.low) or (hot and not m.hot)) then
+   m.window=t+3
+  end
+  m.low=hp m.hot=hot
+  if hot and m.mode=="Normal" then m.mode="Hot" end
+ end
+ function R.spend(m:any,t:number,cost:number,heat:number):boolean
+  if m.energy<cost then return false end
+  if cost>0 then m.energy-=cost m.nextEnergy=t+.8 end
+  if heat>0 then m.heat+=heat m.nextCool=t+1 end
+  R.check(m,t)
+  return true
+ end
+ function R.tick(m:any,t:number,dt:number)
+  R.check(m,t)
+  if m.hp<=0 then R.stop(m) return end
+  if m.ask~="" and t>m.deadline then
+   if m.ask=="Drive" then m.driveWait=t+5 end
+   R.sync(m,-5) m.ask=""
+  end
+  if m.window>0 and t>m.window then m.window=0 m.retry=t+20 end
+  if t>=m.nextEnergy then m.energy+=dt*(T.recharge+(C.alt(m.kit,5) and 5 or 0)) end
+  if m.mode=="Critical" then
+   if t>=m.untilAt then m.mode="Lock" m.untilAt=t+T.lock m.startHeat=m.heat end
+  elseif m.mode=="Lock" then
+   m.heat=40+(m.startHeat-40)*math.max(0,(m.untilAt-t)/T.lock)
+   if t>=m.untilAt then m.mode="Normal" end
+  elseif m.mode=="Hot" then
+   m.heat-=20*dt
+   if m.heat<=50 then m.mode="Normal" end
+  elseif m.mode=="Vent" then
+   m.heat-=T.vent*dt/1.5
+   if t>=m.untilAt then m.mode="Normal" end
+  elseif t>=m.nextCool then m.heat-=dt*(T.cooling+(C.alt(m.kit,5) and -2 or 0))*(m.chest<30 and .62 or 1)
+  end
+  R.check(m,t)
+ end
+ function R.request(m:any,t:number,id:number,key:string,solo:boolean,open:boolean):string
+  local emergency=key=="Emergency"
+  if emergency then
+   if m.used or m.window<=t then return "Chưa ở ngưỡng khẩn cấp" end
+  elseif m.mode~="Normal" then return "Lò đang bận"
+  elseif key=="Drive" and (m.sync<100 or t<m.driveWait or m.od>t) then return "Cần 100 Sync"
+  elseif key=="Burst" and (not open or m.energy<40) then return "Cần lõi mở và 40 pin" end
+  if m.ask~="" and m.ask~=key and not emergency then return "Đang chờ đồng lái" end
+  if not solo and (m.ask~=key or m.deadline<t) then
+   m.ask=key m.askedBy=id m.deadline=if emergency then m.window else t+(if key=="Burst" then 2 else 3)
+   return "Đã gửi tín hiệu"
+  end
+  if not solo and m.askedBy==id then return "Chờ ghế kia" end
+  m.ask=""
+  if emergency then
+   m.used=true m.window=0 m.od=0 m.mode="Critical" m.untilAt=t+T.critical
+   m.energy=math.min(100,m.energy+30)
+  elseif key=="Drive" then m.sync=0 m.od=t+T.overdrive
+  else R.spend(m,t,40,30) end
+  return "OK"
+ end
+ return R
+end
+]]></string>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="StarterPlayer" referent="14">
+    <Properties>
+      <string name="Name">StarterPlayer</string>
+    </Properties>
+    <Item class="StarterPlayerScripts" referent="15">
+      <Properties>
+        <string name="Name">StarterPlayerScripts</string>
+      </Properties>
+      <Item class="Folder" referent="16">
+        <Properties>
+          <string name="Name">Bridge</string>
+        </Properties>
+        <Item class="ModuleScript" referent="17">
+          <Properties>
+            <string name="Name">Hud</string>
+            <string name="Source"><![CDATA[--!strict
+local C=require(game.ReplicatedStorage.Titan.Config)
+local UIS=game:GetService("UserInputService")
+local Gui=game:GetService("GuiService")
+local rgb=Color3.fromHex
+local ink,slate,cyan,light,muted,gold,red=rgb("061522"),rgb("122b3b"),rgb("54f2d6"),rgb("eefaff"),rgb("a1bacc"),rgb("ffb653"),rgb("ff6363")
+local function make(callback:any)
+ local screen=Instance.new("ScreenGui")
+ screen.ResetOnSpawn=false screen.IgnoreGuiInset=true screen.Name="TitanOS" screen.DisplayOrder=12
+ screen.Parent=game.Players.LocalPlayer:WaitForChild("PlayerGui")
+ local function box(parent:Instance,x:number,y:number,w:number,h:number,color:Color3?,alpha:number?):Frame
+  local f=Instance.new("Frame")
+  f.Position=UDim2.fromOffset(x,y) f.Size=UDim2.fromOffset(w,h) f.BorderSizePixel=0
+  f.BackgroundColor3=color or ink f.BackgroundTransparency=alpha or 0 f.Parent=parent return f
+ end
+ local canvas=box(screen,0,0,1280,720,ink,1)
+ canvas.AnchorPoint=Vector2.new(.5,.5) canvas.Position=UDim2.fromScale(.5,.5)
+ local scale=Instance.new("UIScale") scale.Parent=canvas
+ local function resize()
+  local v=screen.AbsoluteSize
+  scale.Scale=math.max(.1,math.min(v.X/1280,v.Y/720))
+ end
+ screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize) resize()
+ local function label(parent:Instance,x:number,y:number,w:number,h:number,value:string,size:number,col:Color3?,center:boolean?):TextLabel
+  local l=Instance.new("TextLabel")
+  l.BackgroundTransparency=1 l.Position=UDim2.fromOffset(x,y) l.Size=UDim2.fromOffset(w,h)
+  l.Font=if size>21 then Enum.Font.GothamBlack else Enum.Font.GothamBold
+  l.TextSize=size l.TextColor3=col or light l.Text=value l.TextWrapped=true
+  l.TextXAlignment=if center then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left
+  l.Parent=parent return l
+ end
+ local function button(parent:Instance,x:number,y:number,w:number,h:number,value:string,k:string,v:number?,primary:boolean?):TextButton
+  local b=Instance.new("TextButton")
+  b.Position=UDim2.fromOffset(x,y) b.Size=UDim2.fromOffset(w,h)
+  b.BorderSizePixel=0 b.BackgroundColor3=if primary then cyan else slate
+  b.Font=Enum.Font.GothamBold b.TextSize=if h>49 then 19 else 16
+  b.TextColor3=if primary then ink else light b.Text=value b.TextWrapped=true b.Parent=parent
+  b.Activated:Connect(function() callback(k,v or 0) end)
+  return b
+ end
+ local lobby=box(canvas,42,68,465,602,ink,.07)
+ box(lobby,0,0,5,602,cyan)
+ label(lobby,26,10,411,33,"ĐÔNG HẢI   /   TRẠM 07     +     04.01",15,cyan)
+ label(lobby,24,42,430,60,"TITAN SYNC",49,light)
+ local credits=label(lobby,27,103,419,29,"",16,muted)
+ local frame=button(lobby,26,146,412,52,"","Frame")
+ local seat=button(lobby,26,206,193,50,"","Seat")
+ local spec=button(lobby,227,206,211,50,"","Role")
+ local mode=button(lobby,26,264,412,47,"","Contract")
+ local info=label(lobby,27,315,414,49,"",16,gold)
+ local slots={}
+ for i=1,6 do
+  slots[i]=button(lobby,26+((i-1)%3)*139,371+math.floor((i-1)/3)*48,134,44,"","Kit",i)
+ end
+ local mass=label(lobby,27,470,262,33,"",15,muted)
+ button(lobby,298,467,140,36,"ĐỔI PRESET","Preset")
+ local start=button(lobby,26,516,412,62,"XUẤT KÍCH    →","Join",0,true)
+ local right=box(canvas,965,68,278,185,ink,.12)
+ local profile=label(right,17,7,250,122,"",16,light)
+ button(right,12,136,120,38,"KHO ĐỒ","Bag")
+ button(right,138,136,128,38,"ẢNH  /  V","Photo")
+ local pilots=label(canvas,535,581,700,84,"",17,light,true)
+ local bag=box(canvas,540,72,401,535,ink,.02)
+ local bagInfo=label(bag,20,10,359,219,"",17,light)
+ button(bag,20,235,360,43,"MÓN TIẾP THEO   ›","NextItem")
+ button(bag,20,286,174,45,"Rèn Rare A","Craft")
+ button(bag,202,286,178,45,"Tháo rã","Recycle")
+ button(bag,20,338,174,45,"Tăng Grade","Tune")
+ button(bag,202,338,178,45,"Tiến hóa","Evolve")
+ button(bag,20,391,360,40,"Hợp nhất ba món   /   90 CR","Fuse")
+ label(bag,20,438,360,82,"Rèn 120 CR + 45 phế liệu • Tăng Grade 50–180 CR / tiến hóa 300 CR + 18 phế liệu. Thao tác sẽ tiêu vật phẩm. Nhấn lại để xác nhận.",15,gold)
+ local hud=box(canvas,0,0,1280,720,ink,1)
+ local header=box(hud,342,22,596,88,ink,.12)
+ local enemy=label(header,14,6,568,28,"",20,light,true)
+ box(header,18,40,560,7,slate)
+ local health=box(header,18,40,560,7,red)
+ local mission=label(header,7,51,582,33,"",15,muted,true)
+ local objective=label(hud,244,113,792,29,"",18,gold,true)
+ local alert=label(hud,205,145,870,47,"",26,cyan,true)
+ alert.TextStrokeTransparency=.28
+ local readout=box(hud,36,456,300,191,ink,.1)
+ local callsign=label(readout,13,3,279,34,"",17,cyan)
+ local bars={}
+ for i,k in ipairs({"VỎ","PIN","NHIỆT","SYNC"}) do
+  local y=16+28*i
+  label(readout,12,y-6,83,23,k,14,light)
+  box(readout,83,y,154,10,slate)
+  bars[i]={box(readout,83,y,154,10,({cyan,light,gold,cyan})[i]),label(readout,246,y-7,55,26,"",14,light)}
+ end
+ local parts=label(readout,12,146,285,38,"",14,muted)
+ local hintBar=box(hud,28,660,1224,41,ink,.12)
+ local hint=label(hintBar,7,1,1210,39,"",15,light,true)
+ local keys=label(hud,894,488,340,142,"",17,light,true)
+ keys.TextStrokeTransparency=.32
+ local target=label(hud,969,65,275,77,"",16,light,true)
+ target.TextStrokeTransparency=.35
+ local vote=box(hud,368,356,544,150,ink,.05)
+ local vtitle=label(vote,0,6,544,40,"",18,gold,true)
+ button(vote,12,52,255,83,"1    TRẠM BƠM\nĐường khô + hồi máu","Pump",0,true)
+ button(vote,277,52,255,83,"2    PHÁO RAY\nNgập hai bên + phá giáp","Rail")
+ local touch=box(hud,0,0,1280,720,ink,1)
+ local stick=box(touch,60,476,164,164,ink,.42)
+ Instance.new("UICorner",stick).CornerRadius=UDim.new(1,0)
+ local nub=box(stick,59,59,46,46,cyan,.18)
+ Instance.new("UICorner",nub).CornerRadius=UDim.new(1,0)
+ local joy:any=nil
+ local axis=Vector2.zero
+ local function drag(ob:InputObject)
+  local offset=(Vector2.new(ob.Position.X,ob.Position.Y)-stick.AbsolutePosition-stick.AbsoluteSize/2)/(scale.Scale*62)
+  axis=if offset.Magnitude>1 then offset.Unit else offset
+  nub.Position=UDim2.fromOffset(59+axis.X*55,59+axis.Y*55)
+ end
+ stick.Active=true
+ stick.InputBegan:Connect(function(o) if o.UserInputType==Enum.UserInputType.Touch then joy=o drag(o) end end)
+ UIS.InputChanged:Connect(function(o) if o==joy then drag(o) end end)
+ UIS.InputEnded:Connect(function(o) if o==joy then joy=nil axis=Vector2.zero nub.Position=UDim2.fromOffset(59,59) end end)
+ local main={}
+ for j=1,4 do main[j]=button(touch,994+(j-1)%2*113,476+math.floor((j-1)/2)*91,105,83,"","Pad",j,j==1) end
+ local menu=box(hud,340,220,600,276,ink,.04)
+ local actions={{"Đấm trái","Left"},{"Đấm phải","Right"},{"Đỡ","Guard"},{"Lướt","Dash"},{"Ghìm","Pin"},{"Kéo","Pull"},{"Pháo","Gun"},{"Kết liễu","Finish"},{"Tản nhiệt","Vent"},{"Sửa","Repair"},{"Kỹ năng","Skill"},{"Đổi đích","Target"},{"Overdrive","Drive"},{"Khẩn cấp","Emergency"},{"Burst","Burst"},{"Pháo ray","Cannon"},{"Liên lạc","Ping"},{"Chậm","Slow"},{"Buồng lái","Cockpit"},{"Về sảnh","Home"}}
+ for j,a in ipairs(actions) do button(menu,10+(j-1)%4*146,11+math.floor((j-1)/4)*51,141,46,a[1],a[2]) end
+ local signals=box(hud,350,267,580,122,ink,.04)
+ for j,a in ipairs(C.pings) do button(signals,10+(j-1)%3*188,12+math.floor((j-1)/3)*51,180,46,a,"Signal",j) end
+ local context=button(hud,473,575,334,59,"","Context",0,true)
+ local menuKey=button(hud,1090,24,148,40,"TAB   /   LỆNH","Menu")
+ local options=button(canvas,39,16,173,38,"LITE     /    L","Lite")
+ local back=button(canvas,1032,640,190,51,"TRỞ VỀ    V","Photo")
+ local report=box(canvas,304,99,672,531,ink,.035)
+ box(report,0,0,672,5,cyan)
+ local result=label(report,16,26,640,72,"",42,cyan,true)
+ local summary=label(report,26,105,620,252,"",20,light,true)
+ local again=button(report,23,379,301,61,"TÁI ĐẤU","Again",0,true)
+ local swap=button(report,337,379,311,61,"ĐỔI GHẾ","Swap")
+ button(report,23,453,301,51,"XEM LẠI   /   8s","Replay")
+ button(report,337,453,311,51,"HANGAR","Home")
+ local toast=label(canvas,234,665,805,44,"",21,gold,true)
+ toast.TextStrokeTransparency=.24
+ local function paint(d:any,state:any)
+  local s=d.s
+  local home=not s
+  local final=s and s.status~="Play" and not state.watch
+  local gameOn=not home and not final
+  lobby.Visible=home and not state.photo right.Visible=lobby.Visible pilots.Visible=lobby.Visible
+  bag.Visible=lobby.Visible and state.bag back.Visible=home and state.photo
+  report.Visible=final==true hud.Visible=gameOn
+  options.Visible=not state.photo
+  options.Text=if state.lite then "LITE    /    L" else "CINEMA    /    L"
+  toast.Text=if state.confirm then "Nhấn lại để xác nhận • "..state.confirm else d.msg
+  if home then
+   local f=C.frames[d.frame]
+   frame.Text=f.name.."    ›" seat.Text=d.pref.."   ›" spec.Text=C.roles[d.role].."   ›"
+   mode.Text="0"..d.contract.."   /   "..C.modes[d.contract].."     ›" info.Text=C.info[d.contract]
+   credits.Text=string.format("%d CR    /    %d phế liệu    •    %s",d.credits,d.scrap,if d.transient then "THỬ THEO PHIÊN" else "TEST")
+   for i,b in ipairs(slots) do b.Text=C.slots[i][1].."\n"..C.slots[i][if C.alt(d.kit,i) then 3 else 2] end
+   mass.Text=string.format("TẢI  %d/%d   •   %d HP   /   %d m/s",C.costOf(d.kit),f.mass,f.hp,f.speed)
+   start.Text=if d.busy then "TRẬN ĐANG DIỄN RA" elseif d.ready then "HỦY SẴN SÀNG    /    "..d.countdown else "XUẤT KÍCH     →     ENTER"
+   profile.Text=string.format("HỒ SƠ    /    %d trận thắng\nMáy %d   •   Solo %d   •   Bond %d\nTuần %d/3   •   Codex %d/3\n%s",d.wins,d.rank,d.solo,d.bond,math.min(3,d.weekly),d.codex,if d.legacy then "Lần trước  /  "..d.legacy.route.."  •  Đợt "..d.legacy.wave else "Hai ghế • Một thân máy")
+   bagInfo.Text=string.format("KHO  /  %d trên 80     •     %s\n\nRơi miễn phí khi thắng\nCommon 68%% • Rare 24%% • Epic 6,5%%\nLegendary 1,2%% • Mythic 0,25%%\nRiftborn 0,05%%   /   Đặc tính 5%%\nGrade C B A S S+   45/30/17/6/2%%",d.owned,d.item)
+   local lines={}
+   for _,a in ipairs(d.team) do table.insert(lines,a[1].."  /  "..a[2].."  •  MK "..a[3].."  /  bộ "..a[4]..(if a[5] then " ✓" else "")) end
+   pilots.Text=table.concat(lines,"     ").."\nDual cần cùng máy và bộ đồ, chọn Left + Right. Thiếu ghế sẽ lái Solo."
+   return
+  end
+  if final then
+   local st=d.stat
+   result.Text=if s.status=="Win" then "CẢNG AN TOÀN" else "MẤT TÍN HIỆU"
+   result.TextColor3=if s.status=="Win" then cyan else red
+   summary.Text=string.format("%s\nĐợt %d    /    %s    /    %ds\n\n%d sát thương    •    %d đỡ    •    %d hỗ trợ\n%d phối hợp    •    %d phá giáp\n%s\n%s\n%s",s.tip,s.wave,s.branch,math.floor(s.t),st.damage,st.block,st.aid,st.combo,st.breaks,if d.other then "Đồng lái   /   "..d.other.damage.." sát thương   •   "..d.other.block.." đỡ" else "",d.reward,if st.block<2 then "Gợi ý • Nhấn Q khi vòng vàng gần tâm" else "Gợi ý • Sau đỡ chuẩn, nhấn F để phản công")
+   swap.Visible=d.dual swap.Text=if d.swap then "CHỜ ĐỒNG LÁI" else "ĐỔI GHẾ"
+   again.Text=if d.ready then "ĐÃ SẴN SÀNG" else "TÁI ĐẤU"
+   return
+  end
+  local m,e,t=s.mechs[d.index],s.enemy,s.t
+  local pad=UIS.TouchEnabled and not UIS.KeyboardEnabled
+  touch.Visible=pad and not state.watch keys.Visible=not pad hintBar.Visible=not pad
+  readout.Position=if pad then UDim2.fromOffset(24,64) else UDim2.fromOffset(36,456)
+  menu.Visible=state.menu and not state.watch signals.Visible=state.signals and not state.watch
+  vote.Visible=s.voting>t
+  vtitle.Text="CHIA NGUỒN ĐIỆN    /    "..math.ceil(s.voting-t).."s    "..(d.vote or "")
+  enemy.Text=C.foes[e.kind].name.."    /    "..math.ceil(e.hp).."    •    PHA 0"..e.phase
+  health.Size=UDim2.fromOffset(560*e.hp/e.max,7)
+  mission.Text=string.format("%s   /   ĐỢT %d • 5       LÕI %d%%       %02d:%02d       CỨU %d/3",C.modes[s.mode],s.wave,math.ceil(s.core),math.floor(t/60),math.floor(t%60),s.saved)
+  objective.Text=if s.crisis>t then "SỰ CỐ ĐIỆN  /  Đến vòng cam phía đông bắc • "..math.ceil(s.crisis-t).."s" elseif s.rail and s.wave==5 then "Y   /   BẮN PHÁO RAY" elseif s.expiry>t then s.notice else C.info[s.mode]
+  local threat=e.hp>0 and (e.state=="Wind" or e.state=="Dive")
+  alert.Text=if state.watch then "▶   REPLAY   /   1×" elseif m.hp<=0 then "MẤT ĐỘNG LỰC  /  "..math.max(0,math.ceil(m.revive-t)) elseif threat then string.format("%s     %.1f",if e.attack=="Shock" then "NÉ • KHÔNG THỂ ĐỠ" else e.attack.."  /  Q",math.max(0,e.untilAt-t)) elseif m.mode~="Normal" then m.mode elseif m.od>t then "OVERDRIVE" else ""
+  alert.TextColor3=if threat then gold else cyan
+  callsign.Text=d.seat.."    /    "..C.roles[d.role]
+  for i,value in ipairs({m.hp,m.energy,m.heat,m.sync}) do
+   bars[i][1].Size=UDim2.fromOffset(154*value/(if i==1 then m.max else 100),10)
+   bars[i][2].Text=tostring(math.ceil(value))
+  end
+  bars[3][1].BackgroundColor3=if m.heat>=80 then red else gold
+  parts.Text=string.format("Tay %d  •  Chân %d  •  Lò %d\nH sửa %ds    /    K kỹ năng %ds",math.ceil(m.arm),math.ceil(m.leg),math.ceil(m.chest),math.max(0,math.ceil(m.aid-t)),math.max(0,math.ceil(m.skill-t)))
+  target.Text=C.parts[m.target].."  /  "..math.max(0,math.ceil(e.plates[m.target])).." giáp\n"..math.floor(math.sqrt((e.x-m.x)^2+(e.z-m.z)^2)).." studs  •  "..(if e.opened>t then "LỘ LÕI" else "B khóa điểm")
+  hint.Text=if UIS.GamepadEnabled then "LS di chuyển   •   RT đấm   LT đỡ   RB bắn   LB lướt   X ghìm   Y phối hợp   B sửa   D-pad ↑ lệnh" else "WASD  bước   •   Q  đỡ   •   Shift  lướt   •   Chuột  đấm   •   E  pháo   •   F  ghìm/kéo   •   R  kết liễu   •   X  xả   •   C  Sync   •   G  khẩn cấp   •   Z  ping   •   V  camera"
+  keys.Text=if d.seat=="Right" then "RIGHT   /   E bắn • F kéo\nB đổi điểm ngắm • R kết liễu" elseif d.seat=="Left" then "LEFT   /   Giữ khoảng cách <38\nQ đỡ • F ghìm • Chuột trái đấm" else "F ghìm → đấm phá giáp\nQ đỡ chuẩn → F phản công\nB đổi điểm • J bùng lò"
+  state.pads=if d.seat=="Right" then {"Right","Gun","Pull","Target"} elseif d.seat=="Left" then {"Left","Guard","Dash","Pin"} else {"Right","Guard","Gun","Dash"}
+  for i,b in ipairs(main) do b.Text=state.pads[i] end
+  stick.Visible=d.seat~="Right"
+  state.use=if m.window>t then "Emergency" elseif m.ask~="" then m.ask elseif e.hp<=e.max*.12 and e.hp>0 then "Finish" elseif m.sync>=100 then "Drive" elseif e.opened>t then "Burst" else ""
+  context.Visible=state.use~="" and not state.watch
+  context.Text="›   "..state.use.."   /   "..(if state.use=="Emergency" then "G" elseif state.use=="Finish" then "R" else "C")
+ end
+ return {paint=paint,axis=function() return axis end,select=function(page:string)
+  if UIS.GamepadEnabled then Gui.SelectedObject=if page=="Home" then start elseif page=="Report" then again else menuKey end
+ end}
+end
+return make
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="LocalScript" referent="18">
+          <Properties>
+            <string name="Name">Play</string>
+            <string name="Source"><![CDATA[--!strict
+local RS=game:GetService("ReplicatedStorage")
+local Run=game:GetService("RunService")
+local UIS=game:GetService("UserInputService")
+local C=require(RS.Titan.Config)
+local W=require(script.Parent.Port)
+local rig=require(script.Parent.Rig)
+local make=require(script.Parent.Hud)
+local V,F,A=Vector3.new,CFrame.new,CFrame.Angles
+local port=W.build()
+local cam=workspace.CurrentCamera :: Camera
+cam.CameraType=Enum.CameraType.Scriptable
+local state:any={lite=true,menu=false,photo=false,bag=false,watch=false,signals=false,cockpit=false,pads={},use=""}
+local latest:any=nil
+local rendered:any=nil
+local hud:any=nil
+local number=0
+local history:{any}={}
+local replay:{any}={}
+local replayAt=0
+local lastPage=""
+local clock=0
+local stick=Vector2.zero
+local facing=V(0,0,-1)
+local function send(k:string,v:number?,w:number?)
+ if not latest or state.watch then return end
+ number+=1 RS.Command:FireServer(latest.epoch,number,k,v or 0,w or 0)
+end
+local function refresh(d:any)
+ if not d then return end
+ rendered=d
+ hud.paint(d,state)
+ local page=if not d.s then "Home" elseif d.s.status=="Play" or state.watch then "Play" else "Report"
+ if page~=lastPage then hud.select(page) lastPage=page end
+end
+local function act(k:string,v:number?)
+ if not latest or state.watch then return end
+ local s=latest.s
+ if k=="Lite" then state.lite=not state.lite
+ elseif k=="Photo" then state.photo=not state.photo
+ elseif k=="Bag" then state.bag=not state.bag
+ elseif k=="Menu" then state.menu=not state.menu state.signals=false
+ elseif k=="Cockpit" then
+  if not s then state.photo=not state.photo else state.cockpit=not state.cockpit end
+  state.menu=false
+ elseif k=="Ping" then state.signals=not state.signals state.menu=false
+ elseif k=="Replay" and #history>0 then
+  state.watch=true replay=table.clone(history) replayAt=clock refresh(replay[1]) return
+ else
+  state.menu=false state.signals=false
+  if k=="Pad" then k=state.pads[v] or "" end
+  if k=="Context" then k=state.use end
+  if k=="Join" and latest.ready then k="Unready" end
+  if k=="Skill" or k=="Tune" or k=="Evolve" or k=="Fuse" or k=="Recycle" or k=="Craft" or k=="Home" then
+   if k~="Skill" and not (k=="Home" and s and s.status~="Play") and (state.confirm~=k or state.timeout<clock) then
+    state.confirm=k state.timeout=clock+3 state.menu=k=="Home" refresh(latest) return
+   end
+  end
+  state.confirm=nil
+  if k~="" then send(k,v) end
+ end
+ refresh(latest)
+end
+hud=make(act)
+RS.Frame.OnClientEvent:Connect(function(d:any)
+ if not latest or latest.epoch~=d.epoch or (latest.s and not d.s) then
+  history={} state.watch=false state.menu=false state.photo=false state.cockpit=false state.confirm=nil state.signals=false
+ end
+ latest=d
+ if d.s and d.s.status=="Play" then
+  table.insert(history,d)
+  while #history>1 and d.s.t-history[1].s.t>8 do table.remove(history,1) end
+ end
+ if not state.watch then refresh(d) end
+end)
+local map:any={Q="Guard",LeftShift="Dash",E="Gun",R="Finish",X="Vent",H="Repair",Z="Ping",K="Skill",T="Slow",
+ G="Emergency",B="Target",V="Cockpit",L="Lite",One="Pump",Two="Rail",Y="Cannon",J="Burst",Tab="Menu",
+ ButtonL2="Guard",ButtonR1="Gun",ButtonL1="Dash",ButtonB="Repair",DPadUp="Menu",DPadRight="Target",DPadLeft="Vent",DPadDown="Ping"}
+UIS.InputBegan:Connect(function(o,used)
+ if not latest or UIS:GetFocusedTextBox() then return end
+ local k=o.KeyCode.Name
+ if used and k~="Tab" then return end
+ if not latest.s then
+  if k=="Return" then act("Join") elseif k=="L" or k=="V" then act(map[k]) end
+  return
+ end
+ if latest.s.status~="Play" then return end
+ local seat=latest.seat
+ if o.UserInputType==Enum.UserInputType.MouseButton1 or k=="ButtonR2" then act(if seat=="Right" then "Right" else "Left")
+ elseif o.UserInputType==Enum.UserInputType.MouseButton2 then
+  if seat=="Right" then act("Target") else act("Right") end
+ elseif k=="F" or k=="ButtonX" then
+  local m=latest.s.mechs[latest.index]
+  act(if seat=="Right" or (seat=="Solo" and m.counter>latest.s.t) then "Pull" else "Pin")
+ elseif k=="C" or k=="ButtonY" then act(if state.use~="" then state.use else "Drive")
+ elseif map[k] then act(map[k]) end
+end)
+UIS.InputChanged:Connect(function(o)
+ if o.KeyCode==Enum.KeyCode.Thumbstick1 then stick=Vector2.new(o.Position.X,-o.Position.Y) end
+end)
+local function key(k:Enum.KeyCode):number return if UIS:IsKeyDown(k) then 1 else 0 end
+local team:any={}
+local beast:any=nil
+local sent=0
+local function ensure(old:any,foe:boolean,keyId:number):any
+ if old and old.key==keyId then return old end
+ if old then old.root:Destroy() end
+ return rig(foe,keyId)
+end
+local beam=W.box(workspace,V(1,1,1),F(0,-20,0),Color3.fromHex("5fffea"),Enum.Material.Neon)
+local flare=W.box(workspace,V(1,1,1),F(0,-20,0),Color3.fromHex("ffc958"),Enum.Material.Neon,"Ball")
+local hitTime=0
+local lastHit=-1
+local flash=0
+local function view(pos:Vector3,focus:Vector3,fov:number,dt:number,fast:boolean?)
+ local cf=CFrame.lookAt(pos,focus)
+ cam.CameraType=Enum.CameraType.Scriptable
+ cam.CFrame=cam.CFrame:Lerp(cf,if fast then 1 else 1-math.exp(-dt*8))
+ cam.Focus=F(focus) cam.FieldOfView=fov
+end
+local prev=0
+local lastClock=0
+local simT=-1
+local function update(dt:number)
+ clock+=dt
+ if not latest then return end
+ if state.confirm and clock>state.timeout then state.confirm=nil end
+ if state.watch then
+  local elapsed=clock-replayAt
+  if elapsed>8 or not latest.s then state.watch=false refresh(latest)
+  else
+   while #replay>1 and replay[2].s.t-replay[1].s.t<=elapsed-(replay[1].s.t-history[1].s.t) do table.remove(replay,1) end
+   if rendered~=replay[1] then refresh(replay[1]) end
+  end
+ end
+ local d=rendered
+ local s=d.s
+ port(s,state.lite)
+ local count=if s then #s.mechs else 1
+ for i=#team,count+1,-1 do team[i].root:Destroy() team[i]=nil end
+ if not s then
+  if beast then beast.root:Destroy() beast=nil end
+  beam.Transparency=1 flare.Transparency=1
+  team[1]=ensure(team[1],false,d.frame)
+  team[1].draw({x=0,z=0,yaw=0,hp=100,step=0,walk=0,hit=0,action="",aim=0,guard=0},clock,dt)
+  local theta=if state.photo then clock*.38 else .62+math.sin(clock*.23)*.16
+  local off=if state.photo then 0 else 7.2
+  local focus=V(-math.cos(theta)*off,12,-math.sin(theta)*off)
+  view(focus+V(math.sin(theta)*39,2,-math.cos(theta)*39),focus,49,dt)
+  return
+ end
+ local m,e=s.mechs[d.index],s.enemy
+ if simT~=s.t then simT=s.t lastClock=clock end
+ local t=s.t+math.min(.1,clock-lastClock)
+ local center=V(m.x,14,m.z)
+ local target=V(e.x,if e.kind==3 then 16 else 9,e.z)
+ local dir=V(e.x-m.x,0,e.z-m.z)
+ if dir.Magnitude>.1 then facing=dir.Unit end
+ local right=facing:Cross(Vector3.yAxis)
+ if not state.watch and s.status=="Play" and clock-sent>=.075 then
+  sent=clock
+  if d.seat~="Right" then
+   local axis=Vector2.new(key(Enum.KeyCode.D)-key(Enum.KeyCode.A),key(Enum.KeyCode.S)-key(Enum.KeyCode.W))+hud.axis()
+   if stick.Magnitude>.13 then axis+=stick end
+   local move=right*axis.X-facing*axis.Y
+   send("Move",move.X,move.Z)
+  end
+ end
+ if m.impact~=lastHit then
+  lastHit=m.impact
+  if lastHit>0 then hitTime=clock+.105 flash=clock+.24 end
+ end
+ local freeze=if not state.lite and clock<hitTime then .001 else dt
+ if not state.lite or clock-prev>=1/45 then
+  prev=clock
+  for i,b in ipairs(s.mechs) do team[i]=ensure(team[i],false,b.frame) team[i].draw(b,t,freeze) end
+  beast=ensure(beast,true,e.kind) beast.draw(e,t,freeze)
+ end
+ local fire=m.action=="Gun" or m.action=="Burst"
+ if fire and t>=m.when-.03 and t<m.when+.19 then
+  local start=center+right*7+facing*8
+  beam.Size=V(1.3,1.3,(target-start).Magnitude)
+  beam.CFrame=CFrame.lookAt((start+target)*.5,target) beam.Transparency=.12
+ else beam.Transparency=1 end
+ if clock<flash then
+  flare.Position=target-facing*5 flare.Size=Vector3.one*(2+10*(1-(flash-clock)/.24)) flare.Transparency=1-(flash-clock)/.24
+ else flare.Transparency=1 end
+ local kick=if state.lite then 0 else math.max(0,flash-clock)*9
+ if state.cockpit and not state.watch then
+  local eye=center+V(0,8,0)+facing*6
+  view(eye,eye+facing*40+V(0,-5,0),82,dt,true)
+ else
+  local radius=math.clamp(dir.Magnitude*.36,16,39)
+  local focus=center+facing*radius+right*4
+  local side=if state.watch then -41 else math.clamp(41-dir.Magnitude*.2,16,39)
+  local pos=center-facing*(29+kick)+right*side+V(0,if state.watch then 12 else 24,0)
+  if m.action=="Finish" and not state.lite then pos=center+right*42+V(0,1,0) end
+  view(pos,focus+V(0,kick,0),if state.watch then 54 else 61,dt)
+ end
+end
+Run:BindToRenderStep("TSBridge",Enum.RenderPriority.Camera.Value+1,update)
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="19">
+          <Properties>
+            <string name="Name">Port</string>
+            <string name="Source"><![CDATA[--!strict
+local V=Vector3.new
+local F=CFrame.new
+local A=CFrame.Angles
+local rgb=Color3.fromHex
+local glow=Enum.Material.Neon
+local steel=Enum.Material.Metal
+local pale=rgb("aec9d0")
+local dark=rgb("172739")
+local amber=rgb("ff9e38")
+local cyan=rgb("43f8ed")
+local W:any={}
+function W.box(parent:Instance,size:Vector3,cf:CFrame,col:Color3,mat:Enum.Material?,shape:string?):Part
+ local p=Instance.new("Part")
+ p.Anchored=true p.CanCollide=false p.CanTouch=false p.CanQuery=false p.CastShadow=false
+ p.Size=size p.CFrame=cf p.Color=col p.Material=mat or steel
+ if shape=="Ball" then p.Shape=Enum.PartType.Ball elseif shape=="Tube" then p.Shape=Enum.PartType.Cylinder end
+ p.Parent=parent return p
+end
+function W.ring(parent:Instance,color:Color3,r:number)
+ local p=W.box(parent,V(.16,r*2,r*2),F(0,-80,0),color,glow,"Tube")
+ p.Transparency=.67 return p
+end
+function W.place(p:Part,x:number,z:number,h:number)
+ p.CFrame=F(x,h,z)*A(0,0,math.pi/2)
+end
+function W.build()
+ local L=game:GetService("Lighting")
+ L.ClockTime=5.9 L.Brightness=2 L.EnvironmentDiffuseScale=.48 L.EnvironmentSpecularScale=.65
+ L.Ambient=rgb("8197ad") L.OutdoorAmbient=rgb("9badbe")
+ L.FogColor=rgb("405977") L.FogStart=135 L.FogEnd=600
+ local bloom=Instance.new("BloomEffect") bloom.Intensity=.4 bloom.Size=22 bloom.Threshold=1.25 bloom.Parent=L
+ local root=Instance.new("Folder") root.Name="Bến 07  •  Đông Hải" root.Parent=workspace
+ local rand=Random.new(709)
+ local function box(x:number,y:number,z:number,w:number,h:number,d:number,color:Color3,lit:boolean?,angle:number?):Part
+  return W.box(root,V(w,h,d),F(x,y,z)*A(0,0,angle or 0),color,if lit then glow else steel)
+ end
+ box(0,-5,0,1600,5,1600,rgb("113952")).Reflectance=.21
+ box(0,-1.5,0,302,3,318,rgb("263948")).Reflectance=.08
+ for i=-6,6 do
+  box(i*23,.02,0,.17,.05,317,dark)
+  box(0,.02,i*24,300,.05,.16,dark)
+ end
+ local pins={}
+ local floods={}
+ local lamps={}
+ local bridge={}
+ for _,sign in ipairs({-1,1}) do
+  for _,x in ipairs({70,139}) do
+   box(sign*x,.04,0,.6,.08,309,if x==70 then pale else amber)
+   for i=-6,6 do
+    box(sign*(x+1),.06,24*i,1.5,.09,8,if x==70 then amber else cyan,true)
+   end
+  end
+  for i=-5,5 do
+   box(sign*22,.06,28*i,.48,.09,14,pale)
+   box(sign*155,1,i*28,5,3,25,dark)
+   box(sign*154,3,i*28,2,.5,8,amber,true)
+   local bx=sign*rand:NextNumber(230,340)
+   local ht=rand:NextNumber(65,205)
+   box(bx,ht/2-5,i*57,46,ht,46,dark)
+   for j=1,6 do
+    box(bx-sign*23,ht*j/8,i*57,1,1.3,rand:NextNumber(16,39),if j%4==0 then amber else pale,true)
+   end
+   for _,endSign in ipairs({-1,1}) do
+    local height=rand:NextNumber(42,168)
+    box(i*51,height/2-6,endSign*290,46,height,50,rgb("1b2f45"))
+    box(i*51+12,height/2-6,endSign*265,2,height,1,if i%3==0 then cyan else pale,true)
+    box(i*51,height-5,endSign*290,12,1,12,amber,true)
+   end
+  end
+  for _,z in ipairs({-100,104}) do
+   local x=sign*182
+   box(x,23,z,11,51,15,dark)
+   box(x,50,z,16,8,15,amber)
+   box(x-sign*8,50,z,1,4,12,cyan,true)
+   box(x-sign*22,60,z,102,5,5,rgb("e47833"),false,-sign*.2)
+   box(x,67,z,4,27,5,amber)
+   box(x,81,z,3,2,3,amber,true)
+   box(x-sign*64,50,z,.45,43,.45,pale)
+   box(x-sign*64,29,z,3,3,3,amber)
+   table.insert(lamps,box(x-sign*12,55,z,16,1,6,pale,true))
+  end
+  for i=-4,4 do
+   for j=1,rand:NextInteger(1,3) do
+    local color=({rgb("b45338"),rgb("0e6572"),rgb("354559")})[rand:NextInteger(1,3)]
+    box(sign*165,j*7-4,i*24,10,6.8,22,color)
+    box(sign*159.9,j*7-3,i*24,.15,1,15,pale)
+   end
+  end
+  for _,x in ipairs({-62,62}) do
+   local post=Instance.new("Model") post.Parent=root
+   W.box(post,V(8,11,8),F(x,5,sign*55),dark)
+   W.box(post,V(9,1,9),F(x,9,sign*55),amber,glow)
+   W.box(post,V(12,1,12),F(x,1,sign*55),pale)
+   table.insert(pins,post)
+  end
+  local water=box(sign*110,1,0,80,2,316,rgb("169fc3"))
+  water.Transparency=1 table.insert(floods,water)
+  table.insert(bridge,box(sign*108,-1,-205,35,4,100,dark))
+ end
+ for j=-4,4 do box(0,.06,34*j,1,.1,10,amber) end
+ for i=-2,2 do
+  box(i*5,6,152,4,12,7,dark)
+  box(i*5,7,148,2,9,1,cyan,true)
+ end
+ local cart=Instance.new("Model") cart.Parent=root
+ for j=-1,1 do
+  W.box(cart,V(9,3.4,4),F(j*12,2,0),rgb("ffb339"))
+  W.box(cart,V(5,2,3.9),F(j*12,4,0),dark)
+  W.box(cart,V(1,.6,4),F(j*12+2,5,0),amber,glow)
+ end
+ local rain=box(0,66,0,230,1,230,dark) rain.Transparency=1
+ local particles=Instance.new("ParticleEmitter")
+ particles.Texture="rbxasset://textures/particles/sparkles_main.dds"
+ particles.Color=ColorSequence.new(pale) particles.Speed=NumberRange.new(85)
+ particles.Size=NumberSequence.new(.16) particles.Lifetime=NumberRange.new(.75)
+ particles.Rate=270 particles.EmissionDirection=Enum.NormalId.Bottom particles.Parent=rain
+ local evac=W.ring(root,cyan,18) local pump=W.ring(root,cyan,17)
+ local alert=W.ring(root,amber,23) local acid=W.ring(root,rgb("c1ff37"),23)
+ local tele=W.ring(root,rgb("ff334f"),1) local inner=W.ring(root,amber,1)
+ local last=0
+ return function(s:any,lite:boolean)
+  particles.Enabled=not lite
+  local t=if s then s.t else 0
+  if s and (s.enemy.state=="Wind" or s.enemy.state=="Dive") then
+   local e=s.enemy
+   local r=e.radius*2
+   tele.Size=V(.15,r,r) W.place(tele,e.tx,e.tz,2.35)
+   local v=math.clamp((e.untilAt-t)/e.duration,.02,1)*r
+   inner.Size=V(.2,v,v) W.place(inner,e.tx,e.tz,2.52)
+   tele.Color=if e.attack=="Shock" then rgb("d74fff") else rgb("f82746")
+  else W.place(tele,0,0,-30) W.place(inner,0,0,-30) end
+  if t>last and t-last<.16 then return end
+  last=t
+  for i,p in ipairs(pins) do p.Parent=if not s or s.pins[i] then root else nil end
+  for _,p in ipairs(floods) do p.Transparency=if s and s.branch=="Rail" then .34 else 1 end
+  for _,p in ipairs(bridge) do p.Transparency=if s and s.branch=="Rail" then 1 else 0 end
+  for _,p in ipairs(lamps) do p.Transparency=if s and s.blackout>t then 1 else 0 end
+  L.Brightness=if s and s.blackout>t then .6 else 2
+  cart:PivotTo(F(if s then s.cart else -40,2.5,90))
+  W.place(evac,if s then s.rescue.x else 0,if s then s.rescue.z else 0,if s and s.saved<3 then 2.1 else -40)
+  W.place(pump,-87,95,if s and s.branch=="Pump" then .22 else -30)
+  W.place(alert,80,-85,if s and s.crisis>t then 2.1 else -30)
+  local h=if s then s.hazard else nil
+  W.place(acid,if h then h.x else 0,if h then h.z else 0,if h and h.expire>t then 2.13 else -30)
+ end
+end
+return W
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="20">
+          <Properties>
+            <string name="Name">Rig</string>
+            <string name="Source"><![CDATA[--!strict
+local W=require(script.Parent.Port)
+local C=require(game.ReplicatedStorage.Titan.Config)
+local V,F,A=Vector3.new,CFrame.new,CFrame.Angles
+local dark=Color3.fromHex("142135")
+local trim=Color3.fromHex("688299")
+local white=Color3.fromHex("e0e8ec")
+local amber=Color3.fromHex("ffb447")
+local neon=Enum.Material.Neon
+local function rig(foe:boolean,id:number)
+ local root=Instance.new("Model")
+ root.Name=if foe then C.foes[id].name else C.frames[id].name
+ root.Parent=workspace
+ local accent=Color3.fromHex(string.format("%06x",if foe then C.foes[id].color else C.frames[id].color))
+ local parts:{BasePart}={}
+ local offsets:{CFrame}={}
+ local joints:{string}={}
+ local frames:{CFrame}={}
+ local lit={}
+ local function add(j:string,x:number,y:number,z:number,a:number,b:number,c:number,col:Color3,angle:CFrame?,light:boolean?,shape:string?)
+  local p=W.box(root,V(a,b,c),F(0,-100,0),col,if light then neon else nil,shape)
+  if light then table.insert(lit,p) end
+  table.insert(parts,p) table.insert(offsets,F(x,y,z)*(angle or F())) table.insert(joints,j)
+ end
+ local S=if foe then ({1,1.15,1.75})[id] else ({1,.92,1.07})[id]
+ if not foe then
+  local armor=if id==1 then white elseif id==2 then Color3.fromHex("a73329") else Color3.fromHex("bf8534")
+  add("body",0,0,0,9,7.5,6,dark)
+  add("body",0,2,-.3,12,4,6,armor,A(.1,0,0))
+  add("body",0,-3,0,6,3.7,4,trim)
+  add("body",0,.2,-3.4,4.2,4.2,1,dark,A(0,0,.78))
+  add("body",0,.2,-4,2.6,2.6,.55,accent,A(0,0,.78),true)
+  add("body",0,.2,-4.3,1.2,1.2,.36,white,A(0,0,.78),true)
+  add("body",0,0,3.1,4,6,2,dark)
+  for i=-1,1 do add("body",0,i*1.4,4.2,3.2,.46,.26,accent,nil,true) end
+  add("head",0,0,0,3.8,3.2,3.5,dark)
+  add("head",0,1,0,4,1.45,3.8,armor)
+  add("head",0,.08,-1.85,3.7,.54,.42,accent,nil,true)
+  add("head",0,-1,-1.4,1.6,1.3,1.3,trim)
+  add("body",0,-5,0,8,3,5,dark)
+  for _,i in ipairs({-1,1}) do
+   local leg="hip"..i local shin="shin"..i local arm="arm"..i local hand="hand"..i
+   add("head",i*1.95,1.2,0,.48,3.7,.68,armor,A(.18,0,-i*.14))
+   add("body",i*4,1,-3.3,3.4,.4,.35,accent,A(0,0,i*.24),true)
+   add("body",i*4,2,3,2.3,7,2.5,trim,A(-.21,0,0))
+   add("body",i*4,5.3,2.3,1.7,.5,2,accent,nil,true)
+   add(leg,0,-2.7,0,3.5,5.6,4,trim)
+   add(leg,i*.4,-2.5,-.4,3.65,4,4,armor,A(0,0,.08*i))
+   add(shin,0,0,0,4,3.5,4.2,dark)
+   add(shin,0,-.2,-2,3.4,2.9,1.2,armor,A(-.26,0,0))
+   add(shin,0,-3.1,.35,3.8,4.8,4.1,armor)
+   add(shin,i*1.9,-2.5,.5,.76,4,.76,dark)
+   add(shin,i*1.94,-1,.5,.55,2,.55,white)
+   add("foot"..i,0,.95,-1.1,4.7,2.1,7,dark)
+   add("foot"..i,0,1.7,-2.2,4.3,1.6,4.2,armor,A(-.16,0,0))
+   add(arm,0,-2.3,0,3.9,7,4,dark)
+   add(arm,i*.25,.35,0,if id==3 then 6.5 else 5,4.3,6.4,armor,A(0,0,-i*.19))
+   add(arm,0,.6,-3.24,3,.57,.36,accent,nil,true)
+   add(arm,i*2,-2.3,.1,.68,3.2,2,trim)
+   add(hand,0,-2.5,0,4.2,5,4.5,armor,A(0,0,.09*i))
+   add(hand,0,-2.7,-2.33,1,3,.5,accent,nil,true)
+   add(hand,0,-6,0,4.1,3.6,4.4,dark)
+   for j=-1,1 do add(hand,j*1.2,-6.8,-2,1,1.65,1,trim) end
+   if id==2 then
+    add(hand,i*2.1,-6,-.4,.64,12,2,trim,A(.12,0,0))
+    add(hand,i*2.2,-6,-1.4,.42,12,.38,accent,A(.12,0,0),true)
+   elseif id==3 and i<0 then
+    add(hand,-2,-3,0,2,11,8,dark)
+    add(hand,-3.1,-3,0,.38,9,6,armor)
+    add(hand,-3.45,-3,0,.4,8,1,accent,nil,true)
+   elseif id==3 then
+    for j=-1,1 do add(arm,j*1.6,3.2,0,1.2,1.5,6,dark) add(arm,j*1.6,3.2,-3,.96,1,.3,amber,nil,true) end
+   end
+  end
+ else
+  local shell=if id==2 then Color3.fromHex("327e65") elseif id==1 then Color3.fromHex("654355") else Color3.fromHex("492450")
+  add("body",0,0,0,13,11,22,dark,nil,false,"Ball")
+  for j=-2,2 do
+   add("body",0,3,j*3.6,13-math.abs(j)*1.5,5,5,shell,A(.23,0,0))
+   add("body",0,6,j*3.6,1.5,if id==3 then 8 else 5,2,accent,A(.54,0,0),true)
+  end
+  add("head",0,0,-2,9,6,10,shell,A(.14,0,0))
+  add("head",0,-1.8,-5,8,2,6,dark)
+  add("jaw",0,-.6,-4,7,1.5,8,trim)
+  add("jaw",0,.24,-4,5,.4,6,accent,nil,true)
+  for j=-2,2 do add("head",j*1.55,-2.8,-7,.7,2.2,.7,white,A(.17,0,0)) end
+  for _,i in ipairs({-1,1}) do
+   add("head",i*2.7,.7,-7.2,2.5,.85,.58,accent,A(0,0,i*.23),true)
+   add("head",i*4,2,-3,1.5,7,2,white,A(.8,0,-i*.42))
+   for j=-2,2 do
+    add("body",i*5.3,.4,j*3.4,2.1,6,2.4,shell,A(.34,0,i*.36))
+    add("body",i*6.35,.5,j*3.4,.68,4,1,accent,A(.35,0,i*.38),true)
+   end
+   if id==2 then add("head",i*4,-1,-.5,4,5,5,accent,nil,true,"Ball") end
+   for _,k in ipairs({-1,1}) do
+    local name="paw"..i..k
+    add(name,0,-2,0,4.1,6,5,shell,A(-.4,0,i*.27))
+    add(name,i,-5,.6,3.4,5,3.8,dark,A(.44,0,0))
+    for n=-1,1 do add(name,i+n,-7.4,-1.4,.75,1,4,white,A(-.26,0,0)) end
+   end
+  end
+  for j=1,6 do
+   add("tail"..j,0,0,2,6-j*.65,5-j*.55,5,shell)
+   add("tail"..j,0,2,2,1,3,1.7,accent,A(.48,0,0),true)
+  end
+ end
+ local pose:any={}
+ local pos:CFrame?=nil
+ local function draw(m:any,t:number,dt:number)
+  local aim=F(m.x,0,m.z)*A(0,-m.yaw,0)
+  if not pos or (pos.Position-aim.Position).Magnitude>45 then pos=aim end
+  local base=(pos :: CFrame):Lerp(aim,math.min(dt*15,1))
+  pos=base
+  local step=m.step
+  local hit=if m.hit>0 then math.clamp(1-(t-m.hit)/.38,0,1) else 0
+  if not foe then
+   local walk=math.min(m.walk/23,1)
+   local p=if m.action~="" then math.clamp((t-m.start)/(m.when-m.start),0,1) else 0
+   local fall=if m.hp<=0 then 1 else 0
+   local extension=if p<.72 then -p*.55 elseif p<1 then (p-.72)/.28 else math.clamp((m.ready-t)/.45,0,1)
+   local lead=if m.action=="Left" or m.action=="Pin" then -1 else 1
+   local bounce=math.sin(t*2)*.15-math.abs(math.cos(step))*walk*.6-fall*6
+   local torso=F(0,17+bounce,0)*A(-.12*walk+hit*.23-fall*.68,lead*extension*.52+m.aim*.35,walk*.055*math.sin(step))
+   pose.body=torso pose.head=torso*F(0,5.4,-.25)*A(0,m.aim*.35,0)
+   for _,i in ipairs({-1,1}) do
+    local swing=i*math.sin(step)*walk
+    local lift=math.max(0,i*math.cos(step))*walk*2
+    local foot=V(i*2.58,lift,4*swing)
+    local hip=V(i*2.58,12+bounce,0)
+    local knee=(hip+foot)*.5+V(0,.2,-math.sqrt(math.max(.35,40-((hip-foot).Magnitude*.5)^2)))
+    local function bone(a:Vector3,b:Vector3)
+     local v=b-a return F(a)*A(math.atan2(-v.Z,-v.Y),0,0)
+    end
+    pose["hip"..i]=bone(hip,knee) pose["shin"..i]=bone(knee,foot) pose["foot"..i]=F(foot)
+    local punch=if i==lead or m.action=="Burst" then extension else 0
+    local guard=if m.guard>t then 1 else 0
+    local arm=torso*F(i*7,2,0)*A(.1+.26*swing+1.33*punch+.86*guard,0,i*(.14+.16*guard))
+    pose["arm"..i]=arm
+    pose["hand"..i]=arm*F(0,-5.1,0)*A(.53-.42*punch+1.35*guard,0,-i*.33*guard)
+   end
+  else
+   local wind=if m.state=="Wind" then 1 else 0
+   local height=if m.state=="Dive" then -21 elseif m.hp<=0 then 1 elseif m.air>t then 16 else 8
+   local body=F(0,height+math.sin(t*3)*.26-wind,0)*A(hit*.36-.18*wind,0,if m.stun>t then .38 else math.sin(step)*.068)
+   pose.body=body pose.head=body*F(0,1,-9)*A(.4*wind+.2*hit,.12*math.sin(t),0)
+   pose.jaw=pose.head*F(0,-2,0)*A(-.24-.57*wind,0,0)
+   for _,i in ipairs({-1,1}) do for _,k in ipairs({-1,1}) do
+    pose["paw"..i..k]=body*F(i*5,0,k*5.6)*A(i*k*.53*math.sin(step),0,0)
+   end end
+   local tail=body*F(0,0,8)
+   for j=1,6 do
+    tail=tail*A(if j<3 then .22 else -.13,.23*math.sin(t*2-j*.42)+wind*.25,0)
+    pose["tail"..j]=tail tail=tail*F(0,0,4)
+   end
+  end
+  for i,j in ipairs(joints) do
+   local cf=pose[j]*offsets[i]
+   frames[i]=base*(cf.Rotation+cf.Position*S)
+  end
+  workspace:BulkMoveTo(parts,frames,Enum.BulkMoveMode.FireCFrameChanged)
+ end
+ for _,p in ipairs(parts) do p.Size*=S end
+ return {root=root,draw=draw,key=id,lights=lit}
+end
+return rig
+]]></string>
+          </Properties>
+        </Item>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="Workspace" referent="21">
+    <Properties>
+      <string name="Name">Workspace</string>
+      <bool name="NeedsPivotMigration">false</bool>
+      <bool name="StreamingEnabled">false</bool>
+    </Properties>
+  </Item>
+</roblox>
