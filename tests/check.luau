@@ -17,7 +17,11 @@ print("PASS place roundtrip, embedded sources", count)
 local function signal()
     local s = {}
     function s:Connect(cb)
-        self.fire = cb
+        local prev = self.fire
+        self.fire = function(...)
+            if prev then prev(...) end
+            cb(...)
+        end
     end
     return s
 end
@@ -234,6 +238,20 @@ loop(16)
 controller.TouchEnabled = false
 controller.KeyboardEnabled = true
 print("PASS lobby -> Solo, camera, rig transforms, ranged damage, desktop/touch HUD")
+local reactor = a.data.s.mechs[1]
+reactor.heat = 100
+loop(5)
+press("G")
+loop(3)
+assert(reactor.stabilizer == 1)
+controller.WindowFocusReleased.fire()
+assert(not reactor.stabilizer and not reactor.used)
+local g = { KeyCode = rb.Enum.KeyCode.G, UserInputType = rb.Enum.UserInputType.Keyboard }
+controller.InputBegan.fire(g, false)
+loop(17)
+controller.InputEnded.fire(g)
+assert(reactor.mode == "Critical" and reactor.used)
+print("PASS Solo keyboard hold, focus cancellation, re-hold and release")
 loop(30 * 125)
 assert(a.data.s.status == "Loss")
 print("PASS unattended defeat + report")

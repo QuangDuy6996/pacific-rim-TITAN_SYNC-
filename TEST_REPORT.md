@@ -26,3 +26,11 @@ Trận Solo 94 giây, thua ở đợt 1. Xem pha nổi bật mở góc máy khá
 
 ## Alpha 0.1.2
 Trước sửa, tests/sim.luau báo heat extended the emergency deadline. Sau sửa, tools/build.py đạt, xem reports/tests.txt. Đã thử ngưỡng chồng nhau, đúng hạn, chờ 20 giây và vượt lại, chuyển Dual sang Solo và yêu cầu lặp. Chưa nghiệm thu bản mới trong Studio.
+
+## Alpha 0.1.3 • Dual trong Studio • 28/12/2026
+
+Máy Windows, Studio Server & Clients, 2 client cục bộ trên cùng máy. Xem reports/dual-studio.txt. Tạo bản riêng bằng python tools/dual_studio.py sau tools/build.py. Mở build/DualQA.rbxlx và chọn Server & Clients với 2 client. Không phát hành bản QA.
+
+Lần đầu máy chủ lỗi cú pháp do mã xuống dòng của bộ tạo QA. Đã sửa và thêm kiểm tra biên dịch. Lần chạy tiếp theo ghép Left và Right cùng máy số 1. Bản QA đặt 100 nhiệt và 30 pin, trì hoãn quái, rồi hai client gọi beginHold và endHold qua RemoteEvent thật. Ghế phải chọn hướng chân. Server ghi Hot ở 3,067s, Critical ở 3,867s, Lock ở 9,867s và Normal ở 12,900s, nhiệt 40. Cả hai client báo TS_DUAL_PASS.
+
+Chưa thử hai người bấm phím đồng thời, thiết bị cảm ứng thật, mạng ngoài hoặc rớt mạng thật. Kiểm thử Luau/Lune bổ sung cho mất focus, hủy giữ, lệch hướng, tiếp quản, chết và khóa làm mát. Sau lượt Studio chỉ thay đổi test và tài liệu, không thay đổi mã runtime.

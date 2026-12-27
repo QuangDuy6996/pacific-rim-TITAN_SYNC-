@@ -9,7 +9,7 @@
 |04|P1 Host, Play, Reactor|Hai ghế, nối lại cùng server, điều khiển dự phòng, báo hiệu. tests/check|Ghép party theo mạng, AI ghế trống đầy đủ, đổi phím, thử tay cầm và điện thoại thật|
 |05|P0–2 Rig, Effects, Battle|Chân hai đoạn, chuyển trọng tâm, khiên, phản công, giáp, trụ neo|IK bề mặt dốc, khóa chân chính xác, sát thương theo mesh, drone, nhiều vật thể phá được, test camera|
 |06|P2–3 Config, Hud, Reactor, Port|8 nhóm cơ chế dạng thử gồm nhiệt, ngập, 6 ô, 5 combo, biến cố, 4 chuyên môn, camera, replay|Highlights đã chấm pha hay (tests/highlights.luau), cần dựng cảnh riêng, thêm cảnh intro, tinh chỉnh cử động, cân bằng giờ chơi|
-|07|P1 Reactor|Khẩn cấp một lần và khóa làm mát. tests/sim|Đang bấm xác nhận, chưa có minigame giữ thả hai ghế|
+|07|P1 Reactor|Khẩn cấp một lần và khóa làm mát. tests/sim|Đã thử giữ/nhả trên hai client Studio tự động, xem reports/dual-studio.txt. Cần kiểm tra hai người và cảm ứng thật|
 |08|P3–4 Config, Rig, Inventory, Season, Operations|6 biến thể, 3 quái, 7 nhiệm vụ dùng chung cảnh, số liệu Mastery/Bond/Codex và thử thách phiên|Truyện Legacy, Codex đầy đủ, bóng tập từ trận trước, hangar đi bộ, bang hội, xếp hạng, sự kiện mùa và boss nhiều server thật|
 |09|P3 Inventory, tools/economy.py|Tỷ lệ, thu hồi, chế tạo, màu trang bị, 216 dòng kịch bản. tests/ledger|Cần dữ liệu người thật, tối ưu nguồn tiêu, xử lý đầy kho dài hạn, giám sát giá thật|
 |10|P4 Journal|Máy trạng thái độc lập có kiểm thử timeout. Không giao dịch runtime|Kho UUID chung, giao diện hai bên, xác nhận và hủy, kho lưu bền, kiểm thử đồng thời, điều kiện nền tảng|

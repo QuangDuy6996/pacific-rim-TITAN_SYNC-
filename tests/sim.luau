@@ -178,3 +178,27 @@ assert(R.emergency(m, 37, 1, "Solo", "Release", m.attempt, 0) == "OK")
 assert(R.emergency(m, 37, 1, "Solo", "Release", m.attempt, 0) ~= "OK")
 assert(m.used and m.untilAt == 37 + C.tune.critical)
 print("PASS emergency deadline, cooldown, fresh crossing, Solo takeover and duplicate")
+
+s, m = battle(1, 1)
+m.heat = 100
+R.check(m, 0)
+protocol(1, "Hold")
+protocol(2, "Hold")
+s.t = 0.6
+protocol(1, "Drop")
+protocol(2, "Release", 1)
+assert(not m.used and not m.stabilizer and not m.releasePilot)
+protocol(2, "Hold")
+R.detach(m, 1)
+s.t = 1.2
+assert(B.act(s, 1, 2, "Solo", "Release", 1, m.attempt, 0) == "OK")
+assert(m.energy <= 100 and m.mode == "Critical")
+s, m = battle(1, 1)
+m.hp = 1
+R.check(m, 0)
+protocol(1, "Hold")
+protocol(2, "Hold")
+m.hp = 0
+R.tick(m, 0.6, 0)
+assert(not m.stabilizer and not m.releasePilot and m.window == 0 and not m.used)
+print("PASS hold cancellation, Right takeover, death while holding")
