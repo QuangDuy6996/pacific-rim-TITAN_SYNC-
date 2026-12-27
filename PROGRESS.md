@@ -14,3 +14,4 @@ Mục 07. Tái hiện lỗi quá nhiệt ở giây 12,9 kéo dài cơ hội đã
 
 ## Alpha 0.1.3
 1. Reactor và Host xử lý giữ/nhả trên server, mã theo lần vượt ngưỡng. Luau analyze Reactor/Battle và sim, squad đạt. Chưa nối HUD ở mốc này.
+2. G/C/Y và nút cảm ứng dùng Hold, Release, Drop. HUD hiển thị hướng, thời gian giữ và hậu quả. tools/build.py đạt, 15 script khớp. Chờ Studio.

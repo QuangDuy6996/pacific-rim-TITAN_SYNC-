@@ -5,7 +5,7 @@ local Gui = game:GetService("GuiService")
 local rgb = Color3.fromHex
 local ink, slate, cyan, light, muted, gold, red =
     rgb("061522"), rgb("122b3b"), rgb("54f2d6"), rgb("eefaff"), rgb("a1bacc"), rgb("ffb653"), rgb("ff6363")
-local function make(callback: any)
+local function make(callback: any, beginHold: any)
     local screen = Instance.new("ScreenGui")
     screen.ResetOnSpawn = false
     screen.IgnoreGuiInset = true
@@ -87,9 +87,17 @@ local function make(callback: any)
         b.Text = value
         b.TextWrapped = true
         b.Parent = parent
-        b.Activated:Connect(function()
-            callback(k, v or 0)
-        end)
+        if k == "Emergency" then
+            b.InputBegan:Connect(function(o)
+                if o.UserInputType == Enum.UserInputType.Touch or o.UserInputType == Enum.UserInputType.MouseButton1 then
+                    beginHold(o, v or 0)
+                end
+            end)
+        else
+            b.Activated:Connect(function()
+                callback(k, v or 0)
+            end)
+        end
         return b
     end
     local lobby = box(canvas, 42, 68, 465, 602, ink, 0.07)
@@ -256,7 +264,7 @@ local function make(callback: any)
         { "Kỹ năng", "Skill" },
         { "Đổi đích", "Target" },
         { "Overdrive", "Drive" },
-        { "Khẩn cấp", "Emergency" },
+        { "Giữ khẩn cấp", "Emergency" },
         { "Burst", "Burst" },
         { "Pháo ray", "Cannon" },
         { "Liên lạc", "Ping" },
@@ -272,6 +280,11 @@ local function make(callback: any)
         button(signals, 10 + (j - 1) % 3 * 188, 12 + math.floor((j - 1) / 3) * 51, 180, 46, a, "Signal", j)
     end
     local context = button(hud, 473, 575, 334, 59, "", "Context", 0, true)
+    local emergency = box(hud, 407, 506, 466, 132, ink, 0.06)
+    local prompt = label(emergency, 5, 0, 456, 65, "", 17, gold, true)
+    local hold = button(emergency, 10, 68, 446, 54, "", "Emergency", 0, true)
+    local port = button(emergency, 10, 68, 218, 54, "◀  CHÂN", "Emergency", -1, true)
+    local starboard = button(emergency, 238, 68, 218, 54, "ĐUÔI  ▶", "Emergency", 1, true)
     local menuKey = button(hud, 1090, 24, 148, 40, "TAB   /   LỆNH", "Menu")
     local options = button(canvas, 153, 16, 173, 38, "LITE     /    L", "Lite")
     local back = button(canvas, 1032, 640, 190, 51, "TRỞ VỀ    V", "Photo")
@@ -512,7 +525,22 @@ local function make(callback: any)
             elseif m.sync >= 100 then "Drive"
             elseif e.opened > t then "Burst"
             else ""
-        context.Visible = state.use ~= "" and not state.watch
+        emergency.Visible = state.use == "Emergency" and not state.watch
+        context.Visible = state.use ~= "" and not emergency.Visible and not state.watch
+        if emergency.Visible then
+            local right = d.seat == "Right"
+            local at = if d.seat == "Solo" then m.stableAt or m.rightAt else m.stableAt
+            local ready = at and t >= at
+            local action = if right then (if ready then "NHẢ G + A/D hoặc nhả nút hướng" else "Giữ G + A/D hoặc nút hướng • chờ trái")
+                elseif d.seat == "Left" then (if ready then "Ổn định • tiếp tục giữ chờ ghế phải" else "Ghế trái • giữ G để ổn định")
+                else (if ready then "NHẢ NGAY" else "Solo • giữ G rồi nhả khi ổn định")
+            prompt.Text = string.format("%.1fs • +30 pin • 6s tăng lực → 3s khóa\n%s", m.window-t, action)
+            hold.Visible, port.Visible, starboard.Visible = not right, right, right
+            hold.Text = if ready then (if d.seat == "Solo" then "NHẢ" else "GIỮ TIẾP")
+                elseif at then string.format("GIỮ %.1fs", at-t) else "GIỮ 0,5s"
+            port.BackgroundColor3 = if ready then cyan else gold
+            starboard.BackgroundColor3 = port.BackgroundColor3
+        end
         context.Text = "›   "
             .. state.use
             .. "   /   "

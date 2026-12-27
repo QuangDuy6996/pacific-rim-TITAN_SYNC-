@@ -60,6 +60,7 @@ local controller = {
     InputBegan = signal(),
     InputChanged = signal(),
     InputEnded = signal(),
+    WindowFocusReleased = signal(),
     TouchEnabled = false,
     KeyboardEnabled = true,
 }

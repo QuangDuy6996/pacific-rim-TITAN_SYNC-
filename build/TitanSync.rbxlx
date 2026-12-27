@@ -158,6 +158,7 @@ C.tune = {
     overdrive = 8,
     critical = 6,
     emergencyWindow = 3,
+    emergencyHold = 0.5,
     emergencyRetry = 20,
     lock = 3,
     vote = 12,
@@ -558,7 +559,7 @@ return function(C: any, R: any)
             end
         end
     end
-    function B.act(s: any, i: number, id: number, seat: string, k: string, spec: number): string
+    function B.act(s: any, i: number, id: number, seat: string, k: string, spec: number, token: number?, dir: number?): string
         if s.status ~= "Play" then
             return ""
         end
@@ -626,7 +627,10 @@ return function(C: any, R: any)
             st.aid += 1
             return C.roles[spec]
         end
-        if k == "Drive" or k == "Emergency" or k == "Burst" then
+        if k == "Hold" or k == "Release" or k == "Drop" then
+            return R.emergency(m, t, id, seat, k, token, dir)
+        end
+        if k == "Drive" or k == "Burst" then
             if k == "Burst" and (t < m.ready or e.hp <= 0) then
                 return ""
             end
@@ -1078,6 +1082,7 @@ end
 Players.PlayerRemoving:Connect(function(p)
     local u = users[p.UserId]
     if u and u.player == p then
+        if match and u.index > 0 then R.detach(match.mechs[u.index], u.id) end
         u.away = elapsed + C.tune.seat
         u.player = nil
         u.ready = false
@@ -1150,6 +1155,7 @@ local function start()
     end
 end
 local function leave(u: any)
+    if match and u.index > 0 then R.detach(match.mechs[u.index], u.id) end
     u.index = 0
     u.ready = false
     u.partner = nil
@@ -1316,7 +1322,7 @@ input.OnServerEvent:Connect(function(p: Player, version: any, seq: any, k: any, 
     elseif k == "Cannon" then
         B.rail(match)
     else
-        tell(u, B.act(match, u.index, u.id, u.controls, k, u.role))
+        tell(u, B.act(match, u.index, u.id, u.controls, k, u.role, v, w))
     end
     u.last = elapsed
 end)
@@ -1928,7 +1934,20 @@ return function(C: any)
     function R.sync(m: any, n: number)
         m.sync = math.clamp(m.sync + n, 0, 100)
     end
+    local function clearHold(m: any)
+        m.stabilizer, m.releasePilot = nil, nil
+        m.stableAt, m.rightAt = nil, nil
+        if m.ask == "Emergency" then
+            m.ask, m.deadline = "", 0
+        end
+    end
+    function R.detach(m: any, id: number)
+        if m.stabilizer == id then m.stabilizer, m.stableAt = nil, nil end
+        if m.releasePilot == id then m.releasePilot, m.rightAt = nil, nil end
+        if not m.stabilizer and not m.releasePilot then clearHold(m) end
+    end
     function R.stop(m: any)
+        clearHold(m)
         m.od = 0
         m.mode = "Normal"
         m.untilAt = 0
@@ -1949,13 +1968,11 @@ return function(C: any)
         if m.window > 0 and t >= m.window then
             m.retry = m.window + T.emergencyRetry
             m.window = 0
-            if m.ask == "Emergency" then
-                m.ask = ""
-                m.deadline = 0
-            end
+            clearHold(m)
         end
         local crossed = (hp and not m.low) or (hot and not m.hot)
         if not m.used and m.window == 0 and t >= m.retry and crossed then
+            m.attempt = (m.attempt or 0) + 1
             m.window = t + T.emergencyWindow
         end
         m.low = hp
@@ -2022,40 +2039,68 @@ return function(C: any)
         end
         R.check(m, t)
     end
-    function R.request(m: any, t: number, id: number, key: string, solo: boolean, open: boolean): string
-        local emergency = key == "Emergency"
-        if emergency then
-            if m.used or m.window <= t then
-                return "Chưa ở ngưỡng khẩn cấp"
+    function R.emergency(m: any, t: number, id: number, seat: string, key: string, token: number?, dir: number?): string
+        if m.hp <= 0 or m.used or m.window <= t or token ~= m.attempt then
+            return "Hết cơ hội khẩn cấp"
+        end
+        if key == "Drop" then
+            R.detach(m, id)
+            return ""
+        end
+        if key == "Hold" then
+            if seat == "Right" then
+                if not m.releasePilot then m.releasePilot, m.rightAt = id, t + T.emergencyHold end
+            elseif seat == "Left" or seat == "Solo" then
+                if not m.stabilizer then m.stabilizer, m.stableAt = id, t + T.emergencyHold end
+            else
+                return "Sai ghế"
             end
-        elseif m.mode ~= "Normal" then
+            m.ask, m.deadline = "Emergency", m.window
+            return ""
+        end
+        local left = m.stabilizer == id
+        local right = m.releasePilot == id
+        local ready = m.stableAt and t >= m.stableAt
+        local soloReady = (left and ready) or (right and t >= m.rightAt)
+        local paired = seat == "Right" and right and not left and ready
+        R.detach(m, id)
+        if seat == "Left" then return "Giữ cho tới khi ghế phải nhả" end
+        if key ~= "Release" or not (paired or (seat == "Solo" and soloReady)) then
+            return "Chưa ổn định • giữ lại"
+        end
+        if paired then
+            if dir ~= -1 and dir ~= 1 then return "Chọn hướng trái hoặc phải" end
+            m.target = if dir == -1 then 2 else 3
+        end
+        clearHold(m)
+        m.used, m.window, m.od = true, 0, 0
+        m.mode, m.untilAt = "Critical", t + T.critical
+        m.energy = math.min(100, m.energy + 30)
+        return "OK"
+    end
+    function R.request(m: any, t: number, id: number, key: string, solo: boolean, open: boolean): string
+        if key ~= "Drive" and key ~= "Burst" then return "" end
+        if m.mode ~= "Normal" then
             return "Lò đang bận"
         elseif key == "Drive" and (m.sync < 100 or t < m.driveWait or m.od > t) then
             return "Cần 100 Sync"
         elseif key == "Burst" and (not open or m.energy < 40) then
             return "Cần lõi mở và 40 pin"
         end
-        if m.ask ~= "" and m.ask ~= key and not emergency then
+        if m.ask ~= "" and m.ask ~= key then
             return "Đang chờ đồng lái"
         end
         if not solo and (m.ask ~= key or m.deadline < t) then
             m.ask = key
             m.askedBy = id
-            m.deadline = if emergency then m.window else t + (if key == "Burst" then 2 else 3)
+            m.deadline = t + (if key == "Burst" then 2 else 3)
             return "Đã gửi tín hiệu"
         end
         if not solo and m.askedBy == id then
             return "Chờ ghế kia"
         end
         m.ask = ""
-        if emergency then
-            m.used = true
-            m.window = 0
-            m.od = 0
-            m.mode = "Critical"
-            m.untilAt = t + T.critical
-            m.energy = math.min(100, m.energy + 30)
-        elseif key == "Drive" then
+        if key == "Drive" then
             m.sync = 0
             m.od = t + T.overdrive
         else
@@ -2249,7 +2294,7 @@ local Gui = game:GetService("GuiService")
 local rgb = Color3.fromHex
 local ink, slate, cyan, light, muted, gold, red =
     rgb("061522"), rgb("122b3b"), rgb("54f2d6"), rgb("eefaff"), rgb("a1bacc"), rgb("ffb653"), rgb("ff6363")
-local function make(callback: any)
+local function make(callback: any, beginHold: any)
     local screen = Instance.new("ScreenGui")
     screen.ResetOnSpawn = false
     screen.IgnoreGuiInset = true
@@ -2331,9 +2376,17 @@ local function make(callback: any)
         b.Text = value
         b.TextWrapped = true
         b.Parent = parent
-        b.Activated:Connect(function()
-            callback(k, v or 0)
-        end)
+        if k == "Emergency" then
+            b.InputBegan:Connect(function(o)
+                if o.UserInputType == Enum.UserInputType.Touch or o.UserInputType == Enum.UserInputType.MouseButton1 then
+                    beginHold(o, v or 0)
+                end
+            end)
+        else
+            b.Activated:Connect(function()
+                callback(k, v or 0)
+            end)
+        end
         return b
     end
     local lobby = box(canvas, 42, 68, 465, 602, ink, 0.07)
@@ -2500,7 +2553,7 @@ local function make(callback: any)
         { "Kỹ năng", "Skill" },
         { "Đổi đích", "Target" },
         { "Overdrive", "Drive" },
-        { "Khẩn cấp", "Emergency" },
+        { "Giữ khẩn cấp", "Emergency" },
         { "Burst", "Burst" },
         { "Pháo ray", "Cannon" },
         { "Liên lạc", "Ping" },
@@ -2516,6 +2569,11 @@ local function make(callback: any)
         button(signals, 10 + (j - 1) % 3 * 188, 12 + math.floor((j - 1) / 3) * 51, 180, 46, a, "Signal", j)
     end
     local context = button(hud, 473, 575, 334, 59, "", "Context", 0, true)
+    local emergency = box(hud, 407, 506, 466, 132, ink, 0.06)
+    local prompt = label(emergency, 5, 0, 456, 65, "", 17, gold, true)
+    local hold = button(emergency, 10, 68, 446, 54, "", "Emergency", 0, true)
+    local port = button(emergency, 10, 68, 218, 54, "◀  CHÂN", "Emergency", -1, true)
+    local starboard = button(emergency, 238, 68, 218, 54, "ĐUÔI  ▶", "Emergency", 1, true)
     local menuKey = button(hud, 1090, 24, 148, 40, "TAB   /   LỆNH", "Menu")
     local options = button(canvas, 153, 16, 173, 38, "LITE     /    L", "Lite")
     local back = button(canvas, 1032, 640, 190, 51, "TRỞ VỀ    V", "Photo")
@@ -2756,7 +2814,22 @@ local function make(callback: any)
             elseif m.sync >= 100 then "Drive"
             elseif e.opened > t then "Burst"
             else ""
-        context.Visible = state.use ~= "" and not state.watch
+        emergency.Visible = state.use == "Emergency" and not state.watch
+        context.Visible = state.use ~= "" and not emergency.Visible and not state.watch
+        if emergency.Visible then
+            local right = d.seat == "Right"
+            local at = if d.seat == "Solo" then m.stableAt or m.rightAt else m.stableAt
+            local ready = at and t >= at
+            local action = if right then (if ready then "NHẢ G + A/D hoặc nhả nút hướng" else "Giữ G + A/D hoặc nút hướng • chờ trái")
+                elseif d.seat == "Left" then (if ready then "Ổn định • tiếp tục giữ chờ ghế phải" else "Ghế trái • giữ G để ổn định")
+                else (if ready then "NHẢ NGAY" else "Solo • giữ G rồi nhả khi ổn định")
+            prompt.Text = string.format("%.1fs • +30 pin • 6s tăng lực → 3s khóa\n%s", m.window-t, action)
+            hold.Visible, port.Visible, starboard.Visible = not right, right, right
+            hold.Text = if ready then (if d.seat == "Solo" then "NHẢ" else "GIỮ TIẾP")
+                elseif at then string.format("GIỮ %.1fs", at-t) else "GIỮ 0,5s"
+            port.BackgroundColor3 = if ready then cyan else gold
+            starboard.BackgroundColor3 = port.BackgroundColor3
+        end
         context.Text = "›   "
             .. state.use
             .. "   /   "
@@ -2823,6 +2896,7 @@ local lastPage = ""
 local clock = 0
 local stick = Vector2.zero
 local aim = 0
+local held: any = nil
 local facing = V(0, 0, -1)
 local function send(k: string, v: number?, w: number?)
     if not latest or state.watch then
@@ -2831,6 +2905,30 @@ local function send(k: string, v: number?, w: number?)
     number += 1
     RS.Command:FireServer(latest.epoch, number, k, v or 0, w or 0)
 end
+local function beginHold(input: any, dir: number)
+    if held or state.watch or not latest or not latest.s or latest.s.status ~= "Play" then return end
+    local m = latest.s.mechs[latest.index]
+    if m.window <= latest.s.t then return end
+    held = { input = input, token = m.attempt, dir = dir }
+    state.menu = false
+    send("Hold", m.attempt)
+end
+local function endHold(input: any, cancelled: boolean)
+    if not held or (input and input ~= held.input and
+        (input.UserInputType ~= Enum.UserInputType.Keyboard or input.KeyCode ~= held.input.KeyCode)) then return end
+    local dir = held.dir
+    if dir == 0 and latest.seat == "Right" then
+        if UIS:IsKeyDown(Enum.KeyCode.A) then dir = -1
+        elseif UIS:IsKeyDown(Enum.KeyCode.D) then dir = 1
+        elseif math.abs(aim) > 0.15 then dir = math.sign(aim) end
+    end
+    send(if cancelled then "Drop" else "Release", held.token, dir)
+    held = nil
+end
+UIS.InputEnded:Connect(function(o)
+    endHold(o, o.UserInputState == Enum.UserInputState.Cancel)
+end)
+UIS.WindowFocusReleased:Connect(function() endHold(nil, true) end)
 local function refresh(d: any)
     if not d then
         return
@@ -2918,9 +3016,10 @@ local function act(k: string, v: number?)
     end
     refresh(latest)
 end
-hud = make(act)
+hud = make(act, beginHold)
 RS.Frame.OnClientEvent:Connect(function(d: any)
     if not latest or latest.epoch ~= d.epoch or (latest.s and not d.s) then
+        held = nil
         highlights = Highlights()
         replay = {}
         state.watch = false
@@ -2930,6 +3029,8 @@ RS.Frame.OnClientEvent:Connect(function(d: any)
         state.confirm = nil
         state.signals = false
     end
+    if held and (not d.s or d.s.status ~= "Play" or d.s.mechs[d.index].window <= d.s.t
+        or held.token ~= d.s.mechs[d.index].attempt) then held = nil end
     latest = d
     if d.s and d.s.status == "Play" then
         highlights.record(d)
@@ -2948,7 +3049,6 @@ local map: any = {
     Z = "Ping",
     K = "Skill",
     T = "Slow",
-    G = "Emergency",
     B = "Target",
     V = "Cockpit",
     L = "Lite",
@@ -2986,7 +3086,9 @@ UIS.InputBegan:Connect(function(o, used)
         return
     end
     local seat = latest.seat
-    if o.UserInputType == Enum.UserInputType.MouseButton1 or k == "ButtonR2" then
+    if k == "G" or ((k == "C" or k == "ButtonY") and state.use == "Emergency") then
+        beginHold(o, 0)
+    elseif o.UserInputType == Enum.UserInputType.MouseButton1 or k == "ButtonR2" then
         act(if seat == "Right" then "Right" else "Left")
     elseif o.UserInputType == Enum.UserInputType.MouseButton2 then
         if seat == "Right" then

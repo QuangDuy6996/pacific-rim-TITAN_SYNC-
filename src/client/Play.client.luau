@@ -37,6 +37,7 @@ local lastPage = ""
 local clock = 0
 local stick = Vector2.zero
 local aim = 0
+local held: any = nil
 local facing = V(0, 0, -1)
 local function send(k: string, v: number?, w: number?)
     if not latest or state.watch then
@@ -45,6 +46,30 @@ local function send(k: string, v: number?, w: number?)
     number += 1
     RS.Command:FireServer(latest.epoch, number, k, v or 0, w or 0)
 end
+local function beginHold(input: any, dir: number)
+    if held or state.watch or not latest or not latest.s or latest.s.status ~= "Play" then return end
+    local m = latest.s.mechs[latest.index]
+    if m.window <= latest.s.t then return end
+    held = { input = input, token = m.attempt, dir = dir }
+    state.menu = false
+    send("Hold", m.attempt)
+end
+local function endHold(input: any, cancelled: boolean)
+    if not held or (input and input ~= held.input and
+        (input.UserInputType ~= Enum.UserInputType.Keyboard or input.KeyCode ~= held.input.KeyCode)) then return end
+    local dir = held.dir
+    if dir == 0 and latest.seat == "Right" then
+        if UIS:IsKeyDown(Enum.KeyCode.A) then dir = -1
+        elseif UIS:IsKeyDown(Enum.KeyCode.D) then dir = 1
+        elseif math.abs(aim) > 0.15 then dir = math.sign(aim) end
+    end
+    send(if cancelled then "Drop" else "Release", held.token, dir)
+    held = nil
+end
+UIS.InputEnded:Connect(function(o)
+    endHold(o, o.UserInputState == Enum.UserInputState.Cancel)
+end)
+UIS.WindowFocusReleased:Connect(function() endHold(nil, true) end)
 local function refresh(d: any)
     if not d then
         return
@@ -132,9 +157,10 @@ local function act(k: string, v: number?)
     end
     refresh(latest)
 end
-hud = make(act)
+hud = make(act, beginHold)
 RS.Frame.OnClientEvent:Connect(function(d: any)
     if not latest or latest.epoch ~= d.epoch or (latest.s and not d.s) then
+        held = nil
         highlights = Highlights()
         replay = {}
         state.watch = false
@@ -144,6 +170,8 @@ RS.Frame.OnClientEvent:Connect(function(d: any)
         state.confirm = nil
         state.signals = false
     end
+    if held and (not d.s or d.s.status ~= "Play" or d.s.mechs[d.index].window <= d.s.t
+        or held.token ~= d.s.mechs[d.index].attempt) then held = nil end
     latest = d
     if d.s and d.s.status == "Play" then
         highlights.record(d)
@@ -162,7 +190,6 @@ local map: any = {
     Z = "Ping",
     K = "Skill",
     T = "Slow",
-    G = "Emergency",
     B = "Target",
     V = "Cockpit",
     L = "Lite",
@@ -200,7 +227,9 @@ UIS.InputBegan:Connect(function(o, used)
         return
     end
     local seat = latest.seat
-    if o.UserInputType == Enum.UserInputType.MouseButton1 or k == "ButtonR2" then
+    if k == "G" or ((k == "C" or k == "ButtonY") and state.use == "Emergency") then
+        beginHold(o, 0)
+    elseif o.UserInputType == Enum.UserInputType.MouseButton1 or k == "ButtonR2" then
         act(if seat == "Right" then "Right" else "Left")
     elseif o.UserInputType == Enum.UserInputType.MouseButton2 then
         if seat == "Right" then
