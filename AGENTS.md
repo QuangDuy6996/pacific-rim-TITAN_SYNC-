@@ -1,0 +1,3 @@
+# TITAN SYNC • làm việc bằng CLI
+Trả lời tiếng Việt. Đọc NEXT_SESSION.md, PROGRESS.md, REQUIREMENTS.md, MASTER_PROMPT.md và git status trước khi sửa. Nếu đang trong TITAN_CODEX, TITAN_CLAUDE hoặc TITAN_GEMINI, xem thêm ../AI_SHARED/TASK_BOARD.md và ../AI_SHARED/AI_HANDOFF.md. Nếu không đọc được, yêu cầu nội dung bàn giao. Chỉ sửa trong worktree hiện tại. Khi nhận bàn giao, xem git log và diff so với master, giữ phần đang làm dở. Không tự đổi nhánh hoặc đẩy lên mạng. Không bật API, giao dịch hoặc phát hành.
+Sau thay đổi mã, chạy python -X utf8 tools/build.py từ menu TITAN_AI, kiểm tra kết quả, ghi bằng chứng trong PROGRESS.md và commit riêng từng mốc. Phân biệt thử mô phỏng với Studio. Cuối phiên ghi phần còn dở và bước tiếp theo trong PROGRESS.md.
