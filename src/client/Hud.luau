@@ -281,7 +281,7 @@ local function make(callback: any)
     local summary = label(report, 26, 105, 620, 252, "", 20, light, true)
     local again = button(report, 23, 379, 301, 61, "TÁI ĐẤU", "Again", 0, true)
     local swap = button(report, 337, 379, 311, 61, "ĐỔI GHẾ", "Swap")
-    button(report, 23, 453, 301, 51, "XEM LẠI   /   8s", "Replay")
+    button(report, 23, 453, 301, 51, "XEM PHA NỔI BẬT", "Replay")
     button(report, 337, 453, 311, 51, "HANGAR", "Home")
     local toast = label(canvas, 234, 665, 805, 44, "", 21, gold, true)
     toast.TextStrokeTransparency = 0.24

@@ -14,8 +14,8 @@ def call(*args,export=False):
     p.check_returncode()
 paths=[p.as_posix() for p in sorted(Path("src").rglob("*.luau"))]
 call('luau-compile','--null',*paths)
-call('luau-analyze',*[p for p in paths if Path(p).stem in ['Config','Battle','Reactor','Inventory','Season','Journal']])
-call('luau','tests/sim.luau','tests/squad.luau','tests/ledger.luau')
+call('luau-analyze',*[p for p in paths if Path(p).stem in ['Config','Battle','Reactor','Inventory','Season','Journal','Highlights']])
+call('luau','tests/sim.luau','tests/squad.luau','tests/ledger.luau','tests/highlights.luau')
 place='build/TitanSync.rbxlx'
 Path('build').mkdir(exist_ok=True)
 Path('reports').mkdir(exist_ok=True)

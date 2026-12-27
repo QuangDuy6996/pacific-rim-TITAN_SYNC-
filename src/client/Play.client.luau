@@ -28,7 +28,9 @@ local latest: any = nil
 local rendered: any = nil
 local hud: any = nil
 local number = 0
-local history: { any } = {}
+local Highlights = require(script.Parent.Highlights)
+local highlights = Highlights()
+local replayStart, replayDuration = 0, 0
 local replay: { any } = {}
 local replayAt = 0
 local lastPage = ""
@@ -81,9 +83,12 @@ local function act(k: string, v: number?)
     elseif k == "Ping" then
         state.signals = not state.signals
         state.menu = false
-    elseif k == "Replay" and #history > 0 then
+    elseif k == "Replay" and s and s.status ~= "Play" then
+        replay = highlights.clip()
+        if #replay == 0 then return end
         state.watch = true
-        replay = table.clone(history)
+        replayStart = replay[1].s.t
+        replayDuration = replay[#replay].s.t - replayStart
         replayAt = clock
         refresh(replay[1])
         return
@@ -130,7 +135,8 @@ end
 hud = make(act)
 RS.Frame.OnClientEvent:Connect(function(d: any)
     if not latest or latest.epoch ~= d.epoch or (latest.s and not d.s) then
-        history = {}
+        highlights = Highlights()
+        replay = {}
         state.watch = false
         state.menu = false
         state.photo = false
@@ -140,10 +146,7 @@ RS.Frame.OnClientEvent:Connect(function(d: any)
     end
     latest = d
     if d.s and d.s.status == "Play" then
-        table.insert(history, d)
-        while #history > 1 and d.s.t - history[1].s.t > 8 do
-            table.remove(history, 1)
-        end
+        highlights.record(d)
     end
     if not state.watch then
         refresh(d)
@@ -268,13 +271,13 @@ local function update(dt: number)
     end
     if state.watch then
         local elapsed = clock - replayAt
-        if elapsed > 8 or not latest.s then
+        if elapsed > replayDuration + 0.2 or not latest.s then
             state.watch = false
             refresh(latest)
         else
             while
                 #replay > 1
-                and replay[2].s.t - replay[1].s.t <= elapsed - (replay[1].s.t - history[1].s.t)
+                and replay[2].s.t - replayStart <= elapsed
             do
                 table.remove(replay, 1)
             end
