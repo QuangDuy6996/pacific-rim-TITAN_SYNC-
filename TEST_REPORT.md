@@ -20,3 +20,6 @@ Dữ liệu gốc trong Git 068196b, reports/tests.txt. Đã chạy bằng máy 
 2. Thử 2 client cùng chọn máy, Left và Right. Đo độ trễ phối hợp, rời ghế, vào lại cùng máy chủ và kiểm tra lệnh cũ. Thử chuyển sang Solo trong khi đề nghị khẩn cấp.
 3. Thử 2 nhánh đợt 3, ghi lại ảnh trước và sau ngập, kiểm tra boss, thắng, thua, xem lại, xác nhận kho chỉ thay đổi một lần. Thử mở bảng lệnh trên thiết bị nhỏ.
 4. Đo 10 trận ở từng mức Lite/Cinema, tốc độ khung hình p95, mạng 50/150/250 ms, mất gói, số đối tượng sau tái đấu. Mục tiêu 30 FPS trên máy yếu và 60 FPS trên PC tham chiếu.
+
+## Kiểm chứng replay 0.1.1 trong Studio
+Trận Solo 94 giây, thua ở đợt 1. Xem pha nổi bật mở góc máy khác, hiển thị REPLAY 1× ở giây 02 rồi tự trở về báo cáo. Số liệu hiển thị trước và sau đều là 43 sát thương và +20 CR.

@@ -8,3 +8,4 @@
 $env:Path = "$(Resolve-Path ../../kit);$env:Path"
 ../../kit/python.exe -X utf8 tools/build.py
 ```
+4. Studio Solo thua ở giây 94, báo cáo 43 sát thương, +20 CR. Nút Xem pha nổi bật đã đưa camera về đầu trận ở giây 02 với REPLAY 1×.
