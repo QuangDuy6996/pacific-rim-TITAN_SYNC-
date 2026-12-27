@@ -380,6 +380,9 @@ return function(C: any, R: any)
         if m.hp <= 0 then
             return "Cần cứu hộ"
         end
+        if m.mode == "Lock" and k ~= "Guard" and k ~= "Left" and k ~= "Right" then
+            return "Khóa làm mát"
+        end
         if k == "Target" then
             m.target = m.target % 3 + 1
             return C.parts[m.target]

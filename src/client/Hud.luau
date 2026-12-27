@@ -7,6 +7,7 @@ local ink, slate, cyan, light, muted, gold, red =
     rgb("061522"), rgb("122b3b"), rgb("54f2d6"), rgb("eefaff"), rgb("a1bacc"), rgb("ffb653"), rgb("ff6363")
 local function make(callback: any, beginHold: any)
     local screen = Instance.new("ScreenGui")
+    screen.Enabled = false
     screen.ResetOnSpawn = false
     screen.IgnoreGuiInset = true
     screen.Name = "TitanOS"
@@ -299,6 +300,7 @@ local function make(callback: any, beginHold: any)
     local toast = label(canvas, 234, 665, 805, 44, "", 21, gold, true)
     toast.TextStrokeTransparency = 0.24
     local function paint(d: any, state: any)
+        screen.Enabled = true
         local s = d.s
         local home = not s
         local final = s and s.status ~= "Play" and not state.watch

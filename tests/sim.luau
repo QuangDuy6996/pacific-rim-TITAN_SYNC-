@@ -46,6 +46,9 @@ assert(m.target == 2 and not m.stabilizer)
 assert(m.mode == "Critical" and m.used and m.od == 0)
 tick(182)
 assert(m.mode == "Lock")
+for _, action in {"Repair", "Skill", "Gun", "Vent", "Dash"} do
+    assert(B.act(s, 1, 1, "Solo", action, 1) == "Khóa làm mát")
+end
 tick(92)
 assert(m.mode == "Normal" and m.heat <= 40.1)
 m.hp = 0
