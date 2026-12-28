@@ -126,3 +126,5 @@ Cần xem git log HEAD..ai/gemini trước khi lấy mốc Port. Thử Play trê
 Gemini M3 a8f693b Port integrated. Full build PASS 28 scripts, 10 rounds Lite/Cinema 760/837 parts and 120 connections. Verify visual clarity and FPS in Play.
 
 Alpha 0.4.0 Dock 07: camera 2.8s, chặn cảnh lúc khẩn cấp, bỏ góc Finish trùng và tránh vector tên lửa bằng 0. Build + Lune PASS. Chờ Studio Play.
+
+Dock 07 Blender 5.3 — 90 frames 30fps, ảnh frame 72. Chưa nhập mesh vào Studio. Gemini thử tích hợp, Codex duyệt.
