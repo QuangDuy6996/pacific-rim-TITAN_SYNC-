@@ -98,6 +98,33 @@ def film(path, folder, shot, step, first, last, height):
         cam.matrix_world = Matrix.Translation(at) @ (target - at).to_track_quat("-Z", "Y").to_matrix().to_4x4()
         cam.data.angle_y = math.radians(fov)
 
+    if shot == "lens":  # a dark bay: the cameras and lights the clip itself asks for
+        world.node_tree.nodes["Background"].inputs[0].default_value, world.node_tree.nodes["Background"].inputs[1].default_value = (0.05, 0.09, 0.16, 1), 0.5
+        sun.data.energy, rim.data.energy = 0.0, 0.0
+        for at, power, col, size in (((-22, -26, 34), 26000, (0.62, 0.78, 1), 9), ((26, -20, 24), 9000, (1, 0.72, 0.42), 7), ((10, 26, 36), 24000, (0.45, 0.66, 1), 8), ((-30, 10, 8), 5000, (1, 0.55, 0.25), 5), ((0, -34, 9), 3500, (0.8, 0.88, 1), 9)):
+            l = bpy.data.objects.new("Bay", bpy.data.lights.new("Bay", "AREA"))
+            scene.collection.objects.link(l)
+            l.data.energy, l.data.color, l.data.size = power, col, size
+            l.matrix_world = Matrix.Translation(at) @ (Vector((0, 0, 15)) - Vector(at)).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+        fan = bpy.data.objects.new("Fan", bpy.data.lights.new("Fan", "POINT"))
+        scene.collection.objects.link(fan)
+        fan.data.color, fan.data.shadow_soft_size = (1, 0.42, 0.12), 0.4
+        dark = material("Wall", (0.05, 0.055, 0.065), 0.7)
+        for x in range(-3, 4):
+            box((1.4, 1.4, 60), (x * 16, 34, 30), dark)
+            box((0.5, 0.3, 26), (x * 16 + 5, 33, 20), material(f"Strip{x}", (0.2, 0.2, 0.2), 0.5))
+            n = bpy.context.object.active_material.node_tree.nodes["Principled BSDF"]
+            n.inputs["Emission Color"].default_value, n.inputs["Emission Strength"].default_value = (0.35, 0.7, 1, 1), 1.6
+        box((130, 1, 70), (0, 37, 34), dark)
+        dials = {}  # emission of each lit mesh, by its own copy of the material
+        for o in bpy.data.collections[f"{run['model']}_LOD0"].objects:
+            kind = "Turbine" if "~Turbine" in o.name else "Visor" if "~Visor" in o.name else "Lights" if "Lights" in o.name else None
+            if kind:
+                m = o.data.materials[0].copy()
+                o.data.materials[0] = m
+                bsdf = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+                dials.setdefault(kind, []).append(bsdf.inputs["Emission Strength"])
+
     long = max(max(zs) - min(zs), max(xs) - min(xs))
     tall = run.get("tall", 27)
     if shot == "side":
@@ -122,6 +149,15 @@ def film(path, folder, shot, step, first, last, height):
             deform = Matrix.Translation(p) @ R.to_4x4() @ Matrix.Translation(-rest[name])
             pb = arm.pose.bones[name]
             pb.matrix_basis = back[name] @ deform @ basis[name]
+        if shot == "lens":
+            c = f["lens"]
+            at = to @ Vector(c[:3])
+            look(at, at - to @ Vector((c[5], c[8], c[11])), f["fov"])
+            for kind, v, full in (("Turbine", f["light"][0], 7), ("Visor", f["light"][1], 5), ("Lights", f["light"][2], 12)):
+                for s in dials.get(kind, []):
+                    s.default_value = v * full
+            fan.location = to @ Vector(f["j"][order.index("Turbine")][:3]) + Vector((0, -1.6, 0))
+            fan.data.energy = 900 * f["light"][0]
         if shot in ("play", "three", "hit", "far"):
             x, z, yaw = f["at"]
             view = lambda v: to @ Vector((x + v[0] * math.cos(yaw) + v[2] * math.sin(yaw), v[1], z - v[0] * math.sin(yaw) + v[2] * math.cos(yaw)))

@@ -9,7 +9,8 @@ function Lib.load(name, requires)
 end
 Lib.scale = 27 / 79.299
 function Lib.spec(name)
-    return serde.decode("json", fs.readFile(`assets_local/game/{name}/mech.json`))
+    Lib.all = Lib.all or serde.decode("json", fs.readFile("tests/mech050_specs.json"))
+    return Lib.all[name]
 end
 -- The pilot: a target speed and heading with limits, as a server would move a mech.
 function Lib.pilot()
@@ -59,11 +60,12 @@ function Lib.run(name, script, rate, each, style)
     end
     return L
 end
-function Lib.measure(name, script, rate, style)
+function Lib.measure(name, script, rate, style, spoil)
     local r = { slide = 0, under = 0, jump = 0, knee = 0, stretch = 0, steps = 0, nan = false, peak = 0 }
     local held, last = {}, {}
     local lastT = 0
     Lib.run(name, script, rate, function(t, L, pose, _)
+        if spoil then spoil(t, L, pose) end
         for i, q in L.limbs do
             -- the point that carries: heel while the toe is up, ball while the heel is up
             local foot = q.held or pose[q.foot]
@@ -109,7 +111,51 @@ function Lib.measure(name, script, rate, style)
     end, style)
     return r
 end
-if process.args[1] and process.args[1] ~= "lib" then
+-- A clip of the bay: lune run tools/mech_run050 <model> bay:<Clip> <out.json>
+function Lib.bay(name, clip, rate, each)
+    local Loco = Lib.load("HeavyLocomotion")
+    local Creature = Lib.load("CreatureLocomotion", { HeavyLocomotion = Loco })
+    local Styles, Maint = Lib.load("MechStyles", { CreatureLocomotion = Creature }), Lib.load("MechMaintenance")
+    local L = Loco.new(Lib.spec(name), Styles[name], Lib.scale, 0, 0, 0)
+    local list = {}
+    local bay = Maint.new(L, function(e, d) table.insert(list, { e, d.time }) end)
+    bay:play(clip)
+    local t = 0
+    while bay.clip do
+        local dt = if type(rate) == "function" then rate(t) else 1 / rate
+        t += dt
+        local more = bay:step(dt)
+        local pose = L:step(dt, { x = 0, z = 0, yaw = 0, spin = more.spin, blade = more.blade })
+        each(t, L, pose, bay, Maint)
+    end
+    return list, L, bay
+end
+if process.args[2] and string.match(process.args[2] or "", "^bay:") then
+    local name, clip, out = process.args[1], string.sub(process.args[2], 5), process.args[3]
+    local frames, order, lens, fov = {}, nil, nil, 40
+    local round = function(cf)
+        local c = { cf:GetComponents() }
+        for k = 1, 12 do c[k] = math.round(c[k] * 1e4) / 1e4 end
+        return c
+    end
+    local list = Lib.bay(name, clip, 30, function(_, L, pose, bay, Maint)
+        if not order then
+            order = {}
+            for j in pose do table.insert(order, j) end
+            table.sort(order)
+        end
+        if bay.camera then
+            lens, fov = Maint.lens(bay.camera, L, bay.cameraAt)
+        end
+        local rowOf = {}
+        for i, j in order do rowOf[i] = round(pose[j]) end
+        table.insert(frames, { j = rowOf, at = { 0, 0, 0 }, lens = round(lens), fov = fov, light = { bay.reactor, bay.visor, bay.lamps }, state = bay.state })
+    end)
+    fs.writeFile(out, serde.encode("json", { model = name, script = clip, scale = Lib.scale, rate = 30, joints = order, frames = frames }))
+    local names = {}
+    for _, e in list do table.insert(names, `{math.round(e[2] * 100) / 100} {e[1]}`) end
+    print(#frames, "frames;", table.concat(names, ", "))
+elseif process.args[2] and process.args[2] ~= "lib" then
     local name, script, out = process.args[1], process.args[2], process.args[3]
     local rate = tonumber(process.args[4]) or 30
     if out ~= "-" then

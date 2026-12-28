@@ -64,7 +64,7 @@ function Loco.new(spec: any, style: any, scale: number, x: number, z: number, ya
         phase = 0, walking = false, clock = 0, limbs = {}, pose = {}, events = {},
         hipX = rest0(), hipZ = rest0(), hipY = rest0(), thud = rest0(), floor = rest0(), pitch = rest0(), roll = rest0(),
         twist = rest0(), counter = rest0(), headYaw = rest0(), headPitch = rest0(), swingL = rest0(), swingR = rest0(), nose = rest0(), haunch = rest0(), high = rest0(), wing = 0, fly = 0, hitP = rest0(), hitY = rest0(), hitR = rest0(), plate = rest0(),
-        stance = 0, stanceSide = 1, guard = 0, spin = 0, deploy = { L = 0, R = 0 }, action = nil, jaw = 0, sway = 0,
+        stance = 0, stanceSide = 1, guard = 0, spin = 0, panels = {}, hurt = { L = 0, R = 0, ArmL = 0, ArmR = 0 }, limp = rest0(), deploy = { L = 0, R = 0 }, action = nil, jaw = 0, sway = 0,
         ground = function(_: number, _: number): (number, Vector3) return 0, UP end,
     }, Loco)
     -- the limbs that carry weight
@@ -161,7 +161,7 @@ local function read(keys: any, t: number, out: { number })
         out[i - 1] = lerp(a[i], b[i], k)
     end
 end
-local CHANNELS = { hip = 4, chest = 3, near = 5, far = 5, head = 2, jaw = 1, tail = 2, pawN = 4, pawF = 4, wing = 1 }
+local CHANNELS = { hip = 4, chest = 3, near = 5, far = 5, head = 2, jaw = 1, tail = 2, pawN = 4, pawF = 4, wing = 1, tapN = 5, tapF = 5, wristN = 2, wristF = 2, shrug = 1 }
 Loco.read = read
 function Loco:sample(): any
     local act, out = self.action, {}
@@ -266,6 +266,7 @@ function Loco:feet(h: number)
         local all = 0
         for _, q in ipairs(limbs) do
             local f = (self.phase + q.off) % 1
+            local duty = duty - 0.1 * (if q.side < 0 then self.hurt.L else self.hurt.R) -- a hurt leg is left early
             q.f = f
             if not q.swing and f >= duty then -- also when the duty itself fell past this foot's phase in a hard start
                 lift(self, q, (1 - f) * 2 * T, 0)
@@ -354,6 +355,7 @@ function Loco:feet(h: number)
             local gy = self.ground(q.to.X, q.to.Z)
             local flat = q.from:Lerp(V(q.to.X, gy, q.to.Z), e)
             local high = s.lift * self.leg * clamp(0.45 + far / (0.8 * self.leg), 0.45, 1) * (if q.front then (s.liftFront or 1) else 1)
+            high *= 1 - 0.55 * (if q.side < 0 then self.hurt.L else self.hurt.R)
             high = math.max(high, math.abs(gy - q.from.Y) * 0.6 + 0.3 * high)
             -- up early, held, then dropped: it still moves down when it meets the ground
             q.up = if q.wait and q.wait > 0 then 0 elseif u < 0.42 then high * smooth(u / 0.42) else high * (1 - ((u - 0.42) / 0.58) ^ 2.1)
@@ -471,7 +473,14 @@ function Loco:tick(h: number, input: any)
         x, wl, wr = x / hind, wl / hind, wr / hind
     end
     local gait = if self.walking then self.gait else 0
-    spring(self.hipX, clamp(x, -self.hipHalf * 1.4, self.hipHalf * 1.4) * (if self.walking then s.shiftHip else s.shiftHip * 1.25), 2.6, 0.95, h)
+    local hurt = self.hurt
+    local shy = hurt.R - hurt.L -- the hips keep away from the bad leg and give when it has to carry
+    spring(self.hipX, clamp(x, -self.hipHalf * 1.4, self.hipHalf * 1.4) * (if self.walking then s.shiftHip else s.shiftHip * 1.25) - shy * 0.45 * self.hipHalf, 2.6, 0.95, h)
+    spring(self.limp, (wl * hurt.L + wr * hurt.R) * 0.055 * self.leg, 2.4, 0.8, h)
+    if not s.solve then
+        self.high.x = input.high or 0
+        self.tilt = input.tilt
+    end
     spring(self.floor, base / math.max(wsum, 0.01), 2.2, 1, h)
     spring(self.thud, 0, s.thudHertz, 0.42, h)
     self.thud.x = clamp(self.thud.x, -0.12 * self.leg, 0.05 * self.leg)
@@ -479,7 +488,7 @@ function Loco:tick(h: number, input: any)
     local speed = yawed(-self.yaw, self.vel)
     spring(self.hipZ, clamp(-forward.Z * 0.045, -0.09, 0.09) * self.leg * s.give, 1.5, 0.75, h) -- the mass keeps going when the feet stop
     spring(self.pitch, clamp(speed.Z * s.lean / s.fast, -0.2, 0.12) + clamp(forward.Z * 0.011 * s.give, -0.13, 0.16), 1.5, 0.62, h)
-    spring(self.roll, (wr - wl) * s.roll * (0.35 + 0.65 * gait) - self.turn * speed.Z * 0.0035, 2.2, 0.7, h)
+    spring(self.roll, (wr - wl) * s.roll * (0.35 + 0.65 * gait) + shy * 0.05 - self.turn * speed.Z * 0.0035, 2.2, 0.7, h)
     local swing = clamp((aheadR - aheadL) / (2 * self.leg), -0.5, 0.5)
     self.swing = swing
     spring(self.counter, -swing * s.counter, s.upper, 0.62, h)
@@ -497,7 +506,7 @@ function Loco:tick(h: number, input: any)
     local scan = if gait < 0.05 and not act and self.guard < 0.1 then math.sin(self.sway * 0.31) * math.max(0, math.sin(self.sway * 0.13)) * 0.28 else 0
     spring(self.headYaw, scan + clamp(self.turn * 0.22, -0.3, 0.3), 1.6, 0.9, h)
     spring(self.headPitch, -self.pitch.x * 0.8 - self.hitP.x * 0.5, 2.4, 0.8, h)
-    self.spin = (self.spin + h * (2.2 + (input.power or 0) * 14)) % TAU
+    self.spin = (self.spin + h * (input.spin or 2.2 + (input.power or 0) * 14)) % TAU
     for _, k in ipairs({ "L", "R" }) do
         local want = if input.blade then 1 else 0
         self.deploy[k] += clamp(want - self.deploy[k], -h / 0.5, h / 0.5)
@@ -525,16 +534,23 @@ function Loco:solve(): any
     if self.walking then
         bob = -math.cos(TAU * 2 * (self.phase - 0.06)) * s.bob * leg * gait
     end
-    local drop = s.crouch * leg * (0.5 + 0.5 * gait) + hip[3] * leg + 0.045 * leg * guard - self.thud.x - bob * 0.5 - breath * 0.0035 * leg
+    local drop = s.crouch * leg * (0.5 + 0.5 * gait) + hip[3] * leg + 0.045 * leg * guard - self.thud.x - bob * 0.5 - breath * 0.0035 * leg + self.limp.x - self.high.x
+    local air = smooth(self.high.x / 2) -- hanging or falling: no ground under the feet
     local low = yawed(self.yaw, V(self.hipX.x + (hip[4] or 0) * side * leg + idle * 0.012 * leg, 0, self.hipZ.x - (hip[2] + s.fore * (0.6 + 0.4 * gait)) * leg))
     local hipYaw = self.facing + self.swing * s.hipYaw + hip[1] * side
     local lean = self.pitch.x + self.hitP.x * 0.35
     local pelvisTurn = A(0, hipYaw, 0) * A(lean * 0.45, 0, self.roll.x + self.hitR.x * 0.3)
+    if self.tilt and air > 0 then
+        pelvisTurn = pelvisTurn * self.tilt
+    end
     local pelvis = F(self.at + low + V(0, self.floor.x + rest.Pelvis.Y - drop, 0) + yawed(self.yaw, V(0, 0, rest.Pelvis.Z))) * pelvisTurn
 
     -- chest: arrives later than the hips and works against them
     local torsoYaw = self.facing + self.twist.x + self.counter.x + chest[1] * side + self.hitY.x
     local torsoTurn = A(0, torsoYaw, 0) * A(lean + chest[2] - 0.05 * guard + breath * 0.004, 0, -self.roll.x * s.torsoRoll + self.hitR.x + (chest[3] or 0) * side)
+    if self.tilt and air > 0 then
+        torsoTurn = torsoTurn * self.tilt
+    end
     local headYaw = self.yaw + self.headYaw.x + ch.head[1] * side
     local headTurn = A(0, headYaw, 0) * A(lean + self.headPitch.x + ch.head[2] - 0.05 * guard, 0, self.hitR.x * 0.5)
 
@@ -542,7 +558,7 @@ function Loco:solve(): any
     local sink = 0
     for pass = 1, 2 do
         for _, q in ipairs(limbs) do
-            if not q.front then
+            if air < 0.02 then
                 local root = pelvis * q.rootOff - V(0, sink, 0)
                 local far = (q.a + q.b) * 0.992
                 local tip = q.tip
@@ -599,6 +615,12 @@ function Loco:solve(): any
         q.used = nil
         local root = parent * q.rootOff
         local ankle = foot * q.ankle
+        q.lifted = air > 0
+        if air > 0 then -- the legs hang, one a little behind the other, toes down
+            local down = parent.Rotation * A(-0.05 + 0.09 * q.side * (0.6 + 0.4 * idle), 0, 0)
+            ankle = ankle:Lerp(root + down * V(q.side * 0.03, -0.965 + self.thud.x / leg * 0.2, 0.05) * leg, air)
+            foot = foot:Lerp(F(ankle) * down * A(-0.32, 0, 0), air)
+        end
         local line = ankle - root
         local d = clamp(line.Magnitude, math.abs(q.a - q.b) + 0.05, (q.a + q.b) * 0.998)
         local dir = line.Unit
@@ -636,26 +658,33 @@ function Loco:arms(ch: any, side: number, hold: number, guard: number, breath: n
         local swing = if k < 0 then self.swingL.x else self.swingR.x
         local near = if k == side then ch.near else ch.far
         -- hanging: a heavy pendulum with a bent elbow that opens on the way back
-        local p = s.hang[1] + swing + self.hitP.x * -0.5
+        local bad = if k < 0 then self.hurt.ArmL else self.hurt.ArmR
+        local p = s.hang[1] + swing * (1 - 0.8 * bad) + self.hitP.x * -0.5
         local o = s.hang[2] + breath * 0.006 + math.abs(swing) * 0.06
         local w = s.hang[3]
         local e = s.hang[4] + math.max(0, swing) * 0.55 + breath * 0.008
         local c = s.hang[5]
         p, o, w, e, c = lerp(p, g[1], guard), lerp(o, g[2], guard), lerp(w, g[3], guard), lerp(e, g[4], guard), lerp(c, 1.25, guard)
         p, o, w, e, c = lerp(p, near[1], hold), lerp(o, near[2], hold), lerp(w, near[3], hold), lerp(e, near[4], hold), lerp(c, near[5], hold)
+        if bad > 0 then -- hangs low, and a joint that skips now and then
+            local skip = math.max(0, math.sin(self.sway * 2.3) - 0.86) * 6 * math.sin(self.sway * 47)
+            p, o, w, e = lerp(p, 0.1, bad * 0.75) + skip * 0.06 * bad, lerp(o, 0.03, bad), lerp(w, 0, bad), lerp(e, 0.08, bad * 0.8) + skip * 0.1 * bad
+        end
+        local shrug, wrist, tap = ch.shrug[1], (if k == side then ch.wristN else ch.wristF), if k == side then ch.tapN else ch.tapF
         local upper = torso.Rotation * A(p, 0, 0) * A(0, 0, k * o) * A(0, -k * w, 0) -- a minus twist brings the forearm in front of the chest
-        local shoulder = torso.Rotation:Lerp(upper, 0.22)
+        local shoulder = torso.Rotation:Lerp(upper, 0.22) * A(0, 0, k * shrug * 0.1)
         local sh, up, fo, ha = "Shoulder" .. t, "UpperArm" .. t, "Forearm" .. t, "Hand" .. t
-        pose[sh] = shoulder + torso * (rest[sh] - rest.Torso)
+        pose[sh] = shoulder + torso * (rest[sh] - rest.Torso + V(0, shrug * 0.035 * self.leg, 0))
         pose[up] = upper + pose[sh] * (rest[up] - rest[sh])
         local fore = upper * A(e, 0, 0)
         pose[fo] = fore + pose[up] * (rest[fo] - rest[up])
-        local hand = fore * A(-math.max(0, e - 0.3) * 0.12, 0, 0)
+        local hand = fore * A(-math.max(0, e - 0.3) * 0.12 + wrist[1], 0, 0) * A(0, k * wrist[2], 0)
         pose[ha] = hand + pose[fo] * (rest[ha] - rest[fo])
         if rest["Index1" .. t] then
             local knuckles = (rest["Index1" .. t] - (rest["Pinky1" .. t] or rest["Ring1" .. t])).Unit
-            for _, name in ipairs(FINGERS) do
+            for f, name in ipairs(FINGERS) do
                 local turn, up2 = hand, ha
+                local c = c + tap[f]
                 for i = 1, 3 do
                     local j = name .. i .. t
                     if not rest[j] then break end
@@ -668,7 +697,7 @@ function Loco:arms(ch: any, side: number, hold: number, guard: number, breath: n
             for i = 1, 3 do
                 local j = "Thumb" .. i .. t
                 if not rest[j] then break end
-                turn = turn * CFrame.fromAxisAngle(knuckles, c * k * 0.35)
+                turn = turn * CFrame.fromAxisAngle(knuckles, (c + tap[5]) * k * 0.35)
                 pose[j] = turn + pose[up2] * (rest[j] - rest[up2])
                 up2 = j
             end
@@ -685,6 +714,32 @@ function Loco:arms(ch: any, side: number, hold: number, guard: number, breath: n
             if rest[j] then
                 local parent = pose[up2] or pose[up2 .. t]
                 pose[j] = parent.Rotation * A(self.plate.x * 0.012, 0, 0) + parent * (rest[j] - (rest[up2] or rest[up2 .. t]))
+                if self.panels[j] then
+                    pose[j] = pose[j] * self.panels[j]
+                end
+            end
+        end
+        for _, p in ipairs(s.pistons) do -- two halves that slide in each other: each points at the other's foot
+            local a, b = p[1] .. t, p[3] .. t
+            if rest[a] and rest[b] then
+                local base, plate = pose[p[2]], pose[p[4] .. t]
+                local from = base * (rest[a] - rest[p[2]])
+                local to = plate * (rest[b] - rest[p[4] .. t])
+                local was, now = base:VectorToWorldSpace(rest[b] - rest[a]).Unit, (to - from).Unit
+                local axis = was:Cross(now)
+                local turn = base.Rotation
+                if axis.Magnitude > 1e-4 then
+                    turn = CFrame.fromAxisAngle(axis.Unit, math.atan2(axis.Magnitude, was:Dot(now))) * turn
+                end
+                pose[a], pose[b] = turn + from, turn + to
+            end
+        end
+    end
+    for j, up in pairs(s.fixed) do
+        if rest[j] then
+            pose[j] = pose[up].Rotation + pose[up] * (rest[j] - rest[up])
+            if self.panels[j] then
+                pose[j] = pose[j] * self.panels[j]
             end
         end
     end

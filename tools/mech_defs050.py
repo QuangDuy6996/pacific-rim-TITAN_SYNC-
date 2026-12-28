@@ -10,10 +10,12 @@ BIPED = {
 MECHS = {
     # sheets: material -> (sheet, left, top, size) in a sheet of 1. bands: heights of the bending waist, bottom to top.
     "Gipsy": {
-        "rig": "Gipsy_Danger_rig", "budget": (68000, 26000, 9000), "bones": {**BIPED, "sword": "Sword", "chest_plate": "Chest", "shoulder_plate.1": "Plate", "shoulder_plate.2": "Plate"},
+        "rig": "Gipsy_Danger_rig", "budget": (68000, 26000, 9000), "bones": {**BIPED, "sword": "Sword", "chest_plate": "Chest", "shoulder_plate.1": "Plate", "shoulder_plate.2": "Plate", "arm_panel.1": "PanelA", "arm_panel.2": "PanelB", "arm_panel.3": "PanelC",
+                                                                              "chest_plate_piston_1": "PistonA", "chest_plate_piston_2": "PistonB", "chest_plate_piston_3": "PistonC", "chest_plate_piston_4": "PistonD"},
+        "lit": {"Turbine", "Visor"},
         "skip": {"Neck deform", "Torso deform", "Sword boolean", "Plasma energy.L", "Plasma energy.R", "smd_bone_vis"}, "raw": {"Sword.L", "Sword.R"},
-        "objects": {"innercollar.1.R.001": "Torso", "innercollar.1.l.001": "Torso", "Sword.L": "Sword_L", "Sword.R": "Sword_R", "innerskeleton2.002": "Turbine", "BackneckPieces.001": "Neck", "BackneckPieces.002": "Neck"},
-        "at": {"Turbine": (0, -3.85, 60.33), "Sword_L": (18.14, 1.42, 46.96), "Sword_R": (-18.14, 1.42, 46.96)},
+        "objects": {"TorsoArmor": "ChestArmor", "innercollar.1.R.001": "Torso", "innercollar.1.l.001": "Torso", "Sword.L": "Sword_L", "Sword.R": "Sword_R", "innerskeleton2.002": "Turbine", "BackneckPieces.001": "Neck", "BackneckPieces.002": "Neck"},
+        "at": {"ChestArmor": (0, -1.5, 66), "Turbine": (0, -3.85, 60.33), "Sword_L": (18.14, 1.42, 46.96), "Sword_R": (-18.14, 1.42, 46.96)},
         "sheets": {"Main": (0, 0, 0, 1), "Metal": (1, 0, 0, 0.5), "Metal1": (1, 0.5, 0, 0.5), "Gold": (1, 0, 0.5, 0.25), "Piston": (1, 0.25, 0.5, 0.25), "Red": (1, 0, 0.75, 0.25), "Turbine": (1, 0.5, 0.5, 0.5), "Visor": (1, 0.25, 0.75, 0.125), "Sword1": (1, 0.375, 0.75, 0.125), "Sword": (1, 0.25, 0.875, 0.125), "Visor2": (1, 0.375, 0.875, 0.125)},
         "glow": {"Lights": ((1.0, 0.83, 0.35), 1), "Plasma": ((0.12, 0.73, 1.0), 1)}, "shine": {"Turbine": 0.9, "Visor": 0.25},
         "detail": {"Head": 1.8, "TorsoArmor": 1.7, "Main": 1.5, "Thigh": 1.4, "Shin": 1.5, "Foot": 1.6, "Cylinder": 0.8, "BackneckPieces": 0.5, "neckpiston": 0.45, "NeckBar": 0.5, "Enginel": 0.6},

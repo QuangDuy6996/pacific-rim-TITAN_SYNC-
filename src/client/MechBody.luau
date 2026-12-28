@@ -24,7 +24,7 @@ end
 -- data: the model's folder. level: 0..2. Yields; gives up quietly when stop() turns true.
 function Body.build(data: Instance, scale: number, level: number, stop: () -> boolean): any
     local spec = Body.spec(data)
-    local self: any = setmetatable({ spec = spec, scale = scale, parts = {}, loose = {}, made = {}, skins = {}, model = Instance.new("Model"), triangles = 0, bones = 0, level = level }, Body)
+    local self: any = setmetatable({ spec = spec, scale = scale, parts = {}, loose = {}, made = {}, skins = {}, lit = {}, lamps = {}, model = Instance.new("Model"), triangles = 0, bones = 0, level = level }, Body)
     self.model.Name = spec.name
     local raw = read(data:WaitForChild(`lod{level}`))
     for _, row in spec.lods[level + 1] do
@@ -96,10 +96,11 @@ function Body.build(data: Instance, scale: number, level: number, stop: () -> bo
         table.insert(self.made, fixed)
         local part = Assets:CreateMeshPartAsync(Content.fromObject(fixed))
         part.Name, part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch = row.look, true, false, false, false
-        local look, apart = string.match(row.look, "^([^@]+)@?(.*)$")
+        local look, apart = string.match(row.look, "^([^@~]+)@?(.*)$")
         local glow = spec.glow[look]
         if glow then
             part.Material, part.Color = Enum.Material.Neon, Color3.new(glow[1], glow[2], glow[3])
+            table.insert(self.lamps, { part = part, color = part.Color })
         end
         local bones = {}
         for _, name in names do
@@ -112,7 +113,7 @@ function Body.build(data: Instance, scale: number, level: number, stop: () -> bo
         part.Parent = self.model
         local entry = { part = part, bones = bones, middle = middle }
         table.insert(self.parts, entry)
-        if apart ~= "" then
+        if apart ~= "" and string.sub(apart, 1, 1) ~= "~" then
             part.Transparency = 1
             table.insert(self.loose, part)
         end
@@ -146,9 +147,15 @@ function Body.build(data: Instance, scale: number, level: number, stop: () -> bo
         self.skins[tostring(sheet)] = skin
     end
     for _, e in self.parts do
-        local skin = self.skins[string.match(e.part.Name, "^[^@]+") :: string]
+        local look, lit = string.match(e.part.Name, "^([^@~]+)~?(.*)$")
+        local skin = self.skins[look :: string]
         if skin then
-            skin:Clone().Parent = e.part
+            local mine = skin:Clone()
+            mine.Parent = e.part
+            if lit ~= "" then
+                self.lit[lit :: string] = self.lit[lit :: string] or {}
+                table.insert(self.lit[lit :: string], mine)
+            end
         end
     end
     return self
@@ -171,6 +178,19 @@ end
 function Body:weapon(out: number)
     for _, p in self.loose do
         p.Transparency = if out > 0.02 then 0 else 1
+    end
+end
+-- 0 is dark, 1 is running. Reactor and visor are meshes of their own; the depth of the fan stays because only its own light grows.
+function Body:light(reactor: number, visor: number, lamps: number)
+    for _, s in self.lit.Turbine or {} do
+        s.EmissiveStrength = 0.02 + reactor * 4.2
+    end
+    for _, s in self.lit.Visor or {} do
+        s.EmissiveStrength = 0.03 + visor * 4
+    end
+    for _, l in self.lamps do
+        l.part.Material = if lamps > 0.05 then Enum.Material.Neon else Enum.Material.Glass
+        l.part.Color = l.color:Lerp(Color3.new(0.05, 0.05, 0.06), 1 - math.clamp(lamps, 0, 1))
     end
 end
 function Body:Destroy()
