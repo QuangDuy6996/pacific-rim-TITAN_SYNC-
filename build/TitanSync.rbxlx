@@ -5499,25 +5499,75 @@ return W
             <string name="Source"><![CDATA[--!strict
 local W = require(script.Parent.Port)
 local C = require(game.ReplicatedStorage.Titan.Config)
+local M = require(script.Parent.AnimMath)
+
 local V, F, A = Vector3.new, CFrame.new, CFrame.Angles
 local dark = Color3.fromHex("142135")
 local trim = Color3.fromHex("688299")
 local white = Color3.fromHex("e0e8ec")
 local amber = Color3.fromHex("ffb447")
+local colCritical = Color3.fromHex("ff6b2b")
+local colOverdrive = Color3.fromHex("8cfaff")
+local colHot = Color3.fromHex("ff334b")
+local colVent = Color3.fromHex("a8f2ff")
+local colDead = Color3.fromHex("263440")
+local colCoreOpen = Color3.fromHex("ffef66")
 local neon = Enum.Material.Neon
+
+-- Kiểm tra khả năng Raycast một lần khi tải module (an toàn tuyệt đối trong Lune headless)
+local canRaycast = false
+local rayParams: any = nil
+do
+    local ok, rp = pcall(function()
+        if (workspace :: any).Raycast == nil then
+            return nil
+        end
+        local params = RaycastParams.new()
+        local mapFolder = workspace:FindFirstChild("Bến 07  •  Đông Hải")
+        if mapFolder then
+            params.FilterType = Enum.RaycastFilterType.Include
+            params.FilterDescendantsInstances = { mapFolder }
+        else
+            params.FilterType = Enum.RaycastFilterType.Exclude
+            params.FilterDescendantsInstances = {}
+        end
+        return params
+    end)
+    if ok and rp ~= nil then
+        canRaycast = true
+        rayParams = rp
+    end
+end
+
+local function sampleGround(x: number, z: number): number
+    if not canRaycast or not rayParams then
+        return 0
+    end
+    local hit = (workspace :: any):Raycast(V(x, 12, z), V(0, -18, 0), rayParams)
+    if hit and hit.Position then
+        return M.clamp(hit.Position.Y, -1.2, 3.8)
+    end
+    return 0
+end
+
 local function rig(foe: boolean, id: number, tint: number?)
     local root = Instance.new("Model")
     root.Name = if foe then C.foes[id].name else C.frames[id].name
     root.Parent = workspace
+
     local accent = Color3.fromHex(string.format("%06x", if foe then C.foes[id].color else C.frames[id].color))
     if not foe and tint and tint > 0 then
         accent = Color3.fromHex(({ "f4ffff", "40b7ff", "be72ff", "ffbb30", "ff4379", "58ff9b" })[tint])
     end
+
     local parts: { BasePart } = {}
     local offsets: { CFrame } = {}
     local joints: { string } = {}
     local frames: { CFrame } = {}
-    local lit = {}
+    local lit: { BasePart } = {}
+    local chestCoreLit: { BasePart } = {}
+    local foePlateParts: { { BasePart } } = { {}, {}, {} }
+
     local function add(
         j: string,
         x: number,
@@ -5529,17 +5579,26 @@ local function rig(foe: boolean, id: number, tint: number?)
         col: Color3,
         angle: CFrame?,
         light: boolean?,
-        shape: string?
-    )
+        shape: string?,
+        plateGroup: number?
+    ): Part
         local p = W.box(root, V(a, b, c), F(0, -100, 0), col, if light then neon else nil, shape)
         if light then
             table.insert(lit, p)
         end
+        if plateGroup and foePlateParts[plateGroup] then
+            table.insert(foePlateParts[plateGroup], p)
+        end
         table.insert(parts, p)
         table.insert(offsets, F(x, y, z) * (angle or F()))
         table.insert(joints, j)
+        table.insert(frames, F(0, -100, 0))
+        return p
     end
+
     local S = if foe then ({ 1, 1.15, 1.75 })[id] else ({ 1, 0.92, 1.07, 1.02, 0.95, 1.04 })[id]
+    local profile = M.profile(id)
+
     if not foe then
         local armor = if id == 1
             then white
@@ -5548,39 +5607,54 @@ local function rig(foe: boolean, id: number, tint: number?)
             elseif id == 4 then trim
             elseif id == 5 then white
             else Color3.fromHex("655080")
+
+        -- Hông / khung chậu tách riêng khỏi thân trên (pelvis dẫn chuyển động trước torso)
+        add("pelvis", 0, 0, 0, 8.2, 3.1, 5.2, dark)
+        add("pelvis", 0, 1.7, 0, 6.0, 2.8, 4.1, trim)
+
+        -- Thân trên (torso xoay trễ có quán tính sau pelvis)
         add("body", 0, 0, 0, 9, 7.5, 6, dark)
         add("body", 0, 2, -0.3, 12, 4, 6, armor, A(0.1, 0, 0))
-        add("body", 0, -3, 0, 6, 3.7, 4, trim)
         add("body", 0, 0.2, -3.4, 4.2, 4.2, 1, dark, A(0, 0, 0.78))
-        add("body", 0, 0.2, -4, 2.6, 2.6, 0.55, accent, A(0, 0, 0.78), true)
-        add("body", 0, 0.2, -4.3, 1.2, 1.2, 0.36, white, A(0, 0, 0.78), true)
+        table.insert(chestCoreLit, add("body", 0, 0.2, -4, 2.6, 2.6, 0.55, accent, A(0, 0, 0.78), true))
+        table.insert(chestCoreLit, add("body", 0, 0.2, -4.3, 1.2, 1.2, 0.36, white, A(0, 0, 0.78), true))
         add("body", 0, 0, 3.1, 4, 6, 2, dark)
         for i = -1, 1 do
             add("body", 0, i * 1.4, 4.2, 3.2, 0.46, 0.26, accent, nil, true)
         end
+
+        -- Đầu buồng lái
         add("head", 0, 0, 0, 3.8, 3.2, 3.5, dark)
         add("head", 0, 1, 0, 4, 1.45, 3.8, armor)
         add("head", 0, 0.08, -1.85, 3.7, 0.54, 0.42, accent, nil, true)
         add("head", 0, -1, -1.4, 1.6, 1.3, 1.3, trim)
-        add("body", 0, -5, 0, 8, 3, 5, dark)
+
         for _, i in ipairs({ -1, 1 }) do
             local leg = "hip" .. i
             local shin = "shin" .. i
+            local piston = "piston" .. i
             local arm = "arm" .. i
             local hand = "hand" .. i
             add("head", i * 1.95, 1.2, 0, 0.48, 3.7, 0.68, armor, A(0.18, 0, -i * 0.14))
             add("body", i * 4, 1, -3.3, 3.4, 0.4, 0.35, accent, A(0, 0, i * 0.24), true)
             add("body", i * 4, 2, 3, 2.3, 7, 2.5, trim, A(-0.21, 0, 0))
             add("body", i * 4, 5.3, 2.3, 1.7, 0.5, 2, accent, nil, true)
+
+            -- Đùi & cẳng chân
             add(leg, 0, -2.7, 0, 3.5, 5.6, 4, trim)
             add(leg, i * 0.4, -2.5, -0.4, 3.65, 4, 4, armor, A(0, 0, 0.08 * i))
             add(shin, 0, 0, 0, 4, 3.5, 4.2, dark)
             add(shin, 0, -0.2, -2, 3.4, 2.9, 1.2, armor, A(-0.26, 0, 0))
             add(shin, 0, -3.1, 0.35, 3.8, 4.8, 4.1, armor)
             add(shin, i * 1.9, -2.5, 0.5, 0.76, 4, 0.76, dark)
-            add(shin, i * 1.94, -1, 0.5, 0.55, 2, 0.55, white)
+            -- Piston cơ khí tách khớp riêng để co giãn theo góc gập gối
+            add(piston, 0, 0, 0, 0.56, 2.3, 0.56, white)
+
+            -- Bàn chân
             add("foot" .. i, 0, 0.95, -1.1, 4.7, 2.1, 7, dark)
             add("foot" .. i, 0, 1.7, -2.2, 4.3, 1.6, 4.2, armor, A(-0.16, 0, 0))
+
+            -- Vai, cánh tay & bàn tay
             add(arm, 0, -2.3, 0, 3.9, 7, 4, dark)
             add(arm, i * 0.25, 0.35, 0, if id == 3 then 6.5 else 5, 4.3, 6.4, armor, A(0, 0, -i * 0.19))
             add(arm, 0, 0.6, -3.24, 3, 0.57, 0.36, accent, nil, true)
@@ -5591,6 +5665,8 @@ local function rig(foe: boolean, id: number, tint: number?)
             for j = -1, 1 do
                 add(hand, j * 1.2, -6.8, -2, 1, 1.65, 1, trim)
             end
+
+            -- Vũ khí / trang bị đặc trưng 6 khung máy
             if id == 4 then
                 add("body", i * 4.8, 5.2, -3, 2.8, 2.8, 15, dark, A(0.12, 0, 0))
                 add("body", i * 4.8, 6.1, -10.5, 1.4, 1.4, 0.5, accent, nil, true)
@@ -5621,8 +5697,10 @@ local function rig(foe: boolean, id: number, tint: number?)
             elseif id == 1 then Color3.fromHex("654355")
             else Color3.fromHex("492450")
         add("body", 0, 0, 0, 13, 11, 22, dark, nil, false, "Ball")
+        -- Lõi ngực quái (sáng rực khi vỡ giáp ngực / lộ lõi)
+        table.insert(chestCoreLit, add("body", 0, -1.5, -9.2, 5.2, 4.4, 2.2, accent, nil, true, "Ball"))
         for j = -2, 2 do
-            add("body", 0, 3, j * 3.6, 13 - math.abs(j) * 1.5, 5, 5, shell, A(0.23, 0, 0))
+            add("body", 0, 3, j * 3.6, 13 - math.abs(j) * 1.5, 5, 5, shell, A(0.23, 0, 0), false, nil, 1)
             add("body", 0, 6, j * 3.6, 1.5, if id == 3 then 8 else 5, 2, accent, A(0.54, 0, 0), true)
         end
         add("head", 0, 0, -2, 9, 6, 10, shell, A(0.14, 0, 0))
@@ -5636,7 +5714,7 @@ local function rig(foe: boolean, id: number, tint: number?)
             add("head", i * 2.7, 0.7, -7.2, 2.5, 0.85, 0.58, accent, A(0, 0, i * 0.23), true)
             add("head", i * 4, 2, -3, 1.5, 7, 2, white, A(0.8, 0, -i * 0.42))
             for j = -2, 2 do
-                add("body", i * 5.3, 0.4, j * 3.4, 2.1, 6, 2.4, shell, A(0.34, 0, i * 0.36))
+                add("body", i * 5.3, 0.4, j * 3.4, 2.1, 6, 2.4, shell, A(0.34, 0, i * 0.36), false, nil, 1)
                 add("body", i * 6.35, 0.5, j * 3.4, 0.68, 4, 1, accent, A(0.35, 0, i * 0.38), true)
             end
             if id == 2 then
@@ -5644,7 +5722,7 @@ local function rig(foe: boolean, id: number, tint: number?)
             end
             for _, k in ipairs({ -1, 1 }) do
                 local name = "paw" .. i .. k
-                add(name, 0, -2, 0, 4.1, 6, 5, shell, A(-0.4, 0, i * 0.27))
+                add(name, 0, -2, 0, 4.1, 6, 5, shell, A(-0.4, 0, i * 0.27), false, nil, 2)
                 add(name, i, -5, 0.6, 3.4, 5, 3.8, dark, A(0.44, 0, 0))
                 for n = -1, 1 do
                     add(name, i + n, -7.4, -1.4, 0.75, 1, 4, white, A(-0.26, 0, 0))
@@ -5652,97 +5730,343 @@ local function rig(foe: boolean, id: number, tint: number?)
             end
         end
         for j = 1, 6 do
-            add("tail" .. j, 0, 0, 2, 6 - j * 0.65, 5 - j * 0.55, 5, shell)
+            add("tail" .. j, 0, 0, 2, 6 - j * 0.65, 5 - j * 0.55, 5, shell, nil, false, nil, 3)
             add("tail" .. j, 0, 2, 2, 1, 3, 1.7, accent, A(0.48, 0, 0), true)
         end
     end
-    local pose: any = {}
+
+    -- Trạng thái hoạt ảnh cấp phát sẵn (zero-allocation trong draw)
+    local pose: { [string]: CFrame } = {}
     local pos: CFrame? = nil
-    local function draw(m: any, t: number, dt: number)
+    local dipSpring = M.springNew(0)
+    local torsoYawSpring = M.springNew(0)
+    local pitchSpring = M.springNew(0)
+    local lastBeat = -1
+    local lastLightKey = ""
+    local lastPlateState = 0
+    local rayTimer = 0
+
+    local feet: { [number]: M.FootState } = {
+        [-1] = { planted = false, lockX = 0, lockZ = 0, groundY = 0, blend = 0 },
+        [1] = { planted = false, lockX = 0, lockZ = 0, groundY = 0, blend = 0 },
+    }
+    local footLocalX: { [number]: number } = { [-1] = -2.58, [1] = 2.58 }
+    local footLocalY: { [number]: number } = { [-1] = 0, [1] = 0 }
+    local footLocalZ: { [number]: number } = { [-1] = 0, [1] = 0 }
+
+    local function applyLights(col: Color3, key: string)
+        if lastLightKey == key then
+            return
+        end
+        lastLightKey = key
+        for _, p in ipairs(lit) do
+            p.Color = col
+        end
+    end
+
+    local function draw(m: any, t: number, dt: number, lod: number?)
+        local detail = lod or 0
+        local safeDt = M.clamp(dt, 0.001, 0.05)
         local aim = F(m.x, 0, m.z) * A(0, -m.yaw, 0)
         if not pos or (pos.Position - aim.Position).Magnitude > 45 then
             pos = aim
+            feet[-1].planted = false
+            feet[1].planted = false
         end
-        local base = (pos :: CFrame):Lerp(aim, math.min(dt * 15, 1))
+        local followRate = if foe then 14 else (16 - profile.mass * 3.5)
+        local base = (pos :: CFrame):Lerp(aim, math.min(safeDt * followRate, 1))
         pos = base
-        local step = m.step
-        local hit = if m.hit > 0 then math.clamp(1 - (t - m.hit) / 0.38, 0, 1) else 0
+
+        local step = m.step or 0
+        local hit = if (m.hit or 0) > 0 then M.clamp(1 - (t - m.hit) / 0.38, 0, 1) else 0
+
         if not foe then
-            local walk = math.min(m.walk / 23, 1)
-            local p = if m.action ~= "" then math.clamp((t - m.start) / (m.when - m.start), 0, 1) else 0
+            local walk = math.min((m.walk or 0) / 24, 1)
             local fall = if m.hp <= 0 then 1 else 0
-            local extension = if p < 0.72
-                then -p * 0.55
-                elseif p < 1 then (p - 0.72) / 0.28
-                else math.clamp((m.ready - t) / 0.45, 0, 1)
-            local lead = if m.action == "Left" or m.action == "Pin" then -1 else 1
-            local bounce = math.sin(t * 2) * 0.15 - math.abs(math.cos(step)) * walk * 0.6 - fall * 6
-            local torso = F(0, 17 + bounce, 0)
-                * A(
-                    -0.12 * walk + hit * 0.23 - fall * 0.68,
-                    lead * extension * 0.52 + m.aim * 0.35,
-                    walk * 0.055 * math.sin(step)
-                )
-            pose.body = torso
-            pose.head = torso * F(0, 5.4, -0.25) * A(0, m.aim * 0.35, 0)
+            local dashing = (m.dash or 0) > t
+            local guarding = (m.guard or 0) > t
+            local venting = m.mode == "Vent"
+            local locked = m.mode == "Hot" or m.mode == "Lock"
+            local overdrive = (m.od or 0) > t
+            local critical = m.mode == "Critical"
+
+            -- 1. Phản ứng đèn năng lượng theo trạng thái lò phản ứng & hư hại ngực
+            local lightCol = accent
+            local lightKey = "Base"
+            if fall > 0 then
+                lightCol = colDead
+                lightKey = "Dead"
+            elseif critical then
+                lightCol = if math.sin(t * 14) > 0 then colCritical else amber
+                lightKey = if math.sin(t * 14) > 0 then "CritA" else "CritB"
+            elseif overdrive then
+                lightCol = colOverdrive
+                lightKey = "OD"
+            elseif locked then
+                lightCol = colHot
+                lightKey = "Hot"
+            elseif venting then
+                lightCol = colVent
+                lightKey = "Vent"
+            elseif (m.chest or 100) < 30 and math.sin(t * 19) > 0.65 then
+                lightCol = colDead
+                lightKey = "ChestFlicker"
+            end
+            applyLights(lightCol, lightKey)
+
+            -- 2. Nhịp bước chân nặng & xung giảm chấn cơ khí khi bàn chân tiếp đất
+            local beat = math.floor(step / math.pi)
+            if beat ~= lastBeat and walk > 0.15 and fall == 0 then
+                lastBeat = beat
+                dipSpring.velocity -= profile.dipDepth * 15 * walk
+            end
+            if hit > 0.85 then
+                dipSpring.velocity -= 6 * profile.mass
+            end
+
+            -- 3. Đường cong chiến đấu 4 pha đồng bộ chính xác với start/when/ready của server
+            local act = m.action or ""
+            local strike = M.strikeCurve(act, t, m.start or 0, m.when or 0, m.ready or 0, profile.mass)
+            local lead = if act == "Left" or act == "Pin" then -1 else 1
+            local braced = guarding or act == "Pin" or act == "Gun" or act == "Burst" or act == "Pull"
+
+            -- 4. Khóa bàn chân + Raycast địa hình (chỉ ở LOD 0)
+            local legDamaged = (m.leg or 100) < 25
+            local armDamaged = (m.arm or 100) < 30
+            local basePos = base.Position
+            local fwd = base.LookVector
+            local rgt = base.RightVector
+            local fX, fZ = fwd.X, fwd.Z
+            local rX, rZ = rgt.X, rgt.Z
+
+            rayTimer += safeDt
+            local doRay = canRaycast and detail == 0 and rayTimer >= 0.065
+            if doRay then
+                rayTimer = 0
+            end
+
+            local minGroundLocal = 0
+
             for _, i in ipairs({ -1, 1 }) do
-                local swing = i * math.sin(step) * walk
-                local lift = math.max(0, i * math.cos(step)) * walk * 2
-                local foot = V(i * 2.58, lift, 4 * swing)
-                local hip = V(i * 2.58, 12 + bounce, 0)
-                local knee = (hip + foot) * 0.5
-                    + V(0, 0.2, -math.sqrt(math.max(0.35, 40 - ((hip - foot).Magnitude * 0.5) ^ 2)))
-                local function bone(a: Vector3, b: Vector3)
-                    local v = b - a
-                    return F(a) * A(math.atan2(-v.Z, -v.Y), 0, 0)
+                local limpScale = if legDamaged and i == 1 then 0.55 else 1
+                local wx, wz, lift, _ = M.updateFootLock(
+                    feet[i],
+                    i,
+                    step,
+                    walk,
+                    basePos.X,
+                    basePos.Z,
+                    fX,
+                    fZ,
+                    rX,
+                    rZ,
+                    2.58 * S,
+                    profile.strideLen * S * limpScale,
+                    profile.liftHeight * limpScale,
+                    braced or fall > 0,
+                    safeDt
+                )
+                if doRay then
+                    feet[i].groundY = sampleGround(wx, wz)
+                elseif detail > 0 then
+                    feet[i].groundY = 0
                 end
-                pose["hip" .. i] = bone(hip, knee)
-                pose["shin" .. i] = bone(knee, foot)
-                pose["foot" .. i] = F(foot)
-                local punch = if i == lead or m.action == "Burst" then extension else 0
-                local guard = if m.guard > t then 1 else 0
-                local arm = torso
-                    * F(i * 7, 2, 0)
-                    * A(0.1 + 0.26 * swing + 1.33 * punch + 0.86 * guard, 0, i * (0.14 + 0.16 * guard))
-                pose["arm" .. i] = arm
-                pose["hand" .. i] = arm
-                    * F(0, -5.1, 0)
-                    * A(0.53 - 0.42 * punch + 1.35 * guard, 0, -i * 0.33 * guard)
+                local gyLocal = feet[i].groundY / S
+                if gyLocal < minGroundLocal then
+                    minGroundLocal = gyLocal
+                end
+                local dx = wx - basePos.X
+                local dz = wz - basePos.Z
+                footLocalX[i] = M.clamp((dx * rX + dz * rZ) / S, i * 2.58 - 1.2, i * 2.58 + 1.2)
+                footLocalZ[i] = M.clamp(-(dx * fX + dz * fZ) / S, -5.2, 5.2)
+                footLocalY[i] = gyLocal + lift
+            end
+
+            -- 5. Tính trọng tâm Hông (pelvis) & Thân trên (torso có độ trễ quán tính)
+            local targetDip = -strike.weightDrop
+                - (if venting then 1.05 elseif guarding then 0.65 elseif dashing then 0.85 else 0)
+                - (if legDamaged then 0.55 else 0)
+                - fall * 6.2
+                + minGroundLocal
+            local dynDip = M.springStep(dipSpring, targetDip, profile.stiffness, profile.damping, safeDt)
+            local idleBreath = math.sin(t * (2.2 / profile.mass)) * 0.16 * (1 - fall)
+            local stepBob = -math.abs(math.cos(step)) * walk * profile.dipDepth
+            local pelvisY = 12.1 + dynDip + idleBreath + stepBob
+
+            -- Hông xoay dẫn trước vai khi tung đòn; thân trên bám theo có độ trễ theo khối lượng
+            local hipYaw = lead * strike.hipLead + (m.aim or 0) * 0.12
+            local swayRoll = walk * (0.045 * profile.mass) * math.sin(step)
+                + (if legDamaged then 0.11 else 0)
+            local pelvisPitch = -0.07 * walk - (if dashing then 0.24 else 0) + hit * 0.14 - fall * 0.42
+            local pelvis = F(0, pelvisY, 0) * A(pelvisPitch, hipYaw, swayRoll)
+            pose.pelvis = pelvis
+
+            local targetTorsoYaw = lead * strike.torsoTwist + (m.aim or 0) * 0.34
+            local torsoYaw = M.springStep(torsoYawSpring, targetTorsoYaw, profile.torsoLag * 9, profile.damping, safeDt)
+            local targetTorsoPitch = -0.08 * walk
+                - (if dashing then 0.22 elseif venting then 0.20 elseif act == "Pull" then -0.18 else 0)
+                + hit * 0.22
+                + strike.recoil * 0.20
+                - fall * 0.35
+            local torsoPitch = M.springStep(pitchSpring, targetTorsoPitch, profile.stiffness * 0.9, profile.damping, safeDt)
+            local torso = pelvis * F(0, 4.9, 0) * A(torsoPitch, torsoYaw - hipYaw, -swayRoll * 0.35)
+            pose.body = torso
+
+            local headPitch = (if venting then 0.18 else 0) + (if fall > 0 then -0.45 else 0) + hit * 0.15
+            pose.head = torso * F(0, 5.4, -0.25) * A(headPitch, (m.aim or 0) * 0.32, 0)
+
+            -- 6. Giải IK chân 2 đoạn + Piston cơ khí co giãn
+            for _, i in ipairs({ -1, 1 }) do
+                local hipPos = V(i * 2.58, pelvisY, 0)
+                local footPos = V(footLocalX[i], footLocalY[i], footLocalZ[i])
+                local ky, kz, hipPitch, shinPitch = M.solveLeg2D(hipPos.Y, hipPos.Z, footPos.Y, footPos.Z, 6.4, 6.4)
+                local kneePos = V(i * 2.58, ky, kz)
+                pose["hip" .. i] = F(hipPos) * A(hipPitch, 0, 0)
+                pose["shin" .. i] = F(kneePos) * A(shinPitch, 0, 0)
+                pose["foot" .. i] = F(footPos) * A(0, 0, 0)
+
+                -- Piston cơ khí trượt theo góc gập đầu gối (độ nén thực)
+                local bendRatio = M.clamp((hipPitch - shinPitch) * 0.7, -0.45, 0.85)
+                pose["piston" .. i] = pose["shin" .. i] * F(i * 1.94, -1.15 - bendRatio * 0.75, 0.52)
+            end
+
+            -- 7. Hoạt ảnh vai & cánh tay phân biệt rõ mọi hành động (Đấm, Pháo, Đỡ, Ghìm, Kéo, Xả nhiệt, Lướt, Hỏng tay)
+            local swingWalk = math.sin(step) * walk
+            local guardAmt = if guarding then 1 else 0
+            local ventAmt = if venting then 1 else 0
+            local dashAmt = if dashing then 1 else 0
+            local counterReady = if (m.counter or 0) > t then 1 else 0
+
+            for _, i in ipairs({ -1, 1 }) do
+                local isStrikeArm = (i == lead) or act == "Pin" or act == "Pull" or act == "Burst" or act == "Finish"
+                local armExt = if isStrikeArm then strike.extension else -strike.extension * 0.28
+                local recoilPull = if (i == 1 or act == "Burst") then strike.recoil else 0
+                local dmgDroop = if armDamaged and i == 1 and not isStrikeArm
+                    then -0.34 + math.sin(t * 16) * 0.05
+                    else 0
+
+                local shPitch = 0.10
+                    + 0.28 * i * swingWalk
+                    + 1.32 * armExt
+                    - 0.42 * recoilPull
+                    + 0.88 * guardAmt
+                    - 0.52 * dashAmt
+                    - 0.25 * ventAmt
+                    + (if act == "Pin" then 0.25 elseif act == "Pull" then -0.20 * armExt else 0)
+                    + dmgDroop
+
+                local shRoll = i
+                    * (
+                        0.15
+                        + 0.22 * guardAmt
+                        + 0.36 * ventAmt
+                        + (if act == "Burst" then 0.42 * math.max(0, 1 - armExt) else 0)
+                        - (if act == "Pin" then 0.24 else 0)
+                        + (if armDamaged and i == 1 then 0.18 else 0)
+                    )
+
+                local armCf = torso * F(i * 7, 2, 0) * A(shPitch, 0, shRoll)
+                pose["arm" .. i] = armCf
+
+                local elPitch = 0.52
+                    - 0.46 * armExt
+                    + 0.55 * recoilPull
+                    + 1.32 * guardAmt
+                    + 0.45 * dashAmt
+                    + 0.30 * counterReady * (if i == 1 then 1 else 0)
+                    - (if act == "Gun" and i == 1 then 0.48 else 0)
+                    - (if armDamaged and i == 1 then 0.28 else 0)
+
+                local elRoll = -i * (0.35 * guardAmt + (if act == "Pin" then 0.25 else 0))
+                pose["hand" .. i] = armCf * F(0, -5.1, 0) * A(elPitch, 0, elRoll)
             end
         else
+            -- QUÁI VẬT (Razorback, Venomjaw, Leviathan): quán tính, báo đòn, giáp vỡ & lộ lõi
             local wind = if m.state == "Wind" then 1 else 0
-            local height = if m.state == "Dive" then -21 elseif m.hp <= 0 then 1 elseif m.air > t then 16 else 8
-            local body = F(0, height + math.sin(t * 3) * 0.26 - wind, 0)
-                * A(hit * 0.36 - 0.18 * wind, 0, if m.stun > t then 0.38 else math.sin(step) * 0.068)
-            pose.body = body
-            pose.head = body * F(0, 1, -9) * A(0.4 * wind + 0.2 * hit, 0.12 * math.sin(t), 0)
-            pose.jaw = pose.head * F(0, -2, 0) * A(-0.24 - 0.57 * wind, 0, 0)
-            for _, i in ipairs({ -1, 1 }) do
-                for _, k in ipairs({ -1, 1 }) do
-                    pose["paw" .. i .. k] = body
-                        * F(i * 5, 0, k * 5.6)
-                        * A(i * k * 0.53 * math.sin(step), 0, 0)
+            local dive = m.state == "Dive"
+            local airborne = (m.air or 0) > t
+            local stunned = (m.stun or 0) > t
+            local limp = (m.limp or 0) > t
+            local tailBroken = (m.tail or 0) > t
+            local coreOpened = (m.opened or 0) > t
+
+            -- Phản ánh vỡ giáp từng bộ phận (plates[1..3]) trực tiếp lên mô hình 3D
+            local plates = m.plates
+            local plateMask = (if plates and (plates[1] or 1) <= 0 then 1 else 0)
+                + (if plates and (plates[2] or 1) <= 0 then 2 else 0)
+                + (if plates and (plates[3] or 1) <= 0 then 4 else 0)
+                + (if coreOpened then 8 else 0)
+            if plateMask ~= lastPlateState then
+                lastPlateState = plateMask
+                for g = 1, 3 do
+                    local broken = plates ~= nil and (plates[g] or 1) <= 0
+                    for _, p in ipairs(foePlateParts[g]) do
+                        p.Transparency = if broken then 0.72 else 0
+                    end
+                end
+                for _, p in ipairs(chestCoreLit) do
+                    p.Color = if coreOpened then colCoreOpen else accent
                 end
             end
+
+            local height = if dive
+                then -21
+                elseif m.hp <= 0 then 1.2
+                elseif airborne then 16.5 + math.sin(t * 9) * 1.1
+                else 8.0 + math.sin(t * 3) * 0.28 - wind * 1.35 - (if limp then 0.8 else 0)
+
+            local spineTwist = hit * 0.42 * (if math.sin(t * 17) >= 0 then 1 else -1)
+            local bodyPitch = hit * 0.34
+                - 0.22 * wind
+                + (if airborne then 0.48 elseif dive then -0.55 elseif stunned then -0.25 else 0)
+            local bodyRoll = if stunned
+                then math.sin(t * 11) * 0.28
+                elseif limp then 0.14 + math.sin(step) * 0.12
+                else math.sin(step) * 0.068
+
+            local body = F(0, height, 0) * A(bodyPitch, spineTwist, bodyRoll)
+            pose.body = body
+            pose.head = body
+                * F(0, 1, -9)
+                * A(0.42 * wind + 0.24 * hit - (if stunned then 0.32 else 0), 0.14 * math.sin(t) - spineTwist * 0.5, 0)
+            pose.jaw = pose.head * F(0, -2, 0) * A(-0.24 - 0.62 * wind - 0.2 * hit, 0, 0)
+
+            local pawSwing = if limp then 0.32 else 0.55
+            for _, i in ipairs({ -1, 1 }) do
+                for _, k in ipairs({ -1, 1 }) do
+                    local flail = if airborne then math.sin(t * 15 + i + k) * 0.75 else i * k * pawSwing * math.sin(step)
+                    pose["paw" .. i .. k] = body * F(i * 5, 0, k * 5.6) * A(flail, 0, 0)
+                end
+            end
+
+            local tailAmp = if tailBroken then 0.09 else 0.25
             local tail = body * F(0, 0, 8)
             for j = 1, 6 do
                 tail = tail
-                    * A(if j < 3 then 0.22 else -0.13, 0.23 * math.sin(t * 2 - j * 0.42) + wind * 0.25, 0)
+                    * A(
+                        if j < 3 then 0.22 else -0.13,
+                        tailAmp * math.sin(t * 2.2 - j * 0.42) + wind * (if tailBroken then 0.08 else 0.32),
+                        0
+                    )
                 pose["tail" .. j] = tail
                 tail = tail * F(0, 0, 4)
             end
         end
+
         for i, j in ipairs(joints) do
             local cf = pose[j] * offsets[i]
             frames[i] = base * (cf.Rotation + cf.Position * S)
         end
         workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
     end
+
     for _, p in ipairs(parts) do
         p.Size *= S
     end
+
     return { root = root, draw = draw, key = id, lights = lit }
 end
+
 return rig
 ]]></string>
           </Properties>
@@ -24029,7 +24353,69 @@ return rig
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
             <X>0</X>
-            <Y>16.921616</Y>
+            <Y>12.10376</Y>
+            <Z>47</Z>
+            <R00>1</R00>
+            <R01>0</R01>
+            <R02>0</R02>
+            <R10>0</R10>
+            <R11>1</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CastShadow">false</bool>
+          <Color3uint8 name="Color3uint8">1319221</Color3uint8>
+          <token name="Material">1088</token>
+          <token name="shape">1</token>
+          <Vector3 name="size">
+            <X>8.199997</X>
+            <Y>3.100006</Y>
+            <Z>5.199997</Z>
+          </Vector3>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="622">
+        <Properties>
+          <string name="Name">Harbor_590</string>
+          <bool name="Anchored">true</bool>
+          <CoordinateFrame name="CFrame">
+            <X>0</X>
+            <Y>13.803757</Y>
+            <Z>47</Z>
+            <R00>1</R00>
+            <R01>0</R01>
+            <R02>0</R02>
+            <R10>0</R10>
+            <R11>1</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CastShadow">false</bool>
+          <Color3uint8 name="Color3uint8">6849177</Color3uint8>
+          <token name="Material">1088</token>
+          <token name="shape">1</token>
+          <Vector3 name="size">
+            <X>6</X>
+            <Y>2.800003</Y>
+            <Z>4.100006</Z>
+          </Vector3>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="623">
+        <Properties>
+          <string name="Name">Harbor_591</string>
+          <bool name="Anchored">true</bool>
+          <CoordinateFrame name="CFrame">
+            <X>0</X>
+            <Y>17.003754</Y>
             <Z>47</Z>
             <R00>1</R00>
             <R01>0</R01>
@@ -24054,13 +24440,13 @@ return rig
           </Vector3>
         </Properties>
       </Item>
-      <Item class="Part" referent="622">
+      <Item class="Part" referent="624">
         <Properties>
-          <string name="Name">Harbor_590</string>
+          <string name="Name">Harbor_592</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
             <X>0</X>
-            <Y>18.921616</Y>
+            <Y>19.003754</Y>
             <Z>46.699997</Z>
             <R00>1</R00>
             <R01>0</R01>
@@ -24085,44 +24471,13 @@ return rig
           </Vector3>
         </Properties>
       </Item>
-      <Item class="Part" referent="623">
+      <Item class="Part" referent="625">
         <Properties>
-          <string name="Name">Harbor_591</string>
+          <string name="Name">Harbor_593</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
             <X>0</X>
-            <Y>13.921616</Y>
-            <Z>47</Z>
-            <R00>1</R00>
-            <R01>0</R01>
-            <R02>0</R02>
-            <R10>0</R10>
-            <R11>1</R11>
-            <R12>0</R12>
-            <R20>0</R20>
-            <R21>0</R21>
-            <R22>1</R22>
-          </CoordinateFrame>
-          <bool name="CanCollide">false</bool>
-          <bool name="CanTouch">false</bool>
-          <bool name="CastShadow">false</bool>
-          <Color3uint8 name="Color3uint8">6849177</Color3uint8>
-          <token name="Material">1088</token>
-          <token name="shape">1</token>
-          <Vector3 name="size">
-            <X>6</X>
-            <Y>3.699997</Y>
-            <Z>4</Z>
-          </Vector3>
-        </Properties>
-      </Item>
-      <Item class="Part" referent="624">
-        <Properties>
-          <string name="Name">Harbor_592</string>
-          <bool name="Anchored">true</bool>
-          <CoordinateFrame name="CFrame">
-            <X>0</X>
-            <Y>17.121613</Y>
+            <Y>17.203766</Y>
             <Z>43.600006</Z>
             <R00>0.710907</R00>
             <R01>-0.7032776</R01>
@@ -24147,13 +24502,13 @@ return rig
           </Vector3>
         </Properties>
       </Item>
-      <Item class="Part" referent="625">
+      <Item class="Part" referent="626">
         <Properties>
-          <string name="Name">Harbor_593</string>
+          <string name="Name">Harbor_594</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
             <X>0</X>
-            <Y>17.121613</Y>
+            <Y>17.203766</Y>
             <Z>43</Z>
             <R00>0.710907</R00>
             <R01>-0.7032776</R01>
@@ -24178,13 +24533,13 @@ return rig
           </Vector3>
         </Properties>
       </Item>
-      <Item class="Part" referent="626">
+      <Item class="Part" referent="627">
         <Properties>
-          <string name="Name">Harbor_594</string>
+          <string name="Name">Harbor_595</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
             <X>0</X>
-            <Y>17.121613</Y>
+            <Y>17.203766</Y>
             <Z>42.699997</Z>
             <R00>0.710907</R00>
             <R01>-0.7032776</R01>
@@ -24199,7 +24554,7 @@ return rig
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
           <bool name="CastShadow">false</bool>
-          <Color3uint8 name="Color3uint8">14739692</Color3uint8>
+          <Color3uint8 name="Color3uint8">1626057</Color3uint8>
           <token name="Material">288</token>
           <token name="shape">1</token>
           <Vector3 name="size">
@@ -24209,13 +24564,13 @@ return rig
           </Vector3>
         </Properties>
       </Item>
-      <Item class="Part" referent="627">
+      <Item class="Part" referent="628">
         <Properties>
-          <string name="Name">Harbor_595</string>
+          <string name="Name">Harbor_596</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
             <X>0</X>
-            <Y>16.921616</Y>
+            <Y>17.003754</Y>
             <Z>50.100006</Z>
             <R00>1</R00>
             <R01>0</R01>
@@ -24240,44 +24595,13 @@ return rig
           </Vector3>
         </Properties>
       </Item>
-      <Item class="Part" referent="628">
-        <Properties>
-          <string name="Name">Harbor_596</string>
-          <bool name="Anchored">true</bool>
-          <CoordinateFrame name="CFrame">
-            <X>0</X>
-            <Y>15.521622</Y>
-            <Z>51.199997</Z>
-            <R00>1</R00>
-            <R01>0</R01>
-            <R02>0</R02>
-            <R10>0</R10>
-            <R11>1</R11>
-            <R12>0</R12>
-            <R20>0</R20>
-            <R21>0</R21>
-            <R22>1</R22>
-          </CoordinateFrame>
-          <bool name="CanCollide">false</bool>
-          <bool name="CanTouch">false</bool>
-          <bool name="CastShadow">false</bool>
-          <Color3uint8 name="Color3uint8">1626057</Color3uint8>
-          <token name="Material">288</token>
-          <token name="shape">1</token>
-          <Vector3 name="size">
-            <X>3.199997</X>
-            <Y>0.4600067</Y>
-            <Z>0.2599945</Z>
-          </Vector3>
-        </Properties>
-      </Item>
       <Item class="Part" referent="629">
         <Properties>
           <string name="Name">Harbor_597</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
             <X>0</X>
-            <Y>16.921616</Y>
+            <Y>15.60376</Y>
             <Z>51.199997</Z>
             <R00>1</R00>
             <R01>0</R01>
@@ -24308,7 +24632,7 @@ return rig
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
             <X>0</X>
-            <Y>18.32161</Y>
+            <Y>17.003754</Y>
             <Z>51.199997</Z>
             <R00>1</R00>
             <R01>0</R01>
@@ -24339,7 +24663,38 @@ return rig
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
             <X>0</X>
-            <Y>22.32161</Y>
+            <Y>18.403763</Y>
+            <Z>51.199997</Z>
+            <R00>1</R00>
+            <R01>0</R01>
+            <R02>0</R02>
+            <R10>0</R10>
+            <R11>1</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CastShadow">false</bool>
+          <Color3uint8 name="Color3uint8">1626057</Color3uint8>
+          <token name="Material">288</token>
+          <token name="shape">1</token>
+          <Vector3 name="size">
+            <X>3.199997</X>
+            <Y>0.4600067</Y>
+            <Z>0.2599945</Z>
+          </Vector3>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="632">
+        <Properties>
+          <string name="Name">Harbor_600</string>
+          <bool name="Anchored">true</bool>
+          <CoordinateFrame name="CFrame">
+            <X>0</X>
+            <Y>22.403763</Y>
             <Z>46.75</Z>
             <R00>1</R00>
             <R01>0</R01>
@@ -24364,13 +24719,13 @@ return rig
           </Vector3>
         </Properties>
       </Item>
-      <Item class="Part" referent="632">
+      <Item class="Part" referent="633">
         <Properties>
-          <string name="Name">Harbor_600</string>
+          <string name="Name">Harbor_601</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
             <X>0</X>
-            <Y>23.32161</Y>
+            <Y>23.403763</Y>
             <Z>46.75</Z>
             <R00>1</R00>
             <R01>0</R01>
@@ -24395,13 +24750,13 @@ return rig
           </Vector3>
         </Properties>
       </Item>
-      <Item class="Part" referent="633">
+      <Item class="Part" referent="634">
         <Properties>
-          <string name="Name">Harbor_601</string>
+          <string name="Name">Harbor_602</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
             <X>0</X>
-            <Y>22.401611</Y>
+            <Y>22.483765</Y>
             <Z>44.90001</Z>
             <R00>1</R00>
             <R01>0</R01>
@@ -24426,13 +24781,13 @@ return rig
           </Vector3>
         </Properties>
       </Item>
-      <Item class="Part" referent="634">
+      <Item class="Part" referent="635">
         <Properties>
-          <string name="Name">Harbor_602</string>
+          <string name="Name">Harbor_603</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
             <X>0</X>
-            <Y>21.32161</Y>
+            <Y>21.403763</Y>
             <Z>45.350006</Z>
             <R00>1</R00>
             <R01>0</R01>
@@ -24457,44 +24812,13 @@ return rig
           </Vector3>
         </Properties>
       </Item>
-      <Item class="Part" referent="635">
-        <Properties>
-          <string name="Name">Harbor_603</string>
-          <bool name="Anchored">true</bool>
-          <CoordinateFrame name="CFrame">
-            <X>0</X>
-            <Y>11.921616</Y>
-            <Z>47</Z>
-            <R00>1</R00>
-            <R01>0</R01>
-            <R02>0</R02>
-            <R10>0</R10>
-            <R11>1</R11>
-            <R12>0</R12>
-            <R20>0</R20>
-            <R21>0</R21>
-            <R22>1</R22>
-          </CoordinateFrame>
-          <bool name="CanCollide">false</bool>
-          <bool name="CanTouch">false</bool>
-          <bool name="CastShadow">false</bool>
-          <Color3uint8 name="Color3uint8">1319221</Color3uint8>
-          <token name="Material">1088</token>
-          <token name="shape">1</token>
-          <Vector3 name="size">
-            <X>8</X>
-            <Y>3</Y>
-            <Z>5</Z>
-          </Vector3>
-        </Properties>
-      </Item>
       <Item class="Part" referent="636">
         <Properties>
           <string name="Name">Harbor_604</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
             <X>-1.949997</X>
-            <Y>23.521622</Y>
+            <Y>23.60376</Y>
             <Z>46.75</Z>
             <R00>0.9902191</R00>
             <R01>-0.13954163</R01>
@@ -24525,7 +24849,7 @@ return rig
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
             <X>-4</X>
-            <Y>17.921616</Y>
+            <Y>18.003754</Y>
             <Z>43.699997</Z>
             <R00>0.971344</R00>
             <R01>0.23770142</R01>
@@ -24556,7 +24880,7 @@ return rig
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
             <X>-4</X>
-            <Y>18.921616</Y>
+            <Y>19.003754</Y>
             <Z>50</Z>
             <R00>1</R00>
             <R01>0</R01>
@@ -24587,7 +24911,7 @@ return rig
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
             <X>-4</X>
-            <Y>22.221619</Y>
+            <Y>22.303757</Y>
             <Z>49.300003</Z>
             <R00>1</R00>
             <R01>0</R01>
@@ -24618,17 +24942,17 @@ return rig
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
             <X>-2.5800018</X>
-            <Y>9.386887</Y>
-            <Z>46.06987</Z>
+            <Y>9.550629</Y>
+            <Z>46.12166</Z>
             <R00>1</R00>
             <R01>0</R01>
             <R02>0</R02>
             <R10>0</R10>
-            <R11>0.938797</R11>
-            <R12>-0.34449768</R12>
+            <R11>0.9456024</R11>
+            <R12>-0.32531738</R12>
             <R20>0</R20>
-            <R21>0.34449768</R21>
-            <R22>0.938797</R22>
+            <R21>0.32531738</R21>
+            <R22>0.9456024</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -24649,17 +24973,17 @@ return rig
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
             <X>-2.9799957</X>
-            <Y>9.712433</Y>
-            <Z>45.76326</Z>
+            <Y>9.869873</Y>
+            <Z>45.80847</Z>
             <R00>0.99679565</R00>
             <R01>0.07991028</R01>
             <R02>0</R02>
-            <R10>-0.075027466</R10>
-            <R11>0.935791</R11>
-            <R12>-0.34449768</R12>
-            <R20>-0.027526855</R20>
-            <R21>0.3433838</R21>
-            <R22>0.938797</R22>
+            <R10>-0.07556152</R10>
+            <R11>0.9425812</R11>
+            <R12>-0.32531738</R12>
+            <R20>-0.026000977</R20>
+            <R21>0.3242798</R21>
+            <R22>0.9456024</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -24680,17 +25004,17 @@ return rig
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
             <X>-2.5800018</X>
-            <Y>6.1608124</Y>
-            <Z>44.886063</Z>
+            <Y>6.05188</Y>
+            <Z>44.918</Z>
             <R00>1</R00>
             <R01>0</R01>
             <R02>0</R02>
             <R10>0</R10>
-            <R11>0.9458618</R11>
-            <R12>0.32455444</R12>
+            <R11>0.9456024</R11>
+            <R12>0.32531738</R12>
             <R20>0</R20>
-            <R21>-0.32455444</R21>
-            <R22>0.9458618</R22>
+            <R21>-0.32531738</R21>
+            <R22>0.9456024</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -24711,17 +25035,17 @@ return rig
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
             <X>-2.5800018</X>
-            <Y>5.322525</Y>
-            <Z>43.059235</Z>
+            <Y>5.2121277</Y>
+            <Z>43.091843</Z>
             <R00>1</R00>
             <R01>0</R01>
             <R02>0</R02>
             <R10>0</R10>
-            <R11>0.8306427</R11>
-            <R12>0.5568085</R12>
+            <R11>0.83018494</R11>
+            <R12>0.55747986</R12>
             <R20>0</R20>
-            <R21>-0.5568085</R21>
-            <R22>0.8306427</R22>
+            <R21>-0.55747986</R21>
+            <R22>0.83018494</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -24742,17 +25066,17 @@ return rig
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
             <X>-2.5800018</X>
-            <Y>3.3422089</Y>
-            <Z>46.22322</Z>
+            <Y>3.2343597</Y>
+            <Z>46.25743</Z>
             <R00>1</R00>
             <R01>0</R01>
             <R02>0</R02>
             <R10>0</R10>
-            <R11>0.9458618</R11>
-            <R12>0.32455444</R12>
+            <R11>0.9456024</R11>
+            <R12>0.32531738</R12>
             <R20>0</R20>
-            <R21>-0.32455444</R21>
-            <R22>0.9458618</R22>
+            <R21>-0.32531738</R21>
+            <R22>0.9456024</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -24773,17 +25097,17 @@ return rig
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
             <X>-4.4799957</X>
-            <Y>3.9584198</Y>
-            <Z>46.17038</Z>
+            <Y>3.850525</Y>
+            <Z>46.204086</Z>
             <R00>1</R00>
             <R01>0</R01>
             <R02>0</R02>
             <R10>0</R10>
-            <R11>0.9458618</R11>
-            <R12>0.32455444</R12>
+            <R11>0.9456024</R11>
+            <R12>0.32531738</R12>
             <R20>0</R20>
-            <R21>-0.32455444</R21>
-            <R22>0.9458618</R22>
+            <R21>-0.32531738</R21>
+            <R22>0.9456024</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -24804,17 +25128,17 @@ return rig
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
             <X>-4.5200043</X>
-            <Y>5.3772125</Y>
-            <Z>45.683548</Z>
+            <Y>4.804611</Y>
+            <Z>45.897003</Z>
             <R00>1</R00>
             <R01>0</R01>
             <R02>0</R02>
             <R10>0</R10>
-            <R11>0.9458618</R11>
-            <R12>0.32455444</R12>
+            <R11>0.9456024</R11>
+            <R12>0.32531738</R12>
             <R20>0</R20>
-            <R21>-0.32455444</R21>
-            <R22>0.9458618</R22>
+            <R21>-0.32531738</R21>
+            <R22>0.9456024</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -24823,9 +25147,9 @@ return rig
           <token name="Material">1088</token>
           <token name="shape">1</token>
           <Vector3 name="size">
-            <X>0.55000305</X>
-            <Y>2</Y>
-            <Z>0.55000305</Z>
+            <X>0.55999756</X>
+            <Y>2.300003</Y>
+            <Z>0.55999756</Z>
           </Vector3>
         </Properties>
       </Item>
@@ -24896,17 +25220,17 @@ return rig
           <string name="Name">Harbor_617</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
-            <X>-7.3209534</X>
-            <Y>16.655502</Y>
-            <Z>46.77263</Z>
-            <R00>0.9902191</R00>
-            <R01>0.13954163</R01>
+            <X>-7.343704</X>
+            <Y>16.740952</Y>
+            <Z>46.772964</Z>
+            <R00>0.98876953</R00>
+            <R01>0.14944458</R01>
             <R02>0</R02>
-            <R10>-0.13883972</R10>
-            <R11>0.98527527</R11>
+            <R10>-0.1486969</R10>
+            <R11>0.9838257</R11>
             <R12>-0.09983826</R12>
-            <R20>-0.013931274</R20>
-            <R21>0.098861694</R21>
+            <R20>-0.014923096</R20>
+            <R21>0.09870911</R21>
             <R22>0.9950104</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
@@ -24927,17 +25251,17 @@ return rig
           <string name="Name">Harbor_618</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
-            <X>-7.198715</X>
-            <Y>19.301178</Y>
-            <Z>47.038086</Z>
-            <R00>0.9987488</R00>
-            <R01>-0.049972534</R01>
+            <X>-7.1948853</X>
+            <Y>19.38527</Y>
+            <Z>47.038284</Z>
+            <R00>0.99920654</R00>
+            <R01>-0.039993286</R01>
             <R02>0</R02>
-            <R10>0.049728394</R10>
-            <R11>0.99375916</R11>
+            <R10>0.039794922</R10>
+            <R11>0.99420166</R11>
             <R12>-0.09983826</R12>
-            <R20>0.004989624</R20>
-            <R21>0.09971619</R21>
+            <R20>0.0039978027</R20>
+            <R21>0.099746704</R21>
             <R22>0.9950104</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
@@ -24958,17 +25282,17 @@ return rig
           <string name="Name">Harbor_619</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
-            <X>-6.916275</X>
-            <Y>19.836243</Y>
-            <Z>43.835495</Z>
-            <R00>0.9902191</R00>
-            <R01>0.13954163</R01>
+            <X>-6.9103394</X>
+            <Y>19.917511</Y>
+            <Z>43.83542</Z>
+            <R00>0.98876953</R00>
+            <R01>0.14944458</R01>
             <R02>0</R02>
-            <R10>-0.13883972</R10>
-            <R11>0.98527527</R11>
+            <R10>-0.1486969</R10>
+            <R11>0.9838257</R11>
             <R12>-0.09983826</R12>
-            <R20>-0.013931274</R20>
-            <R21>0.098861694</R21>
+            <R20>-0.014923096</R20>
+            <R21>0.09870911</R21>
             <R22>0.9950104</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
@@ -24989,17 +25313,17 @@ return rig
           <string name="Name">Harbor_620</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
-            <X>-9.301376</X>
-            <Y>16.923203</Y>
-            <Z>46.899994</Z>
-            <R00>0.9902191</R00>
-            <R01>0.13954163</R01>
+            <X>-9.321243</X>
+            <Y>17.02835</Y>
+            <Z>46.902298</Z>
+            <R00>0.98876953</R00>
+            <R01>0.14944458</R01>
             <R02>0</R02>
-            <R10>-0.13883972</R10>
-            <R11>0.98527527</R11>
+            <R10>-0.1486969</R10>
+            <R11>0.9838257</R11>
             <R12>-0.09983826</R12>
-            <R20>-0.013931274</R20>
-            <R21>0.098861694</R21>
+            <R20>-0.014923096</R20>
+            <R21>0.09870911</R21>
             <R22>0.9950104</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
@@ -25020,18 +25344,18 @@ return rig
           <string name="Name">Harbor_621</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
-            <X>-8.012665</X>
-            <Y>11.897675</Y>
-            <Z>45.025085</Z>
-            <R00>0.9753876</R00>
-            <R01>0.20890808</R01>
-            <R02>-0.07054138</R02>
-            <R10>-0.2101593</R10>
-            <R11>0.783905</R11>
-            <R12>-0.5842285</R12>
-            <R20>-0.0667572</R20>
-            <R21>0.584671</R21>
-            <R22>0.80851746</R22>
+            <X>-8.0863495</X>
+            <Y>11.975769</Y>
+            <Z>45.046417</Z>
+            <R00>0.973114</R00>
+            <R01>0.21803284</R01>
+            <R02>-0.07424927</R02>
+            <R10>-0.22036743</R10>
+            <R11>0.78756714</R11>
+            <R12>-0.5754852</R12>
+            <R20>-0.066986084</R20>
+            <R21>0.57637024</R21>
+            <R22>0.81443787</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -25051,18 +25375,18 @@ return rig
           <string name="Name">Harbor_622</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
-            <X>-7.8723755</X>
-            <Y>13.098984</Y>
-            <Z>43.02356</Z>
-            <R00>0.9902191</R00>
-            <R01>0.120391846</R01>
-            <R02>-0.07054138</R02>
-            <R10>-0.13883972</R10>
-            <R11>0.7996216</R11>
-            <R12>-0.5842285</R12>
-            <R20>-0.013931274</R20>
-            <R21>0.5883026</R21>
-            <R22>0.80851746</R22>
+            <X>-7.93927</X>
+            <Y>13.1558075</Y>
+            <Z>43.03276</Z>
+            <R00>0.98876953</R00>
+            <R01>0.12968445</R01>
+            <R02>-0.07424927</R02>
+            <R10>-0.1486969</R10>
+            <R11>0.80418396</R11>
+            <R12>-0.5754852</R12>
+            <R20>-0.014923096</R20>
+            <R21>0.58006287</R21>
+            <R22>0.81443787</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -25082,18 +25406,18 @@ return rig
           <string name="Name">Harbor_623</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
-            <X>-8.434067</X>
-            <Y>9.098984</Y>
-            <Z>42.96602</Z>
-            <R00>0.9902191</R00>
-            <R01>0.120391846</R01>
-            <R02>-0.07054138</R02>
-            <R10>-0.13883972</R10>
-            <R11>0.7996216</R11>
-            <R12>-0.5842285</R12>
-            <R20>-0.013931274</R20>
-            <R21>0.5883026</R21>
-            <R22>0.80851746</R22>
+            <X>-8.540253</X>
+            <Y>9.161118</Y>
+            <Z>43.01619</Z>
+            <R00>0.98876953</R00>
+            <R01>0.12968445</R01>
+            <R02>-0.07424927</R02>
+            <R10>-0.1486969</R10>
+            <R11>0.80418396</R11>
+            <R12>-0.5754852</R12>
+            <R20>-0.014923096</R20>
+            <R21>0.58006287</R21>
+            <R22>0.81443787</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -25113,18 +25437,18 @@ return rig
           <string name="Name">Harbor_624</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
-            <X>-9.57756</X>
-            <Y>9.794342</Y>
-            <Z>40.89505</Z>
-            <R00>0.9902191</R00>
-            <R01>0.120391846</R01>
-            <R02>-0.07054138</R02>
-            <R10>-0.13883972</R10>
-            <R11>0.7996216</R11>
-            <R12>-0.5842285</R12>
-            <R20>-0.013931274</R20>
-            <R21>0.5883026</R21>
-            <R22>0.80851746</R22>
+            <X>-9.682022</X>
+            <Y>9.847168</Y>
+            <Z>40.941177</Z>
+            <R00>0.98876953</R00>
+            <R01>0.12968445</R01>
+            <R02>-0.07424927</R02>
+            <R10>-0.1486969</R10>
+            <R11>0.80418396</R11>
+            <R12>-0.5754852</R12>
+            <R20>-0.014923096</R20>
+            <R21>0.58006287</R21>
+            <R22>0.81443787</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -25144,18 +25468,18 @@ return rig
           <string name="Name">Harbor_625</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
-            <X>-8.3892975</X>
-            <Y>9.627716</Y>
-            <Z>40.87834</Z>
-            <R00>0.9902191</R00>
-            <R01>0.120391846</R01>
-            <R02>-0.07054138</R02>
-            <R10>-0.13883972</R10>
-            <R11>0.7996216</R11>
-            <R12>-0.5842285</R12>
-            <R20>-0.013931274</R20>
-            <R21>0.5883026</R21>
-            <R22>0.80851746</R22>
+            <X>-8.495483</X>
+            <Y>9.668747</Y>
+            <Z>40.92328</Z>
+            <R00>0.98876953</R00>
+            <R01>0.12968445</R01>
+            <R02>-0.07424927</R02>
+            <R10>-0.1486969</R10>
+            <R11>0.80418396</R11>
+            <R12>-0.5754852</R12>
+            <R20>-0.014923096</R20>
+            <R21>0.58006287</R21>
+            <R22>0.81443787</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -25175,18 +25499,18 @@ return rig
           <string name="Name">Harbor_626</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
-            <X>-7.2010345</X>
-            <Y>9.461105</Y>
-            <Z>40.861618</Z>
-            <R00>0.9902191</R00>
-            <R01>0.120391846</R01>
-            <R02>-0.07054138</R02>
-            <R10>-0.13883972</R10>
-            <R11>0.7996216</R11>
-            <R12>-0.5842285</R12>
-            <R20>-0.013931274</R20>
-            <R21>0.5883026</R21>
-            <R22>0.80851746</R22>
+            <X>-7.30896</X>
+            <Y>9.490311</Y>
+            <Z>40.905365</Z>
+            <R00>0.98876953</R00>
+            <R01>0.12968445</R01>
+            <R02>-0.07424927</R02>
+            <R10>-0.1486969</R10>
+            <R11>0.80418396</R11>
+            <R12>-0.5754852</R12>
+            <R20>-0.014923096</R20>
+            <R21>0.58006287</R21>
+            <R22>0.81443787</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -25207,7 +25531,7 @@ return rig
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
             <X>1.949997</X>
-            <Y>23.521622</Y>
+            <Y>23.60376</Y>
             <Z>46.75</Z>
             <R00>0.9902191</R00>
             <R01>0.13954163</R01>
@@ -25238,7 +25562,7 @@ return rig
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
             <X>4</X>
-            <Y>17.921616</Y>
+            <Y>18.003754</Y>
             <Z>43.699997</Z>
             <R00>0.971344</R00>
             <R01>-0.23770142</R01>
@@ -25269,7 +25593,7 @@ return rig
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
             <X>4</X>
-            <Y>18.921616</Y>
+            <Y>19.003754</Y>
             <Z>50</Z>
             <R00>1</R00>
             <R01>0</R01>
@@ -25300,7 +25624,7 @@ return rig
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
             <X>4</X>
-            <Y>22.221619</Y>
+            <Y>22.303757</Y>
             <Z>49.300003</Z>
             <R00>1</R00>
             <R01>0</R01>
@@ -25331,17 +25655,17 @@ return rig
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
             <X>2.5800018</X>
-            <Y>9.386887</Y>
-            <Z>46.06987</Z>
+            <Y>9.550629</Y>
+            <Z>46.12166</Z>
             <R00>1</R00>
             <R01>0</R01>
             <R02>0</R02>
             <R10>0</R10>
-            <R11>0.938797</R11>
-            <R12>-0.34449768</R12>
+            <R11>0.9456024</R11>
+            <R12>-0.32531738</R12>
             <R20>0</R20>
-            <R21>0.34449768</R21>
-            <R22>0.938797</R22>
+            <R21>0.32531738</R21>
+            <R22>0.9456024</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -25362,17 +25686,17 @@ return rig
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
             <X>2.9799957</X>
-            <Y>9.712433</Y>
-            <Z>45.76326</Z>
+            <Y>9.869873</Y>
+            <Z>45.80847</Z>
             <R00>0.99679565</R00>
             <R01>-0.07991028</R01>
             <R02>0</R02>
-            <R10>0.075027466</R10>
-            <R11>0.935791</R11>
-            <R12>-0.34449768</R12>
-            <R20>0.027526855</R20>
-            <R21>0.3433838</R21>
-            <R22>0.938797</R22>
+            <R10>0.07556152</R10>
+            <R11>0.9425812</R11>
+            <R12>-0.32531738</R12>
+            <R20>0.026000977</R20>
+            <R21>0.3242798</R21>
+            <R22>0.9456024</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -25393,17 +25717,17 @@ return rig
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
             <X>2.5800018</X>
-            <Y>6.1608124</Y>
-            <Z>44.886063</Z>
+            <Y>6.05188</Y>
+            <Z>44.918</Z>
             <R00>1</R00>
             <R01>0</R01>
             <R02>0</R02>
             <R10>0</R10>
-            <R11>0.9458618</R11>
-            <R12>0.32455444</R12>
+            <R11>0.9456024</R11>
+            <R12>0.32531738</R12>
             <R20>0</R20>
-            <R21>-0.32455444</R21>
-            <R22>0.9458618</R22>
+            <R21>-0.32531738</R21>
+            <R22>0.9456024</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -25424,17 +25748,17 @@ return rig
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
             <X>2.5800018</X>
-            <Y>5.322525</Y>
-            <Z>43.059235</Z>
+            <Y>5.2121277</Y>
+            <Z>43.091843</Z>
             <R00>1</R00>
             <R01>0</R01>
             <R02>0</R02>
             <R10>0</R10>
-            <R11>0.8306427</R11>
-            <R12>0.5568085</R12>
+            <R11>0.83018494</R11>
+            <R12>0.55747986</R12>
             <R20>0</R20>
-            <R21>-0.5568085</R21>
-            <R22>0.8306427</R22>
+            <R21>-0.55747986</R21>
+            <R22>0.83018494</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -25455,17 +25779,17 @@ return rig
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
             <X>2.5800018</X>
-            <Y>3.3422089</Y>
-            <Z>46.22322</Z>
+            <Y>3.2343597</Y>
+            <Z>46.25743</Z>
             <R00>1</R00>
             <R01>0</R01>
             <R02>0</R02>
             <R10>0</R10>
-            <R11>0.9458618</R11>
-            <R12>0.32455444</R12>
+            <R11>0.9456024</R11>
+            <R12>0.32531738</R12>
             <R20>0</R20>
-            <R21>-0.32455444</R21>
-            <R22>0.9458618</R22>
+            <R21>-0.32531738</R21>
+            <R22>0.9456024</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -25486,17 +25810,17 @@ return rig
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
             <X>4.4799957</X>
-            <Y>3.9584198</Y>
-            <Z>46.17038</Z>
+            <Y>3.850525</Y>
+            <Z>46.204086</Z>
             <R00>1</R00>
             <R01>0</R01>
             <R02>0</R02>
             <R10>0</R10>
-            <R11>0.9458618</R11>
-            <R12>0.32455444</R12>
+            <R11>0.9456024</R11>
+            <R12>0.32531738</R12>
             <R20>0</R20>
-            <R21>-0.32455444</R21>
-            <R22>0.9458618</R22>
+            <R21>-0.32531738</R21>
+            <R22>0.9456024</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -25517,17 +25841,17 @@ return rig
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
             <X>4.5200043</X>
-            <Y>5.3772125</Y>
-            <Z>45.683548</Z>
+            <Y>4.804611</Y>
+            <Z>45.897003</Z>
             <R00>1</R00>
             <R01>0</R01>
             <R02>0</R02>
             <R10>0</R10>
-            <R11>0.9458618</R11>
-            <R12>0.32455444</R12>
+            <R11>0.9456024</R11>
+            <R12>0.32531738</R12>
             <R20>0</R20>
-            <R21>-0.32455444</R21>
-            <R22>0.9458618</R22>
+            <R21>-0.32531738</R21>
+            <R22>0.9456024</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -25536,9 +25860,9 @@ return rig
           <token name="Material">1088</token>
           <token name="shape">1</token>
           <Vector3 name="size">
-            <X>0.55000305</X>
-            <Y>2</Y>
-            <Z>0.55000305</Z>
+            <X>0.55999756</X>
+            <Y>2.300003</Y>
+            <Z>0.55999756</Z>
           </Vector3>
         </Properties>
       </Item>
@@ -25609,17 +25933,17 @@ return rig
           <string name="Name">Harbor_640</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
-            <X>7.3209534</X>
-            <Y>16.655502</Y>
-            <Z>46.77263</Z>
-            <R00>0.9902191</R00>
-            <R01>-0.13954163</R01>
+            <X>7.343704</X>
+            <Y>16.740952</Y>
+            <Z>46.772964</Z>
+            <R00>0.98876953</R00>
+            <R01>-0.14944458</R01>
             <R02>0</R02>
-            <R10>0.13883972</R10>
-            <R11>0.98527527</R11>
+            <R10>0.1486969</R10>
+            <R11>0.9838257</R11>
             <R12>-0.09983826</R12>
-            <R20>0.013931274</R20>
-            <R21>0.098861694</R21>
+            <R20>0.014923096</R20>
+            <R21>0.09870911</R21>
             <R22>0.9950104</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
@@ -25640,17 +25964,17 @@ return rig
           <string name="Name">Harbor_641</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
-            <X>7.198715</X>
-            <Y>19.301178</Y>
-            <Z>47.038086</Z>
-            <R00>0.9987488</R00>
-            <R01>0.049972534</R01>
+            <X>7.1948853</X>
+            <Y>19.38527</Y>
+            <Z>47.038284</Z>
+            <R00>0.99920654</R00>
+            <R01>0.039993286</R01>
             <R02>0</R02>
-            <R10>-0.049728394</R10>
-            <R11>0.99375916</R11>
+            <R10>-0.039794922</R10>
+            <R11>0.99420166</R11>
             <R12>-0.09983826</R12>
-            <R20>-0.004989624</R20>
-            <R21>0.09971619</R21>
+            <R20>-0.0039978027</R20>
+            <R21>0.099746704</R21>
             <R22>0.9950104</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
@@ -25671,17 +25995,17 @@ return rig
           <string name="Name">Harbor_642</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
-            <X>6.916275</X>
-            <Y>19.836243</Y>
-            <Z>43.835495</Z>
-            <R00>0.9902191</R00>
-            <R01>-0.13954163</R01>
+            <X>6.9103394</X>
+            <Y>19.917511</Y>
+            <Z>43.83542</Z>
+            <R00>0.98876953</R00>
+            <R01>-0.14944458</R01>
             <R02>0</R02>
-            <R10>0.13883972</R10>
-            <R11>0.98527527</R11>
+            <R10>0.1486969</R10>
+            <R11>0.9838257</R11>
             <R12>-0.09983826</R12>
-            <R20>0.013931274</R20>
-            <R21>0.098861694</R21>
+            <R20>0.014923096</R20>
+            <R21>0.09870911</R21>
             <R22>0.9950104</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
@@ -25702,17 +26026,17 @@ return rig
           <string name="Name">Harbor_643</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
-            <X>9.301376</X>
-            <Y>16.923203</Y>
-            <Z>46.899994</Z>
-            <R00>0.9902191</R00>
-            <R01>-0.13954163</R01>
+            <X>9.321243</X>
+            <Y>17.02835</Y>
+            <Z>46.902298</Z>
+            <R00>0.98876953</R00>
+            <R01>-0.14944458</R01>
             <R02>0</R02>
-            <R10>0.13883972</R10>
-            <R11>0.98527527</R11>
+            <R10>0.1486969</R10>
+            <R11>0.9838257</R11>
             <R12>-0.09983826</R12>
-            <R20>0.013931274</R20>
-            <R21>0.098861694</R21>
+            <R20>0.014923096</R20>
+            <R21>0.09870911</R21>
             <R22>0.9950104</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
@@ -25733,18 +26057,18 @@ return rig
           <string name="Name">Harbor_644</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
-            <X>8.012665</X>
-            <Y>11.897675</Y>
-            <Z>45.025085</Z>
-            <R00>0.9753876</R00>
-            <R01>-0.20890808</R01>
-            <R02>0.07054138</R02>
-            <R10>0.2101593</R10>
-            <R11>0.783905</R11>
-            <R12>-0.5842285</R12>
-            <R20>0.0667572</R20>
-            <R21>0.584671</R21>
-            <R22>0.80851746</R22>
+            <X>8.0863495</X>
+            <Y>11.975769</Y>
+            <Z>45.046417</Z>
+            <R00>0.973114</R00>
+            <R01>-0.21803284</R01>
+            <R02>0.07424927</R02>
+            <R10>0.22036743</R10>
+            <R11>0.78756714</R11>
+            <R12>-0.5754852</R12>
+            <R20>0.066986084</R20>
+            <R21>0.57637024</R21>
+            <R22>0.81443787</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -25764,18 +26088,18 @@ return rig
           <string name="Name">Harbor_645</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
-            <X>7.8723755</X>
-            <Y>13.098984</Y>
-            <Z>43.02356</Z>
-            <R00>0.9902191</R00>
-            <R01>-0.120391846</R01>
-            <R02>0.07054138</R02>
-            <R10>0.13883972</R10>
-            <R11>0.7996216</R11>
-            <R12>-0.5842285</R12>
-            <R20>0.013931274</R20>
-            <R21>0.5883026</R21>
-            <R22>0.80851746</R22>
+            <X>7.93927</X>
+            <Y>13.1558075</Y>
+            <Z>43.03276</Z>
+            <R00>0.98876953</R00>
+            <R01>-0.12968445</R01>
+            <R02>0.07424927</R02>
+            <R10>0.1486969</R10>
+            <R11>0.80418396</R11>
+            <R12>-0.5754852</R12>
+            <R20>0.014923096</R20>
+            <R21>0.58006287</R21>
+            <R22>0.81443787</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -25795,18 +26119,18 @@ return rig
           <string name="Name">Harbor_646</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
-            <X>8.434067</X>
-            <Y>9.098984</Y>
-            <Z>42.96602</Z>
-            <R00>0.9902191</R00>
-            <R01>-0.120391846</R01>
-            <R02>0.07054138</R02>
-            <R10>0.13883972</R10>
-            <R11>0.7996216</R11>
-            <R12>-0.5842285</R12>
-            <R20>0.013931274</R20>
-            <R21>0.5883026</R21>
-            <R22>0.80851746</R22>
+            <X>8.540253</X>
+            <Y>9.161118</Y>
+            <Z>43.01619</Z>
+            <R00>0.98876953</R00>
+            <R01>-0.12968445</R01>
+            <R02>0.07424927</R02>
+            <R10>0.1486969</R10>
+            <R11>0.80418396</R11>
+            <R12>-0.5754852</R12>
+            <R20>0.014923096</R20>
+            <R21>0.58006287</R21>
+            <R22>0.81443787</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -25826,18 +26150,18 @@ return rig
           <string name="Name">Harbor_647</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
-            <X>7.2010345</X>
-            <Y>9.461105</Y>
-            <Z>40.861618</Z>
-            <R00>0.9902191</R00>
-            <R01>-0.120391846</R01>
-            <R02>0.07054138</R02>
-            <R10>0.13883972</R10>
-            <R11>0.7996216</R11>
-            <R12>-0.5842285</R12>
-            <R20>0.013931274</R20>
-            <R21>0.5883026</R21>
-            <R22>0.80851746</R22>
+            <X>7.30896</X>
+            <Y>9.490311</Y>
+            <Z>40.905365</Z>
+            <R00>0.98876953</R00>
+            <R01>-0.12968445</R01>
+            <R02>0.07424927</R02>
+            <R10>0.1486969</R10>
+            <R11>0.80418396</R11>
+            <R12>-0.5754852</R12>
+            <R20>0.014923096</R20>
+            <R21>0.58006287</R21>
+            <R22>0.81443787</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -25857,18 +26181,18 @@ return rig
           <string name="Name">Harbor_648</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
-            <X>8.3892975</X>
-            <Y>9.627716</Y>
-            <Z>40.87834</Z>
-            <R00>0.9902191</R00>
-            <R01>-0.120391846</R01>
-            <R02>0.07054138</R02>
-            <R10>0.13883972</R10>
-            <R11>0.7996216</R11>
-            <R12>-0.5842285</R12>
-            <R20>0.013931274</R20>
-            <R21>0.5883026</R21>
-            <R22>0.80851746</R22>
+            <X>8.495483</X>
+            <Y>9.668747</Y>
+            <Z>40.92328</Z>
+            <R00>0.98876953</R00>
+            <R01>-0.12968445</R01>
+            <R02>0.07424927</R02>
+            <R10>0.1486969</R10>
+            <R11>0.80418396</R11>
+            <R12>-0.5754852</R12>
+            <R20>0.014923096</R20>
+            <R21>0.58006287</R21>
+            <R22>0.81443787</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -25888,18 +26212,18 @@ return rig
           <string name="Name">Harbor_649</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
-            <X>9.57756</X>
-            <Y>9.794342</Y>
-            <Z>40.89505</Z>
-            <R00>0.9902191</R00>
-            <R01>-0.120391846</R01>
-            <R02>0.07054138</R02>
-            <R10>0.13883972</R10>
-            <R11>0.7996216</R11>
-            <R12>-0.5842285</R12>
-            <R20>0.013931274</R20>
-            <R21>0.5883026</R21>
-            <R22>0.80851746</R22>
+            <X>9.682022</X>
+            <Y>9.847168</Y>
+            <Z>40.941177</Z>
+            <R00>0.98876953</R00>
+            <R01>-0.12968445</R01>
+            <R02>0.07424927</R02>
+            <R10>0.1486969</R10>
+            <R11>0.80418396</R11>
+            <R12>-0.5754852</R12>
+            <R20>0.014923096</R20>
+            <R21>0.58006287</R21>
+            <R22>0.81443787</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -25920,17 +26244,17 @@ return rig
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
             <X>0</X>
-            <Y>7.1909485</Y>
+            <Y>6.8556366</Y>
             <Z>-10.633331</Z>
             <R00>-1</R00>
             <R01>-0.003768921</R01>
             <R02>0</R02>
-            <R10>-0.0037078857</R10>
-            <R11>0.98384094</R11>
-            <R12>0.17903137</R12>
-            <R20>-0.0006713867</R20>
-            <R21>0.17903137</R21>
-            <R22>-0.98384094</R22>
+            <R10>-0.0036773682</R10>
+            <R11>0.9758911</R11>
+            <R12>0.2182312</R12>
+            <R20>-0.0008239746</R20>
+            <R21>0.2182312</R21>
+            <R22>-0.9758911</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -25950,18 +26274,49 @@ return rig
           <string name="Name">Harbor_651</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
+            <X>0.005645752</X>
+            <Y>3.384079</Y>
+            <Z>-1.9824219</Z>
+            <R00>-1</R00>
+            <R01>-0.003768921</R01>
+            <R02>0</R02>
+            <R10>-0.0036773682</R10>
+            <R11>0.9758911</R11>
+            <R12>0.2182312</R12>
+            <R20>-0.0008239746</R20>
+            <R21>0.2182312</R21>
+            <R22>-0.9758911</R22>
+          </CoordinateFrame>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CastShadow">false</bool>
+          <Color3uint8 name="Color3uint8">16745043</Color3uint8>
+          <token name="Material">288</token>
+          <token name="shape">0</token>
+          <Vector3 name="size">
+            <X>5.199997</X>
+            <Y>4.399994</Y>
+            <Z>2.199997</Z>
+          </Vector3>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="684">
+        <Properties>
+          <string name="Name">Harbor_652</string>
+          <bool name="Anchored">true</bool>
+          <CoordinateFrame name="CFrame">
             <X>-0.011291504</X>
-            <Y>8.853439</Y>
-            <Z>-3.0125732</Z>
+            <Y>8.212051</Y>
+            <Z>-2.9521942</Z>
             <R00>-1</R00>
             <R01>-0.0036621094</R01>
             <R02>0.0008544922</R02>
-            <R10>-0.0037078857</R10>
-            <R11>0.9987488</R11>
-            <R12>-0.049972534</R12>
-            <R20>-0.0006713867</R20>
-            <R21>-0.049987793</R21>
-            <R22>-0.9987488</R22>
+            <R10>-0.0036773682</R10>
+            <R11>0.99993896</R11>
+            <R12>-0.009994507</R12>
+            <R20>-0.0008239746</R20>
+            <R21>-0.009994507</R21>
+            <R22>-0.9999542</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -25976,23 +26331,23 @@ return rig
           </Vector3>
         </Properties>
       </Item>
-      <Item class="Part" referent="684">
+      <Item class="Part" referent="685">
         <Properties>
-          <string name="Name">Harbor_652</string>
+          <string name="Name">Harbor_653</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
             <X>-0.022598267</X>
-            <Y>11.804947</Y>
-            <Z>-2.4754944</Z>
+            <Y>11.139725</Y>
+            <Z>-2.2975006</Z>
             <R00>-1</R00>
             <R01>-0.0032348633</R01>
             <R02>0.0019378662</R02>
-            <R10>-0.0037078857</R10>
-            <R11>0.9358978</R11>
-            <R12>-0.3522644</R12>
-            <R20>-0.0006713867</R20>
-            <R21>-0.35227966</R21>
-            <R22>-0.9358978</R22>
+            <R10>-0.0036773682</R10>
+            <R11>0.949234</R11>
+            <R12>-0.31455994</R12>
+            <R20>-0.0008239746</R20>
+            <R21>-0.3145752</R21>
+            <R22>-0.949234</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -26007,23 +26362,23 @@ return rig
           </Vector3>
         </Properties>
       </Item>
-      <Item class="Part" referent="685">
+      <Item class="Part" referent="686">
         <Properties>
-          <string name="Name">Harbor_653</string>
+          <string name="Name">Harbor_654</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
             <X>-0.011291504</X>
-            <Y>9.49794</Y>
-            <Z>-6.554413</Z>
+            <Y>8.997681</Y>
+            <Z>-6.4654236</Z>
             <R00>-1</R00>
             <R01>-0.0036621094</R01>
             <R02>0.0008544922</R02>
-            <R10>-0.0037078857</R10>
-            <R11>0.9987488</R11>
-            <R12>-0.049972534</R12>
-            <R20>-0.0006713867</R20>
-            <R21>-0.049987793</R21>
-            <R22>-0.9987488</R22>
+            <R10>-0.0036773682</R10>
+            <R11>0.99993896</R11>
+            <R12>-0.009994507</R12>
+            <R20>-0.0008239746</R20>
+            <R21>-0.009994507</R21>
+            <R22>-0.9999542</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -26038,23 +26393,23 @@ return rig
           </Vector3>
         </Properties>
       </Item>
-      <Item class="Part" referent="686">
+      <Item class="Part" referent="687">
         <Properties>
-          <string name="Name">Harbor_654</string>
+          <string name="Name">Harbor_655</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
             <X>-0.022598267</X>
-            <Y>12.449463</Y>
-            <Z>-6.017334</Z>
+            <Y>11.925354</Y>
+            <Z>-5.81073</Z>
             <R00>-1</R00>
             <R01>-0.0032348633</R01>
             <R02>0.0019378662</R02>
-            <R10>-0.0037078857</R10>
-            <R11>0.9358978</R11>
-            <R12>-0.3522644</R12>
-            <R20>-0.0006713867</R20>
-            <R21>-0.35227966</R21>
-            <R22>-0.9358978</R22>
+            <R10>-0.0036773682</R10>
+            <R11>0.949234</R11>
+            <R12>-0.31455994</R12>
+            <R20>-0.0008239746</R20>
+            <R21>-0.3145752</R21>
+            <R22>-0.949234</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -26069,23 +26424,23 @@ return rig
           </Vector3>
         </Properties>
       </Item>
-      <Item class="Part" referent="687">
+      <Item class="Part" referent="688">
         <Properties>
-          <string name="Name">Harbor_655</string>
+          <string name="Name">Harbor_656</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
             <X>-0.011291504</X>
-            <Y>10.142456</Y>
-            <Z>-10.096252</Z>
+            <Y>9.78331</Y>
+            <Z>-9.978653</Z>
             <R00>-1</R00>
             <R01>-0.0036621094</R01>
             <R02>0.0008544922</R02>
-            <R10>-0.0037078857</R10>
-            <R11>0.9987488</R11>
-            <R12>-0.049972534</R12>
-            <R20>-0.0006713867</R20>
-            <R21>-0.049987793</R21>
-            <R22>-0.9987488</R22>
+            <R10>-0.0036773682</R10>
+            <R11>0.99993896</R11>
+            <R12>-0.009994507</R12>
+            <R20>-0.0008239746</R20>
+            <R21>-0.009994507</R21>
+            <R22>-0.9999542</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -26100,23 +26455,23 @@ return rig
           </Vector3>
         </Properties>
       </Item>
-      <Item class="Part" referent="688">
+      <Item class="Part" referent="689">
         <Properties>
-          <string name="Name">Harbor_656</string>
+          <string name="Name">Harbor_657</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
             <X>-0.022598267</X>
-            <Y>13.093964</Y>
-            <Z>-9.559158</Z>
+            <Y>12.710968</Y>
+            <Z>-9.323959</Z>
             <R00>-1</R00>
             <R01>-0.0032348633</R01>
             <R02>0.0019378662</R02>
-            <R10>-0.0037078857</R10>
-            <R11>0.9358978</R11>
-            <R12>-0.3522644</R12>
-            <R20>-0.0006713867</R20>
-            <R21>-0.35227966</R21>
-            <R22>-0.9358978</R22>
+            <R10>-0.0036773682</R10>
+            <R11>0.949234</R11>
+            <R12>-0.31455994</R12>
+            <R20>-0.0008239746</R20>
+            <R21>-0.3145752</R21>
+            <R22>-0.949234</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -26131,23 +26486,23 @@ return rig
           </Vector3>
         </Properties>
       </Item>
-      <Item class="Part" referent="689">
+      <Item class="Part" referent="690">
         <Properties>
-          <string name="Name">Harbor_657</string>
+          <string name="Name">Harbor_658</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
             <X>-0.011291504</X>
-            <Y>10.786957</Y>
-            <Z>-13.638092</Z>
+            <Y>10.568924</Y>
+            <Z>-13.491882</Z>
             <R00>-1</R00>
             <R01>-0.0036621094</R01>
             <R02>0.0008544922</R02>
-            <R10>-0.0037078857</R10>
-            <R11>0.9987488</R11>
-            <R12>-0.049972534</R12>
-            <R20>-0.0006713867</R20>
-            <R21>-0.049987793</R21>
-            <R22>-0.9987488</R22>
+            <R10>-0.0036773682</R10>
+            <R11>0.99993896</R11>
+            <R12>-0.009994507</R12>
+            <R20>-0.0008239746</R20>
+            <R21>-0.009994507</R21>
+            <R22>-0.9999542</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -26162,23 +26517,23 @@ return rig
           </Vector3>
         </Properties>
       </Item>
-      <Item class="Part" referent="690">
+      <Item class="Part" referent="691">
         <Properties>
-          <string name="Name">Harbor_658</string>
+          <string name="Name">Harbor_659</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
             <X>-0.022598267</X>
-            <Y>13.738464</Y>
-            <Z>-13.100998</Z>
+            <Y>13.496597</Y>
+            <Z>-12.837189</Z>
             <R00>-1</R00>
             <R01>-0.0032348633</R01>
             <R02>0.0019378662</R02>
-            <R10>-0.0037078857</R10>
-            <R11>0.9358978</R11>
-            <R12>-0.3522644</R12>
-            <R20>-0.0006713867</R20>
-            <R21>-0.35227966</R21>
-            <R22>-0.9358978</R22>
+            <R10>-0.0036773682</R10>
+            <R11>0.949234</R11>
+            <R12>-0.31455994</R12>
+            <R20>-0.0008239746</R20>
+            <R21>-0.3145752</R21>
+            <R22>-0.949234</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -26193,23 +26548,23 @@ return rig
           </Vector3>
         </Properties>
       </Item>
-      <Item class="Part" referent="691">
+      <Item class="Part" referent="692">
         <Properties>
-          <string name="Name">Harbor_659</string>
+          <string name="Name">Harbor_660</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
             <X>-0.011291504</X>
-            <Y>11.431473</Y>
-            <Z>-17.179916</Z>
+            <Y>11.354553</Y>
+            <Z>-17.005112</Z>
             <R00>-1</R00>
             <R01>-0.0036621094</R01>
             <R02>0.0008544922</R02>
-            <R10>-0.0037078857</R10>
-            <R11>0.9987488</R11>
-            <R12>-0.049972534</R12>
-            <R20>-0.0006713867</R20>
-            <R21>-0.049987793</R21>
-            <R22>-0.9987488</R22>
+            <R10>-0.0036773682</R10>
+            <R11>0.99993896</R11>
+            <R12>-0.009994507</R12>
+            <R20>-0.0008239746</R20>
+            <R21>-0.009994507</R21>
+            <R22>-0.9999542</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -26224,23 +26579,23 @@ return rig
           </Vector3>
         </Properties>
       </Item>
-      <Item class="Part" referent="692">
+      <Item class="Part" referent="693">
         <Properties>
-          <string name="Name">Harbor_660</string>
+          <string name="Name">Harbor_661</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
             <X>-0.022598267</X>
-            <Y>14.38298</Y>
-            <Z>-16.642838</Z>
+            <Y>14.282227</Y>
+            <Z>-16.350433</Z>
             <R00>-1</R00>
             <R01>-0.0032348633</R01>
             <R02>0.0019378662</R02>
-            <R10>-0.0037078857</R10>
-            <R11>0.9358978</R11>
-            <R12>-0.3522644</R12>
-            <R20>-0.0006713867</R20>
-            <R21>-0.35227966</R21>
-            <R22>-0.9358978</R22>
+            <R10>-0.0036773682</R10>
+            <R11>0.949234</R11>
+            <R12>-0.31455994</R12>
+            <R20>-0.0008239746</R20>
+            <R21>-0.3145752</R21>
+            <R22>-0.949234</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -26255,23 +26610,23 @@ return rig
           </Vector3>
         </Properties>
       </Item>
-      <Item class="Part" referent="693">
+      <Item class="Part" referent="694">
         <Properties>
-          <string name="Name">Harbor_661</string>
+          <string name="Name">Harbor_662</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
-            <X>0.058441162</X>
-            <Y>6.9999847</Y>
-            <Z>0.35108948</Z>
-            <R00>-0.9995117</R00>
-            <R01>-0.0077819824</R01>
-            <R02>-0.030319214</R02>
-            <R10>0.00340271</R10>
-            <R11>0.93588257</R11>
-            <R12>-0.35227966</R12>
-            <R20>0.03111267</R20>
-            <R21>-0.35220337</R21>
-            <R22>-0.93540955</R22>
+            <X>0.06915283</X>
+            <Y>6.264786</Y>
+            <Z>0.3267517</Z>
+            <R00>-0.9993286</R00>
+            <R01>-0.0084991455</R01>
+            <R02>-0.035629272</R02>
+            <R10>0.0038757324</R10>
+            <R11>0.942749</R11>
+            <R12>-0.33348083</R12>
+            <R20>0.03642273</R20>
+            <R21>-0.33338928</R21>
+            <R22>-0.94207764</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -26286,23 +26641,23 @@ return rig
           </Vector3>
         </Properties>
       </Item>
-      <Item class="Part" referent="694">
+      <Item class="Part" referent="695">
         <Properties>
-          <string name="Name">Harbor_662</string>
+          <string name="Name">Harbor_663</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
-            <X>0.15800476</X>
-            <Y>5.8980713</Y>
-            <Z>3.670105</Z>
-            <R00>-0.9995117</R00>
-            <R01>-0.0034637451</R01>
-            <R02>-0.03111267</R02>
-            <R10>0.00340271</R10>
-            <R11>0.9758911</R11>
-            <R12>-0.2182312</R12>
-            <R20>0.03111267</R20>
-            <R21>-0.2182312</R21>
-            <R22>-0.97540283</R22>
+            <X>0.18473816</X>
+            <Y>5.0966644</Y>
+            <Z>3.622528</Z>
+            <R00>-0.9993286</R00>
+            <R01>-0.0034332275</R01>
+            <R02>-0.036468506</R02>
+            <R10>0.0038757324</R10>
+            <R11>0.98005676</R11>
+            <R12>-0.19866943</R12>
+            <R20>0.03642273</R20>
+            <R21>-0.19866943</R21>
+            <R22>-0.9793854</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -26317,23 +26672,23 @@ return rig
           </Vector3>
         </Properties>
       </Item>
-      <Item class="Part" referent="695">
+      <Item class="Part" referent="696">
         <Properties>
-          <string name="Name">Harbor_663</string>
+          <string name="Name">Harbor_664</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
-            <X>0.08692932</X>
-            <Y>1.8877563</Y>
-            <Z>1.8255463</Z>
-            <R00>-0.9995117</R00>
-            <R01>0.020141602</R01>
-            <R02>-0.023956299</R02>
-            <R10>0.00340271</R10>
-            <R11>0.8309326</R11>
-            <R12>0.5563507</R12>
-            <R20>0.03111267</R20>
-            <R21>0.55599976</R21>
-            <R22>-0.8305969</R22>
+            <X>0.09346008</X>
+            <Y>0.98088074</Y>
+            <Z>1.555954</Z>
+            <R00>-0.9993286</R00>
+            <R01>0.025390625</R01>
+            <R02>-0.026397705</R02>
+            <R10>0.0038757324</R10>
+            <R11>0.789978</R11>
+            <R12>0.6131134</R12>
+            <R20>0.03642273</R20>
+            <R21>0.61260986</R21>
+            <R22>-0.7895508</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -26348,23 +26703,23 @@ return rig
           </Vector3>
         </Properties>
       </Item>
-      <Item class="Part" referent="696">
+      <Item class="Part" referent="697">
         <Properties>
-          <string name="Name">Harbor_664</string>
+          <string name="Name">Harbor_665</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
-            <X>0.10383606</X>
-            <Y>2.5857391</Y>
-            <Z>2.2925873</Z>
-            <R00>-0.9995117</R00>
-            <R01>0.020141602</R01>
-            <R02>-0.023956299</R02>
-            <R10>0.00340271</R10>
-            <R11>0.8309326</R11>
-            <R12>0.5563507</R12>
-            <R20>0.03111267</R20>
-            <R21>0.55599976</R21>
-            <R22>-0.8305969</R22>
+            <X>0.11479187</X>
+            <Y>1.6444702</Y>
+            <Z>2.0705414</Z>
+            <R00>-0.9993286</R00>
+            <R01>0.025390625</R01>
+            <R02>-0.026397705</R02>
+            <R10>0.0038757324</R10>
+            <R11>0.789978</R11>
+            <R12>0.6131134</R12>
+            <R20>0.03642273</R20>
+            <R21>0.61260986</R21>
+            <R22>-0.7895508</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -26379,54 +26734,23 @@ return rig
           </Vector3>
         </Properties>
       </Item>
-      <Item class="Part" referent="697">
-        <Properties>
-          <string name="Name">Harbor_665</string>
-          <bool name="Anchored">true</bool>
-          <CoordinateFrame name="CFrame">
-            <X>3.3221588</X>
-            <Y>5.3480835</Y>
-            <Z>5.742691</Z>
-            <R00>-0.9995117</R00>
-            <R01>-0.008682251</R01>
-            <R02>-0.030075073</R02>
-            <R10>0.00340271</R10>
-            <R11>0.92489624</R11>
-            <R12>-0.380188</R12>
-            <R20>0.03111267</R20>
-            <R21>-0.3801117</R21>
-            <R22>-0.9244232</R22>
-          </CoordinateFrame>
-          <bool name="CanCollide">false</bool>
-          <bool name="CanTouch">false</bool>
-          <bool name="CastShadow">false</bool>
-          <Color3uint8 name="Color3uint8">14739692</Color3uint8>
-          <token name="Material">1088</token>
-          <token name="shape">1</token>
-          <Vector3 name="size">
-            <X>0.69999695</X>
-            <Y>2.199997</Y>
-            <Z>0.69999695</Z>
-          </Vector3>
-        </Properties>
-      </Item>
       <Item class="Part" referent="698">
         <Properties>
           <string name="Name">Harbor_666</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
-            <X>1.7729187</X>
-            <Y>5.353363</Y>
-            <Z>5.790924</Z>
-            <R00>-0.9995117</R00>
-            <R01>-0.008682251</R01>
-            <R02>-0.030075073</R02>
-            <R10>0.00340271</R10>
-            <R11>0.92489624</R11>
-            <R12>-0.380188</R12>
-            <R20>0.03111267</R20>
-            <R21>-0.3801117</R21>
-            <R22>-0.9244232</R22>
+            <X>3.359024</X>
+            <Y>4.5019073</Y>
+            <Z>5.6670837</Z>
+            <R00>-0.9993286</R00>
+            <R01>-0.009552002</R01>
+            <R02>-0.035354614</R02>
+            <R10>0.0038757324</R10>
+            <R11>0.9323273</R11>
+            <R12>-0.36160278</R12>
+            <R20>0.03642273</R20>
+            <R21>-0.36149597</R21>
+            <R22>-0.9316559</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -26446,18 +26770,18 @@ return rig
           <string name="Name">Harbor_667</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
-            <X>0.22367859</X>
-            <Y>5.3586426</Y>
-            <Z>5.839142</Z>
-            <R00>-0.9995117</R00>
-            <R01>-0.008682251</R01>
-            <R02>-0.030075073</R02>
-            <R10>0.00340271</R10>
-            <R11>0.92489624</R11>
-            <R12>-0.380188</R12>
-            <R20>0.03111267</R20>
-            <R21>-0.3801117</R21>
-            <R22>-0.9244232</R22>
+            <X>1.8100586</X>
+            <Y>4.5079193</Y>
+            <Z>5.723526</Z>
+            <R00>-0.9993286</R00>
+            <R01>-0.009552002</R01>
+            <R02>-0.035354614</R02>
+            <R10>0.0038757324</R10>
+            <R11>0.9323273</R11>
+            <R12>-0.36160278</R12>
+            <R20>0.03642273</R20>
+            <R21>-0.36149597</R21>
+            <R22>-0.9316559</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -26477,18 +26801,18 @@ return rig
           <string name="Name">Harbor_668</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
-            <X>-1.3255615</X>
-            <Y>5.363922</Y>
-            <Z>5.887375</Z>
-            <R00>-0.9995117</R00>
-            <R01>-0.008682251</R01>
-            <R02>-0.030075073</R02>
-            <R10>0.00340271</R10>
-            <R11>0.92489624</R11>
-            <R12>-0.380188</R12>
-            <R20>0.03111267</R20>
-            <R21>-0.3801117</R21>
-            <R22>-0.9244232</R22>
+            <X>0.26109314</X>
+            <Y>4.5139313</Y>
+            <Z>5.7799835</Z>
+            <R00>-0.9993286</R00>
+            <R01>-0.009552002</R01>
+            <R02>-0.035354614</R02>
+            <R10>0.0038757324</R10>
+            <R11>0.9323273</R11>
+            <R12>-0.36160278</R12>
+            <R20>0.03642273</R20>
+            <R21>-0.36149597</R21>
+            <R22>-0.9316559</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -26508,18 +26832,18 @@ return rig
           <string name="Name">Harbor_669</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
-            <X>-2.8748016</X>
-            <Y>5.3692017</Y>
-            <Z>5.9355927</Z>
-            <R00>-0.9995117</R00>
-            <R01>-0.008682251</R01>
-            <R02>-0.030075073</R02>
-            <R10>0.00340271</R10>
-            <R11>0.92489624</R11>
-            <R12>-0.380188</R12>
-            <R20>0.03111267</R20>
-            <R21>-0.3801117</R21>
-            <R22>-0.9244232</R22>
+            <X>-1.287857</X>
+            <Y>4.519928</Y>
+            <Z>5.836426</Z>
+            <R00>-0.9993286</R00>
+            <R01>-0.009552002</R01>
+            <R02>-0.035354614</R02>
+            <R10>0.0038757324</R10>
+            <R11>0.9323273</R11>
+            <R12>-0.36160278</R12>
+            <R20>0.03642273</R20>
+            <R21>-0.36149597</R21>
+            <R22>-0.9316559</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -26539,18 +26863,49 @@ return rig
           <string name="Name">Harbor_670</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
-            <X>2.9164429</X>
-            <Y>8.808716</Y>
-            <Z>5.1864166</Z>
-            <R00>-0.97239685</R00>
-            <R01>-0.23124695</R01>
-            <R02>-0.03111267</R02>
-            <R10>-0.21916199</R10>
-            <R11>0.9509735</R11>
-            <R12>-0.2182312</R12>
-            <R20>0.08004761</R20>
-            <R21>-0.20539856</R21>
-            <R22>-0.97540283</R22>
+            <X>-2.8368225</X>
+            <Y>4.52594</Y>
+            <Z>5.892868</Z>
+            <R00>-0.9993286</R00>
+            <R01>-0.009552002</R01>
+            <R02>-0.035354614</R02>
+            <R10>0.0038757324</R10>
+            <R11>0.9323273</R11>
+            <R12>-0.36160278</R12>
+            <R20>0.03642273</R20>
+            <R21>-0.36149597</R21>
+            <R22>-0.9316559</R22>
+          </CoordinateFrame>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CastShadow">false</bool>
+          <Color3uint8 name="Color3uint8">14739692</Color3uint8>
+          <token name="Material">1088</token>
+          <token name="shape">1</token>
+          <Vector3 name="size">
+            <X>0.69999695</X>
+            <Y>2.199997</Y>
+            <Z>0.69999695</Z>
+          </Vector3>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="703">
+        <Properties>
+          <string name="Name">Harbor_671</string>
+          <bool name="Anchored">true</bool>
+          <CoordinateFrame name="CFrame">
+            <X>2.954544</X>
+            <Y>7.973404</Y>
+            <Z>5.1821747</Z>
+            <R00>-0.972229</R00>
+            <R01>-0.23117065</R01>
+            <R02>-0.036468506</R02>
+            <R10>-0.21965027</R10>
+            <R11>0.95513916</R11>
+            <R12>-0.19866943</R12>
+            <R20>0.08074951</R20>
+            <R21>-0.18513489</R21>
+            <R22>-0.9793854</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -26565,23 +26920,23 @@ return rig
           </Vector3>
         </Properties>
       </Item>
-      <Item class="Part" referent="703">
+      <Item class="Part" referent="704">
         <Properties>
-          <string name="Name">Harbor_671</string>
+          <string name="Name">Harbor_672</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
-            <X>4.080658</X>
-            <Y>9.156372</Y>
-            <Z>0.7655792</Z>
-            <R00>-0.9227295</R00>
-            <R01>0.38497925</R01>
-            <R02>-0.019180298</R02>
-            <R10>0.21650696</R10>
-            <R11>0.4764862</R11>
-            <R12>-0.8521118</R12>
-            <R20>-0.3189087</R20>
-            <R21>-0.7904053</R21>
-            <R22>-0.5230255</R22>
+            <X>4.096054</X>
+            <Y>8.408066</Y>
+            <Z>0.76312256</Z>
+            <R00>-0.92411804</R00>
+            <R01>0.3814087</R01>
+            <R02>-0.02293396</R02>
+            <R10>0.22384644</R10>
+            <R11>0.49176025</R11>
+            <R12>-0.8414612</R12>
+            <R20>-0.30966187</R20>
+            <R21>-0.78274536</R21>
+            <R22>-0.53982544</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -26596,23 +26951,23 @@ return rig
           </Vector3>
         </Properties>
       </Item>
-      <Item class="Part" referent="704">
+      <Item class="Part" referent="705">
         <Properties>
-          <string name="Name">Harbor_672</string>
+          <string name="Name">Harbor_673</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
             <X>5.298462</X>
-            <Y>6.3867188</Y>
-            <Z>-3.8680115</Z>
+            <Y>5.7815094</Y>
+            <Z>-3.9055786</Z>
             <R00>-0.9346466</R00>
             <R01>-0.35559082</R01>
             <R02>0.0012512207</R02>
-            <R10>-0.35124207</R10>
-            <R11>0.92263794</R11>
-            <R12>-0.15931702</R12>
-            <R20>0.055496216</R20>
-            <R21>-0.14933777</R21>
-            <R22>-0.9872284</R22>
+            <R10>-0.35317993</R10>
+            <R11>0.9278717</R11>
+            <R12>-0.1197052</R12>
+            <R20>0.041397095</R20>
+            <R21>-0.112335205</R21>
+            <R22>-0.9928131</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -26624,37 +26979,6 @@ return rig
             <X>2.100006</X>
             <Y>6</Y>
             <Z>2.399994</Z>
-          </Vector3>
-        </Properties>
-      </Item>
-      <Item class="Part" referent="705">
-        <Properties>
-          <string name="Name">Harbor_673</string>
-          <bool name="Anchored">true</bool>
-          <CoordinateFrame name="CFrame">
-            <X>6.348068</X>
-            <Y>6.488983</Y>
-            <Z>-3.8493958</Z>
-            <R00>-0.9273529</R00>
-            <R01>-0.37420654</R01>
-            <R02>0.0012969971</R02>
-            <R10>-0.36901855</R10>
-            <R11>0.91389465</R11>
-            <R12>-0.1691742</R12>
-            <R20>0.06213379</R20>
-            <R21>-0.15736389</R21>
-            <R22>-0.98558044</R22>
-          </CoordinateFrame>
-          <bool name="CanCollide">false</bool>
-          <bool name="CanTouch">false</bool>
-          <bool name="CastShadow">false</bool>
-          <Color3uint8 name="Color3uint8">16745043</Color3uint8>
-          <token name="Material">288</token>
-          <token name="shape">1</token>
-          <Vector3 name="size">
-            <X>0.6799927</X>
-            <Y>4</Y>
-            <Z>1</Z>
           </Vector3>
         </Properties>
       </Item>
@@ -26663,29 +26987,29 @@ return rig
           <string name="Name">Harbor_674</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
-            <X>5.298462</X>
-            <Y>6.995407</Y>
-            <Z>-7.2130737</Z>
-            <R00>-0.9346466</R00>
-            <R01>-0.35559082</R01>
-            <R02>0.0012512207</R02>
-            <R10>-0.35124207</R10>
-            <R11>0.92263794</R11>
-            <R12>-0.15931702</R12>
-            <R20>0.055496216</R20>
-            <R21>-0.14933777</R21>
-            <R22>-0.9872284</R22>
+            <X>6.348068</X>
+            <Y>5.88295</Y>
+            <Z>-3.882904</Z>
+            <R00>-0.9273529</R00>
+            <R01>-0.37420654</R01>
+            <R02>0.0012969971</R02>
+            <R10>-0.37120056</R10>
+            <R11>0.9194641</R11>
+            <R12>-0.12963867</R12>
+            <R20>0.047317505</R20>
+            <R21>-0.12069702</R21>
+            <R22>-0.9915619</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
           <bool name="CastShadow">false</bool>
-          <Color3uint8 name="Color3uint8">6636373</Color3uint8>
-          <token name="Material">1088</token>
+          <Color3uint8 name="Color3uint8">16745043</Color3uint8>
+          <token name="Material">288</token>
           <token name="shape">1</token>
           <Vector3 name="size">
-            <X>2.100006</X>
-            <Y>6</Y>
-            <Z>2.399994</Z>
+            <X>0.6799927</X>
+            <Y>4</Y>
+            <Z>1</Z>
           </Vector3>
         </Properties>
       </Item>
@@ -26694,29 +27018,29 @@ return rig
           <string name="Name">Harbor_675</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
-            <X>6.348068</X>
-            <Y>7.097687</Y>
-            <Z>-7.1944733</Z>
-            <R00>-0.9273529</R00>
-            <R01>-0.37420654</R01>
-            <R02>0.0012969971</R02>
-            <R10>-0.36901855</R10>
-            <R11>0.91389465</R11>
-            <R12>-0.1691742</R12>
-            <R20>0.06213379</R20>
-            <R21>-0.15736389</R21>
-            <R22>-0.98558044</R22>
+            <X>5.298462</X>
+            <Y>6.5234833</Y>
+            <Z>-7.223633</Z>
+            <R00>-0.9346466</R00>
+            <R01>-0.35559082</R01>
+            <R02>0.0012512207</R02>
+            <R10>-0.35317993</R10>
+            <R11>0.9278717</R11>
+            <R12>-0.1197052</R12>
+            <R20>0.041397095</R20>
+            <R21>-0.112335205</R21>
+            <R22>-0.9928131</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
           <bool name="CastShadow">false</bool>
-          <Color3uint8 name="Color3uint8">16745043</Color3uint8>
-          <token name="Material">288</token>
+          <Color3uint8 name="Color3uint8">6636373</Color3uint8>
+          <token name="Material">1088</token>
           <token name="shape">1</token>
           <Vector3 name="size">
-            <X>0.6799927</X>
-            <Y>4</Y>
-            <Z>1</Z>
+            <X>2.100006</X>
+            <Y>6</Y>
+            <Z>2.399994</Z>
           </Vector3>
         </Properties>
       </Item>
@@ -26725,29 +27049,29 @@ return rig
           <string name="Name">Harbor_676</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
-            <X>5.298462</X>
-            <Y>7.6041107</Y>
-            <Z>-10.558151</Z>
-            <R00>-0.9346466</R00>
-            <R01>-0.35559082</R01>
-            <R02>0.0012512207</R02>
-            <R10>-0.35124207</R10>
-            <R11>0.92263794</R11>
-            <R12>-0.15931702</R12>
-            <R20>0.055496216</R20>
-            <R21>-0.14933777</R21>
-            <R22>-0.9872284</R22>
+            <X>6.348068</X>
+            <Y>6.624939</Y>
+            <Z>-7.200943</Z>
+            <R00>-0.9273529</R00>
+            <R01>-0.37420654</R01>
+            <R02>0.0012969971</R02>
+            <R10>-0.37120056</R10>
+            <R11>0.9194641</R11>
+            <R12>-0.12963867</R12>
+            <R20>0.047317505</R20>
+            <R21>-0.12069702</R21>
+            <R22>-0.9915619</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
           <bool name="CastShadow">false</bool>
-          <Color3uint8 name="Color3uint8">6636373</Color3uint8>
-          <token name="Material">1088</token>
+          <Color3uint8 name="Color3uint8">16745043</Color3uint8>
+          <token name="Material">288</token>
           <token name="shape">1</token>
           <Vector3 name="size">
-            <X>2.100006</X>
-            <Y>6</Y>
-            <Z>2.399994</Z>
+            <X>0.6799927</X>
+            <Y>4</Y>
+            <Z>1</Z>
           </Vector3>
         </Properties>
       </Item>
@@ -26756,29 +27080,29 @@ return rig
           <string name="Name">Harbor_677</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
-            <X>6.348068</X>
-            <Y>7.7063904</Y>
-            <Z>-10.5395355</Z>
-            <R00>-0.9273529</R00>
-            <R01>-0.37420654</R01>
-            <R02>0.0012969971</R02>
-            <R10>-0.36901855</R10>
-            <R11>0.91389465</R11>
-            <R12>-0.1691742</R12>
-            <R20>0.06213379</R20>
-            <R21>-0.15736389</R21>
-            <R22>-0.98558044</R22>
+            <X>5.298462</X>
+            <Y>7.2654724</Y>
+            <Z>-10.541687</Z>
+            <R00>-0.9346466</R00>
+            <R01>-0.35559082</R01>
+            <R02>0.0012512207</R02>
+            <R10>-0.35317993</R10>
+            <R11>0.9278717</R11>
+            <R12>-0.1197052</R12>
+            <R20>0.041397095</R20>
+            <R21>-0.112335205</R21>
+            <R22>-0.9928131</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
           <bool name="CastShadow">false</bool>
-          <Color3uint8 name="Color3uint8">16745043</Color3uint8>
-          <token name="Material">288</token>
+          <Color3uint8 name="Color3uint8">6636373</Color3uint8>
+          <token name="Material">1088</token>
           <token name="shape">1</token>
           <Vector3 name="size">
-            <X>0.6799927</X>
-            <Y>4</Y>
-            <Z>1</Z>
+            <X>2.100006</X>
+            <Y>6</Y>
+            <Z>2.399994</Z>
           </Vector3>
         </Properties>
       </Item>
@@ -26787,29 +27111,29 @@ return rig
           <string name="Name">Harbor_678</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
-            <X>5.298462</X>
-            <Y>8.212814</Y>
-            <Z>-13.9032135</Z>
-            <R00>-0.9346466</R00>
-            <R01>-0.35559082</R01>
-            <R02>0.0012512207</R02>
-            <R10>-0.35124207</R10>
-            <R11>0.92263794</R11>
-            <R12>-0.15931702</R12>
-            <R20>0.055496216</R20>
-            <R21>-0.14933777</R21>
-            <R22>-0.9872284</R22>
+            <X>6.348068</X>
+            <Y>7.366913</Y>
+            <Z>-10.518997</Z>
+            <R00>-0.9273529</R00>
+            <R01>-0.37420654</R01>
+            <R02>0.0012969971</R02>
+            <R10>-0.37120056</R10>
+            <R11>0.9194641</R11>
+            <R12>-0.12963867</R12>
+            <R20>0.047317505</R20>
+            <R21>-0.12069702</R21>
+            <R22>-0.9915619</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
           <bool name="CastShadow">false</bool>
-          <Color3uint8 name="Color3uint8">6636373</Color3uint8>
-          <token name="Material">1088</token>
+          <Color3uint8 name="Color3uint8">16745043</Color3uint8>
+          <token name="Material">288</token>
           <token name="shape">1</token>
           <Vector3 name="size">
-            <X>2.100006</X>
-            <Y>6</Y>
-            <Z>2.399994</Z>
+            <X>0.6799927</X>
+            <Y>4</Y>
+            <Z>1</Z>
           </Vector3>
         </Properties>
       </Item>
@@ -26818,49 +27142,18 @@ return rig
           <string name="Name">Harbor_679</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
-            <X>6.348068</X>
-            <Y>8.315094</Y>
-            <Z>-13.884613</Z>
-            <R00>-0.9273529</R00>
-            <R01>-0.37420654</R01>
-            <R02>0.0012969971</R02>
-            <R10>-0.36901855</R10>
-            <R11>0.91389465</R11>
-            <R12>-0.1691742</R12>
-            <R20>0.06213379</R20>
-            <R21>-0.15736389</R21>
-            <R22>-0.98558044</R22>
-          </CoordinateFrame>
-          <bool name="CanCollide">false</bool>
-          <bool name="CanTouch">false</bool>
-          <bool name="CastShadow">false</bool>
-          <Color3uint8 name="Color3uint8">16745043</Color3uint8>
-          <token name="Material">288</token>
-          <token name="shape">1</token>
-          <Vector3 name="size">
-            <X>0.6799927</X>
-            <Y>4</Y>
-            <Z>1</Z>
-          </Vector3>
-        </Properties>
-      </Item>
-      <Item class="Part" referent="712">
-        <Properties>
-          <string name="Name">Harbor_680</string>
-          <bool name="Anchored">true</bool>
-          <CoordinateFrame name="CFrame">
             <X>5.298462</X>
-            <Y>8.821518</Y>
-            <Z>-17.248291</Z>
+            <Y>8.007446</Y>
+            <Z>-13.859741</Z>
             <R00>-0.9346466</R00>
             <R01>-0.35559082</R01>
             <R02>0.0012512207</R02>
-            <R10>-0.35124207</R10>
-            <R11>0.92263794</R11>
-            <R12>-0.15931702</R12>
-            <R20>0.055496216</R20>
-            <R21>-0.14933777</R21>
-            <R22>-0.9872284</R22>
+            <R10>-0.35317993</R10>
+            <R11>0.9278717</R11>
+            <R12>-0.1197052</R12>
+            <R20>0.041397095</R20>
+            <R21>-0.112335205</R21>
+            <R22>-0.9928131</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -26875,23 +27168,23 @@ return rig
           </Vector3>
         </Properties>
       </Item>
-      <Item class="Part" referent="713">
+      <Item class="Part" referent="712">
         <Properties>
-          <string name="Name">Harbor_681</string>
+          <string name="Name">Harbor_680</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
             <X>6.348068</X>
-            <Y>8.923782</Y>
-            <Z>-17.229675</Z>
+            <Y>8.108887</Y>
+            <Z>-13.837051</Z>
             <R00>-0.9273529</R00>
             <R01>-0.37420654</R01>
             <R02>0.0012969971</R02>
-            <R10>-0.36901855</R10>
-            <R11>0.91389465</R11>
-            <R12>-0.1691742</R12>
-            <R20>0.06213379</R20>
-            <R21>-0.15736389</R21>
-            <R22>-0.98558044</R22>
+            <R10>-0.37120056</R10>
+            <R11>0.9194641</R11>
+            <R12>-0.12963867</R12>
+            <R20>0.047317505</R20>
+            <R21>-0.12069702</R21>
+            <R22>-0.9915619</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -26906,23 +27199,85 @@ return rig
           </Vector3>
         </Properties>
       </Item>
+      <Item class="Part" referent="713">
+        <Properties>
+          <string name="Name">Harbor_681</string>
+          <bool name="Anchored">true</bool>
+          <CoordinateFrame name="CFrame">
+            <X>5.298462</X>
+            <Y>8.74942</Y>
+            <Z>-17.177795</Z>
+            <R00>-0.9346466</R00>
+            <R01>-0.35559082</R01>
+            <R02>0.0012512207</R02>
+            <R10>-0.35317993</R10>
+            <R11>0.9278717</R11>
+            <R12>-0.1197052</R12>
+            <R20>0.041397095</R20>
+            <R21>-0.112335205</R21>
+            <R22>-0.9928131</R22>
+          </CoordinateFrame>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CastShadow">false</bool>
+          <Color3uint8 name="Color3uint8">6636373</Color3uint8>
+          <token name="Material">1088</token>
+          <token name="shape">1</token>
+          <Vector3 name="size">
+            <X>2.100006</X>
+            <Y>6</Y>
+            <Z>2.399994</Z>
+          </Vector3>
+        </Properties>
+      </Item>
       <Item class="Part" referent="714">
         <Properties>
           <string name="Name">Harbor_682</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
+            <X>6.348068</X>
+            <Y>8.850876</Y>
+            <Z>-17.155106</Z>
+            <R00>-0.9273529</R00>
+            <R01>-0.37420654</R01>
+            <R02>0.0012969971</R02>
+            <R10>-0.37120056</R10>
+            <R11>0.9194641</R11>
+            <R12>-0.12963867</R12>
+            <R20>0.047317505</R20>
+            <R21>-0.12069702</R21>
+            <R22>-0.9915619</R22>
+          </CoordinateFrame>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CastShadow">false</bool>
+          <Color3uint8 name="Color3uint8">16745043</Color3uint8>
+          <token name="Material">288</token>
+          <token name="shape">1</token>
+          <Vector3 name="size">
+            <X>0.6799927</X>
+            <Y>4</Y>
+            <Z>1</Z>
+          </Vector3>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="715">
+        <Properties>
+          <string name="Name">Harbor_683</string>
+          <bool name="Anchored">true</bool>
+          <CoordinateFrame name="CFrame">
             <X>5.007492</X>
-            <Y>4.25058</Y>
-            <Z>-5.536087</Z>
+            <Y>3.7143402</Y>
+            <Z>-5.659897</Z>
             <R00>-0.96284485</R00>
             <R01>-0.2700348</R01>
             <R02>-0.0015716553</R02>
-            <R10>-0.22229004</R10>
-            <R11>0.7893219</R11>
-            <R12>0.57232666</R12>
-            <R20>-0.15330505</R20>
-            <R21>0.5514221</R21>
-            <R22>-0.8200226</R22>
+            <R10>-0.21580505</R10>
+            <R11>0.7659912</R11>
+            <R12>0.60554504</R12>
+            <R20>-0.16230774</R20>
+            <R21>0.5833893</R21>
+            <R22>-0.7958069</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -26937,23 +27292,23 @@ return rig
           </Vector3>
         </Properties>
       </Item>
-      <Item class="Part" referent="715">
+      <Item class="Part" referent="716">
         <Properties>
-          <string name="Name">Harbor_683</string>
+          <string name="Name">Harbor_684</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
             <X>6.0187073</X>
-            <Y>1.4445038</Y>
-            <Z>-6.7457886</Z>
+            <Y>0.9603424</Y>
+            <Z>-6.9838867</Z>
             <R00>-1</R00>
             <R01>-0.0034484863</R01>
-            <R02>0.0015106201</R02>
-            <R10>-0.0037078857</R10>
-            <R11>0.97351074</R11>
-            <R12>-0.22860718</R12>
-            <R20>-0.0006713867</R20>
-            <R21>-0.22860718</R21>
-            <R22>-0.97351074</R22>
+            <R02>0.0014953613</R02>
+            <R10>-0.0036773682</R10>
+            <R11>0.9820862</R11>
+            <R12>-0.18840027</R12>
+            <R20>-0.0008239746</R20>
+            <R21>-0.18841553</R21>
+            <R22>-0.9820862</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -26968,54 +27323,23 @@ return rig
           </Vector3>
         </Properties>
       </Item>
-      <Item class="Part" referent="716">
-        <Properties>
-          <string name="Name">Harbor_684</string>
-          <bool name="Anchored">true</bool>
-          <CoordinateFrame name="CFrame">
-            <X>7.027954</X>
-            <Y>-1.3150177</Y>
-            <Z>-5.287552</Z>
-            <R00>-1</R00>
-            <R01>-0.003616333</R01>
-            <R02>-0.0010681152</R02>
-            <R10>-0.0037078857</R10>
-            <R11>0.89186096</R11>
-            <R12>0.45230103</R12>
-            <R20>-0.0006713867</R20>
-            <R21>0.45230103</R21>
-            <R22>-0.89186096</R22>
-          </CoordinateFrame>
-          <bool name="CanCollide">false</bool>
-          <bool name="CanTouch">false</bool>
-          <bool name="CastShadow">false</bool>
-          <Color3uint8 name="Color3uint8">14739692</Color3uint8>
-          <token name="Material">1088</token>
-          <token name="shape">1</token>
-          <Vector3 name="size">
-            <X>0.75</X>
-            <Y>1</Y>
-            <Z>4</Z>
-          </Vector3>
-        </Properties>
-      </Item>
       <Item class="Part" referent="717">
         <Properties>
           <string name="Name">Harbor_685</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
-            <X>6.0279694</X>
-            <Y>-1.3187256</Y>
-            <Z>-5.2882233</Z>
+            <X>7.0279694</X>
+            <Y>-1.856781</Y>
+            <Z>-5.6403046</Z>
             <R00>-1</R00>
-            <R01>-0.003616333</R01>
-            <R02>-0.0010681152</R02>
-            <R10>-0.0037078857</R10>
-            <R11>0.89186096</R11>
-            <R12>0.45230103</R12>
-            <R20>-0.0006713867</R20>
-            <R21>0.45230103</R21>
-            <R22>-0.89186096</R22>
+            <R01>-0.0036010742</R01>
+            <R02>-0.001083374</R02>
+            <R10>-0.0036773682</R10>
+            <R11>0.8725128</R11>
+            <R12>0.48857117</R12>
+            <R20>-0.0008239746</R20>
+            <R21>0.48857117</R21>
+            <R22>-0.8725281</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -27035,18 +27359,18 @@ return rig
           <string name="Name">Harbor_686</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
-            <X>5.0279694</X>
-            <Y>-1.3224335</Y>
-            <Z>-5.2888947</Z>
+            <X>6.0279694</X>
+            <Y>-1.8604584</Y>
+            <Z>-5.6411285</Z>
             <R00>-1</R00>
-            <R01>-0.003616333</R01>
-            <R02>-0.0010681152</R02>
-            <R10>-0.0037078857</R10>
-            <R11>0.89186096</R11>
-            <R12>0.45230103</R12>
-            <R20>-0.0006713867</R20>
-            <R21>0.45230103</R21>
-            <R22>-0.89186096</R22>
+            <R01>-0.0036010742</R01>
+            <R02>-0.001083374</R02>
+            <R10>-0.0036773682</R10>
+            <R11>0.8725128</R11>
+            <R12>0.48857117</R12>
+            <R20>-0.0008239746</R20>
+            <R21>0.48857117</R21>
+            <R22>-0.8725281</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -27066,80 +27390,18 @@ return rig
           <string name="Name">Harbor_687</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
-            <X>5.007492</X>
-            <Y>6.2346954</Y>
-            <Z>-16.439651</Z>
-            <R00>-0.9628296</R00>
-            <R01>-0.27011108</R01>
-            <R02>-0.0013580322</R02>
-            <R10>-0.23088074</R10>
-            <R11>0.8203125</R11>
-            <R12>0.52323914</R12>
-            <R20>-0.14021301</R20>
-            <R21>0.5041046</R21>
-            <R22>-0.8521881</R22>
-          </CoordinateFrame>
-          <bool name="CanCollide">false</bool>
-          <bool name="CanTouch">false</bool>
-          <bool name="CastShadow">false</bool>
-          <Color3uint8 name="Color3uint8">6636373</Color3uint8>
-          <token name="Material">1088</token>
-          <token name="shape">1</token>
-          <Vector3 name="size">
-            <X>4.100006</X>
-            <Y>6</Y>
-            <Z>5</Z>
-          </Vector3>
-        </Properties>
-      </Item>
-      <Item class="Part" referent="720">
-        <Properties>
-          <string name="Name">Harbor_688</string>
-          <bool name="Anchored">true</bool>
-          <CoordinateFrame name="CFrame">
-            <X>6.0188446</X>
-            <Y>3.3624573</Y>
-            <Z>-17.482407</Z>
+            <X>5.0279846</X>
+            <Y>-1.8641205</Y>
+            <Z>-5.6419525</Z>
             <R00>-1</R00>
-            <R01>-0.0033569336</R01>
-            <R02>0.0017089844</R02>
-            <R10>-0.0037078857</R10>
-            <R11>0.9584198</R11>
-            <R12>-0.2853241</R12>
-            <R20>-0.0006713867</R20>
-            <R21>-0.2853241</R21>
-            <R22>-0.95843506</R22>
-          </CoordinateFrame>
-          <bool name="CanCollide">false</bool>
-          <bool name="CanTouch">false</bool>
-          <bool name="CastShadow">false</bool>
-          <Color3uint8 name="Color3uint8">1319221</Color3uint8>
-          <token name="Material">1088</token>
-          <token name="shape">1</token>
-          <Vector3 name="size">
-            <X>3.399994</X>
-            <Y>5</Y>
-            <Z>3.800003</Z>
-          </Vector3>
-        </Properties>
-      </Item>
-      <Item class="Part" referent="721">
-        <Properties>
-          <string name="Name">Harbor_689</string>
-          <bool name="Anchored">true</bool>
-          <CoordinateFrame name="CFrame">
-            <X>7.027649</X>
-            <Y>0.6931915</Y>
-            <Z>-15.864578</Z>
-            <R00>-1</R00>
-            <R01>-0.0036621094</R01>
-            <R02>-0.0008544922</R02>
-            <R10>-0.0037078857</R10>
-            <R11>0.91685486</R11>
-            <R12>0.39920044</R12>
-            <R20>-0.0006713867</R20>
-            <R21>0.39920044</R21>
-            <R22>-0.91685486</R22>
+            <R01>-0.0036010742</R01>
+            <R02>-0.001083374</R02>
+            <R10>-0.0036773682</R10>
+            <R11>0.8725128</R11>
+            <R12>0.48857117</R12>
+            <R20>-0.0008239746</R20>
+            <R21>0.48857117</R21>
+            <R22>-0.8725281</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -27154,23 +27416,85 @@ return rig
           </Vector3>
         </Properties>
       </Item>
+      <Item class="Part" referent="720">
+        <Properties>
+          <string name="Name">Harbor_688</string>
+          <bool name="Anchored">true</bool>
+          <CoordinateFrame name="CFrame">
+            <X>5.007492</X>
+            <Y>6.1319275</Y>
+            <Z>-16.47107</Z>
+            <R00>-0.9628296</R00>
+            <R01>-0.27011108</R01>
+            <R02>-0.0013580322</R02>
+            <R10>-0.22525024</R10>
+            <R11>0.8000946</R11>
+            <R12>0.5559845</R12>
+            <R20>-0.14909363</R20>
+            <R21>0.535614</R21>
+            <R22>-0.831192</R22>
+          </CoordinateFrame>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CastShadow">false</bool>
+          <Color3uint8 name="Color3uint8">6636373</Color3uint8>
+          <token name="Material">1088</token>
+          <token name="shape">1</token>
+          <Vector3 name="size">
+            <X>4.100006</X>
+            <Y>6</Y>
+            <Z>5</Z>
+          </Vector3>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="721">
+        <Properties>
+          <string name="Name">Harbor_689</string>
+          <bool name="Anchored">true</bool>
+          <CoordinateFrame name="CFrame">
+            <X>6.0188446</X>
+            <Y>3.3023987</Y>
+            <Z>-17.624725</Z>
+            <R00>-1</R00>
+            <R01>-0.0033569336</R01>
+            <R02>0.0017089844</R02>
+            <R10>-0.0036773682</R10>
+            <R11>0.9687958</R11>
+            <R12>-0.24784851</R12>
+            <R20>-0.0008239746</R20>
+            <R21>-0.24784851</R21>
+            <R22>-0.9687958</R22>
+          </CoordinateFrame>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CastShadow">false</bool>
+          <Color3uint8 name="Color3uint8">1319221</Color3uint8>
+          <token name="Material">1088</token>
+          <token name="shape">1</token>
+          <Vector3 name="size">
+            <X>3.399994</X>
+            <Y>5</Y>
+            <Z>3.800003</Z>
+          </Vector3>
+        </Properties>
+      </Item>
       <Item class="Part" referent="722">
         <Properties>
           <string name="Name">Harbor_690</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
-            <X>6.027664</X>
-            <Y>0.6894989</Y>
-            <Z>-15.86525</Z>
+            <X>7.027649</X>
+            <Y>0.57225037</Y>
+            <Z>-16.111893</Z>
             <R00>-1</R00>
             <R01>-0.0036621094</R01>
             <R02>-0.0008544922</R02>
-            <R10>-0.0037078857</R10>
-            <R11>0.91685486</R11>
-            <R12>0.39920044</R12>
-            <R20>-0.0006713867</R20>
-            <R21>0.39920044</R21>
-            <R22>-0.91685486</R22>
+            <R10>-0.0036773682</R10>
+            <R11>0.90063477</R11>
+            <R12>0.43455505</R12>
+            <R20>-0.0008239746</R20>
+            <R21>0.43455505</R21>
+            <R22>-0.90065</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -27190,18 +27514,18 @@ return rig
           <string name="Name">Harbor_691</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
-            <X>5.027664</X>
-            <Y>0.685791</Y>
-            <Z>-15.865921</Z>
+            <X>6.027649</X>
+            <Y>0.568573</Y>
+            <Z>-16.112717</Z>
             <R00>-1</R00>
             <R01>-0.0036621094</R01>
             <R02>-0.0008544922</R02>
-            <R10>-0.0037078857</R10>
-            <R11>0.91685486</R11>
-            <R12>0.39920044</R12>
-            <R20>-0.0006713867</R20>
-            <R21>0.39920044</R21>
-            <R22>-0.91685486</R22>
+            <R10>-0.0036773682</R10>
+            <R11>0.90063477</R11>
+            <R12>0.43455505</R12>
+            <R20>-0.0008239746</R20>
+            <R21>0.43455505</R21>
+            <R22>-0.90065</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -27221,452 +27545,18 @@ return rig
           <string name="Name">Harbor_692</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
-            <X>-2.4809113</X>
-            <Y>8.827103</Y>
-            <Z>5.354416</Z>
-            <R00>-0.97398376</R00>
-            <R01>0.2244873</R01>
-            <R02>-0.03111267</R02>
-            <R10>0.22579956</R10>
-            <R11>0.9494171</R11>
-            <R12>-0.2182312</R12>
-            <R20>-0.019454956</R20>
-            <R21>-0.21957397</R21>
-            <R22>-0.97540283</R22>
-          </CoordinateFrame>
-          <bool name="CanCollide">false</bool>
-          <bool name="CanTouch">false</bool>
-          <bool name="CastShadow">false</bool>
-          <Color3uint8 name="Color3uint8">16745043</Color3uint8>
-          <token name="Material">288</token>
-          <token name="shape">1</token>
-          <Vector3 name="size">
-            <X>2.5</X>
-            <Y>0.8500061</Y>
-            <Z>0.58000183</Z>
-          </Vector3>
-        </Properties>
-      </Item>
-      <Item class="Part" referent="725">
-        <Properties>
-          <string name="Name">Harbor_693</string>
-          <bool name="Anchored">true</bool>
-          <CoordinateFrame name="CFrame">
-            <X>-3.9154205</X>
-            <Y>9.183609</Y>
-            <Z>1.0144806</Z>
-            <R00>-0.9025574</R00>
-            <R01>-0.43014526</R01>
-            <R02>-0.019180298</R02>
-            <R10>-0.21029663</R10>
-            <R11>0.4792633</R11>
-            <R12>-0.8521118</R12>
-            <R20>0.37571716</R20>
-            <R21>-0.76504517</R21>
-            <R22>-0.5230255</R22>
-          </CoordinateFrame>
-          <bool name="CanCollide">false</bool>
-          <bool name="CanTouch">false</bool>
-          <bool name="CastShadow">false</bool>
-          <Color3uint8 name="Color3uint8">14739692</Color3uint8>
-          <token name="Material">1088</token>
-          <token name="shape">1</token>
-          <Vector3 name="size">
-            <X>1.5</X>
-            <Y>7</Y>
-            <Z>2</Z>
-          </Vector3>
-        </Properties>
-      </Item>
-      <Item class="Part" referent="726">
-        <Properties>
-          <string name="Name">Harbor_694</string>
-          <bool name="Anchored">true</bool>
-          <CoordinateFrame name="CFrame">
-            <X>-5.301468</X>
-            <Y>6.3474426</Y>
-            <Z>-3.8751526</Z>
-            <R00>-0.9371338</R00>
-            <R01>0.34895325</R01>
-            <R02>0.0012512207</R02>
-            <R10>0.34429932</R10>
-            <R11>0.9252472</R11>
-            <R12>-0.15931702</R12>
-            <R20>-0.056762695</R20>
-            <R21>-0.14886475</R21>
-            <R22>-0.9872284</R22>
-          </CoordinateFrame>
-          <bool name="CanCollide">false</bool>
-          <bool name="CanTouch">false</bool>
-          <bool name="CastShadow">false</bool>
-          <Color3uint8 name="Color3uint8">6636373</Color3uint8>
-          <token name="Material">1088</token>
-          <token name="shape">1</token>
-          <Vector3 name="size">
-            <X>2.100006</X>
-            <Y>6</Y>
-            <Z>2.399994</Z>
-          </Vector3>
-        </Properties>
-      </Item>
-      <Item class="Part" referent="727">
-        <Properties>
-          <string name="Name">Harbor_695</string>
-          <bool name="Anchored">true</bool>
-          <CoordinateFrame name="CFrame">
-            <X>-6.351837</X>
-            <Y>6.4419403</Y>
-            <Z>-3.857956</Z>
-            <R00>-0.9299774</R00>
-            <R01>0.36763</R01>
-            <R02>0.0012969971</R02>
-            <R10>0.36213684</R10>
-            <R11>0.91664124</R11>
-            <R12>-0.1691742</R12>
-            <R20>-0.06338501</R20>
-            <R21>-0.15686035</R21>
-            <R22>-0.98558044</R22>
-          </CoordinateFrame>
-          <bool name="CanCollide">false</bool>
-          <bool name="CanTouch">false</bool>
-          <bool name="CastShadow">false</bool>
-          <Color3uint8 name="Color3uint8">16745043</Color3uint8>
-          <token name="Material">288</token>
-          <token name="shape">1</token>
-          <Vector3 name="size">
-            <X>0.6799927</X>
-            <Y>4</Y>
-            <Z>1</Z>
-          </Vector3>
-        </Properties>
-      </Item>
-      <Item class="Part" referent="728">
-        <Properties>
-          <string name="Name">Harbor_696</string>
-          <bool name="Anchored">true</bool>
-          <CoordinateFrame name="CFrame">
-            <X>-5.301468</X>
-            <Y>6.9561462</Y>
-            <Z>-7.22023</Z>
-            <R00>-0.9371338</R00>
-            <R01>0.34895325</R01>
-            <R02>0.0012512207</R02>
-            <R10>0.34429932</R10>
-            <R11>0.9252472</R11>
-            <R12>-0.15931702</R12>
-            <R20>-0.056762695</R20>
-            <R21>-0.14886475</R21>
-            <R22>-0.9872284</R22>
-          </CoordinateFrame>
-          <bool name="CanCollide">false</bool>
-          <bool name="CanTouch">false</bool>
-          <bool name="CastShadow">false</bool>
-          <Color3uint8 name="Color3uint8">6636373</Color3uint8>
-          <token name="Material">1088</token>
-          <token name="shape">1</token>
-          <Vector3 name="size">
-            <X>2.100006</X>
-            <Y>6</Y>
-            <Z>2.399994</Z>
-          </Vector3>
-        </Properties>
-      </Item>
-      <Item class="Part" referent="729">
-        <Properties>
-          <string name="Name">Harbor_697</string>
-          <bool name="Anchored">true</bool>
-          <CoordinateFrame name="CFrame">
-            <X>-6.351837</X>
-            <Y>7.0506287</Y>
-            <Z>-7.2030334</Z>
-            <R00>-0.9299774</R00>
-            <R01>0.36763</R01>
-            <R02>0.0012969971</R02>
-            <R10>0.36213684</R10>
-            <R11>0.91664124</R11>
-            <R12>-0.1691742</R12>
-            <R20>-0.06338501</R20>
-            <R21>-0.15686035</R21>
-            <R22>-0.98558044</R22>
-          </CoordinateFrame>
-          <bool name="CanCollide">false</bool>
-          <bool name="CanTouch">false</bool>
-          <bool name="CastShadow">false</bool>
-          <Color3uint8 name="Color3uint8">16745043</Color3uint8>
-          <token name="Material">288</token>
-          <token name="shape">1</token>
-          <Vector3 name="size">
-            <X>0.6799927</X>
-            <Y>4</Y>
-            <Z>1</Z>
-          </Vector3>
-        </Properties>
-      </Item>
-      <Item class="Part" referent="730">
-        <Properties>
-          <string name="Name">Harbor_698</string>
-          <bool name="Anchored">true</bool>
-          <CoordinateFrame name="CFrame">
-            <X>-5.301468</X>
-            <Y>7.5648346</Y>
-            <Z>-10.565292</Z>
-            <R00>-0.9371338</R00>
-            <R01>0.34895325</R01>
-            <R02>0.0012512207</R02>
-            <R10>0.34429932</R10>
-            <R11>0.9252472</R11>
-            <R12>-0.15931702</R12>
-            <R20>-0.056762695</R20>
-            <R21>-0.14886475</R21>
-            <R22>-0.9872284</R22>
-          </CoordinateFrame>
-          <bool name="CanCollide">false</bool>
-          <bool name="CanTouch">false</bool>
-          <bool name="CastShadow">false</bool>
-          <Color3uint8 name="Color3uint8">6636373</Color3uint8>
-          <token name="Material">1088</token>
-          <token name="shape">1</token>
-          <Vector3 name="size">
-            <X>2.100006</X>
-            <Y>6</Y>
-            <Z>2.399994</Z>
-          </Vector3>
-        </Properties>
-      </Item>
-      <Item class="Part" referent="731">
-        <Properties>
-          <string name="Name">Harbor_699</string>
-          <bool name="Anchored">true</bool>
-          <CoordinateFrame name="CFrame">
-            <X>-6.351837</X>
-            <Y>7.6593323</Y>
-            <Z>-10.548096</Z>
-            <R00>-0.9299774</R00>
-            <R01>0.36763</R01>
-            <R02>0.0012969971</R02>
-            <R10>0.36213684</R10>
-            <R11>0.91664124</R11>
-            <R12>-0.1691742</R12>
-            <R20>-0.06338501</R20>
-            <R21>-0.15686035</R21>
-            <R22>-0.98558044</R22>
-          </CoordinateFrame>
-          <bool name="CanCollide">false</bool>
-          <bool name="CanTouch">false</bool>
-          <bool name="CastShadow">false</bool>
-          <Color3uint8 name="Color3uint8">16745043</Color3uint8>
-          <token name="Material">288</token>
-          <token name="shape">1</token>
-          <Vector3 name="size">
-            <X>0.6799927</X>
-            <Y>4</Y>
-            <Z>1</Z>
-          </Vector3>
-        </Properties>
-      </Item>
-      <Item class="Part" referent="732">
-        <Properties>
-          <string name="Name">Harbor_700</string>
-          <bool name="Anchored">true</bool>
-          <CoordinateFrame name="CFrame">
-            <X>-5.301468</X>
-            <Y>8.173538</Y>
-            <Z>-13.91037</Z>
-            <R00>-0.9371338</R00>
-            <R01>0.34895325</R01>
-            <R02>0.0012512207</R02>
-            <R10>0.34429932</R10>
-            <R11>0.9252472</R11>
-            <R12>-0.15931702</R12>
-            <R20>-0.056762695</R20>
-            <R21>-0.14886475</R21>
-            <R22>-0.9872284</R22>
-          </CoordinateFrame>
-          <bool name="CanCollide">false</bool>
-          <bool name="CanTouch">false</bool>
-          <bool name="CastShadow">false</bool>
-          <Color3uint8 name="Color3uint8">6636373</Color3uint8>
-          <token name="Material">1088</token>
-          <token name="shape">1</token>
-          <Vector3 name="size">
-            <X>2.100006</X>
-            <Y>6</Y>
-            <Z>2.399994</Z>
-          </Vector3>
-        </Properties>
-      </Item>
-      <Item class="Part" referent="733">
-        <Properties>
-          <string name="Name">Harbor_701</string>
-          <bool name="Anchored">true</bool>
-          <CoordinateFrame name="CFrame">
-            <X>-6.351837</X>
-            <Y>8.268036</Y>
-            <Z>-13.893173</Z>
-            <R00>-0.9299774</R00>
-            <R01>0.36763</R01>
-            <R02>0.0012969971</R02>
-            <R10>0.36213684</R10>
-            <R11>0.91664124</R11>
-            <R12>-0.1691742</R12>
-            <R20>-0.06338501</R20>
-            <R21>-0.15686035</R21>
-            <R22>-0.98558044</R22>
-          </CoordinateFrame>
-          <bool name="CanCollide">false</bool>
-          <bool name="CanTouch">false</bool>
-          <bool name="CastShadow">false</bool>
-          <Color3uint8 name="Color3uint8">16745043</Color3uint8>
-          <token name="Material">288</token>
-          <token name="shape">1</token>
-          <Vector3 name="size">
-            <X>0.6799927</X>
-            <Y>4</Y>
-            <Z>1</Z>
-          </Vector3>
-        </Properties>
-      </Item>
-      <Item class="Part" referent="734">
-        <Properties>
-          <string name="Name">Harbor_702</string>
-          <bool name="Anchored">true</bool>
-          <CoordinateFrame name="CFrame">
-            <X>-5.301468</X>
-            <Y>8.782242</Y>
-            <Z>-17.255432</Z>
-            <R00>-0.9371338</R00>
-            <R01>0.34895325</R01>
-            <R02>0.0012512207</R02>
-            <R10>0.34429932</R10>
-            <R11>0.9252472</R11>
-            <R12>-0.15931702</R12>
-            <R20>-0.056762695</R20>
-            <R21>-0.14886475</R21>
-            <R22>-0.9872284</R22>
-          </CoordinateFrame>
-          <bool name="CanCollide">false</bool>
-          <bool name="CanTouch">false</bool>
-          <bool name="CastShadow">false</bool>
-          <Color3uint8 name="Color3uint8">6636373</Color3uint8>
-          <token name="Material">1088</token>
-          <token name="shape">1</token>
-          <Vector3 name="size">
-            <X>2.100006</X>
-            <Y>6</Y>
-            <Z>2.399994</Z>
-          </Vector3>
-        </Properties>
-      </Item>
-      <Item class="Part" referent="735">
-        <Properties>
-          <string name="Name">Harbor_703</string>
-          <bool name="Anchored">true</bool>
-          <CoordinateFrame name="CFrame">
-            <X>-6.351837</X>
-            <Y>8.8767395</Y>
-            <Z>-17.238235</Z>
-            <R00>-0.9299774</R00>
-            <R01>0.36763</R01>
-            <R02>0.0012969971</R02>
-            <R10>0.36213684</R10>
-            <R11>0.91664124</R11>
-            <R12>-0.1691742</R12>
-            <R20>-0.06338501</R20>
-            <R21>-0.15686035</R21>
-            <R22>-0.98558044</R22>
-          </CoordinateFrame>
-          <bool name="CanCollide">false</bool>
-          <bool name="CanTouch">false</bool>
-          <bool name="CastShadow">false</bool>
-          <Color3uint8 name="Color3uint8">16745043</Color3uint8>
-          <token name="Material">288</token>
-          <token name="shape">1</token>
-          <Vector3 name="size">
-            <X>0.6799927</X>
-            <Y>4</Y>
-            <Z>1</Z>
-          </Vector3>
-        </Properties>
-      </Item>
-      <Item class="Part" referent="736">
-        <Properties>
-          <string name="Name">Harbor_704</string>
-          <bool name="Anchored">true</bool>
-          <CoordinateFrame name="CFrame">
-            <X>-4.9924316</X>
-            <Y>4.19252</Y>
-            <Z>-5.4273376</Z>
-            <R00>-0.9647064</R00>
-            <R01>0.26335144</R01>
-            <R02>-0.0013580322</R02>
-            <R10>0.22373962</R10>
-            <R11>0.82229614</R11>
-            <R12>0.52323914</R12>
-            <R20>0.13891602</R20>
-            <R21>0.50445557</R21>
-            <R22>-0.8521881</R22>
-          </CoordinateFrame>
-          <bool name="CanCollide">false</bool>
-          <bool name="CanTouch">false</bool>
-          <bool name="CastShadow">false</bool>
-          <Color3uint8 name="Color3uint8">6636373</Color3uint8>
-          <token name="Material">1088</token>
-          <token name="shape">1</token>
-          <Vector3 name="size">
-            <X>4.100006</X>
-            <Y>6</Y>
-            <Z>5</Z>
-          </Vector3>
-        </Properties>
-      </Item>
-      <Item class="Part" referent="737">
-        <Properties>
-          <string name="Name">Harbor_705</string>
-          <bool name="Anchored">true</bool>
-          <CoordinateFrame name="CFrame">
-            <X>-5.981064</X>
-            <Y>1.3128662</Y>
-            <Z>-6.471451</Z>
-            <R00>-1</R00>
-            <R01>-0.0033569336</R01>
-            <R02>0.0017089844</R02>
-            <R10>-0.0037078857</R10>
-            <R11>0.9584198</R11>
-            <R12>-0.2853241</R12>
-            <R20>-0.0006713867</R20>
-            <R21>-0.2853241</R21>
-            <R22>-0.95843506</R22>
-          </CoordinateFrame>
-          <bool name="CanCollide">false</bool>
-          <bool name="CanTouch">false</bool>
-          <bool name="CastShadow">false</bool>
-          <Color3uint8 name="Color3uint8">1319221</Color3uint8>
-          <token name="Material">1088</token>
-          <token name="shape">1</token>
-          <Vector3 name="size">
-            <X>3.399994</X>
-            <Y>5</Y>
-            <Z>3.800003</Z>
-          </Vector3>
-        </Properties>
-      </Item>
-      <Item class="Part" referent="738">
-        <Properties>
-          <string name="Name">Harbor_706</string>
-          <bool name="Anchored">true</bool>
-          <CoordinateFrame name="CFrame">
-            <X>-4.9722595</X>
-            <Y>-1.3563995</Y>
-            <Z>-4.8536224</Z>
+            <X>5.027664</X>
+            <Y>0.56489563</Y>
+            <Z>-16.11354</Z>
             <R00>-1</R00>
             <R01>-0.0036621094</R01>
             <R02>-0.0008544922</R02>
-            <R10>-0.0037078857</R10>
-            <R11>0.91685486</R11>
-            <R12>0.39920044</R12>
-            <R20>-0.0006713867</R20>
-            <R21>0.39920044</R21>
-            <R22>-0.91685486</R22>
+            <R10>-0.0036773682</R10>
+            <R11>0.90063477</R11>
+            <R12>0.43455505</R12>
+            <R20>-0.0008239746</R20>
+            <R21>0.43455505</R21>
+            <R22>-0.90065</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -27681,23 +27571,457 @@ return rig
           </Vector3>
         </Properties>
       </Item>
+      <Item class="Part" referent="725">
+        <Properties>
+          <string name="Name">Harbor_693</string>
+          <bool name="Anchored">true</bool>
+          <CoordinateFrame name="CFrame">
+            <X>-2.4418335</X>
+            <Y>7.994339</Y>
+            <Z>5.37883</Z>
+            <R00>-0.97380066</R00>
+            <R01>0.22447205</R01>
+            <R02>-0.036468506</R02>
+            <R10>0.22720337</R10>
+            <R11>0.95336914</R11>
+            <R12>-0.19866943</R12>
+            <R20>-0.00982666</R20>
+            <R21>-0.20173645</R21>
+            <R22>-0.9793854</R22>
+          </CoordinateFrame>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CastShadow">false</bool>
+          <Color3uint8 name="Color3uint8">16745043</Color3uint8>
+          <token name="Material">288</token>
+          <token name="shape">1</token>
+          <Vector3 name="size">
+            <X>2.5</X>
+            <Y>0.8500061</Y>
+            <Z>0.58000183</Z>
+          </Vector3>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="726">
+        <Properties>
+          <string name="Name">Harbor_694</string>
+          <bool name="Anchored">true</bool>
+          <CoordinateFrame name="CFrame">
+            <X>-3.8985748</X>
+            <Y>8.439072</Y>
+            <Z>1.0544739</Z>
+            <R00>-0.90083313</R00>
+            <R01>-0.43356323</R01>
+            <R02>-0.02293396</R02>
+            <R10>-0.21678162</R10>
+            <R11>0.49491882</R11>
+            <R12>-0.8414612</R12>
+            <R20>0.37617493</R20>
+            <R21>-0.75305176</R21>
+            <R22>-0.53982544</R22>
+          </CoordinateFrame>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CastShadow">false</bool>
+          <Color3uint8 name="Color3uint8">14739692</Color3uint8>
+          <token name="Material">1088</token>
+          <token name="shape">1</token>
+          <Vector3 name="size">
+            <X>1.5</X>
+            <Y>7</Y>
+            <Z>2</Z>
+          </Vector3>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="727">
+        <Properties>
+          <string name="Name">Harbor_695</string>
+          <bool name="Anchored">true</bool>
+          <CoordinateFrame name="CFrame">
+            <X>-5.301468</X>
+            <Y>5.7425537</Y>
+            <Z>-3.9142914</Z>
+            <R00>-0.9371338</R00>
+            <R01>0.34895325</R01>
+            <R02>0.0012512207</R02>
+            <R10>0.34629822</R10>
+            <R11>0.93045044</R11>
+            <R12>-0.1197052</R12>
+            <R20>-0.042938232</R20>
+            <R21>-0.11175537</R21>
+            <R22>-0.9928131</R22>
+          </CoordinateFrame>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CastShadow">false</bool>
+          <Color3uint8 name="Color3uint8">6636373</Color3uint8>
+          <token name="Material">1088</token>
+          <token name="shape">1</token>
+          <Vector3 name="size">
+            <X>2.100006</X>
+            <Y>6</Y>
+            <Z>2.399994</Z>
+          </Vector3>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="728">
+        <Properties>
+          <string name="Name">Harbor_696</string>
+          <bool name="Anchored">true</bool>
+          <CoordinateFrame name="CFrame">
+            <X>-6.351837</X>
+            <Y>5.836273</Y>
+            <Z>-3.893341</Z>
+            <R00>-0.9299774</R00>
+            <R01>0.36763</R01>
+            <R02>0.0012969971</R02>
+            <R10>0.36437988</R10>
+            <R11>0.9221802</R11>
+            <R12>-0.12963867</R12>
+            <R20>-0.048843384</R20>
+            <R21>-0.12008667</R21>
+            <R22>-0.9915619</R22>
+          </CoordinateFrame>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CastShadow">false</bool>
+          <Color3uint8 name="Color3uint8">16745043</Color3uint8>
+          <token name="Material">288</token>
+          <token name="shape">1</token>
+          <Vector3 name="size">
+            <X>0.6799927</X>
+            <Y>4</Y>
+            <Z>1</Z>
+          </Vector3>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="729">
+        <Properties>
+          <string name="Name">Harbor_697</string>
+          <bool name="Anchored">true</bool>
+          <CoordinateFrame name="CFrame">
+            <X>-5.301468</X>
+            <Y>6.4845276</Y>
+            <Z>-7.2323456</Z>
+            <R00>-0.9371338</R00>
+            <R01>0.34895325</R01>
+            <R02>0.0012512207</R02>
+            <R10>0.34629822</R10>
+            <R11>0.93045044</R11>
+            <R12>-0.1197052</R12>
+            <R20>-0.042938232</R20>
+            <R21>-0.11175537</R21>
+            <R22>-0.9928131</R22>
+          </CoordinateFrame>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CastShadow">false</bool>
+          <Color3uint8 name="Color3uint8">6636373</Color3uint8>
+          <token name="Material">1088</token>
+          <token name="shape">1</token>
+          <Vector3 name="size">
+            <X>2.100006</X>
+            <Y>6</Y>
+            <Z>2.399994</Z>
+          </Vector3>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="730">
+        <Properties>
+          <string name="Name">Harbor_698</string>
+          <bool name="Anchored">true</bool>
+          <CoordinateFrame name="CFrame">
+            <X>-6.351837</X>
+            <Y>6.5782623</Y>
+            <Z>-7.21138</Z>
+            <R00>-0.9299774</R00>
+            <R01>0.36763</R01>
+            <R02>0.0012969971</R02>
+            <R10>0.36437988</R10>
+            <R11>0.9221802</R11>
+            <R12>-0.12963867</R12>
+            <R20>-0.048843384</R20>
+            <R21>-0.12008667</R21>
+            <R22>-0.9915619</R22>
+          </CoordinateFrame>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CastShadow">false</bool>
+          <Color3uint8 name="Color3uint8">16745043</Color3uint8>
+          <token name="Material">288</token>
+          <token name="shape">1</token>
+          <Vector3 name="size">
+            <X>0.6799927</X>
+            <Y>4</Y>
+            <Z>1</Z>
+          </Vector3>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="731">
+        <Properties>
+          <string name="Name">Harbor_699</string>
+          <bool name="Anchored">true</bool>
+          <CoordinateFrame name="CFrame">
+            <X>-5.301468</X>
+            <Y>7.2265167</Y>
+            <Z>-10.5504</Z>
+            <R00>-0.9371338</R00>
+            <R01>0.34895325</R01>
+            <R02>0.0012512207</R02>
+            <R10>0.34629822</R10>
+            <R11>0.93045044</R11>
+            <R12>-0.1197052</R12>
+            <R20>-0.042938232</R20>
+            <R21>-0.11175537</R21>
+            <R22>-0.9928131</R22>
+          </CoordinateFrame>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CastShadow">false</bool>
+          <Color3uint8 name="Color3uint8">6636373</Color3uint8>
+          <token name="Material">1088</token>
+          <token name="shape">1</token>
+          <Vector3 name="size">
+            <X>2.100006</X>
+            <Y>6</Y>
+            <Z>2.399994</Z>
+          </Vector3>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="732">
+        <Properties>
+          <string name="Name">Harbor_700</string>
+          <bool name="Anchored">true</bool>
+          <CoordinateFrame name="CFrame">
+            <X>-6.351837</X>
+            <Y>7.320236</Y>
+            <Z>-10.529434</Z>
+            <R00>-0.9299774</R00>
+            <R01>0.36763</R01>
+            <R02>0.0012969971</R02>
+            <R10>0.36437988</R10>
+            <R11>0.9221802</R11>
+            <R12>-0.12963867</R12>
+            <R20>-0.048843384</R20>
+            <R21>-0.12008667</R21>
+            <R22>-0.9915619</R22>
+          </CoordinateFrame>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CastShadow">false</bool>
+          <Color3uint8 name="Color3uint8">16745043</Color3uint8>
+          <token name="Material">288</token>
+          <token name="shape">1</token>
+          <Vector3 name="size">
+            <X>0.6799927</X>
+            <Y>4</Y>
+            <Z>1</Z>
+          </Vector3>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="733">
+        <Properties>
+          <string name="Name">Harbor_701</string>
+          <bool name="Anchored">true</bool>
+          <CoordinateFrame name="CFrame">
+            <X>-5.301468</X>
+            <Y>7.9684906</Y>
+            <Z>-13.868454</Z>
+            <R00>-0.9371338</R00>
+            <R01>0.34895325</R01>
+            <R02>0.0012512207</R02>
+            <R10>0.34629822</R10>
+            <R11>0.93045044</R11>
+            <R12>-0.1197052</R12>
+            <R20>-0.042938232</R20>
+            <R21>-0.11175537</R21>
+            <R22>-0.9928131</R22>
+          </CoordinateFrame>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CastShadow">false</bool>
+          <Color3uint8 name="Color3uint8">6636373</Color3uint8>
+          <token name="Material">1088</token>
+          <token name="shape">1</token>
+          <Vector3 name="size">
+            <X>2.100006</X>
+            <Y>6</Y>
+            <Z>2.399994</Z>
+          </Vector3>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="734">
+        <Properties>
+          <string name="Name">Harbor_702</string>
+          <bool name="Anchored">true</bool>
+          <CoordinateFrame name="CFrame">
+            <X>-6.351837</X>
+            <Y>8.062225</Y>
+            <Z>-13.847488</Z>
+            <R00>-0.9299774</R00>
+            <R01>0.36763</R01>
+            <R02>0.0012969971</R02>
+            <R10>0.36437988</R10>
+            <R11>0.9221802</R11>
+            <R12>-0.12963867</R12>
+            <R20>-0.048843384</R20>
+            <R21>-0.12008667</R21>
+            <R22>-0.9915619</R22>
+          </CoordinateFrame>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CastShadow">false</bool>
+          <Color3uint8 name="Color3uint8">16745043</Color3uint8>
+          <token name="Material">288</token>
+          <token name="shape">1</token>
+          <Vector3 name="size">
+            <X>0.6799927</X>
+            <Y>4</Y>
+            <Z>1</Z>
+          </Vector3>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="735">
+        <Properties>
+          <string name="Name">Harbor_703</string>
+          <bool name="Anchored">true</bool>
+          <CoordinateFrame name="CFrame">
+            <X>-5.301468</X>
+            <Y>8.7104645</Y>
+            <Z>-17.186508</Z>
+            <R00>-0.9371338</R00>
+            <R01>0.34895325</R01>
+            <R02>0.0012512207</R02>
+            <R10>0.34629822</R10>
+            <R11>0.93045044</R11>
+            <R12>-0.1197052</R12>
+            <R20>-0.042938232</R20>
+            <R21>-0.11175537</R21>
+            <R22>-0.9928131</R22>
+          </CoordinateFrame>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CastShadow">false</bool>
+          <Color3uint8 name="Color3uint8">6636373</Color3uint8>
+          <token name="Material">1088</token>
+          <token name="shape">1</token>
+          <Vector3 name="size">
+            <X>2.100006</X>
+            <Y>6</Y>
+            <Z>2.399994</Z>
+          </Vector3>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="736">
+        <Properties>
+          <string name="Name">Harbor_704</string>
+          <bool name="Anchored">true</bool>
+          <CoordinateFrame name="CFrame">
+            <X>-6.351837</X>
+            <Y>8.804199</Y>
+            <Z>-17.165543</Z>
+            <R00>-0.9299774</R00>
+            <R01>0.36763</R01>
+            <R02>0.0012969971</R02>
+            <R10>0.36437988</R10>
+            <R11>0.9221802</R11>
+            <R12>-0.12963867</R12>
+            <R20>-0.048843384</R20>
+            <R21>-0.12008667</R21>
+            <R22>-0.9915619</R22>
+          </CoordinateFrame>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CastShadow">false</bool>
+          <Color3uint8 name="Color3uint8">16745043</Color3uint8>
+          <token name="Material">288</token>
+          <token name="shape">1</token>
+          <Vector3 name="size">
+            <X>0.6799927</X>
+            <Y>4</Y>
+            <Z>1</Z>
+          </Vector3>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="737">
+        <Properties>
+          <string name="Name">Harbor_705</string>
+          <bool name="Anchored">true</bool>
+          <CoordinateFrame name="CFrame">
+            <X>-4.9924316</X>
+            <Y>3.651001</Y>
+            <Z>-5.549225</Z>
+            <R00>-0.9647064</R00>
+            <R01>0.26335144</R01>
+            <R02>-0.0013580322</R02>
+            <R10>0.2181549</R10>
+            <R11>0.802063</R11>
+            <R12>0.5559845</R12>
+            <R20>0.14750671</R20>
+            <R21>0.5360565</R21>
+            <R22>-0.831192</R22>
+          </CoordinateFrame>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CastShadow">false</bool>
+          <Color3uint8 name="Color3uint8">6636373</Color3uint8>
+          <token name="Material">1088</token>
+          <token name="shape">1</token>
+          <Vector3 name="size">
+            <X>4.100006</X>
+            <Y>6</Y>
+            <Z>5</Z>
+          </Vector3>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="738">
+        <Properties>
+          <string name="Name">Harbor_706</string>
+          <bool name="Anchored">true</bool>
+          <CoordinateFrame name="CFrame">
+            <X>-5.981064</X>
+            <Y>0.81411743</Y>
+            <Z>-6.704529</Z>
+            <R00>-1</R00>
+            <R01>-0.0033569336</R01>
+            <R02>0.0017089844</R02>
+            <R10>-0.0036773682</R10>
+            <R11>0.9687958</R11>
+            <R12>-0.24784851</R12>
+            <R20>-0.0008239746</R20>
+            <R21>-0.24784851</R21>
+            <R22>-0.9687958</R22>
+          </CoordinateFrame>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CastShadow">false</bool>
+          <Color3uint8 name="Color3uint8">1319221</Color3uint8>
+          <token name="Material">1088</token>
+          <token name="shape">1</token>
+          <Vector3 name="size">
+            <X>3.399994</X>
+            <Y>5</Y>
+            <Z>3.800003</Z>
+          </Vector3>
+        </Properties>
+      </Item>
       <Item class="Part" referent="739">
         <Properties>
           <string name="Name">Harbor_707</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
-            <X>-5.9722595</X>
-            <Y>-1.3600922</Y>
-            <Z>-4.854294</Z>
+            <X>-4.972275</X>
+            <Y>-1.9160156</Y>
+            <Z>-5.191696</Z>
             <R00>-1</R00>
             <R01>-0.0036621094</R01>
             <R02>-0.0008544922</R02>
-            <R10>-0.0037078857</R10>
-            <R11>0.91685486</R11>
-            <R12>0.39920044</R12>
-            <R20>-0.0006713867</R20>
-            <R21>0.39920044</R21>
-            <R22>-0.91685486</R22>
+            <R10>-0.0036773682</R10>
+            <R11>0.90063477</R11>
+            <R12>0.43455505</R12>
+            <R20>-0.0008239746</R20>
+            <R21>0.43455505</R21>
+            <R22>-0.90065</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -27717,18 +28041,18 @@ return rig
           <string name="Name">Harbor_708</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
-            <X>-6.9722443</X>
-            <Y>-1.3638</Y>
-            <Z>-4.854965</Z>
+            <X>-5.9722595</X>
+            <Y>-1.919693</Y>
+            <Z>-5.19252</Z>
             <R00>-1</R00>
             <R01>-0.0036621094</R01>
             <R02>-0.0008544922</R02>
-            <R10>-0.0037078857</R10>
-            <R11>0.91685486</R11>
-            <R12>0.39920044</R12>
-            <R20>-0.0006713867</R20>
-            <R21>0.39920044</R21>
-            <R22>-0.91685486</R22>
+            <R10>-0.0036773682</R10>
+            <R11>0.90063477</R11>
+            <R12>0.43455505</R12>
+            <R20>-0.0008239746</R20>
+            <R21>0.43455505</R21>
+            <R22>-0.90065</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -27748,80 +28072,18 @@ return rig
           <string name="Name">Harbor_709</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
-            <X>-4.9924316</X>
-            <Y>6.2186737</Y>
-            <Z>-16.561874</Z>
-            <R00>-0.9646759</R00>
-            <R01>0.26342773</R01>
-            <R02>-0.0015716553</R02>
-            <R10>0.21514893</R10>
-            <R11>0.7912903</R11>
-            <R12>0.57232666</R12>
-            <R20>0.15200806</R20>
-            <R21>0.5517731</R21>
-            <R22>-0.8200226</R22>
-          </CoordinateFrame>
-          <bool name="CanCollide">false</bool>
-          <bool name="CanTouch">false</bool>
-          <bool name="CastShadow">false</bool>
-          <Color3uint8 name="Color3uint8">6636373</Color3uint8>
-          <token name="Material">1088</token>
-          <token name="shape">1</token>
-          <Vector3 name="size">
-            <X>4.100006</X>
-            <Y>6</Y>
-            <Z>5</Z>
-          </Vector3>
-        </Properties>
-      </Item>
-      <Item class="Part" referent="742">
-        <Properties>
-          <string name="Name">Harbor_710</string>
-          <bool name="Anchored">true</bool>
-          <CoordinateFrame name="CFrame">
-            <X>-5.981201</X>
-            <Y>3.405182</Y>
-            <Z>-17.772919</Z>
+            <X>-6.9722595</X>
+            <Y>-1.9233704</Y>
+            <Z>-5.193344</Z>
             <R00>-1</R00>
-            <R01>-0.0034484863</R01>
-            <R02>0.0015106201</R02>
-            <R10>-0.0037078857</R10>
-            <R11>0.97351074</R11>
-            <R12>-0.22860718</R12>
-            <R20>-0.0006713867</R20>
-            <R21>-0.22860718</R21>
-            <R22>-0.97351074</R22>
-          </CoordinateFrame>
-          <bool name="CanCollide">false</bool>
-          <bool name="CanTouch">false</bool>
-          <bool name="CastShadow">false</bool>
-          <Color3uint8 name="Color3uint8">1319221</Color3uint8>
-          <token name="Material">1088</token>
-          <token name="shape">1</token>
-          <Vector3 name="size">
-            <X>3.399994</X>
-            <Y>5</Y>
-            <Z>3.800003</Z>
-          </Vector3>
-        </Properties>
-      </Item>
-      <Item class="Part" referent="743">
-        <Properties>
-          <string name="Name">Harbor_711</string>
-          <bool name="Anchored">true</bool>
-          <CoordinateFrame name="CFrame">
-            <X>-4.9719543</X>
-            <Y>0.64564514</Y>
-            <Z>-16.314697</Z>
-            <R00>-1</R00>
-            <R01>-0.003616333</R01>
-            <R02>-0.0010681152</R02>
-            <R10>-0.0037078857</R10>
-            <R11>0.89186096</R11>
-            <R12>0.45230103</R12>
-            <R20>-0.0006713867</R20>
-            <R21>0.45230103</R21>
-            <R22>-0.89186096</R22>
+            <R01>-0.0036621094</R01>
+            <R02>-0.0008544922</R02>
+            <R10>-0.0036773682</R10>
+            <R11>0.90063477</R11>
+            <R12>0.43455505</R12>
+            <R20>-0.0008239746</R20>
+            <R21>0.43455505</R21>
+            <R22>-0.90065</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -27836,23 +28098,85 @@ return rig
           </Vector3>
         </Properties>
       </Item>
+      <Item class="Part" referent="742">
+        <Properties>
+          <string name="Name">Harbor_710</string>
+          <bool name="Anchored">true</bool>
+          <CoordinateFrame name="CFrame">
+            <X>-4.9924316</X>
+            <Y>6.121765</Y>
+            <Z>-16.59816</Z>
+            <R00>-0.9646759</R00>
+            <R01>0.26342773</R01>
+            <R02>-0.0015716553</R02>
+            <R10>0.20872498</R10>
+            <R11>0.76794434</R11>
+            <R12>0.60554504</R12>
+            <R20>0.16072083</R20>
+            <R21>0.5838318</R21>
+            <R22>-0.7958069</R22>
+          </CoordinateFrame>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CastShadow">false</bool>
+          <Color3uint8 name="Color3uint8">6636373</Color3uint8>
+          <token name="Material">1088</token>
+          <token name="shape">1</token>
+          <Vector3 name="size">
+            <X>4.100006</X>
+            <Y>6</Y>
+            <Z>5</Z>
+          </Vector3>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="743">
+        <Properties>
+          <string name="Name">Harbor_711</string>
+          <bool name="Anchored">true</bool>
+          <CoordinateFrame name="CFrame">
+            <X>-5.981201</X>
+            <Y>3.3604126</Y>
+            <Z>-17.923798</Z>
+            <R00>-1</R00>
+            <R01>-0.0034484863</R01>
+            <R02>0.0014953613</R02>
+            <R10>-0.0036773682</R10>
+            <R11>0.9820862</R11>
+            <R12>-0.18840027</R12>
+            <R20>-0.0008239746</R20>
+            <R21>-0.18841553</R21>
+            <R22>-0.9820862</R22>
+          </CoordinateFrame>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CastShadow">false</bool>
+          <Color3uint8 name="Color3uint8">1319221</Color3uint8>
+          <token name="Material">1088</token>
+          <token name="shape">1</token>
+          <Vector3 name="size">
+            <X>3.399994</X>
+            <Y>5</Y>
+            <Z>3.800003</Z>
+          </Vector3>
+        </Properties>
+      </Item>
       <Item class="Part" referent="744">
         <Properties>
           <string name="Name">Harbor_712</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
-            <X>-5.9719543</X>
-            <Y>0.6419525</Y>
-            <Z>-16.315369</Z>
+            <X>-4.9719543</X>
+            <Y>0.5432892</Y>
+            <Z>-16.580215</Z>
             <R00>-1</R00>
-            <R01>-0.003616333</R01>
-            <R02>-0.0010681152</R02>
-            <R10>-0.0037078857</R10>
-            <R11>0.89186096</R11>
-            <R12>0.45230103</R12>
-            <R20>-0.0006713867</R20>
-            <R21>0.45230103</R21>
-            <R22>-0.89186096</R22>
+            <R01>-0.0036010742</R01>
+            <R02>-0.001083374</R02>
+            <R10>-0.0036773682</R10>
+            <R11>0.8725128</R11>
+            <R12>0.48857117</R12>
+            <R20>-0.0008239746</R20>
+            <R21>0.48857117</R21>
+            <R22>-0.8725281</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -27872,18 +28196,18 @@ return rig
           <string name="Name">Harbor_713</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
-            <X>-6.971939</X>
-            <Y>0.6382446</Y>
-            <Z>-16.31604</Z>
+            <X>-5.971939</X>
+            <Y>0.5396271</Y>
+            <Z>-16.58104</Z>
             <R00>-1</R00>
-            <R01>-0.003616333</R01>
-            <R02>-0.0010681152</R02>
-            <R10>-0.0037078857</R10>
-            <R11>0.89186096</R11>
-            <R12>0.45230103</R12>
-            <R20>-0.0006713867</R20>
-            <R21>0.45230103</R21>
-            <R22>-0.89186096</R22>
+            <R01>-0.0036010742</R01>
+            <R02>-0.001083374</R02>
+            <R10>-0.0036773682</R10>
+            <R11>0.8725128</R11>
+            <R12>0.48857117</R12>
+            <R20>-0.0008239746</R20>
+            <R21>0.48857117</R21>
+            <R22>-0.8725281</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -27903,18 +28227,49 @@ return rig
           <string name="Name">Harbor_714</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
-            <X>-0.118881226</X>
-            <Y>8.542908</Y>
-            <Z>-20.498932</Z>
-            <R00>-0.99823</R00>
+            <X>-6.971939</X>
+            <Y>0.5359497</Y>
+            <Z>-16.581863</Z>
+            <R00>-1</R00>
+            <R01>-0.0036010742</R01>
+            <R02>-0.001083374</R02>
+            <R10>-0.0036773682</R10>
+            <R11>0.8725128</R11>
+            <R12>0.48857117</R12>
+            <R20>-0.0008239746</R20>
+            <R21>0.48857117</R21>
+            <R22>-0.8725281</R22>
+          </CoordinateFrame>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CastShadow">false</bool>
+          <Color3uint8 name="Color3uint8">14739692</Color3uint8>
+          <token name="Material">1088</token>
+          <token name="shape">1</token>
+          <Vector3 name="size">
+            <X>0.75</X>
+            <Y>1</Y>
+            <Z>4</Z>
+          </Vector3>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="747">
+        <Properties>
+          <string name="Name">Harbor_715</string>
+          <bool name="Anchored">true</bool>
+          <CoordinateFrame name="CFrame">
+            <X>-0.4415741</X>
+            <Y>8.599838</Y>
+            <Z>-20.39116</Z>
+            <R00>-0.9753113</R00>
             <R01>-0.0036773682</R01>
-            <R02>-0.059432983</R02>
-            <R10>-0.0012817383</R10>
-            <R11>0.9991913</R11>
-            <R12>-0.040145874</R12>
-            <R20>0.059539795</R20>
-            <R21>-0.039993286</R21>
-            <R22>-0.99742126</R22>
+            <R02>-0.22079468</R02>
+            <R10>-0.0035858154</R10>
+            <R11>1</R11>
+            <R12>-0.0008087158</R12>
+            <R20>0.22079468</R20>
+            <R21>-0</R21>
+            <R22>-0.97532654</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -27929,23 +28284,23 @@ return rig
           </Vector3>
         </Properties>
       </Item>
-      <Item class="Part" referent="747">
+      <Item class="Part" referent="748">
         <Properties>
-          <string name="Name">Harbor_715</string>
+          <string name="Name">Harbor_716</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
-            <X>-0.1262207</X>
-            <Y>10.54129</Y>
-            <Z>-20.578918</Z>
-            <R00>-0.99823</R00>
-            <R01>-0.030700684</R01>
-            <R02>-0.05102539</R02>
-            <R10>-0.0012817383</R10>
-            <R11>0.8677368</R11>
-            <R12>-0.49700928</R12>
-            <R20>0.059539795</R20>
-            <R21>-0.49606323</R21>
-            <R22>-0.86624146</R22>
+            <X>-0.44892883</X>
+            <Y>10.599823</Y>
+            <Z>-20.39116</Z>
+            <R00>-0.9753113</R00>
+            <R01>-0.10520935</R01>
+            <R02>-0.19413757</R02>
+            <R10>-0.0035858154</R10>
+            <R11>0.88661194</R11>
+            <R12>-0.4624939</R12>
+            <R20>0.22079468</R20>
+            <R21>-0.45037842</R21>
+            <R22>-0.86509705</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -27960,23 +28315,23 @@ return rig
           </Vector3>
         </Properties>
       </Item>
-      <Item class="Part" referent="748">
+      <Item class="Part" referent="749">
         <Properties>
-          <string name="Name">Harbor_716</string>
+          <string name="Name">Harbor_717</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
-            <X>-0.3995514</X>
-            <Y>7.9482574</Y>
-            <Z>-24.419724</Z>
-            <R00>-0.99658203</R00>
-            <R01>-0.016555786</R01>
-            <R02>-0.0809021</R02>
-            <R10>0.0048217773</R10>
-            <R11>0.96635437</R11>
-            <R12>-0.2571869</R12>
-            <R20>0.08242798</R20>
-            <R21>-0.2566986</R21>
-            <R22>-0.9629669</R22>
+            <X>-1.5763855</X>
+            <Y>8.163345</Y>
+            <Z>-24.166718</Z>
+            <R00>-0.9365845</R00>
+            <R01>-0.05177307</R01>
+            <R02>-0.34661865</R02>
+            <R10>0.026535034</R10>
+            <R11>0.975708</R11>
+            <R12>-0.21743774</R12>
+            <R20>0.3494568</R20>
+            <R21>-0.21284485</R21>
+            <R22>-0.9124603</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -27991,23 +28346,23 @@ return rig
           </Vector3>
         </Properties>
       </Item>
-      <Item class="Part" referent="749">
+      <Item class="Part" referent="750">
         <Properties>
-          <string name="Name">Harbor_717</string>
+          <string name="Name">Harbor_718</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
-            <X>-0.43266296</X>
-            <Y>9.880966</Y>
-            <Z>-24.933105</Z>
-            <R00>-0.99658203</R00>
-            <R01>-0.05204773</R01>
-            <R02>-0.06411743</R02>
-            <R10>0.0048217773</R10>
-            <R11>0.73838806</R11>
-            <R12>-0.6743622</R12>
-            <R20>0.08242798</R20>
-            <R21>-0.6723633</R21>
-            <R22>-0.73561096</R22>
+            <X>-1.6799164</X>
+            <Y>10.114777</Y>
+            <Z>-24.592407</Z>
+            <R00>-0.9365845</R00>
+            <R01>-0.2059784</R01>
+            <R02>-0.28353882</R02>
+            <R10>0.026535034</R10>
+            <R11>0.76504517</R11>
+            <R12>-0.6434326</R12>
+            <R20>0.3494568</R20>
+            <R21>-0.6101532</R21>
+            <R22>-0.7110596</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -28022,23 +28377,23 @@ return rig
           </Vector3>
         </Properties>
       </Item>
-      <Item class="Part" referent="750">
+      <Item class="Part" referent="751">
         <Properties>
-          <string name="Name">Harbor_718</string>
+          <string name="Name">Harbor_719</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
-            <X>-0.77890015</X>
-            <Y>7.174759</Y>
-            <Z>-28.316833</Z>
-            <R00>-0.9940491</R00>
-            <R01>-0.005935669</R01>
-            <R02>-0.10877991</R02>
-            <R10>0.008270264</R10>
-            <R11>0.9915314</R11>
-            <R12>-0.12956238</R12>
-            <R20>0.10862732</R20>
-            <R21>-0.1296997</R21>
-            <R22>-0.98558044</R22>
+            <X>-3.1248016</X>
+            <Y>7.555298</Y>
+            <Z>-27.79126</Z>
+            <R00>-0.9039459</R00>
+            <R01>-0.0063934326</R01>
+            <R02>-0.42759705</R02>
+            <R10>0.03390503</R10>
+            <R11>0.9956665</R11>
+            <R12>-0.08657837</R12>
+            <R20>0.42630005</R20>
+            <R21>-0.09275818</R21>
+            <R22>-0.8998108</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -28053,23 +28408,23 @@ return rig
           </Vector3>
         </Properties>
       </Item>
-      <Item class="Part" referent="751">
+      <Item class="Part" referent="752">
         <Properties>
-          <string name="Name">Harbor_719</string>
+          <string name="Name">Harbor_720</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
-            <X>-0.7907715</X>
-            <Y>9.157837</Y>
-            <Z>-28.576218</Z>
-            <R00>-0.9940491</R00>
-            <R01>-0.055496216</R01>
-            <R02>-0.09375</R02>
-            <R10>0.008270264</R10>
-            <R11>0.8196564</R11>
-            <R12>-0.5727997</R12>
-            <R20>0.10862732</R20>
-            <R21>-0.5701599</R21>
-            <R22>-0.8143158</R22>
+            <X>-3.1376038</X>
+            <Y>9.546646</Y>
+            <Z>-27.976791</Z>
+            <R00>-0.9039459</R00>
+            <R01>-0.203125</R01>
+            <R02>-0.3763275</R02>
+            <R10>0.03390503</R10>
+            <R11>0.84317017</R11>
+            <R12>-0.5365753</R12>
+            <R20>0.42630005</R20>
+            <R21>-0.49780273</R21>
+            <R22>-0.7552948</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -28084,23 +28439,23 @@ return rig
           </Vector3>
         </Properties>
       </Item>
-      <Item class="Part" referent="752">
+      <Item class="Part" referent="753">
         <Properties>
-          <string name="Name">Harbor_720</string>
+          <string name="Name">Harbor_721</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
-            <X>-1.3486481</X>
-            <Y>6.9168854</Y>
-            <Z>-32.25676</Z>
-            <R00>-0.9843445</R00>
-            <R01>0.008224487</R01>
-            <R02>-0.17608643</R02>
-            <R10>0.008239746</R10>
-            <R11>0.9999695</R11>
-            <R12>0.00062561035</R12>
-            <R20>0.17608643</R20>
-            <R21>-0.0008392334</R21>
-            <R22>-0.984375</R22>
+            <X>-4.955597</X>
+            <Y>7.473175</Y>
+            <Z>-31.334412</Z>
+            <R00>-0.8715668</R00>
+            <R01>0.049087524</R01>
+            <R02>-0.48780823</R02>
+            <R10>0.030761719</R10>
+            <R11>0.9984894</R11>
+            <R12>0.045516968</R12>
+            <R20>0.4893036</R20>
+            <R21>0.024658203</R21>
+            <R22>-0.87176514</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -28115,23 +28470,23 @@ return rig
           </Vector3>
         </Properties>
       </Item>
-      <Item class="Part" referent="753">
+      <Item class="Part" referent="754">
         <Properties>
-          <string name="Name">Harbor_721</string>
+          <string name="Name">Harbor_722</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
-            <X>-1.3321991</X>
-            <Y>8.916809</Y>
-            <Z>-32.258423</Z>
-            <R00>-0.9843445</R00>
-            <R01>-0.074020386</R01>
-            <R02>-0.1599884</R02>
-            <R10>0.008239746</R10>
-            <R11>0.8872528</R11>
-            <R12>-0.46121216</R12>
-            <R20>0.17608643</R20>
-            <R21>-0.455307</R21>
-            <R22>-0.87275696</R22>
+            <X>-4.857437</X>
+            <Y>9.470154</Y>
+            <Z>-31.28508</Z>
+            <R00>-0.8715668</R00>
+            <R01>-0.18171692</R01>
+            <R02>-0.45535278</R02>
+            <R10>0.030761719</R10>
+            <R11>0.90667725</R11>
+            <R12>-0.42071533</R12>
+            <R20>0.4893036</R20>
+            <R21>-0.38069153</R21>
+            <R22>-0.78463745</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -28146,23 +28501,23 @@ return rig
           </Vector3>
         </Properties>
       </Item>
-      <Item class="Part" referent="754">
+      <Item class="Part" referent="755">
         <Properties>
-          <string name="Name">Harbor_722</string>
+          <string name="Name">Harbor_723</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
-            <X>-2.3218842</X>
-            <Y>7.17836</Y>
-            <Z>-36.108734</Z>
-            <R00>-0.950058</R00>
-            <R01>0.030975342</R01>
-            <R02>-0.31053162</R02>
-            <R10>-0.010192871</R10>
-            <R11>0.9914398</R11>
-            <R12>0.1301117</R12>
-            <R20>0.3119049</R20>
-            <R21>0.12678528</R21>
-            <R22>-0.9416199</R22>
+            <X>-7.0572357</X>
+            <Y>7.9177704</Y>
+            <Z>-34.692596</Z>
+            <R00>-0.8188324</R00>
+            <R01>0.11190796</R01>
+            <R02>-0.5630188</R02>
+            <R10>0.012954712</R10>
+            <R11>0.9841614</R11>
+            <R12>0.17678833</R12>
+            <R20>0.57388306</R20>
+            <R21>0.13746643</R21>
+            <R22>-0.8073273</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -28177,23 +28532,23 @@ return rig
           </Vector3>
         </Properties>
       </Item>
-      <Item class="Part" referent="755">
+      <Item class="Part" referent="756">
         <Properties>
-          <string name="Name">Harbor_723</string>
+          <string name="Name">Harbor_724</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
-            <X>-2.2599182</X>
-            <Y>9.161255</Y>
-            <Z>-35.85518</Z>
-            <R00>-0.950058</R00>
-            <R01>-0.11592102</R01>
-            <R02>-0.28974915</R02>
-            <R10>-0.010192871</R10>
-            <R11>0.93948364</R11>
-            <R12>-0.3424225</R12>
-            <R20>0.3119049</R20>
-            <R21>-0.32235718</R21>
-            <R22>-0.89375305</R22>
+            <X>-6.83342</X>
+            <Y>9.886108</Y>
+            <Z>-34.41765</Z>
+            <R00>-0.8188324</R00>
+            <R01>-0.16072083</R01>
+            <R02>-0.55107117</R02>
+            <R10>0.012954712</R10>
+            <R11>0.95458984</R11>
+            <R12>-0.2976532</R12>
+            <R20>0.57388306</R20>
+            <R21>-0.25086975</R21>
+            <R22>-0.77957153</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -28208,23 +28563,23 @@ return rig
           </Vector3>
         </Properties>
       </Item>
-      <Item class="Part" referent="756">
+      <Item class="Part" referent="757">
         <Properties>
-          <string name="Name">Harbor_724</string>
+          <string name="Name">Harbor_725</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
-            <X>-3.9739227</X>
-            <Y>7.934967</Y>
-            <Z>-39.63231</Z>
-            <R00>-0.85395813</R00>
-            <R01>0.07096863</R01>
-            <R02>-0.5154877</R02>
-            <R10>-0.06951904</R10>
-            <R11>0.96621704</R11>
-            <R12>0.2481842</R12>
-            <R20>0.51568604</R20>
-            <R21>0.24777222</R21>
-            <R22>-0.8201599</R22>
+            <X>-9.531708</X>
+            <Y>8.872772</Y>
+            <Z>-37.656296</Z>
+            <R00>-0.71525574</R00>
+            <R01>0.1839447</R01>
+            <R02>-0.67422485</R02>
+            <R10>-0.038391113</R10>
+            <R11>0.9529419</R11>
+            <R12>0.30070496</R12>
+            <R20>0.69781494</R20>
+            <R21>0.2409668</R21>
+            <R22>-0.67453</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
@@ -28239,23 +28594,23 @@ return rig
           </Vector3>
         </Properties>
       </Item>
-      <Item class="Part" referent="757">
+      <Item class="Part" referent="758">
         <Properties>
-          <string name="Name">Harbor_725</string>
+          <string name="Name">Harbor_726</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
-            <X>-3.8319702</X>
-            <Y>9.867386</Y>
-            <Z>-39.13675</Z>
-            <R00>-0.85395813</R00>
-            <R01>-0.1750946</R01>
-            <R02>-0.4900055</R02>
-            <R10>-0.06951904</R10>
-            <R11>0.9716339</R11>
-            <R12>-0.22602844</R12>
-            <R20>0.51568604</R20>
-            <R21>-0.15896606</R21>
-            <R22>-0.8419037</R22>
+            <X>-9.163803</X>
+            <Y>10.778656</Y>
+            <Z>-37.174362</Z>
+            <R00>-0.71525574</R00>
+            <R01>-0.1481781</R01>
+            <R02>-0.6829834</R02>
+            <R10>-0.038391113</R10>
+            <R11>0.9841156</R11>
+            <R12>-0.17332458</R12>
+            <R20>0.69781494</R20>
+            <R21>-0.0977478</R21>
+            <R22>-0.70957947</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>

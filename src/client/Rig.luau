@@ -1,25 +1,75 @@
 --!strict
 local W = require(script.Parent.Port)
 local C = require(game.ReplicatedStorage.Titan.Config)
+local M = require(script.Parent.AnimMath)
+
 local V, F, A = Vector3.new, CFrame.new, CFrame.Angles
 local dark = Color3.fromHex("142135")
 local trim = Color3.fromHex("688299")
 local white = Color3.fromHex("e0e8ec")
 local amber = Color3.fromHex("ffb447")
+local colCritical = Color3.fromHex("ff6b2b")
+local colOverdrive = Color3.fromHex("8cfaff")
+local colHot = Color3.fromHex("ff334b")
+local colVent = Color3.fromHex("a8f2ff")
+local colDead = Color3.fromHex("263440")
+local colCoreOpen = Color3.fromHex("ffef66")
 local neon = Enum.Material.Neon
+
+-- Kiểm tra khả năng Raycast một lần khi tải module (an toàn tuyệt đối trong Lune headless)
+local canRaycast = false
+local rayParams: any = nil
+do
+    local ok, rp = pcall(function()
+        if (workspace :: any).Raycast == nil then
+            return nil
+        end
+        local params = RaycastParams.new()
+        local mapFolder = workspace:FindFirstChild("Bến 07  •  Đông Hải")
+        if mapFolder then
+            params.FilterType = Enum.RaycastFilterType.Include
+            params.FilterDescendantsInstances = { mapFolder }
+        else
+            params.FilterType = Enum.RaycastFilterType.Exclude
+            params.FilterDescendantsInstances = {}
+        end
+        return params
+    end)
+    if ok and rp ~= nil then
+        canRaycast = true
+        rayParams = rp
+    end
+end
+
+local function sampleGround(x: number, z: number): number
+    if not canRaycast or not rayParams then
+        return 0
+    end
+    local hit = (workspace :: any):Raycast(V(x, 12, z), V(0, -18, 0), rayParams)
+    if hit and hit.Position then
+        return M.clamp(hit.Position.Y, -1.2, 3.8)
+    end
+    return 0
+end
+
 local function rig(foe: boolean, id: number, tint: number?)
     local root = Instance.new("Model")
     root.Name = if foe then C.foes[id].name else C.frames[id].name
     root.Parent = workspace
+
     local accent = Color3.fromHex(string.format("%06x", if foe then C.foes[id].color else C.frames[id].color))
     if not foe and tint and tint > 0 then
         accent = Color3.fromHex(({ "f4ffff", "40b7ff", "be72ff", "ffbb30", "ff4379", "58ff9b" })[tint])
     end
+
     local parts: { BasePart } = {}
     local offsets: { CFrame } = {}
     local joints: { string } = {}
     local frames: { CFrame } = {}
-    local lit = {}
+    local lit: { BasePart } = {}
+    local chestCoreLit: { BasePart } = {}
+    local foePlateParts: { { BasePart } } = { {}, {}, {} }
+
     local function add(
         j: string,
         x: number,
@@ -31,17 +81,26 @@ local function rig(foe: boolean, id: number, tint: number?)
         col: Color3,
         angle: CFrame?,
         light: boolean?,
-        shape: string?
-    )
+        shape: string?,
+        plateGroup: number?
+    ): Part
         local p = W.box(root, V(a, b, c), F(0, -100, 0), col, if light then neon else nil, shape)
         if light then
             table.insert(lit, p)
         end
+        if plateGroup and foePlateParts[plateGroup] then
+            table.insert(foePlateParts[plateGroup], p)
+        end
         table.insert(parts, p)
         table.insert(offsets, F(x, y, z) * (angle or F()))
         table.insert(joints, j)
+        table.insert(frames, F(0, -100, 0))
+        return p
     end
+
     local S = if foe then ({ 1, 1.15, 1.75 })[id] else ({ 1, 0.92, 1.07, 1.02, 0.95, 1.04 })[id]
+    local profile = M.profile(id)
+
     if not foe then
         local armor = if id == 1
             then white
@@ -50,39 +109,54 @@ local function rig(foe: boolean, id: number, tint: number?)
             elseif id == 4 then trim
             elseif id == 5 then white
             else Color3.fromHex("655080")
+
+        -- Hông / khung chậu tách riêng khỏi thân trên (pelvis dẫn chuyển động trước torso)
+        add("pelvis", 0, 0, 0, 8.2, 3.1, 5.2, dark)
+        add("pelvis", 0, 1.7, 0, 6.0, 2.8, 4.1, trim)
+
+        -- Thân trên (torso xoay trễ có quán tính sau pelvis)
         add("body", 0, 0, 0, 9, 7.5, 6, dark)
         add("body", 0, 2, -0.3, 12, 4, 6, armor, A(0.1, 0, 0))
-        add("body", 0, -3, 0, 6, 3.7, 4, trim)
         add("body", 0, 0.2, -3.4, 4.2, 4.2, 1, dark, A(0, 0, 0.78))
-        add("body", 0, 0.2, -4, 2.6, 2.6, 0.55, accent, A(0, 0, 0.78), true)
-        add("body", 0, 0.2, -4.3, 1.2, 1.2, 0.36, white, A(0, 0, 0.78), true)
+        table.insert(chestCoreLit, add("body", 0, 0.2, -4, 2.6, 2.6, 0.55, accent, A(0, 0, 0.78), true))
+        table.insert(chestCoreLit, add("body", 0, 0.2, -4.3, 1.2, 1.2, 0.36, white, A(0, 0, 0.78), true))
         add("body", 0, 0, 3.1, 4, 6, 2, dark)
         for i = -1, 1 do
             add("body", 0, i * 1.4, 4.2, 3.2, 0.46, 0.26, accent, nil, true)
         end
+
+        -- Đầu buồng lái
         add("head", 0, 0, 0, 3.8, 3.2, 3.5, dark)
         add("head", 0, 1, 0, 4, 1.45, 3.8, armor)
         add("head", 0, 0.08, -1.85, 3.7, 0.54, 0.42, accent, nil, true)
         add("head", 0, -1, -1.4, 1.6, 1.3, 1.3, trim)
-        add("body", 0, -5, 0, 8, 3, 5, dark)
+
         for _, i in ipairs({ -1, 1 }) do
             local leg = "hip" .. i
             local shin = "shin" .. i
+            local piston = "piston" .. i
             local arm = "arm" .. i
             local hand = "hand" .. i
             add("head", i * 1.95, 1.2, 0, 0.48, 3.7, 0.68, armor, A(0.18, 0, -i * 0.14))
             add("body", i * 4, 1, -3.3, 3.4, 0.4, 0.35, accent, A(0, 0, i * 0.24), true)
             add("body", i * 4, 2, 3, 2.3, 7, 2.5, trim, A(-0.21, 0, 0))
             add("body", i * 4, 5.3, 2.3, 1.7, 0.5, 2, accent, nil, true)
+
+            -- Đùi & cẳng chân
             add(leg, 0, -2.7, 0, 3.5, 5.6, 4, trim)
             add(leg, i * 0.4, -2.5, -0.4, 3.65, 4, 4, armor, A(0, 0, 0.08 * i))
             add(shin, 0, 0, 0, 4, 3.5, 4.2, dark)
             add(shin, 0, -0.2, -2, 3.4, 2.9, 1.2, armor, A(-0.26, 0, 0))
             add(shin, 0, -3.1, 0.35, 3.8, 4.8, 4.1, armor)
             add(shin, i * 1.9, -2.5, 0.5, 0.76, 4, 0.76, dark)
-            add(shin, i * 1.94, -1, 0.5, 0.55, 2, 0.55, white)
+            -- Piston cơ khí tách khớp riêng để co giãn theo góc gập gối
+            add(piston, 0, 0, 0, 0.56, 2.3, 0.56, white)
+
+            -- Bàn chân
             add("foot" .. i, 0, 0.95, -1.1, 4.7, 2.1, 7, dark)
             add("foot" .. i, 0, 1.7, -2.2, 4.3, 1.6, 4.2, armor, A(-0.16, 0, 0))
+
+            -- Vai, cánh tay & bàn tay
             add(arm, 0, -2.3, 0, 3.9, 7, 4, dark)
             add(arm, i * 0.25, 0.35, 0, if id == 3 then 6.5 else 5, 4.3, 6.4, armor, A(0, 0, -i * 0.19))
             add(arm, 0, 0.6, -3.24, 3, 0.57, 0.36, accent, nil, true)
@@ -93,6 +167,8 @@ local function rig(foe: boolean, id: number, tint: number?)
             for j = -1, 1 do
                 add(hand, j * 1.2, -6.8, -2, 1, 1.65, 1, trim)
             end
+
+            -- Vũ khí / trang bị đặc trưng 6 khung máy
             if id == 4 then
                 add("body", i * 4.8, 5.2, -3, 2.8, 2.8, 15, dark, A(0.12, 0, 0))
                 add("body", i * 4.8, 6.1, -10.5, 1.4, 1.4, 0.5, accent, nil, true)
@@ -123,8 +199,10 @@ local function rig(foe: boolean, id: number, tint: number?)
             elseif id == 1 then Color3.fromHex("654355")
             else Color3.fromHex("492450")
         add("body", 0, 0, 0, 13, 11, 22, dark, nil, false, "Ball")
+        -- Lõi ngực quái (sáng rực khi vỡ giáp ngực / lộ lõi)
+        table.insert(chestCoreLit, add("body", 0, -1.5, -9.2, 5.2, 4.4, 2.2, accent, nil, true, "Ball"))
         for j = -2, 2 do
-            add("body", 0, 3, j * 3.6, 13 - math.abs(j) * 1.5, 5, 5, shell, A(0.23, 0, 0))
+            add("body", 0, 3, j * 3.6, 13 - math.abs(j) * 1.5, 5, 5, shell, A(0.23, 0, 0), false, nil, 1)
             add("body", 0, 6, j * 3.6, 1.5, if id == 3 then 8 else 5, 2, accent, A(0.54, 0, 0), true)
         end
         add("head", 0, 0, -2, 9, 6, 10, shell, A(0.14, 0, 0))
@@ -138,7 +216,7 @@ local function rig(foe: boolean, id: number, tint: number?)
             add("head", i * 2.7, 0.7, -7.2, 2.5, 0.85, 0.58, accent, A(0, 0, i * 0.23), true)
             add("head", i * 4, 2, -3, 1.5, 7, 2, white, A(0.8, 0, -i * 0.42))
             for j = -2, 2 do
-                add("body", i * 5.3, 0.4, j * 3.4, 2.1, 6, 2.4, shell, A(0.34, 0, i * 0.36))
+                add("body", i * 5.3, 0.4, j * 3.4, 2.1, 6, 2.4, shell, A(0.34, 0, i * 0.36), false, nil, 1)
                 add("body", i * 6.35, 0.5, j * 3.4, 0.68, 4, 1, accent, A(0.35, 0, i * 0.38), true)
             end
             if id == 2 then
@@ -146,7 +224,7 @@ local function rig(foe: boolean, id: number, tint: number?)
             end
             for _, k in ipairs({ -1, 1 }) do
                 local name = "paw" .. i .. k
-                add(name, 0, -2, 0, 4.1, 6, 5, shell, A(-0.4, 0, i * 0.27))
+                add(name, 0, -2, 0, 4.1, 6, 5, shell, A(-0.4, 0, i * 0.27), false, nil, 2)
                 add(name, i, -5, 0.6, 3.4, 5, 3.8, dark, A(0.44, 0, 0))
                 for n = -1, 1 do
                     add(name, i + n, -7.4, -1.4, 0.75, 1, 4, white, A(-0.26, 0, 0))
@@ -154,95 +232,341 @@ local function rig(foe: boolean, id: number, tint: number?)
             end
         end
         for j = 1, 6 do
-            add("tail" .. j, 0, 0, 2, 6 - j * 0.65, 5 - j * 0.55, 5, shell)
+            add("tail" .. j, 0, 0, 2, 6 - j * 0.65, 5 - j * 0.55, 5, shell, nil, false, nil, 3)
             add("tail" .. j, 0, 2, 2, 1, 3, 1.7, accent, A(0.48, 0, 0), true)
         end
     end
-    local pose: any = {}
+
+    -- Trạng thái hoạt ảnh cấp phát sẵn (zero-allocation trong draw)
+    local pose: { [string]: CFrame } = {}
     local pos: CFrame? = nil
-    local function draw(m: any, t: number, dt: number)
+    local dipSpring = M.springNew(0)
+    local torsoYawSpring = M.springNew(0)
+    local pitchSpring = M.springNew(0)
+    local lastBeat = -1
+    local lastLightKey = ""
+    local lastPlateState = 0
+    local rayTimer = 0
+
+    local feet: { [number]: M.FootState } = {
+        [-1] = { planted = false, lockX = 0, lockZ = 0, groundY = 0, blend = 0 },
+        [1] = { planted = false, lockX = 0, lockZ = 0, groundY = 0, blend = 0 },
+    }
+    local footLocalX: { [number]: number } = { [-1] = -2.58, [1] = 2.58 }
+    local footLocalY: { [number]: number } = { [-1] = 0, [1] = 0 }
+    local footLocalZ: { [number]: number } = { [-1] = 0, [1] = 0 }
+
+    local function applyLights(col: Color3, key: string)
+        if lastLightKey == key then
+            return
+        end
+        lastLightKey = key
+        for _, p in ipairs(lit) do
+            p.Color = col
+        end
+    end
+
+    local function draw(m: any, t: number, dt: number, lod: number?)
+        local detail = lod or 0
+        local safeDt = M.clamp(dt, 0.001, 0.05)
         local aim = F(m.x, 0, m.z) * A(0, -m.yaw, 0)
         if not pos or (pos.Position - aim.Position).Magnitude > 45 then
             pos = aim
+            feet[-1].planted = false
+            feet[1].planted = false
         end
-        local base = (pos :: CFrame):Lerp(aim, math.min(dt * 15, 1))
+        local followRate = if foe then 14 else (16 - profile.mass * 3.5)
+        local base = (pos :: CFrame):Lerp(aim, math.min(safeDt * followRate, 1))
         pos = base
-        local step = m.step
-        local hit = if m.hit > 0 then math.clamp(1 - (t - m.hit) / 0.38, 0, 1) else 0
+
+        local step = m.step or 0
+        local hit = if (m.hit or 0) > 0 then M.clamp(1 - (t - m.hit) / 0.38, 0, 1) else 0
+
         if not foe then
-            local walk = math.min(m.walk / 23, 1)
-            local p = if m.action ~= "" then math.clamp((t - m.start) / (m.when - m.start), 0, 1) else 0
+            local walk = math.min((m.walk or 0) / 24, 1)
             local fall = if m.hp <= 0 then 1 else 0
-            local extension = if p < 0.72
-                then -p * 0.55
-                elseif p < 1 then (p - 0.72) / 0.28
-                else math.clamp((m.ready - t) / 0.45, 0, 1)
-            local lead = if m.action == "Left" or m.action == "Pin" then -1 else 1
-            local bounce = math.sin(t * 2) * 0.15 - math.abs(math.cos(step)) * walk * 0.6 - fall * 6
-            local torso = F(0, 17 + bounce, 0)
-                * A(
-                    -0.12 * walk + hit * 0.23 - fall * 0.68,
-                    lead * extension * 0.52 + m.aim * 0.35,
-                    walk * 0.055 * math.sin(step)
-                )
-            pose.body = torso
-            pose.head = torso * F(0, 5.4, -0.25) * A(0, m.aim * 0.35, 0)
+            local dashing = (m.dash or 0) > t
+            local guarding = (m.guard or 0) > t
+            local venting = m.mode == "Vent"
+            local locked = m.mode == "Hot" or m.mode == "Lock"
+            local overdrive = (m.od or 0) > t
+            local critical = m.mode == "Critical"
+
+            -- 1. Phản ứng đèn năng lượng theo trạng thái lò phản ứng & hư hại ngực
+            local lightCol = accent
+            local lightKey = "Base"
+            if fall > 0 then
+                lightCol = colDead
+                lightKey = "Dead"
+            elseif critical then
+                lightCol = if math.sin(t * 14) > 0 then colCritical else amber
+                lightKey = if math.sin(t * 14) > 0 then "CritA" else "CritB"
+            elseif overdrive then
+                lightCol = colOverdrive
+                lightKey = "OD"
+            elseif locked then
+                lightCol = colHot
+                lightKey = "Hot"
+            elseif venting then
+                lightCol = colVent
+                lightKey = "Vent"
+            elseif (m.chest or 100) < 30 and math.sin(t * 19) > 0.65 then
+                lightCol = colDead
+                lightKey = "ChestFlicker"
+            end
+            applyLights(lightCol, lightKey)
+
+            -- 2. Nhịp bước chân nặng & xung giảm chấn cơ khí khi bàn chân tiếp đất
+            local beat = math.floor(step / math.pi)
+            if beat ~= lastBeat and walk > 0.15 and fall == 0 then
+                lastBeat = beat
+                dipSpring.velocity -= profile.dipDepth * 15 * walk
+            end
+            if hit > 0.85 then
+                dipSpring.velocity -= 6 * profile.mass
+            end
+
+            -- 3. Đường cong chiến đấu 4 pha đồng bộ chính xác với start/when/ready của server
+            local act = m.action or ""
+            local strike = M.strikeCurve(act, t, m.start or 0, m.when or 0, m.ready or 0, profile.mass)
+            local lead = if act == "Left" or act == "Pin" then -1 else 1
+            local braced = guarding or act == "Pin" or act == "Gun" or act == "Burst" or act == "Pull"
+
+            -- 4. Khóa bàn chân + Raycast địa hình (chỉ ở LOD 0)
+            local legDamaged = (m.leg or 100) < 25
+            local armDamaged = (m.arm or 100) < 30
+            local basePos = base.Position
+            local fwd = base.LookVector
+            local rgt = base.RightVector
+            local fX, fZ = fwd.X, fwd.Z
+            local rX, rZ = rgt.X, rgt.Z
+
+            rayTimer += safeDt
+            local doRay = canRaycast and detail == 0 and rayTimer >= 0.065
+            if doRay then
+                rayTimer = 0
+            end
+
+            local minGroundLocal = 0
+
             for _, i in ipairs({ -1, 1 }) do
-                local swing = i * math.sin(step) * walk
-                local lift = math.max(0, i * math.cos(step)) * walk * 2
-                local foot = V(i * 2.58, lift, 4 * swing)
-                local hip = V(i * 2.58, 12 + bounce, 0)
-                local knee = (hip + foot) * 0.5
-                    + V(0, 0.2, -math.sqrt(math.max(0.35, 40 - ((hip - foot).Magnitude * 0.5) ^ 2)))
-                local function bone(a: Vector3, b: Vector3)
-                    local v = b - a
-                    return F(a) * A(math.atan2(-v.Z, -v.Y), 0, 0)
+                local limpScale = if legDamaged and i == 1 then 0.55 else 1
+                local wx, wz, lift, _ = M.updateFootLock(
+                    feet[i],
+                    i,
+                    step,
+                    walk,
+                    basePos.X,
+                    basePos.Z,
+                    fX,
+                    fZ,
+                    rX,
+                    rZ,
+                    2.58 * S,
+                    profile.strideLen * S * limpScale,
+                    profile.liftHeight * limpScale,
+                    braced or fall > 0,
+                    safeDt
+                )
+                if doRay then
+                    feet[i].groundY = sampleGround(wx, wz)
+                elseif detail > 0 then
+                    feet[i].groundY = 0
                 end
-                pose["hip" .. i] = bone(hip, knee)
-                pose["shin" .. i] = bone(knee, foot)
-                pose["foot" .. i] = F(foot)
-                local punch = if i == lead or m.action == "Burst" then extension else 0
-                local guard = if m.guard > t then 1 else 0
-                local arm = torso
-                    * F(i * 7, 2, 0)
-                    * A(0.1 + 0.26 * swing + 1.33 * punch + 0.86 * guard, 0, i * (0.14 + 0.16 * guard))
-                pose["arm" .. i] = arm
-                pose["hand" .. i] = arm
-                    * F(0, -5.1, 0)
-                    * A(0.53 - 0.42 * punch + 1.35 * guard, 0, -i * 0.33 * guard)
+                local gyLocal = feet[i].groundY / S
+                if gyLocal < minGroundLocal then
+                    minGroundLocal = gyLocal
+                end
+                local dx = wx - basePos.X
+                local dz = wz - basePos.Z
+                footLocalX[i] = M.clamp((dx * rX + dz * rZ) / S, i * 2.58 - 1.2, i * 2.58 + 1.2)
+                footLocalZ[i] = M.clamp(-(dx * fX + dz * fZ) / S, -5.2, 5.2)
+                footLocalY[i] = gyLocal + lift
+            end
+
+            -- 5. Tính trọng tâm Hông (pelvis) & Thân trên (torso có độ trễ quán tính)
+            local targetDip = -strike.weightDrop
+                - (if venting then 1.05 elseif guarding then 0.65 elseif dashing then 0.85 else 0)
+                - (if legDamaged then 0.55 else 0)
+                - fall * 6.2
+                + minGroundLocal
+            local dynDip = M.springStep(dipSpring, targetDip, profile.stiffness, profile.damping, safeDt)
+            local idleBreath = math.sin(t * (2.2 / profile.mass)) * 0.16 * (1 - fall)
+            local stepBob = -math.abs(math.cos(step)) * walk * profile.dipDepth
+            local pelvisY = 12.1 + dynDip + idleBreath + stepBob
+
+            -- Hông xoay dẫn trước vai khi tung đòn; thân trên bám theo có độ trễ theo khối lượng
+            local hipYaw = lead * strike.hipLead + (m.aim or 0) * 0.12
+            local swayRoll = walk * (0.045 * profile.mass) * math.sin(step)
+                + (if legDamaged then 0.11 else 0)
+            local pelvisPitch = -0.07 * walk - (if dashing then 0.24 else 0) + hit * 0.14 - fall * 0.42
+            local pelvis = F(0, pelvisY, 0) * A(pelvisPitch, hipYaw, swayRoll)
+            pose.pelvis = pelvis
+
+            local targetTorsoYaw = lead * strike.torsoTwist + (m.aim or 0) * 0.34
+            local torsoYaw = M.springStep(torsoYawSpring, targetTorsoYaw, profile.torsoLag * 9, profile.damping, safeDt)
+            local targetTorsoPitch = -0.08 * walk
+                - (if dashing then 0.22 elseif venting then 0.20 elseif act == "Pull" then -0.18 else 0)
+                + hit * 0.22
+                + strike.recoil * 0.20
+                - fall * 0.35
+            local torsoPitch = M.springStep(pitchSpring, targetTorsoPitch, profile.stiffness * 0.9, profile.damping, safeDt)
+            local torso = pelvis * F(0, 4.9, 0) * A(torsoPitch, torsoYaw - hipYaw, -swayRoll * 0.35)
+            pose.body = torso
+
+            local headPitch = (if venting then 0.18 else 0) + (if fall > 0 then -0.45 else 0) + hit * 0.15
+            pose.head = torso * F(0, 5.4, -0.25) * A(headPitch, (m.aim or 0) * 0.32, 0)
+
+            -- 6. Giải IK chân 2 đoạn + Piston cơ khí co giãn
+            for _, i in ipairs({ -1, 1 }) do
+                local hipPos = V(i * 2.58, pelvisY, 0)
+                local footPos = V(footLocalX[i], footLocalY[i], footLocalZ[i])
+                local ky, kz, hipPitch, shinPitch = M.solveLeg2D(hipPos.Y, hipPos.Z, footPos.Y, footPos.Z, 6.4, 6.4)
+                local kneePos = V(i * 2.58, ky, kz)
+                pose["hip" .. i] = F(hipPos) * A(hipPitch, 0, 0)
+                pose["shin" .. i] = F(kneePos) * A(shinPitch, 0, 0)
+                pose["foot" .. i] = F(footPos) * A(0, 0, 0)
+
+                -- Piston cơ khí trượt theo góc gập đầu gối (độ nén thực)
+                local bendRatio = M.clamp((hipPitch - shinPitch) * 0.7, -0.45, 0.85)
+                pose["piston" .. i] = pose["shin" .. i] * F(i * 1.94, -1.15 - bendRatio * 0.75, 0.52)
+            end
+
+            -- 7. Hoạt ảnh vai & cánh tay phân biệt rõ mọi hành động (Đấm, Pháo, Đỡ, Ghìm, Kéo, Xả nhiệt, Lướt, Hỏng tay)
+            local swingWalk = math.sin(step) * walk
+            local guardAmt = if guarding then 1 else 0
+            local ventAmt = if venting then 1 else 0
+            local dashAmt = if dashing then 1 else 0
+            local counterReady = if (m.counter or 0) > t then 1 else 0
+
+            for _, i in ipairs({ -1, 1 }) do
+                local isStrikeArm = (i == lead) or act == "Pin" or act == "Pull" or act == "Burst" or act == "Finish"
+                local armExt = if isStrikeArm then strike.extension else -strike.extension * 0.28
+                local recoilPull = if (i == 1 or act == "Burst") then strike.recoil else 0
+                local dmgDroop = if armDamaged and i == 1 and not isStrikeArm
+                    then -0.34 + math.sin(t * 16) * 0.05
+                    else 0
+
+                local shPitch = 0.10
+                    + 0.28 * i * swingWalk
+                    + 1.32 * armExt
+                    - 0.42 * recoilPull
+                    + 0.88 * guardAmt
+                    - 0.52 * dashAmt
+                    - 0.25 * ventAmt
+                    + (if act == "Pin" then 0.25 elseif act == "Pull" then -0.20 * armExt else 0)
+                    + dmgDroop
+
+                local shRoll = i
+                    * (
+                        0.15
+                        + 0.22 * guardAmt
+                        + 0.36 * ventAmt
+                        + (if act == "Burst" then 0.42 * math.max(0, 1 - armExt) else 0)
+                        - (if act == "Pin" then 0.24 else 0)
+                        + (if armDamaged and i == 1 then 0.18 else 0)
+                    )
+
+                local armCf = torso * F(i * 7, 2, 0) * A(shPitch, 0, shRoll)
+                pose["arm" .. i] = armCf
+
+                local elPitch = 0.52
+                    - 0.46 * armExt
+                    + 0.55 * recoilPull
+                    + 1.32 * guardAmt
+                    + 0.45 * dashAmt
+                    + 0.30 * counterReady * (if i == 1 then 1 else 0)
+                    - (if act == "Gun" and i == 1 then 0.48 else 0)
+                    - (if armDamaged and i == 1 then 0.28 else 0)
+
+                local elRoll = -i * (0.35 * guardAmt + (if act == "Pin" then 0.25 else 0))
+                pose["hand" .. i] = armCf * F(0, -5.1, 0) * A(elPitch, 0, elRoll)
             end
         else
+            -- QUÁI VẬT (Razorback, Venomjaw, Leviathan): quán tính, báo đòn, giáp vỡ & lộ lõi
             local wind = if m.state == "Wind" then 1 else 0
-            local height = if m.state == "Dive" then -21 elseif m.hp <= 0 then 1 elseif m.air > t then 16 else 8
-            local body = F(0, height + math.sin(t * 3) * 0.26 - wind, 0)
-                * A(hit * 0.36 - 0.18 * wind, 0, if m.stun > t then 0.38 else math.sin(step) * 0.068)
-            pose.body = body
-            pose.head = body * F(0, 1, -9) * A(0.4 * wind + 0.2 * hit, 0.12 * math.sin(t), 0)
-            pose.jaw = pose.head * F(0, -2, 0) * A(-0.24 - 0.57 * wind, 0, 0)
-            for _, i in ipairs({ -1, 1 }) do
-                for _, k in ipairs({ -1, 1 }) do
-                    pose["paw" .. i .. k] = body
-                        * F(i * 5, 0, k * 5.6)
-                        * A(i * k * 0.53 * math.sin(step), 0, 0)
+            local dive = m.state == "Dive"
+            local airborne = (m.air or 0) > t
+            local stunned = (m.stun or 0) > t
+            local limp = (m.limp or 0) > t
+            local tailBroken = (m.tail or 0) > t
+            local coreOpened = (m.opened or 0) > t
+
+            -- Phản ánh vỡ giáp từng bộ phận (plates[1..3]) trực tiếp lên mô hình 3D
+            local plates = m.plates
+            local plateMask = (if plates and (plates[1] or 1) <= 0 then 1 else 0)
+                + (if plates and (plates[2] or 1) <= 0 then 2 else 0)
+                + (if plates and (plates[3] or 1) <= 0 then 4 else 0)
+                + (if coreOpened then 8 else 0)
+            if plateMask ~= lastPlateState then
+                lastPlateState = plateMask
+                for g = 1, 3 do
+                    local broken = plates ~= nil and (plates[g] or 1) <= 0
+                    for _, p in ipairs(foePlateParts[g]) do
+                        p.Transparency = if broken then 0.72 else 0
+                    end
+                end
+                for _, p in ipairs(chestCoreLit) do
+                    p.Color = if coreOpened then colCoreOpen else accent
                 end
             end
+
+            local height = if dive
+                then -21
+                elseif m.hp <= 0 then 1.2
+                elseif airborne then 16.5 + math.sin(t * 9) * 1.1
+                else 8.0 + math.sin(t * 3) * 0.28 - wind * 1.35 - (if limp then 0.8 else 0)
+
+            local spineTwist = hit * 0.42 * (if math.sin(t * 17) >= 0 then 1 else -1)
+            local bodyPitch = hit * 0.34
+                - 0.22 * wind
+                + (if airborne then 0.48 elseif dive then -0.55 elseif stunned then -0.25 else 0)
+            local bodyRoll = if stunned
+                then math.sin(t * 11) * 0.28
+                elseif limp then 0.14 + math.sin(step) * 0.12
+                else math.sin(step) * 0.068
+
+            local body = F(0, height, 0) * A(bodyPitch, spineTwist, bodyRoll)
+            pose.body = body
+            pose.head = body
+                * F(0, 1, -9)
+                * A(0.42 * wind + 0.24 * hit - (if stunned then 0.32 else 0), 0.14 * math.sin(t) - spineTwist * 0.5, 0)
+            pose.jaw = pose.head * F(0, -2, 0) * A(-0.24 - 0.62 * wind - 0.2 * hit, 0, 0)
+
+            local pawSwing = if limp then 0.32 else 0.55
+            for _, i in ipairs({ -1, 1 }) do
+                for _, k in ipairs({ -1, 1 }) do
+                    local flail = if airborne then math.sin(t * 15 + i + k) * 0.75 else i * k * pawSwing * math.sin(step)
+                    pose["paw" .. i .. k] = body * F(i * 5, 0, k * 5.6) * A(flail, 0, 0)
+                end
+            end
+
+            local tailAmp = if tailBroken then 0.09 else 0.25
             local tail = body * F(0, 0, 8)
             for j = 1, 6 do
                 tail = tail
-                    * A(if j < 3 then 0.22 else -0.13, 0.23 * math.sin(t * 2 - j * 0.42) + wind * 0.25, 0)
+                    * A(
+                        if j < 3 then 0.22 else -0.13,
+                        tailAmp * math.sin(t * 2.2 - j * 0.42) + wind * (if tailBroken then 0.08 else 0.32),
+                        0
+                    )
                 pose["tail" .. j] = tail
                 tail = tail * F(0, 0, 4)
             end
         end
+
         for i, j in ipairs(joints) do
             local cf = pose[j] * offsets[i]
             frames[i] = base * (cf.Rotation + cf.Position * S)
         end
         workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
     end
+
     for _, p in ipairs(parts) do
         p.Size *= S
     end
+
     return { root = root, draw = draw, key = id, lights = lit }
 end
+
 return rig
