@@ -22,3 +22,4 @@ Mục 07. Tái hiện lỗi quá nhiệt ở giây 12,9 kéo dài cơ hội đã
 1. Tái hiện bằng Lune trên 9d2c8f5. Nhả G giữa PlayerRemoving và Heartbeat vẫn bị xử lý theo ghế Left, làm mất lần nhả hợp lệ. Claude Code từ chối xác thực do hết phiên.
 2. Host chuyển Solo ngay trong PlayerRemoving và Home, xóa hướng di chuyển cũ, bảo toàn lượt giữ khi đồng lái trở lại. tools/build.py đạt cả trước và sau tạo cảnh. Xem reports/tests.txt.
 3. tools/drop_studio.py tạo riêng DropQA cho Studio, kiểm tra cú pháp Host và Play đạt. Chưa đánh dấu kết quả trước khi có log.
+4. Lượt Studio đầu chỉ hai client kịp vào trước hạn xuất kích, chưa thử được ngắt kết nối. Bộ QA nay chờ đủ bốn client. Không thay đổi thời gian ghép đội của bản chính.

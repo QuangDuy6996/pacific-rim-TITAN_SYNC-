@@ -37,6 +37,16 @@ host.text = '''assert(game:GetService("RunService"):IsStudio() and game.PlaceId 
             end
         end''').replace('u.away = elapsed + C.tune.seat',
     'print("TS_DROP_REMOVED",u.index,u.seat,users[u.partner] and users[u.partner].controls)\n        u.away = elapsed + C.tune.seat')
+host.text = host.text.replace('local function start()', '''local function start()
+    local readyCount = 0
+    for _, pilot in pairs(users) do
+        if pilot.ready and pilot.player and pilot.loaded then readyCount += 1 end
+    end
+    if readyCount ~= 4 then
+        launch = elapsed + 0.5
+        return
+    end
+    print("TS_DROP_READY",readyCount)''')
 # Invoke the same keyboard callbacks with synthetic G objects in the isolated test copy.
 for event, end in [('InputBegan','UIS.InputChanged'), ('InputEnded','UIS.WindowFocusReleased')]:
     start = 'UIS.'+event+':Connect('
@@ -59,6 +69,7 @@ task.spawn(function()
     act("Seat")
     if right then act("Seat") end
     repeat task.wait(0.1) until latest.pref == seat and latest.frame == math.ceil(n/2)
+    print("TS_DROP_JOIN",n,seat,latest.frame)
     act("Join")
     repeat task.wait() until latest.s
     local i = latest.index
