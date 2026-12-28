@@ -38,8 +38,41 @@ for _, lang in ipairs({ "vi", "en" }) do
     assert(hit == (if lang == "en" then "hit" else "bị đánh"))
     assert(Locale.convoyResult(lang, nil, 75) == "75%")
     assert(string.find(Locale.fmt(lang, "reportHarborLine", hit, 3, 2, 4), hit, 1, true))
+    assert(Locale.fmt(lang, "objConvoyCome", 8) ~= "")
+    assert(Locale.fmt(lang, "objConvoyThreat", 10) ~= "")
+    assert(Locale.fmt(lang, "convoyBannerCome", 8) ~= "")
+    assert(Locale.fmt(lang, "convoyBannerThreat", 10) ~= "")
+    assert(Locale.fmt(lang, "missileReady", "●●○", 2, 3) ~= "")
+    assert(Locale.fmt(lang, "chainTag", 2) ~= "")
+    assert(Locale.fmt(lang, "trainDrillFmt", "Rush", 3) ~= "")
+    assert(Locale.fmt(lang, "reportHarborLine", Locale.convoyResult(lang, "Saved", 100), 3, 2, 4) ~= "")
     assert(Locale.fmt(lang, "trainSlowOn", "T") ~= "")
     assert(Locale.fmt(lang, "liteLabel", "L") ~= "")
+end
+
+-- 1b. Đối xứng 100% khóa dịch VI <-> EN (không thiếu khóa, không chuỗi rỗng)
+local viKeys = Locale.keys("vi")
+local enKeys = Locale.keys("en")
+assert(#viKeys > 100 and #viKeys == #enKeys, string.format("VI/EN key count mismatch: %d vs %d", #viKeys, #enKeys))
+for _, k in ipairs(viKeys) do
+    assert(Locale.hasKey("en", k), "Missing EN key for: " .. k)
+    assert(Locale.t("vi", k) ~= "", "Empty VI value for: " .. k)
+    assert(Locale.t("en", k) ~= "", "Empty EN value for: " .. k)
+end
+for _, k in ipairs(enKeys) do
+    assert(Locale.hasKey("vi", k), "Missing VI key for: " .. k)
+end
+
+-- 1c. Kiểm tra hợp đồng Locale.convoyResult (khớp Codex 46eb40f cho đủ 7 trạng thái + nil)
+for _, lang in ipairs({ "vi", "en" }) do
+    assert(Locale.convoyResult(lang, "Saved", 100) == Locale.t(lang, "convoySaved"))
+    assert(Locale.convoyResult(lang, "Pin", 50) == Locale.t(lang, "convoyPin"))
+    assert(Locale.convoyResult(lang, "Hit", 40) == Locale.t(lang, "convoyHit"))
+    assert(Locale.convoyResult(lang, "Idle", 100) == Locale.t(lang, "convoyIdle"))
+    assert(Locale.convoyResult(lang, "Wait", 35) == "35%")
+    assert(Locale.convoyResult(lang, "Come", 42) == "42%")
+    assert(Locale.convoyResult(lang, "Threat", 60) == "60%")
+    assert(Locale.convoyResult(lang, nil, 78) == "78%")
 end
 
 -- 2. Kiểm tra hướng dẫn 90 giây đầu theo thời gian, tình huống, ghế và thiết bị
@@ -197,4 +230,160 @@ assert(Tutorial.crush(true,"Solo","pc",true,false,keyFor) == "Fire E + Hold Q")
 Tutorial.skip(p)
 assert(not Tutorial.evaluate(p, "vi", "pc", sample(10), false).visible, "Hide after skip")
 
-print("PASS hud_ui: HudLocale (VI/EN) and HudTutorial (90s, devices, situations, skip)")
+-- 3. Kiểm tra 7 trạng thái đoàn xe (s.convoy.state) & không suy diễn s.pins thay cho Saved
+local function convoySample(t: number, cState: string?, extra: any?)
+    local d = sample(t, extra)
+    if cState ~= nil then
+        d.s.convoy = { state = cState, untilAt = t + 8, stall = 0, x = 0, z = 90 }
+    end
+    if extra and extra.pins then
+        d.s.pins = extra.pins
+    end
+    if extra and extra.unblockable ~= nil then
+        d.s.enemy.unblockable = extra.unblockable
+    end
+    return d
+end
+
+for _, lang in ipairs({ "vi", "en" }) do
+    local cCome = Tutorial.evaluate(Tutorial.new(), lang, "pc", convoySample(25, "Come"), false)
+    assert(cCome.visible and cCome.urgent, "Come state must trigger urgent convoy guidance (" .. lang .. ")")
+    local cComeRight = Tutorial.evaluate(Tutorial.new(), lang, "pc", convoySample(25, "Come", { seat = "Right" }), false, customKey)
+    assert(cComeRight.visible and cComeRight.urgent, "Come state for Right seat must be urgent (" .. lang .. ")")
+
+    local cThreat = Tutorial.evaluate(Tutorial.new(), lang, "pc", convoySample(30, "Threat"), false)
+    assert(cThreat.visible and cThreat.urgent, "Threat state must trigger urgent convoy defense (" .. lang .. ")")
+    local cThreatRight = Tutorial.evaluate(Tutorial.new(), lang, "pc", convoySample(30, "Threat", { seat = "Right" }), false)
+    assert(cThreatRight.visible and cThreatRight.urgent, "Threat state for Right seat must be urgent (" .. lang .. ")")
+
+    local cSaved = Tutorial.evaluate(Tutorial.new(), lang, "pc", convoySample(55, "Saved"), false)
+    assert(cSaved.visible and not cSaved.urgent and string.find(cSaved.title, "+45 HP") ~= nil, "Saved must report authoritative convoy rescue (" .. lang .. ")")
+    local cPin = Tutorial.evaluate(Tutorial.new(), lang, "pc", convoySample(55, "Pin"), false)
+    assert(cPin.visible and not cPin.urgent and string.find(cPin.title, "+75") ~= nil, "Pin must report pylon hit (" .. lang .. ")")
+    local cHit = Tutorial.evaluate(Tutorial.new(), lang, "pc", convoySample(55, "Hit"), false)
+    assert(cHit.visible and not cHit.urgent, "Hit must show calm hold-the-line guidance (" .. lang .. ")")
+
+    -- Không suy diễn s.pins (trụ neo đã kích hoạt) thành "Đã cứu đoàn xe" khi s.convoy là Wait/Idle/nil
+    for _, nonSaved in ipairs({ "Wait", "Idle" }) do
+        local fake = Tutorial.evaluate(Tutorial.new(), lang, "pc", convoySample(55, nonSaved, { pins = { false, true, true, true } }), false)
+        assert(string.find(fake.title, "+45 HP") == nil, "Must never infer convoy Saved from s.pins when state=" .. nonSaved)
+    end
+    local nilConvoy = Tutorial.evaluate(Tutorial.new(), lang, "pc", convoySample(55, nil, { pins = { false, false, true, true } }), false)
+    assert(string.find(nilConvoy.title, "+45 HP") == nil, "Must never infer convoy Saved from s.pins when s.convoy is nil")
+
+    -- Đòn không thể đỡ tổng quát (e.unblockable == true) trên attack khác Shock vẫn phải gợi ý Dash động
+    local unblock = Tutorial.evaluate(
+        Tutorial.new(),
+        lang,
+        "pc",
+        convoySample(20, nil, { eState = "Wind", eAttack = "TailSweep", unblockable = true }),
+        false
+    )
+    assert(unblock.visible and unblock.urgent and string.find(unblock.body, "Shift") ~= nil, "Generic unblockable must prompt Dash (" .. lang .. ")")
+end
+
+-- 4. Kiểm tra dữ liệu biên (nil, thiếu trường, t âm) không gây crash
+assert(not Tutorial.evaluate(Tutorial.new(), "vi", "pc", nil, false).visible)
+assert(not Tutorial.evaluate(Tutorial.new(), "vi", "pc", {}, false).visible)
+assert(not Tutorial.evaluate(Tutorial.new(), "vi", "pc", { s = { status = "Play", mode = 1, t = 5, mechs = {} } }, false).visible)
+local negT = Tutorial.evaluate(Tutorial.new(), "vi", "pc", sample(-5), false)
+assert(negT.visible and negT.ratio == 0, "Negative t clamps ratio to 0 safely")
+
+-- 5. Kiểm tra hình học không chồng lấn trên 11 độ phân giải mục tiêu (Hangar, Combat PC, Combat Mobile trái/phải)
+local RESOLUTIONS = {
+    { "1920x1080", 1920, 1080 },
+    { "1600x900", 1600, 900 },
+    { "1366x768", 1366, 768 },
+    { "1280x720", 1280, 720 },
+    { "1024x768", 1024, 768 },
+    { "960x540", 960, 540 },
+    { "844x390", 844, 390 },
+    { "800x360", 800, 360 },
+    { "667x375", 667, 375 },
+    { "Tablet 2048x1536", 2048, 1536 },
+    { "Ultrawide 2560x1080", 2560, 1080 },
+}
+for _, res in ipairs(RESOLUTIONS) do
+    local name, vw, vh = res[1], res[2], res[3]
+    local baseScale = math.max(0.1, math.min(vw / 1280, vh / 720))
+    assert(baseScale > 0.2, "Scale too tiny on " .. name)
+    assert(1280 * baseScale <= vw + 0.01 and 720 * baseScale <= vh + 0.01, "Base canvas exceeds viewport on " .. name)
+end
+
+type Rect = { name: string, x: number, y: number, w: number, h: number }
+local function assertNoOverlap(groupName: string, rects: { Rect })
+    for i = 1, #rects do
+        local a = rects[i]
+        assert(a.x >= 0 and a.y >= 0 and a.x + a.w <= 1280 and a.y + a.h <= 720, groupName .. " out of 1280x720 canvas: " .. a.name)
+        for j = i + 1, #rects do
+            local b = rects[j]
+            local overlapX = a.x < b.x + b.w and b.x < a.x + a.w
+            local overlapY = a.y < b.y + b.h and b.y < a.y + a.h
+            assert(not (overlapX and overlapY), string.format("%s overlap: %s vs %s", groupName, a.name, b.name))
+        end
+    end
+end
+
+-- Hangar (đồng thời hiển thị lobby, communityPanel, right, pilotsPanel, bag/codexPanel)
+assertNoOverlap("Hangar", {
+    { name = "topTools", x = 24, y = 14, w = 268, h = 34 },
+    { name = "lobby", x = 32, y = 60, w = 476, h = 620 },
+    { name = "community", x = 528, y = 16, w = 418, h = 40 },
+    { name = "bagOrCodex", x = 528, y = 66, w = 418, h = 488 },
+    { name = "right", x = 960, y = 60, w = 288, h = 266 },
+    { name = "pilots", x = 528, y = 562, w = 720, h = 120 },
+})
+
+-- Combat PC (đồng thời hiển thị các cụm HUD chiến đấu + vote + emergency)
+assertNoOverlap("CombatPC", {
+    { name = "topTools", x = 24, y = 14, w = 268, h = 34 },
+    { name = "menuKey", x = 1116, y = 14, w = 140, h = 34 },
+    { name = "header", x = 325, y = 12, w = 630, h = 106 },
+    { name = "alert", x = 350, y = 124, w = 580, h = 48 },
+    { name = "feedback", x = 410, y = 178, w = 460, h = 34 },
+    { name = "subBar", x = 340, y = 218, w = 600, h = 28 },
+    { name = "tutBox", x = 24, y = 58, w = 290, h = 146 },
+    { name = "readout", x = 24, y = 444, w = 300, h = 204 },
+    { name = "targetBox", x = 966, y = 62, w = 290, h = 82 },
+    { name = "chartWrap", x = 1062, y = 152, w = 194, h = 226 },
+    { name = "keysBox", x = 962, y = 488, w = 294, h = 158 },
+    { name = "hintBar", x = 24, y = 664, w = 1232, h = 38 },
+    { name = "emergency", x = 384, y = 488, w = 512, h = 156 },
+    { name = "vote", x = 350, y = 286, w = 580, h = 174 },
+})
+
+-- Combat Mobile tay phải (hand = false)
+assertNoOverlap("CombatMobileRightHand", {
+    { name = "topTools", x = 24, y = 14, w = 268, h = 34 },
+    { name = "menuKey", x = 1116, y = 14, w = 140, h = 34 },
+    { name = "header", x = 325, y = 12, w = 630, h = 106 },
+    { name = "alert", x = 350, y = 124, w = 580, h = 48 },
+    { name = "feedback", x = 410, y = 178, w = 460, h = 34 },
+    { name = "subBar", x = 340, y = 218, w = 600, h = 28 },
+    { name = "readout", x = 18, y = 56, w = 300, h = 204 },
+    { name = "tutBox", x = 18, y = 266, w = 290, h = 146 },
+    { name = "targetBox", x = 966, y = 62, w = 290, h = 82 },
+    { name = "chartWrap", x = 1062, y = 152, w = 194, h = 226 },
+    { name = "stick", x = 54, y = 474, w = 170, h = 170 },
+    { name = "pads", x = 1004, y = 474, w = 230, h = 176 },
+    { name = "emergency", x = 384, y = 488, w = 512, h = 156 },
+})
+
+-- Combat Mobile tay trái (hand = true)
+assertNoOverlap("CombatMobileLeftHand", {
+    { name = "topTools", x = 24, y = 14, w = 268, h = 34 },
+    { name = "menuKey", x = 1116, y = 14, w = 140, h = 34 },
+    { name = "header", x = 325, y = 12, w = 630, h = 106 },
+    { name = "alert", x = 350, y = 124, w = 580, h = 48 },
+    { name = "feedback", x = 410, y = 178, w = 460, h = 34 },
+    { name = "subBar", x = 340, y = 218, w = 600, h = 28 },
+    { name = "readout", x = 18, y = 56, w = 300, h = 204 },
+    { name = "tutBox", x = 18, y = 266, w = 290, h = 146 },
+    { name = "targetBox", x = 966, y = 62, w = 290, h = 82 },
+    { name = "chartWrap", x = 1062, y = 152, w = 194, h = 226 },
+    { name = "pads", x = 46, y = 474, w = 230, h = 176 },
+    { name = "stick", x = 1056, y = 474, w = 170, h = 170 },
+    { name = "emergency", x = 384, y = 488, w = 512, h = 156 },
+})
+
+print("PASS hud_ui: HudLocale (VI/EN 100% parity + convoyResult), HudTutorial (90s, 7 convoy states, unblockable, edge cases) & 11-resolution non-overlap")

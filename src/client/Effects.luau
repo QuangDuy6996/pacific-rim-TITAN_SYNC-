@@ -23,12 +23,14 @@ local colWake = rgb("86d3ec")
 local colDive = rgb("38b2d8")
 local colHeal = rgb("49f0a0")
 local colCrit = rgb("ff6d36")
+local colRoar = rgb("ff4f9e")
 
 local HIDDEN = F(0, -120, 0)
 local PIN_POS = { { -62, -55 }, { 62, -55 }, { -62, 55 }, { 62, 55 } }
 
 type ParticleSlot = {
     active: boolean,
+    prio: number, -- 1 = trang trí/bụi/khói, 2 = chiến đấu quan trọng (Parry/Dodge/Break/Crush/Boss)
     t0: number,
     dur: number,
     ox: number,
@@ -69,6 +71,7 @@ return function()
         local p = W.box(folder, V(0.28, 0.28, 1.9), HIDDEN, colSpark, Enum.Material.Neon)
         sparks[i] = {
             active = false,
+            prio = 1,
             t0 = -10,
             dur = 0.4,
             ox = 0,
@@ -95,6 +98,7 @@ return function()
         local p = W.box(folder, V(1.6, 1.6, 1.6), HIDDEN, colSteam, Enum.Material.SmoothPlastic, "Ball")
         puffs[i] = {
             active = false,
+            prio = 1,
             t0 = -10,
             dur = 0.6,
             ox = 0,
@@ -137,7 +141,28 @@ return function()
     local parrySfx = sound("action_jump", 1.18, 0.34)
     local warnSfx = sound("action_get_up", 1.35, 0.24)
 
-    -- Hàm phát hạt tái sử dụng slot (zero-allocation)
+    -- Chọn slot theo độ ưu tiên: hiệu ứng trang trí (prio=1) KHÔNG bao giờ ghi đè hiệu ứng chiến đấu (prio=2)
+    local function pickSlot(list: { ParticleSlot }, count: number, cursor: number, prio: number): (ParticleSlot?, number)
+        for offset = 0, count - 1 do
+            local idx = (cursor + offset - 1) % count + 1
+            if not list[idx].active then
+                return list[idx], idx % count + 1
+            end
+        end
+        for offset = 0, count - 1 do
+            local idx = (cursor + offset - 1) % count + 1
+            if list[idx].prio <= prio then
+                return list[idx], idx % count + 1
+            end
+        end
+        if prio >= 2 then
+            local idx = cursor
+            return list[idx], idx % count + 1
+        end
+        return nil, cursor
+    end
+
+    -- Hàm phát hạt tái sử dụng slot có ưu tiên (zero-allocation)
     local function emitSpark(
         now: number,
         ox: number,
@@ -150,11 +175,17 @@ return function()
         grav: number,
         color: Color3,
         sizeW: number,
-        sizeL: number
+        sizeL: number,
+        prio: number?
     )
-        local slot = sparks[sparkCursor]
-        sparkCursor = sparkCursor % SPARK_COUNT + 1
+        local pLevel = prio or 1
+        local slot, nextCur = pickSlot(sparks, SPARK_COUNT, sparkCursor, pLevel)
+        sparkCursor = nextCur
+        if not slot then
+            return
+        end
         slot.active = true
+        slot.prio = pLevel
         slot.t0 = now
         slot.dur = dur
         slot.ox, slot.oy, slot.oz = ox, oy, oz
@@ -179,11 +210,17 @@ return function()
         color: Color3,
         baseSize: number,
         grow: number,
-        minAlpha: number
+        minAlpha: number,
+        prio: number?
     )
-        local slot = puffs[puffCursor]
-        puffCursor = puffCursor % PUFF_COUNT + 1
+        local pLevel = prio or 1
+        local slot, nextCur = pickSlot(puffs, PUFF_COUNT, puffCursor, pLevel)
+        puffCursor = nextCur
+        if not slot then
+            return
+        end
         slot.active = true
+        slot.prio = pLevel
         slot.t0 = now
         slot.dur = dur
         slot.ox, slot.oy, slot.oz = ox, oy, oz
@@ -205,7 +242,8 @@ return function()
         color: Color3,
         dur: number,
         sizeW: number,
-        sizeL: number
+        sizeL: number,
+        prio: number?
     )
         for i = 1, count do
             local ang = (i / count) * math.pi * 2 + now * 3.7
@@ -223,7 +261,8 @@ return function()
                 28,
                 color,
                 sizeW,
-                sizeL
+                sizeL,
+                prio or 2
             )
         end
     end
@@ -245,6 +284,12 @@ return function()
     local lastVoting = false
     local lastVent = false
     local lastHot = false
+    local lastDodge = -1
+    local lastBossPhase = 1
+    local lastCrushExposed = false
+    local lastCrushStruck = false
+    local lastConvoy = ""
+    local lastSkidEmit = -5
     local sirenDone = false
     local lastPins = { true, true, true, true }
     local lastVentEmit = -5
@@ -306,6 +351,12 @@ return function()
             lastVoting = false
             lastVent = false
             lastHot = false
+            lastDodge = -1
+            lastBossPhase = 1
+            lastCrushExposed = false
+            lastCrushStruck = false
+            lastConvoy = ""
+            lastSkidEmit = -5
             sirenDone = false
             for i = 1, 4 do
                 lastPins[i] = true
@@ -331,7 +382,7 @@ return function()
         end
         local isWind = e ~= nil and e.hp > 0 and e.state == "Wind"
         if isWind and not lastWind then
-            if e.attack == "Shock" then
+            if e.attack == "Shock" or e.unblockable == true then
                 subKey = "subShock"
             elseif e.attack == "Acid" then
                 subKey = "subAcid"
@@ -339,11 +390,93 @@ return function()
                 subKey = "subRush"
             end
             if warnSfx.Play then
-                warnSfx.PlaybackSpeed = if e.attack == "Shock" then 1.55 else 1.25
+                warnSfx.PlaybackSpeed = if (e.attack == "Shock" or e.unblockable == true) then 1.55 else 1.25
                 warnSfx:Play()
             end
         end
         lastWind = isWind
+
+        -- Boss Leviathan chuyển pha gầm (Roar shockwave) & Crush lõi mở/trúng
+        if e and e.kind == 3 then
+            local ph = e.phase or 1
+            if ph > lastBossPhase then
+                subKey = "subBossPhase"
+                shockStart = time
+                shockDur = 0.72
+                shockMaxR = 56
+                shock.Color = colRoar
+                shockOrigin = V(e.x, 8, e.z)
+                shakeImpulse = math.max(shakeImpulse, 0.48)
+                burstSparks(time, e.x, 14, e.z, if lightFx then 6 else 14, 34, colRoar, 0.58, 0.4, 2.4, 2)
+            end
+            lastBossPhase = ph
+            local expNow = e.attack == "Crush" and e.exposed == true
+            if expNow and not lastCrushExposed then
+                burstSparks(time, e.x, 12, e.z, if lightFx then 4 else 10, 26, colBreak, 0.45, 0.35, 2.2, 2)
+            end
+            lastCrushExposed = expNow
+            local strNow = e.attack == "Crush" and e.struck == true
+            if strNow and not lastCrushStruck then
+                shockStart = time
+                shockDur = 0.46
+                shockMaxR = 38
+                shock.Color = colParry
+                shockOrigin = V(e.x, 12, e.z)
+                shakeImpulse = math.max(shakeImpulse, 0.44)
+                burstSparks(time, e.x, 12, e.z, if lightFx then 6 else 12, 32, colParry, 0.48, 0.35, 2.3, 2)
+            end
+            lastCrushStruck = strNow
+        else
+            lastBossPhase = 1
+            lastCrushExposed = false
+            lastCrushStruck = false
+        end
+
+        -- Sự kiện đoàn xe Alpha 0.4.0 xác thực từ s.convoy.state
+        local cState = if s and s.convoy then s.convoy.state else ""
+        if cState ~= "" and cState ~= lastConvoy then
+            if cState == "Come" then
+                subKey = "subConvoyCome"
+                if warnSfx.Play then
+                    warnSfx.PlaybackSpeed = 1.15
+                    warnSfx:Play()
+                end
+            elseif cState == "Threat" then
+                subKey = "subConvoyThreat"
+                if warnSfx.Play then
+                    warnSfx.PlaybackSpeed = 1.45
+                    warnSfx:Play()
+                end
+            elseif cState == "Saved" then
+                subKey = "subConvoySaved"
+                local healN = if lightFx then 3 else 6
+                for i = 1, healN do
+                    local ang = i * (math.pi * 2 / healN)
+                    emitPuff(time, m.x + math.sin(ang) * 5, 8 + (i % 3) * 2, m.z + math.cos(ang) * 5, 0, 10, 0, 0.72, -2, colHeal, 1.3, 1.2, 0.45, 2)
+                end
+            elseif cState == "Hit" then
+                subKey = "subConvoyHit"
+                local cx = if s and s.cart then s.cart else 0
+                burstSparks(time, cx, 5, 90, if lightFx then 5 else 10, 22, colCrit, 0.48, 0.32, 1.8, 2)
+            end
+            lastConvoy = cState
+        end
+
+        -- Đòn né hoàn hảo (Perfect Dodge) & Bụi trượt đà Razorback (skidUntil)
+        if (m.dodgeAt or 0) > 0 and m.dodgeAt ~= lastDodge then
+            lastDodge = m.dodgeAt
+            subKey = "subPerfectDodge"
+            shockStart = time
+            shockDur = 0.36
+            shockMaxR = 24
+            shock.Color = colParry
+            shockOrigin = V(m.x, 3, m.z)
+            burstSparks(time, m.x, 6, m.z, if lightFx then 4 else 8, 22, colParry, 0.32, 0.24, 1.9, 2)
+        end
+        if not lightFx and e and (e.skidUntil or 0) > simNow and time - lastSkidEmit >= 0.16 then
+            lastSkidEmit = time
+            emitPuff(time, e.x, 1.4, e.z, (time % 2 - 1) * 5, 4.5, ((time * 3) % 2 - 1) * 5, 0.48, 3, colDust, 1.8, 2.4, 0.58, 1)
+        end
 
         local isBlackout = s ~= nil and (s.blackout or 0) > simNow
         if isBlackout and not lastBlackout then

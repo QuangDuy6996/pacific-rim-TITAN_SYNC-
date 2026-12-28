@@ -1313,6 +1313,12 @@ return function(C: any, R: any, Enemy: any, Boss: any)
     function B.rail(s: any)
         if s.rail and s.wave == 5 and s.enemy.hp > 0 and s.status == "Play" then
             s.rail = false
+            -- Plates still standing are broken by the team. No pilot gets the personal credit.
+            for _, v in ipairs(s.enemy.plates :: { number }) do
+                if v > 0 then
+                    s.breaks += 1
+                end
+            end
             s.enemy.plates = { 0, 0, 0 }
             s.enemy.opened = s.t + 12
             s.enemy.hp = math.max(1, s.enemy.hp - s.enemy.max * 0.16)

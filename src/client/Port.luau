@@ -85,20 +85,26 @@ function W.place(p: Part, x: number, z: number, h: number)
 end
 function W.build()
     local L = game:GetService("Lighting")
-    L.ClockTime = 5.9
-    L.Brightness = 2
-    L.EnvironmentDiffuseScale = 0.48
-    L.EnvironmentSpecularScale = 0.65
-    L.Ambient = rgb("8197ad")
-    L.OutdoorAmbient = rgb("9badbe")
-    L.FogColor = rgb("405977")
-    L.FogStart = 135
-    L.FogEnd = 600
+    L.ClockTime = 5.95
+    L.Brightness = 2.25
+    L.EnvironmentDiffuseScale = 0.56
+    L.EnvironmentSpecularScale = 0.72
+    L.Ambient = rgb("8ba3ba")
+    L.OutdoorAmbient = rgb("a4b8ca")
+    L.FogColor = rgb("445f7e")
+    L.FogStart = 145
+    L.FogEnd = 620
     local bloom = Instance.new("BloomEffect")
-    bloom.Intensity = 0.4
-    bloom.Size = 22
+    bloom.Intensity = 0.38
+    bloom.Size = 20
     bloom.Threshold = 1.25
     bloom.Parent = L
+    local cc = Instance.new("ColorCorrectionEffect")
+    cc.Brightness = 0.04
+    cc.Contrast = 0.07
+    cc.Saturation = 0.06
+    cc.TintColor = rgb("edf7ff")
+    cc.Parent = L
     local root = Instance.new("Folder")
     root.Name = "Bến 07  •  Đông Hải"
     root.Parent = workspace
@@ -124,14 +130,24 @@ function W.build()
     end
     local pins: { any } = {}
     local floods: { any } = {}
+    local floodEdges: { any } = {}
+    local emergencyLamps: { any } = {}
     local lamps: { any } = {}
     local bridge: { any } = {}
     for _, sign in ipairs({ -1, 1 }) do
         for _, x in ipairs({ 70, 139 }) do
             box(sign * x, 0.04, 0, 0.6, 0.08, 309, if x == 70 then pale else amber)
             for i = -6, 6 do
-                box(sign * (x + 1), 0.06, 24 * i, 1.5, 0.09, 8, if x == 70 then amber else cyan, true)
+                local strip = box(sign * (x + 1), 0.06, 24 * i, 1.5, 0.09, 8, if x == 70 then amber else cyan, true)
+                if x == 70 then
+                    table.insert(floodEdges, strip)
+                end
             end
+        end
+        for _, ez in ipairs({ -56, 56 }) do
+            local emgLight = box(sign * 24, 0.09, ez, 2.2, 0.1, 12, amber, true)
+            emgLight.Transparency = 0.85
+            table.insert(emergencyLamps, emgLight)
         end
         for i = -5, 5 do
             box(sign * 22, 0.06, 28 * i, 0.48, 0.09, 14, pale)
@@ -276,6 +292,7 @@ function W.build()
     local last = 0
     return function(s: any, lite: boolean)
         particles.Enabled = not lite
+        cc.Enabled = not lite
         local t = if s then s.t else 0
         if s and (s.enemy.state == "Wind" or s.enemy.state == "Dive") then
             local e = s.enemy
@@ -285,7 +302,11 @@ function W.build()
             local v = math.clamp((e.untilAt - t) / e.duration, 0.02, 1) * r
             inner.Size = V(0.2, v, v)
             W.place(inner, e.tx, e.tz, 2.52)
-            tele.Color = if e.attack == "Shock" then rgb("d74fff") else rgb("f82746")
+            tele.Color = if e.attack == "Crush" and e.exposed
+                then cyan
+                elseif e.attack == "Shock" or e.unblockable == true then rgb("d74fff")
+                else rgb("f82746")
+            inner.Color = if e.attack == "Crush" and e.struck then rgb("49f0a0") else amber
         else
             W.place(tele, 0, 0, -30)
             W.place(inner, 0, 0, -30)
@@ -294,19 +315,28 @@ function W.build()
             return
         end
         last = t
+        local flooded = s ~= nil and (s.flood == true or s.branch == "Rail")
+        local darkNow = s ~= nil and (s.blackout or 0) > t
         for i, p in ipairs(pins) do
             p.Parent = if not s or s.pins[i] then root else nil
         end
         for _, p in ipairs(floods) do
-            p.Transparency = if s and (s.flood or s.branch == "Rail") then 0.34 else 1
+            p.Transparency = if flooded then 0.34 else 1
+        end
+        for _, p in ipairs(floodEdges) do
+            p.Color = if flooded then cyan else amber
         end
         for _, p in ipairs(bridge) do
             p.Transparency = if s and s.branch == "Rail" then 1 else 0
         end
         for _, p in ipairs(lamps) do
-            p.Transparency = if s and s.blackout > t then 1 else 0
+            p.Transparency = if darkNow then 1 else 0
         end
-        L.Brightness = if s and s.blackout > t then 0.6 else 2
+        for _, p in ipairs(emergencyLamps) do
+            p.Transparency = if darkNow then 0.08 else 0.85
+        end
+        L.Brightness = if darkNow then 0.75 else 2.25
+        L.FogEnd = if darkNow then 400 elseif lite then 660 else 600
         cart:PivotTo(F(if s then s.cart else -40, 2.5, 90))
         W.place(
             evac,

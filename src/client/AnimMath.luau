@@ -64,11 +64,11 @@ function AnimMath.clamp(x: number, lo: number, hi: number): number
     if x ~= x then
         return lo
     end
-    if x < lo then
-        return lo
-    end
-    if x > hi then
+    if x == math.huge or x > hi then
         return hi
+    end
+    if x == -math.huge or x < lo then
+        return lo
     end
     return x
 end
@@ -267,13 +267,15 @@ function AnimMath.strikeCurveInto(
             out.hipLead = -0.18 * a
             out.weightDrop = 0.75 * heavy * a
         else
-            -- Pha 2: Hông xoay trước, cánh tay bung lực cực nhanh tới điểm chạm
+            -- Pha 2: Hông bung xoay trước (ease-out nhanh), vai/thân trên theo sau một nhịp, tay đạt đỉnh đúng whenAt
             local b = (u - 0.62) / 0.38
-            local hipB = AnimMath.smoothStep(math.min(1, b * 1.4))
+            local hipU = math.min(1, b * 1.45)
+            local hipB = 1 - (1 - hipU) * (1 - hipU)
+            local torsoB = AnimMath.smoothStep(AnimMath.clamp((b - 0.12) / 0.88, 0, 1))
             local armB = 1 - (1 - b) * (1 - b)
             out.phase = 2
             out.extension = AnimMath.lerp(-0.62, 1.05, armB)
-            out.torsoTwist = AnimMath.lerp(-0.34, 0.54, armB)
+            out.torsoTwist = AnimMath.lerp(-0.34, 0.54, torsoB)
             out.hipLead = AnimMath.lerp(-0.18, 0.42, hipB)
             out.weightDrop = (0.75 - 0.25 * armB) * heavy
         end
@@ -379,21 +381,75 @@ function AnimMath.traumaStep(s: TraumaState, dt: number, disabled: boolean): (nu
     return ox, oy, roll
 end
 
+-- Đường cong nhát chém thứ hai của Striker song đao (đồng bộ độ trễ 0.14s của C.arms[2].delay)
+function AnimMath.bladeEchoCurve(t: number, whenAt: number, delay: number): number
+    if whenAt <= 0 or delay <= 0 then
+        return 0
+    end
+    local dt = t - whenAt
+    if dt < 0 or dt > delay + 0.16 then
+        return 0
+    end
+    if dt <= delay then
+        local u = AnimMath.clamp(dt / delay, 0, 1)
+        return 1 - (1 - u) * (1 - u)
+    end
+    local v = AnimMath.clamp((dt - delay) / 0.16, 0, 1)
+    return 1 - AnimMath.smoothStep(v)
+end
+
 -- Phân bậc LOD theo khoảng cách & chế độ đồ họa:
 -- 0 = Cao (Cinema gần), 1 = Trung bình (xa vừa hoặc đồng đội xa), 2 = Thấp (Lite hoặc rất xa)
 function AnimMath.lodTier(distance: number, lite: boolean, isLocalPlayer: boolean): number
-    if lite then
+    if lite or distance ~= distance or distance == math.huge then
         return 2
     end
-    if isLocalPlayer and distance < 110 then
+    local d = if distance < 0 then 0 else distance
+    if isLocalPlayer and d < 110 then
         return 0
     end
-    if distance < 95 then
+    if d < 95 then
         return 0
-    elseif distance < 185 then
+    elseif d < 185 then
         return 1
     end
     return 2
+end
+
+-- LOD có vùng trễ (hysteresis ±12 studs) tránh nhấp nháy chuyển bậc liên tục tại ranh giới khoảng cách.
+function AnimMath.lodTierHysteresis(distance: number, prevLod: number?, lite: boolean, isLocalPlayer: boolean): number
+    if lite or distance ~= distance or distance == math.huge then
+        return 2
+    end
+    if prevLod == nil then
+        return AnimMath.lodTier(distance, false, isLocalPlayer)
+    end
+    local d = if distance < 0 then 0 else distance
+    local band01 = if isLocalPlayer then 110 else 95
+    local band12 = 185
+    local margin = 12
+    if prevLod <= 0 then
+        if d > band12 + margin then
+            return 2
+        elseif d > band01 + margin then
+            return 1
+        end
+        return 0
+    elseif prevLod == 1 then
+        if d < band01 - margin then
+            return 0
+        elseif d > band12 + margin then
+            return 2
+        end
+        return 1
+    else
+        if d < band01 - margin then
+            return 0
+        elseif d < band12 - margin then
+            return 1
+        end
+        return 2
+    end
 end
 
 return AnimMath

@@ -1,5 +1,5 @@
 $ luau-compile --null src/client/AnimMath.luau src/client/Cinematic.luau src/client/CodexData.luau src/client/Effects.luau src/client/Highlights.luau src/client/Hud.luau src/client/HudLocale.luau src/client/HudModals.luau src/client/HudTheme.luau src/client/HudTutorial.luau src/client/Keybinds.luau src/client/Play.client.luau src/client/Port.luau src/client/Rig.luau src/server/Battle.luau src/server/Boss.luau src/server/Deals.luau src/server/Enemy.luau src/server/Host.server.luau src/server/Inventory.luau src/server/Journal.luau src/server/Operations.luau src/server/Profiles.luau src/server/Reactor.luau src/server/Record.luau src/server/Season.luau src/server/Trade.luau src/shared/Config.luau
-Compiled 10 KLOC into 330 KB bytecode (read 0.03s, parse 0.01s, compile 0.01s)
+Compiled 10 KLOC into 366 KB bytecode (read 0.01s, parse 0.01s, compile 0.03s)
 
 $ luau-analyze src/client/AnimMath.luau src/client/Cinematic.luau src/client/CodexData.luau src/client/Highlights.luau src/client/HudLocale.luau src/client/HudTutorial.luau src/client/Keybinds.luau src/server/Battle.luau src/server/Boss.luau src/server/Deals.luau src/server/Enemy.luau src/server/Inventory.luau src/server/Journal.luau src/server/Reactor.luau src/server/Record.luau src/server/Season.luau src/server/Trade.luau src/shared/Config.luau
 
@@ -30,6 +30,7 @@ PASS Escort, practice and other missions are untouched
 PASS 12 second vote: one voice each, last word, tie and silence save the pump
 PASS dropped seat keeps one voice through takeover and return
 PASS rail fires once, on the boss only
+PASS rail counts standing plates once, pilot stats and damage unchanged
 PASS both branches share one reward budget
 PASS loss reasons, 15 second rescue, failed extras still allow a win
 PASS Pump and Rail matches from start to reward, rematch starts clean
@@ -143,7 +144,7 @@ PASS stays inside the arena and slides off walls
 PASS one short retreat when badly hurt
 PASS delayed, limited, deterministic evasion	63/200
 PASS guard breaker is marked unblockable and rate limited
-PASS step cost 14.3 us per foe (CLI, not Studio)
+PASS step cost 25.8 us per foe (CLI, not Studio)
 PASS Razorback skids only after a missed charge
 PASS practice drill repeats the missed blow, slow then full speed
 
@@ -171,10 +172,10 @@ $ luau tests/highlights.luau
 PASS highlights: selection, duration, repeated viewing, reset and short match
 
 $ luau tests/hud_ui.luau
-PASS hud_ui: HudLocale (VI/EN) and HudTutorial (90s, devices, situations, skip)
+PASS hud_ui: HudLocale (VI/EN 100% parity + convoyResult), HudTutorial (90s, 7 convoy states, unblockable, edge cases) & 11-resolution non-overlap
 
 $ luau tests/anim_fx.luau
-PASS anim_fx: AnimMath (IK2D, footLock, spring, 4-phase strike, trauma cap, LOD, yawBasis)
+PASS anim_fx: AnimMath (IK2D, footLock, spring, 4-phase strike, bladeEcho, trauma cap, LOD hysteresis, yawBasis, edge-case guards)
 
 $ luau tests/client_systems.luau
 PASS client_systems: Keybinds (rebind/swap/reserved), CodexData (unlock/loadout), Cinematic (safe abort/skip)
@@ -197,4 +198,4 @@ Win 5 +120 CR  /  Common  B 521.7000000001829
 PASS five-wave client/server bridge, reward receipt, rematch
 
 $ lune run tests/perf_leak
-PASS perf_leak: 10 rounds Lite/Cinema, 0 runtime Instance.new in 300f combat, parts=760/837, connections=120
+PASS perf_leak: 10 rounds Lite/Cinema, 0 runtime Instance.new in 300f combat, parts=764/841, connections=121
