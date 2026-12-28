@@ -437,6 +437,7 @@ local function update(dt: number)
         team[i] = nil
     end
     if not s then
+        table.clear(lodCache)
         if beast then
             disposeRig(beast)
             beast = nil
@@ -448,7 +449,7 @@ local function update(dt: number)
         team[1].draw(
             { x = 0, z = 0, yaw = 0, hp = 100, step = 0, walk = 0, hit = 0, action = "", aim = 0, guard = 0 },
             clock,
-            dt
+            safeDt
         )
         local theta = if state.photo then clock * 0.38 else 0.62 + math.sin(clock * 0.23) * 0.16
         local off = if state.photo then 0 else -8.4

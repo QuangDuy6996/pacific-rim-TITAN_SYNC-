@@ -44,6 +44,7 @@ local function make(callback: any, beginHold: any, keyStore: any?)
         subtitles = keysStore.settings.subtitles,
         holdRepeat = keysStore.settings.holdRepeat,
         highContrast = false,
+        appliedContrast = false,
         hudScale = keysStore.settings.hudScale,
         codexOpen = false,
         codexTab = 1,
@@ -746,8 +747,16 @@ local function make(callback: any, beginHold: any, keyStore: any?)
     toast.TextStrokeTransparency = 0.22
     toast.ZIndex = 10
 
-    ui.contrastPanels = { lobby, right, pilotsPanel, header, alertPanel, readout, targetBox, keysBox, vote, emergency, report }
-    ui.contrastStrokes = { headerStroke, alertStroke, readoutStroke, targetStroke, keysStroke, emgStroke, reportStroke }
+    ui.contrastPanels = { lobby, right, pilotsPanel, header, alertPanel, feedbackBox, subBar, tutBox, readout, targetBox, keysBox, vote, emergency, report }
+    ui.contrastBaseAlpha = {}
+    for idx, p in ipairs(ui.contrastPanels) do
+        ui.contrastBaseAlpha[idx] = p.BackgroundTransparency
+    end
+    ui.contrastStrokes = { headerStroke, alertStroke, feedbackStroke, tutStroke, readoutStroke, targetStroke, keysStroke, emgStroke, reportStroke }
+    ui.contrastBaseStroke = {}
+    for idx, st in ipairs(ui.contrastStrokes) do
+        ui.contrastBaseStroke[idx] = { st.Thickness, st.Transparency }
+    end
 
     -- =========================================================================
     -- HELPERS CẬP NHẬT THANH GAUGE & HOẠT ẢNH MƯỢT (ZERO-ALLOCATION)
@@ -878,17 +887,16 @@ local function make(callback: any, beginHold: any, keyStore: any?)
             ui.settingsNote
         )
 
-        -- Áp dụng chế độ Tương phản cao cục bộ (Accessibility — chỉ ghi khi thay đổi)
+        -- Áp dụng chế độ Tương phản cao cục bộ (Accessibility — giữ nguyên độ mờ gốc khi tắt)
         if ui.appliedContrast ~= ui.highContrast then
             ui.appliedContrast = ui.highContrast
-            local alpha = if ui.highContrast then 0.02 else 0.12
-            local thick = if ui.highContrast then 2.0 else 1.2
-            for _, p in ipairs(ui.contrastPanels) do
-                p.BackgroundTransparency = alpha
+            for idx, p in ipairs(ui.contrastPanels) do
+                p.BackgroundTransparency = if ui.highContrast then 0.02 else ui.contrastBaseAlpha[idx]
             end
-            for _, st in ipairs(ui.contrastStrokes) do
-                st.Thickness = thick
-                st.Transparency = if ui.highContrast then 0.1 else 0.55
+            for idx, st in ipairs(ui.contrastStrokes) do
+                local orig = ui.contrastBaseStroke[idx]
+                st.Thickness = if ui.highContrast then 2.0 else orig[1]
+                st.Transparency = if ui.highContrast then 0.1 else orig[2]
             end
         end
 

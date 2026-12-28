@@ -253,6 +253,7 @@ local function rig(foe: boolean, id: number, tint: number?)
     local lastLightKey = ""
     local lastPlateState = 0
     local lastPhase = 1
+    local lastFoeT = -1
     local roarUntil = 0
     local rayTimer = 0
 
@@ -555,11 +556,15 @@ local function rig(foe: boolean, id: number, tint: number?)
             local hopping = (m.hopUntil or 0) > t
             local poiseHigh = (m.poiseMax or 0) > 0 and ((m.poise or 0) / math.max(1, m.poiseMax)) >= 0.75
 
-            -- Phát hiện chuyển pha Leviathan để kích hoạt hoạt ảnh gầm 1.4s
+            -- Phát hiện chuyển pha Leviathan để kích hoạt hoạt ảnh gầm 1.4s (tự reset nếu t nhảy ngược khi Replay)
             local curPhase = m.phase or 1
-            if id == 3 and curPhase > lastPhase then
+            if t < lastFoeT or roarUntil - t > 2.0 then
+                roarUntil = 0
+                lastPhase = curPhase
+            elseif id == 3 and curPhase > lastPhase then
                 roarUntil = t + 1.4
             end
+            lastFoeT = t
             lastPhase = curPhase
             local roaring = roarUntil > t
 
