@@ -24,18 +24,19 @@ Toàn bộ kiến trúc môi trường mới được tách vào **6 module clie
 
 ---
 
-## 2. Kết Quả Kiểm Thử Tự Động (CLI / Lune / Luau)
+## 2. Kết Quả Kiểm Thử Tự Động (CLI / Lune / Luau — Bản Mở Rộng Alpha 0.6.0)
 
-> **Lưu ý trung thực:** Toàn bộ số liệu dưới đây đo bằng công cụ CLI cục bộ (`luau`, `luau-analyze`, `luau-compile`, `rojo`, `lune`, `tools/build.py`). Không suy diễn hay tuyên bố đạt 60 FPS PC / 30 FPS Mobile vì chưa chạy trực tiếp trong Roblox Studio / Mobile Emulator.
+> **Lưu ý trung thực:** Toàn bộ số liệu dưới đây đo bằng công cụ CLI cục bộ (`luau`, `luau-analyze`, `luau-compile`, `rojo`, `lune`, `tools/build.py`). **Chưa chạy trực tiếp trong Roblox Studio / Mobile Emulator** do phiên làm việc không kết nối Roblox MCP (và máy có 2 tiến trình `RobloxStudioBeta` mở sẵn nên không can thiệp). Mọi gói Blender `.glb`/`.fbx` & Texture PBR đều chỉ lưu cục bộ, chưa upload lên Roblox.
 
 | Bài kiểm thử | Lệnh chạy | Kết quả |
 | :--- | :--- | :--- |
-| Type check `WorldMeta` | `luau-analyze src/client/WorldMeta.luau` | **PASS** (0 lỗi, 0 cảnh báo) |
-| Kiểm thử hình học 3 bản đồ | `luau tests/world050.luau` | **PASS** (3 map, 27 markers, 3 bài thử NY quay 90°/lùi tường/vung tay 24u, 3 tín hiệu đoàn xe Thượng Hải, tầm nhìn sóng Leviathan & ranh giới mặt nước Hạ Long) |
-| Toàn bộ build pipeline | `../kit/python.exe -X utf8 tools/build.py` | **PASS** (34 scripts exact source equality, 24 bộ test Luau, `tests/check`, `claude_dual040`, `tools/stage`) |
-| Rò rỉ hiệu năng 10 vòng Rematch | `lune run tests/perf_leak` | **PASS** (10 vòng Lite/Cinema, `0 runtime Instance.new` trong 300f chiến đấu, `connections=121` cố định, Part không tăng qua rematch) |
-| Xuất 4 Place QA & kiểm Rematch 3 map | `lune run tools/export_world050_qa` | **PASS** (4 file `.rbxlx` qua deserialize round-trip, 5 vòng rematch/map = `0 runtime Instance.new`, `0 shadowParts`, `0 shadowLights`) |
-| Vòng tròn Export → Re-Import Blender | `blender --background --python tools/build_world050_blender.py` | **PASS** (`Mod_Dock07_HangarFrame.glb` & `.fbx`: `384 tris`, `5 materials`, `scale=[1,1,1]`, `pivot_z_min=0.0`) |
+| Type check 6 module thuần Luau | `luau-analyze WorldMeta StructuralState FractureLibrary DestructionLOD WorldMapUI WorldOptimizer` | **PASS** (0 lỗi, 0 cảnh báo) |
+| Kiểm thử hình học 3 bản đồ (gồm 6 bài thử NY) | `luau tests/world050.luau` | **PASS** (27 markers, NY quay 90°/180°/tay 24u/đoàn xe/Boss LOS, SH 3-tín hiệu, HL sóng Boss) |
+| Toàn bộ build pipeline | `../kit/python.exe -X utf8 tools/build.py` | **PASS** (51 scripts exact source equality, 24 bộ test Luau, `tests/check`, `claude_dual040`, `tools/stage`) |
+| Rò rỉ hiệu năng 10 vòng Rematch | `lune run tests/perf_leak` | **PASS** (10 vòng Lite/Cinema, `0 runtime Instance.new`, `parts=606/683`, `connections=121`) |
+| Ma trận 2,160 tổ hợp + Stress 100× | `lune run tests/world_matrix050` | **PASS** (`1,908 PASS / 252 FILTERED / 0 FAIL`, 100× reset/weather/time, 50× destruction, 30× rematch, abnormal dt, Hangar, Bridge 13 API, Lab R01–R10, 10 Prototypes D01–D10) |
+| Đóng gói 6 Place QA `.rbxlx` | `lune run tools/export_world050_qa` | **PASS** (`TitanSync_WorldLab050`, `QA_Shanghai`, `QA_NewYork`, `QA_HaLong`, `QA_Hangar`, `QA_Destruction` đều qua deserialize round-trip, `0 shadowParts`, `0 shadowLights`) |
+| Thư viện Blender 150 module + 5 `.blend` + 10 Texture | `blender --background --python tools/build_world050_arch_library.py` | **PASS** (`modules=150`, `textures=10`, `hero_blends=4 + ModularKit`, GLB/FBX round-trip PASS) |
 
 ---
 
