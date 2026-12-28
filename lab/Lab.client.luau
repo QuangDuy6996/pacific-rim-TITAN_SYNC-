@@ -132,6 +132,9 @@ local text = Instance.new("TextLabel")
 text.Size, text.Position, text.BackgroundColor3, text.BackgroundTransparency = UDim2.fromOffset(330, 236), UDim2.fromOffset(10, 44), C3(8, 14, 20), 0.35
 text.TextColor3, text.TextSize, text.Font, text.TextXAlignment, text.TextYAlignment = C3(220, 235, 240), 13, Enum.Font.RobotoMono, Enum.TextXAlignment.Left, Enum.TextYAlignment.Top
 text.Parent = gui
+pcall(function()
+    game:GetService("StarterGui"):SetCoreGuiEnabled(Enum.CoreGuiType.All, false)
+end)
 local pad = Instance.new("UIPadding")
 pad.PaddingLeft, pad.PaddingTop, pad.Parent = UDim.new(0, 8), UDim.new(0, 6), text
 

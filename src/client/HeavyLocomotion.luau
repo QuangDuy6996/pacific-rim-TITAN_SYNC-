@@ -96,7 +96,7 @@ end
 -- Puts the body somewhere at once: spawn, replay, a teleport.
 function Loco:place(x: number, z: number, yaw: number)
     self.at, self.yaw, self.vel, self.acc, self.turn = V(x, 0, z), yaw, ZERO, ZERO, 0
-    self.walking, self.phase = false, 0
+    self.walking, self.phase, self.facing, self.swing = false, 0, yaw, 0
     for _, q in ipairs(self.limbs) do
         local p = self.at + yawed(yaw, q.spot)
         local y, n = self.ground(p.X, p.Z)
