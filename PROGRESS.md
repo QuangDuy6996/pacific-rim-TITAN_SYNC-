@@ -108,3 +108,4 @@ Alpha 0.3.0 DualQA local server and two Studio clients PASS Left + Right. Synthe
 Drop run 1: pair 2 PASS Right removed. Pair 1 Right did not log HELD before cooldown. No CUT, inconclusive.
 DropWarmQA: allow 12s client warmup, keep gameplay window intact, bound cooling checks relative to deadline. QA scripts compile.
 Alpha 0.3.0 Studio PASS Dual and DropWarmQA (4 local clients, automated G, Kick each seat in separate pairs, survivors Solo 39.7). See reports/studio030.txt. Real network loss and reconnect pending.
+Alpha 0.4.0 QA 1: Studio MCP Edit DropWarmQA, Battle.step p95 microseconds, seed 1, two pilots per bot chassis. Pump tie and Rail majority. 6 wins. Not rendering FPS. See reports/perf040.txt.
