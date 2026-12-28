@@ -12,7 +12,9 @@ host, play = scripts['Host'], scripts['Play']
 assert host.text.count('B.step(match, dt)') == 1
 host.text = '''assert(game:GetService("RunService"):IsStudio() and game.PlaceId == 0)
 ''' + host.text.replace('B.step(match, dt)', '''
-        if match.t >= 3 and not match.qaStart then
+        -- Allow all four Studio clients to finish loading before arming.
+        if not match.qaStart then match.enemy.ready = 60 end
+        if match.t >= 12 and not match.qaStart then
             match.qaStart = true
             match.enemy.ready = 60
             assert(#match.mechs == 2, "TS_DROP expected two Dual pairs")
@@ -90,9 +92,9 @@ task.spawn(function()
     qaInputEnded(g)
     repeat task.wait() until mech().mode == "Critical" or latest.s.t >= deadline
     assert(mech().used and mech().mode == "Critical" and not mech().stabilizer and not mech().releasePilot,"TS_DROP activation")
-    repeat task.wait() until mech().mode == "Lock" or latest.s.t > 14
+    repeat task.wait() until mech().mode == "Lock" or latest.s.t > deadline + 8
     assert(mech().mode == "Lock","TS_DROP lock")
-    repeat task.wait() until mech().mode == "Normal" or latest.s.t > 18
+    repeat task.wait() until mech().mode == "Normal" or latest.s.t > deadline + 12
     assert(mech().mode == "Normal" and mech().heat <= 40.1,"TS_DROP cooling")
     print("TS_DROP_PASS", i, seat, latest.seat, latest.s.t, mech().heat)
 end)
@@ -102,4 +104,4 @@ with tempfile.TemporaryDirectory() as tmp:
         source = Path(tmp)/(name+'.luau')
         source.write_text(scripts[name].text, encoding='utf8')
         subprocess.run(['luau-compile','--null',str(source)], check=True)
-tree.write(root/'build/DropQA.rbxlx', encoding='utf-8', xml_declaration=True)
+tree.write(root/'build/DropWarmQA.rbxlx', encoding='utf-8', xml_declaration=True)
