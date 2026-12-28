@@ -600,43 +600,51 @@ local function update(dt: number)
         flare.Transparency = 1
     end
     local shakeVec = right * sx + V(0, sy, 0)
+    local combatRadius = math.clamp(dir.Magnitude * 0.36, 16, 39)
+    local combatFocus = center + facing * combatRadius + right * (4 + (if d.seat == "Right" then 5 * m.aim else 0))
+    local combatSide = if state.watch then -41 else math.clamp(41 - dir.Magnitude * 0.2, 16, 39)
+    local combatPos = center - facing * 29 + right * combatSide + V(0, if state.watch then 12 else 24, 0)
     if cinKind ~= "None" and not state.lite and not reduceFx and not state.cockpit and not state.watch then
         if cinKind == "Intro" then
-            -- Dock 07: rise from deck height, then settle into the combat framing.
+            -- Dock 07: mở thấp rõ bàn chân & bệ nhả khóa, nâng mượt về vai hướng thẳng mục tiêu (không cắt cỡ cảnh đột ngột).
             local lift = math.min(1, cinU / 0.66)
             lift = lift * lift * (3 - 2 * lift)
-            local blend = math.clamp((cinU - 0.42) / 0.58, 0, 1)
+            local blend = math.clamp((cinU - 0.38) / 0.62, 0, 1)
             blend = blend * blend * (3 - 2 * blend)
-            local angle = 1.48 - lift * 0.64
-            local deck = center + right * (36 * math.sin(angle)) - facing * (36 * math.cos(angle)) + V(0, -10 + 18 * lift, 0)
-            local shoulder = center - facing * 29 + right * math.clamp(41 - dir.Magnitude * 0.2, 16, 39) + V(0, 24, 0)
-            local aimAt = center + facing * math.clamp(dir.Magnitude * 0.36, 16, 39) + right * (4 + (if d.seat == "Right" then 5 * m.aim else 0))
-            view(deck:Lerp(shoulder, blend), (center + V(0, 2 * lift, 0)):Lerp(aimAt, blend), 52 + 9 * blend, safeDt, true, 0)
+            local angle = 1.44 - lift * 0.62
+            local deck = center + right * (36 * math.sin(angle)) - facing * (36 * math.cos(angle)) + V(0, -9 + 18 * lift, 0)
+            local lowLook = center + V(0, -4 + 6 * lift, 0)
+            view(deck:Lerp(combatPos, blend), lowLook:Lerp(combatFocus, blend), 55 + 6 * blend, safeDt, true, 0)
         elseif cinKind == "FirstBreak" then
-            local cPos = center + right * 32 - facing * 14 + V(0, 7, 0) + shakeVec * 0.5
-            view(cPos, (center + target) * 0.5 + V(0, 2, 0), 52, safeDt, false, sroll * 0.5)
+            -- Hòa vào/ra mềm từ góc vai chuẩn sang góc cận phá giáp (tránh đổi cỡ cảnh gắt)
+            local ease = math.sin(cinU * math.pi)
+            local breakPos = center + right * 32 - facing * 14 + V(0, 11, 0)
+            local breakLook = (center + target) * 0.5 + V(0, 2, 0)
+            view(combatPos:Lerp(breakPos, ease * 0.65) + shakeVec * 0.4, combatFocus:Lerp(breakLook, ease * 0.7), 61 - 5 * ease, safeDt, false, sroll * 0.35)
         elseif cinKind == "Victory" then
             local ang = cinU * 2.1
             local cPos = center + V(math.sin(ang) * 44, 14, math.cos(ang) * 44)
-            view(cPos, center + V(0, 3, 0), 50, safeDt, false, 0)
+            view(cPos, center + V(0, 3, 0), 52, safeDt, false, 0)
         else
-            local cPos = center + right * 42 + V(0, 6, 0) + shakeVec * 0.4
-            view(cPos, (center + target) * 0.5, 55, safeDt, false, sroll * 0.4)
+            local ease = math.sin(cinU * math.pi)
+            local finPos = center + right * 38 - facing * 10 + V(0, 12, 0)
+            local finLook = (center + target) * 0.5
+            view(combatPos:Lerp(finPos, ease * 0.55) + shakeVec * 0.35, combatFocus:Lerp(finLook, ease * 0.65), 61 - 4 * ease, safeDt, false, sroll * 0.3)
         end
     elseif state.cockpit and not state.watch then
-        local eye = center + V(0, 8, 0) + facing * 6 + shakeVec * 0.45
-        view(eye, eye + facing * 40 + V(0, -5, 0), 82, safeDt, true, sroll * 0.6)
+        -- Camera buồng lái ổn định: giảm nghiêng chống chóng mặt & bám rõ mục tiêu phía trước
+        local eye = center + V(0, 8, 0) + facing * 6 + shakeVec * 0.26
+        local cockRoll = math.clamp(sroll * 0.28, -0.008, 0.008)
+        local cockLook = (eye + facing * 42 + V(0, -3.5, 0)):Lerp(target + V(0, 2, 0), 0.35)
+        view(eye, cockLook, 76, safeDt, true, cockRoll)
     else
-        local radius = math.clamp(dir.Magnitude * 0.36, 16, 39)
-        local focus = center + facing * radius + right * (4 + (if d.seat == "Right" then 5 * m.aim else 0))
-        local side = if state.watch then -41 else math.clamp(41 - dir.Magnitude * 0.2, 16, 39)
-        local pos = center - facing * 29 + right * side + V(0, if state.watch then 12 else 24, 0) + shakeVec
+        local pos = combatPos + shakeVec
         local targetFov = if state.watch
             then 54
             elseif not state.lite and not reduceFx and (m.dash or 0) > t then 64.5
             elseif not state.lite and not reduceFx and ((m.od or 0) > t or m.mode == "Critical") then 63
             else 61
-        view(pos, focus + V(0, sy * 0.5, 0), targetFov, safeDt, false, sroll)
+        view(pos, combatFocus + V(0, sy * 0.5, 0), targetFov, safeDt, false, sroll)
     end
 end
 Run:BindToRenderStep("TSBridge", Enum.RenderPriority.Camera.Value + 1, update)

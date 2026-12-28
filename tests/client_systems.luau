@@ -120,3 +120,18 @@ for _,action in {"", "Finish"} do
     pilot.window=0
     assert(Cinematic.step(shot,0.03,1,round,pilot,e,false)=="None")
 end
+
+-- Bỏ phiếu Đợt 3 (voting > t) và Thua trận (Loss) đều phải chặn/hủy cinematic tức thì; đổi epoch reset sạch Intro
+do
+    local shot = Cinematic.new()
+    local pilot = { window = 0, action = "" }
+    local round = { status = "Play", mode = 1, t = 0.2, breaks = 0, voting = 12 }
+    assert(Cinematic.step(shot, 0.05, 1, round, pilot, e, false) == "None", "Vote must block Intro cinematic")
+    round.voting = 0
+    assert(Cinematic.step(shot, 0.05, 1, round, pilot, e, false) == "None", "Intro stays suppressed after urgent block")
+    -- Sang epoch 2 (tái đấu) phải bật lại Intro bình thường, rồi hủy khi Loss
+    local k2, u2 = Cinematic.step(shot, 0.1, 2, round, pilot, e, false)
+    assert(k2 == "Intro" and u2 > 0, "Rematch epoch 2 must reset and run Intro")
+    round.status = "Loss"
+    assert(Cinematic.step(shot, 0.05, 2, round, pilot, e, false) == "None", "Loss must abort active cinematic")
+end

@@ -85,22 +85,23 @@ function W.place(p: Part, x: number, z: number, h: number)
 end
 function W.build()
     local L = game:GetService("Lighting")
-    L.ClockTime = 5.9
-    L.Brightness = 2
-    L.EnvironmentDiffuseScale = 0.48
-    L.EnvironmentSpecularScale = 0.65
-    L.Ambient = rgb("8197ad")
-    L.OutdoorAmbient = rgb("9badbe")
-    L.FogColor = rgb("405977")
-    L.FogStart = 135
-    L.FogEnd = 600
+    L.ClockTime = 5.95
+    L.Brightness = 2.25
+    L.EnvironmentDiffuseScale = 0.56
+    L.EnvironmentSpecularScale = 0.72
+    L.Ambient = rgb("8ba3ba")
+    L.OutdoorAmbient = rgb("a4b8ca")
+    L.FogColor = rgb("445f7e")
+    L.FogStart = 145
+    L.FogEnd = 620
     local bloom = Instance.new("BloomEffect")
-    bloom.Intensity = 0.4
-    bloom.Size = 22
+    bloom.Intensity = 0.38
+    bloom.Size = 20
     bloom.Threshold = 1.25
     bloom.Parent = L
     local cc = Instance.new("ColorCorrectionEffect")
-    cc.Contrast = 0.08
+    cc.Brightness = 0.04
+    cc.Contrast = 0.07
     cc.Saturation = 0.06
     cc.TintColor = rgb("edf7ff")
     cc.Parent = L
@@ -334,8 +335,8 @@ function W.build()
         for _, p in ipairs(emergencyLamps) do
             p.Transparency = if darkNow then 0.08 else 0.85
         end
-        L.Brightness = if darkNow then 0.65 else 2
-        L.FogEnd = if darkNow then 380 elseif lite then 650 else 580
+        L.Brightness = if darkNow then 0.75 else 2.25
+        L.FogEnd = if darkNow then 400 elseif lite then 660 else 600
         cart:PivotTo(F(if s then s.cart else -40, 2.5, 90))
         W.place(
             evac,

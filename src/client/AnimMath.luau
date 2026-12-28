@@ -267,13 +267,15 @@ function AnimMath.strikeCurveInto(
             out.hipLead = -0.18 * a
             out.weightDrop = 0.75 * heavy * a
         else
-            -- Pha 2: Hông xoay trước, cánh tay bung lực cực nhanh tới điểm chạm
+            -- Pha 2: Hông bung xoay trước (ease-out nhanh), vai/thân trên theo sau một nhịp, tay đạt đỉnh đúng whenAt
             local b = (u - 0.62) / 0.38
-            local hipB = AnimMath.smoothStep(math.min(1, b * 1.4))
+            local hipU = math.min(1, b * 1.45)
+            local hipB = 1 - (1 - hipU) * (1 - hipU)
+            local torsoB = AnimMath.smoothStep(AnimMath.clamp((b - 0.12) / 0.88, 0, 1))
             local armB = 1 - (1 - b) * (1 - b)
             out.phase = 2
             out.extension = AnimMath.lerp(-0.62, 1.05, armB)
-            out.torsoTwist = AnimMath.lerp(-0.34, 0.54, armB)
+            out.torsoTwist = AnimMath.lerp(-0.34, 0.54, torsoB)
             out.hipLead = AnimMath.lerp(-0.18, 0.42, hipB)
             out.weightDrop = (0.75 - 0.25 * armB) * heavy
         end
