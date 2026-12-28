@@ -249,7 +249,8 @@ C.tune = {
         commit = 0.55,
         chain = 0.6,
         chainWind = { 1, 0.82, 1.05 },
-        finisher = 1.35,
+        finisher = 1.65,
+        finisherSync = 4,
         finisherRecover = 0.14,
         finisherHeat = 3,
         hitstun = 0.3,
@@ -284,6 +285,9 @@ C.tune = {
         threatDecay = 0.2,
         weak = 20,
         sticky = 25,
+        -- Every blow aimed at a chassis makes it less interesting for a while, so attention rotates.
+        tire = 22,
+        tireKeep = 0.7,
         react = 0.2,
         hop = 16,
         hopTime = 0.2,
@@ -302,6 +306,7 @@ C.tune = {
         strafe = 0.45,
         stuckReset = 5,
         skid = 2.4,
+        crash = 16,
     },
 }
 function C.costOf(kit: number): number

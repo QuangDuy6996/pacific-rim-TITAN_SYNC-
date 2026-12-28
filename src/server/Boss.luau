@@ -96,9 +96,9 @@ return function(C: any)
             return
         end
         local t = s.t
+        local old = e.plates
         while e.phase < #K.phases and e.hp <= e.max * K.phases[e.phase + 1] do
             e.phase += 1
-            local old = e.plates
             local plates = {}
             for i, v in ipairs(K.plates[e.phase] :: { number }) do
                 -- Parts broken earlier grow back weaker, so armour work is never wasted.

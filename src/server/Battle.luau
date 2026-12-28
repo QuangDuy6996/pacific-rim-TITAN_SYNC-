@@ -389,6 +389,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
         end
     end
     B.poise = poise
+    local PYLONS = { { -62, -55 }, { 62, -55 }, { -62, 55 }, { 62, 55 } }
     local function push(m: any, e: any, n: number)
         local x, z = unit(m.x - e.x, m.z - e.z)
         move(m, x * n, z * n)
@@ -707,7 +708,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
             local x, z = unit(e.x - m.x, e.z - m.z)
             local push = 7 / (C.foes[e.kind].mass or 1) * (if finisher then 2 else 1)
             shift(e, x * push, z * push)
-            for j, p in ipairs({ { -62, -55 }, { 62, -55 }, { -62, 55 }, { 62, 55 } }) do
+            for j, p in ipairs(PYLONS) do
                 if s.pins[j] and (e.x - p[1]) ^ 2 + (e.z - p[2]) ^ 2 < 18 ^ 2 then
                     s.pins[j] = false
                     pylon = 75
@@ -742,7 +743,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
         m.threat = math.min(T.ai.threatCap, m.threat + dealt)
         s.fx += 1
         if k ~= "Burst" then
-            R.sync(m, 3)
+            R.sync(m, 3 + (if finisher then FT.finisherSync else 0))
         end
         local hit = (FT.poise[k] or 0) * (if finisher then 2.1 else 1) * (if combo > 0 then 1.5 else 1)
         poise(s, e, hit * math.min(power, 1.25))
@@ -1017,6 +1018,20 @@ return function(C: any, R: any, Enemy: any, Boss: any)
         e.skidUntil = s.t + T.ai.skid
         e.untilAt = e.skidUntil
         note(s, "RAZORBACK TRƯỢT ĐÀ  /  Phản công")
+        -- Baited into a mooring pylon: it breaks on the foe. Leaves one point for a pilot to finish.
+        for j, p in ipairs(PYLONS) do
+            if s.pins[j] and dist(e, { x = p[1], z = p[2] }) < T.ai.crash then
+                s.pins[j] = false
+                e.hp = math.max(1, e.hp - 75)
+                e.hit = s.t
+                stun(e, s.t, 1.6)
+                if raiding(s) then
+                    convoyEnd(s, "Pin", "")
+                end
+                note(s, "HÚC VÀO TRỤ NEO  /  +75")
+                break
+            end
+        end
     end
     local function enemyStep(s: any, dt: number)
         local e, t = s.enemy, s.t

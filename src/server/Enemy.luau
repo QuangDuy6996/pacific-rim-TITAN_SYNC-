@@ -26,6 +26,7 @@ return function(C: any)
 
     function E.init(s: any, e: any)
         e.target = 0
+        e.tired = table.create(#s.mechs, 0)
         e.think = 0
         e.plan = "Approach"
         e.planUntil = 0
@@ -57,6 +58,7 @@ return function(C: any)
                     - dist(e, m)
                     + (if m.hp < m.max * 0.35 then A.weak else 0)
                     + (if i == e.target then A.sticky else 0)
+                    - (e.tired[i] or 0) * A.tire
                 if v > score then
                     best, at, score = m, i, v
                 end
@@ -148,6 +150,9 @@ return function(C: any)
         local spec = C.attacks[name]
         e.repeats = if name == e.attack then e.repeats + 1 else 1
         e.attack = name
+        for i, v in ipairs(e.tired :: { number }) do
+            e.tired[i] = v * A.tireKeep + (if i == e.target then 1 else 0)
+        end
         e.turn += 1
         e.lastAttack = t
         e.far = 0
