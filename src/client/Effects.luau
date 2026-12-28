@@ -135,6 +135,7 @@ return function()
     local boom = sound("action_jump", 0.48, 0.45)
     local clang = sound("action_get_up", 0.58, 0.28)
     local parrySfx = sound("action_jump", 1.18, 0.34)
+    local warnSfx = sound("action_get_up", 1.35, 0.24)
 
     -- Hàm phát hạt tái sử dụng slot (zero-allocation)
     local function emitSpark(
@@ -238,6 +239,13 @@ return function()
     local lastOd = 0
     local lastCrit = false
     local lastAid = 0
+    local lastWind = false
+    local lastBlackout = false
+    local lastFlood = false
+    local lastVoting = false
+    local lastVent = false
+    local lastHot = false
+    local sirenDone = false
     local lastPins = { true, true, true, true }
     local lastVentEmit = -5
     local lastDmgEmit = -5
@@ -280,7 +288,7 @@ return function()
         workspace:BulkMoveTo(poolParts, poolFrames, Enum.BulkMoveMode.FireCFrameChanged)
     end
 
-    local function update(m: any, e: any, time: number, lite: boolean, s: any?, reduceFx: boolean?): number
+    local function update(m: any, e: any, time: number, lite: boolean, s: any?, reduceFx: boolean?): (number, string?)
         if not m then
             lastBeat = -1
             lastStrike = -1
@@ -292,16 +300,68 @@ return function()
             lastOd = 0
             lastCrit = false
             lastAid = 0
+            lastWind = false
+            lastBlackout = false
+            lastFlood = false
+            lastVoting = false
+            lastVent = false
+            lastHot = false
+            sirenDone = false
             for i = 1, 4 do
                 lastPins[i] = true
             end
             resetAll()
-            return 0
+            return 0, nil
         end
 
         local lightFx = lite or (reduceFx == true)
         local shakeImpulse = 0
+        local subKey: string? = nil
         local fX, fZ, rX, rZ = M.yawBasis(m.yaw or 0)
+        local simNow = if s then s.t else time
+
+        -- 0. Phụ đề âm thanh & cảnh báo biến cố địa hình / đòn đánh (Mục 04 & 06.02)
+        if s and not sirenDone and s.t < 2.0 and s.mode ~= 9 then
+            sirenDone = true
+            subKey = "subSiren"
+            if warnSfx.Play then
+                warnSfx.PlaybackSpeed = 0.85
+                warnSfx:Play()
+            end
+        end
+        local isWind = e ~= nil and e.hp > 0 and e.state == "Wind"
+        if isWind and not lastWind then
+            if e.attack == "Shock" then
+                subKey = "subShock"
+            elseif e.attack == "Acid" then
+                subKey = "subAcid"
+            else
+                subKey = "subRush"
+            end
+            if warnSfx.Play then
+                warnSfx.PlaybackSpeed = if e.attack == "Shock" then 1.55 else 1.25
+                warnSfx:Play()
+            end
+        end
+        lastWind = isWind
+
+        local isBlackout = s ~= nil and (s.blackout or 0) > simNow
+        if isBlackout and not lastBlackout then
+            subKey = "subBlackout"
+        end
+        lastBlackout = isBlackout
+
+        local isFlood = s ~= nil and s.branch == "Rail"
+        if isFlood and not lastFlood then
+            subKey = "subFlood"
+        end
+        lastFlood = isFlood
+
+        local isVoting = s ~= nil and (s.voting or 0) > simNow
+        if isVoting and not lastVoting then
+            subKey = "subVote"
+        end
+        lastVoting = isVoting
 
         -- 1. Bước chân nặng -> Vòng sóng + Bụi sàn khô hoặc Nước bắn vùng ngập (nhánh Rail)
         local beat = math.floor((m.step or 0) / math.pi)
@@ -371,6 +431,7 @@ return function()
         -- 3. Phá giáp (`s.breaks` tăng) -> Nổ mảnh giáp + Sóng vàng rực
         if s and (s.breaks or 0) > lastBreaks then
             lastBreaks = s.breaks
+            subKey = "subBreak"
             shockStart = time
             shockDur = 0.62
             shockMaxR = 46
@@ -391,6 +452,7 @@ return function()
         -- 4. Đỡ chuẩn (Parry) / Phản đòn (`m.counter` mới mở)
         if (m.counter or 0) > lastCounter and (m.counter or 0) > time then
             lastCounter = m.counter
+            subKey = "subParry"
             shockStart = time
             shockDur = 0.42
             shockMaxR = 34
@@ -432,13 +494,14 @@ return function()
             lastDive = isDive
             diveStart = time
             divePos = V(e.x, 0.35, e.z)
-            if not isDive then
+            if isDive then
+                subKey = "subDive"
+            else
                 shakeImpulse = math.max(shakeImpulse, 0.38)
             end
         end
 
         -- 7b. Phản lực lướt (`Dash`), Bùng sáng `Overdrive` / `Critical`, Hạt hồi máu `Repair`
-        local simNow = if s then s.t else time
         if (m.dash or 0) > lastDash and (m.dash or 0) > simNow then
             lastDash = m.dash
             local jetN = if lightFx then 2 else 4
@@ -478,6 +541,7 @@ return function()
 
         local isCrit = m.mode == "Critical"
         if isCrit and not lastCrit then
+            subKey = "subCritical"
             shockStart = time
             shockDur = 0.56
             shockMaxR = 42
@@ -515,7 +579,16 @@ return function()
 
         -- 8. Khói & hơi nước xả nhiệt (`Vent`) hoặc quá nhiệt (`Hot` / `Lock`)
         local isVent = m.mode == "Vent"
-        local isHot = m.mode == "Hot" or m.mode == "Lock" or (m.heat or 0) >= 85
+        if isVent and not lastVent then
+            subKey = "subVent"
+        end
+        lastVent = isVent
+        local isHotState = m.mode == "Hot" or m.mode == "Lock"
+        if isHotState and not lastHot then
+            subKey = "subOverheat"
+        end
+        lastHot = isHotState
+        local isHot = isHotState or (m.heat or 0) >= 85
         if (isVent or isHot) and m.hp > 0 then
             local interval = if lightFx then 0.28 else 0.13
             if time - lastVentEmit >= interval then
@@ -688,7 +761,7 @@ return function()
             workspace:BulkMoveTo(poolParts, poolFrames, Enum.BulkMoveMode.FireCFrameChanged)
         end
 
-        return shakeImpulse
+        return shakeImpulse, subKey
     end
 
     return update

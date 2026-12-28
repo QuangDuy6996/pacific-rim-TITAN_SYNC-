@@ -9,6 +9,8 @@ local W = require(script.Parent.Port)
 local rig = require(script.Parent.Rig)
 local make = require(script.Parent.Hud)
 local AnimMath = require(script.Parent.AnimMath)
+local Keybinds = require(script.Parent.Keybinds)
+local Cinematic = require(script.Parent.Cinematic)
 local V, F, A = Vector3.new, CFrame.new, CFrame.Angles
 local port = W.build()
 local effects = require(script.Parent.Effects)()
@@ -39,6 +41,10 @@ local clock = 0
 local stick = Vector2.zero
 local aim = 0
 local held: any = nil
+local repeatAction: string? = nil
+local repeatNext = 0
+local keyStore = Keybinds.new()
+local cin = Cinematic.new()
 local facing = V(0, 0, -1)
 local function send(k: string, v: number?, w: number?)
     if not latest or state.watch then
@@ -68,9 +74,15 @@ local function endHold(input: any, cancelled: boolean)
     held = nil
 end
 UIS.InputEnded:Connect(function(o)
+    if o.UserInputType == Enum.UserInputType.MouseButton1 or o.UserInputType == Enum.UserInputType.MouseButton2 then
+        repeatAction = nil
+    end
     endHold(o, o.UserInputState == Enum.UserInputState.Cancel)
 end)
-UIS.WindowFocusReleased:Connect(function() endHold(nil, true) end)
+UIS.WindowFocusReleased:Connect(function()
+    repeatAction = nil
+    endHold(nil, true)
+end)
 local function refresh(d: any)
     if not d then
         return
@@ -106,6 +118,12 @@ local function act(k: string, v: number?)
             state.cockpit = not state.cockpit
         end
         state.menu = false
+    elseif k == "CinSkip" then
+        Cinematic.skip(cin)
+        if hud and hud.setCinematic then
+            hud.setCinematic(false, "", "", "", "")
+        end
+        return
     elseif k == "Ping" then
         state.signals = not state.signals
         state.menu = false
@@ -152,16 +170,24 @@ local function act(k: string, v: number?)
             end
         end
         state.confirm = nil
+        if k == "Guard" and s and s.status == "Play" and s.enemy and s.enemy.state == "Wind" and hud and hud.recordGuard then
+            hud.recordGuard((s.enemy.untilAt or 0) - s.t)
+        end
         if k ~= "" then
             send(k, v)
         end
     end
     refresh(latest)
 end
-hud = make(act, beginHold)
+hud = make(act, beginHold, keyStore)
 RS.Frame.OnClientEvent:Connect(function(d: any)
     if not latest or latest.epoch ~= d.epoch or (latest.s and not d.s) then
         held = nil
+        repeatAction = nil
+        Cinematic.reset(cin, d.epoch)
+        if hud and hud.setCinematic then
+            hud.setCinematic(false, "", "", "", "")
+        end
         highlights = Highlights()
         replay = {}
         state.watch = false
@@ -181,23 +207,9 @@ RS.Frame.OnClientEvent:Connect(function(d: any)
         refresh(d)
     end
 end)
-local map: any = {
-    Q = "Guard",
-    LeftShift = "Dash",
-    E = "Gun",
-    R = "Finish",
-    X = "Vent",
-    H = "Repair",
-    Z = "Ping",
-    K = "Skill",
-    T = "Slow",
-    B = "Target",
-    V = "Cockpit",
-    L = "Lite",
+local fixedMap: any = {
     One = "Pump",
     Two = "Rail",
-    Y = "Cannon",
-    J = "Burst",
     Tab = "Menu",
     ButtonL2 = "Guard",
     ButtonR1 = "Gun",
@@ -213,16 +225,27 @@ UIS.InputBegan:Connect(function(o, used)
         return
     end
     local k = o.KeyCode.Name
+    -- Nếu cửa sổ Đổi phím đang chờ nhấn phím mới thì ưu tiên tiêu thụ phím đó
+    if k ~= "Unknown" and hud and hud.captureKey and hud.captureKey(k) then
+        return
+    end
     if used and k ~= "Tab" then
         return
     end
+    local mapped = fixedMap[k] or Keybinds.actionForKey(keyStore, k)
     if not latest.s then
         if k == "Return" then
             act("Join")
-        elseif k == "L" or k == "V" then
-            act(map[k])
+        elseif mapped == "Lite" or mapped == "Cockpit" then
+            act(mapped)
         end
         return
+    end
+    if cin.kind ~= "None" then
+        Cinematic.skip(cin)
+        if hud and hud.setCinematic then
+            hud.setCinematic(false, "", "", "", "")
+        end
     end
     if latest.s.status ~= "Play" then
         return
@@ -231,20 +254,29 @@ UIS.InputBegan:Connect(function(o, used)
     if k == "G" or ((k == "C" or k == "ButtonY") and state.use == "Emergency") then
         beginHold(o, 0)
     elseif o.UserInputType == Enum.UserInputType.MouseButton1 or k == "ButtonR2" then
-        act(if seat == "Right" then "Right" else "Left")
+        local strikeAct = if seat == "Right" then "Right" else "Left"
+        act(strikeAct)
+        if o.UserInputType == Enum.UserInputType.MouseButton1 and hud and hud.holdRepeat and hud.holdRepeat() then
+            repeatAction = strikeAct
+            repeatNext = clock + 0.24
+        end
     elseif o.UserInputType == Enum.UserInputType.MouseButton2 then
         if seat == "Right" then
             act("Target")
         else
             act("Right")
+            if hud and hud.holdRepeat and hud.holdRepeat() then
+                repeatAction = "Right"
+                repeatNext = clock + 0.24
+            end
         end
-    elseif k == "F" or k == "ButtonX" then
+    elseif mapped == "Pin" or k == "ButtonX" then
         local m = latest.s.mechs[latest.index]
         act(if seat == "Right" or (seat == "Solo" and m.counter > latest.s.t) then "Pull" else "Pin")
     elseif k == "C" or k == "ButtonY" then
         act(if state.use ~= "" then state.use else "Drive")
-    elseif map[k] then
-        act(map[k])
+    elseif mapped then
+        act(mapped)
     end
 end)
 UIS.InputChanged:Connect(function(o)
@@ -372,11 +404,30 @@ local function update(dt: number)
     end
     local t = s.t + math.min(0.1, clock - lastClock)
     local reduceFx = hud ~= nil and hud.reduceFx ~= nil and hud.reduceFx()
-    local impulse = effects(m, e, clock, state.lite, s, reduceFx)
+    local impulse, subKey = effects(m, e, clock, state.lite, s, reduceFx)
+    if subKey and hud and hud.pushSubtitle then
+        hud.pushSubtitle(subKey)
+    end
     if impulse > 0 and not state.watch then
         AnimMath.traumaAdd(trauma, impulse)
     end
     local sx, sy, sroll = AnimMath.traumaStep(trauma, dt, state.lite or reduceFx or state.watch)
+
+    -- Tùy chọn Trợ năng: Giữ thay bấm liên tục cho đòn đánh cơ bản (không chạm Emergency hold)
+    if repeatAction and not held and not state.watch and s.status == "Play" and clock >= repeatNext then
+        if hud and hud.holdRepeat and hud.holdRepeat() then
+            repeatNext = clock + 0.24
+            send(repeatAction, 0)
+        else
+            repeatAction = nil
+        end
+    end
+
+    -- Khoảnh khắc điện ảnh cục bộ (an toàn, tự hủy khi có đòn sắp tới)
+    local cinKind, cinU = Cinematic.step(cin, dt, d.epoch, s, m, e, state.watch)
+    if hud and hud.setCinematic then
+        hud.setCinematic(cinKind ~= "None", cin.titleVi, cin.titleEn, cin.subVi, cin.subEn)
+    end
     local center = V(m.x, 14, m.z)
     local target = V(e.x, if e.kind == 3 then 16 else 9, e.z)
     if m.target == 2 then
@@ -462,7 +513,23 @@ local function update(dt: number)
         flare.Transparency = 1
     end
     local shakeVec = right * sx + V(0, sy, 0)
-    if state.cockpit and not state.watch then
+    if cinKind ~= "None" and not state.lite and not reduceFx and not state.cockpit and not state.watch then
+        if cinKind == "Intro" then
+            local sweepAng = -0.6 + cinU * 1.15
+            local cPos = center + right * (math.sin(sweepAng) * 34) - facing * (22 + math.cos(sweepAng) * 10) + V(0, 8 + cinU * 10, 0)
+            view(cPos, center + facing * 14 + V(0, 2, 0), 54, dt, false, 0)
+        elseif cinKind == "FirstBreak" then
+            local cPos = center + right * 32 - facing * 14 + V(0, 7, 0) + shakeVec * 0.5
+            view(cPos, (center + target) * 0.5 + V(0, 2, 0), 52, dt, false, sroll * 0.5)
+        elseif cinKind == "Victory" then
+            local ang = cinU * 2.1
+            local cPos = center + V(math.sin(ang) * 44, 14, math.cos(ang) * 44)
+            view(cPos, center + V(0, 3, 0), 50, dt, false, 0)
+        else
+            local cPos = center + right * 42 + V(0, 6, 0) + shakeVec * 0.4
+            view(cPos, (center + target) * 0.5, 55, dt, false, sroll * 0.4)
+        end
+    elseif state.cockpit and not state.watch then
         local eye = center + V(0, 8, 0) + facing * 6 + shakeVec * 0.45
         view(eye, eye + facing * 40 + V(0, -5, 0), 82, dt, true, sroll * 0.6)
     else

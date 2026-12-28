@@ -3,6 +3,9 @@ local C = require(game.ReplicatedStorage.Titan.Config)
 local Locale = require(script.Parent.HudLocale)
 local Theme = require(script.Parent.HudTheme)
 local Tutorial = require(script.Parent.HudTutorial)
+local Keybinds = require(script.Parent.Keybinds)
+local CodexData = require(script.Parent.CodexData)
+local makeModals = require(script.Parent.HudModals)
 local UIS = game:GetService("UserInputService")
 local Gui = game:GetService("GuiService")
 
@@ -21,7 +24,8 @@ local function hexColor(n: number): Color3
     )
 end
 
-local function make(callback: any, beginHold: any)
+local function make(callback: any, beginHold: any, keyStore: any?)
+    local keysStore: Keybinds.Store = keyStore or Keybinds.new()
     local screen = Instance.new("ScreenGui")
     screen.Enabled = false
     screen.ResetOnSpawn = false
@@ -32,9 +36,16 @@ local function make(callback: any, beginHold: any)
 
     -- Tùy chọn UI cục bộ (không làm thay đổi giao thức server)
     local ui = {
-        lang = "vi",
-        reduceFx = false,
-        hudScale = 1.0,
+        lang = keysStore.settings.lang,
+        reduceFx = keysStore.settings.reduceFx,
+        subtitles = keysStore.settings.subtitles,
+        holdRepeat = keysStore.settings.holdRepeat,
+        hudScale = keysStore.settings.hudScale,
+        codexOpen = false,
+        codexTab = 1,
+        settingsOpen = false,
+        listeningAction = "" :: string,
+        settingsNote = "",
         lastData = nil :: any,
         lastState = nil :: any,
         pulseClock = 0,
@@ -50,6 +61,12 @@ local function make(callback: any, beginHold: any)
         feedbackTimer = 0,
         dmgPopText = "",
         dmgPopTimer = 0,
+        subText = "",
+        subTimer = 0,
+        parryStreak = 0,
+        parryBest = 0,
+        parryMsg = "",
+        parryColor = col.muted,
         replayStart = 0,
         replayMax = 1,
         edgeMode = "",
@@ -61,6 +78,9 @@ local function make(callback: any, beginHold: any)
         lastMechHit = -1,
         avgDt = 1 / 60,
         fpsTimer = 0,
+        cinActive = false,
+        cinTitle = "",
+        cinSub = "",
     }
     local tutProgress = Tutorial.new()
     -- Cache chuỗi UI tránh gán lặp .Text mỗi khung mạng (tối ưu CPU Mobile/Intel UHD)
@@ -97,18 +117,38 @@ local function make(callback: any, beginHold: any)
     local function dispatch(k: string, v: number?)
         if k == "UiLang" then
             ui.lang = if ui.lang == "vi" then "en" else "vi"
+            keysStore.settings.lang = ui.lang
             if ui.lastData and ui.lastState then
                 paint(ui.lastData, ui.lastState)
             end
             return
         elseif k == "UiFx" then
             ui.reduceFx = not ui.reduceFx
+            keysStore.settings.reduceFx = ui.reduceFx
+            if ui.lastData and ui.lastState then
+                paint(ui.lastData, ui.lastState)
+            end
+            return
+        elseif k == "UiSubtitles" then
+            ui.subtitles = not ui.subtitles
+            keysStore.settings.subtitles = ui.subtitles
+            if not ui.subtitles then
+                ui.subTimer = 0
+            end
+            if ui.lastData and ui.lastState then
+                paint(ui.lastData, ui.lastState)
+            end
+            return
+        elseif k == "UiHoldRepeat" then
+            ui.holdRepeat = not ui.holdRepeat
+            keysStore.settings.holdRepeat = ui.holdRepeat
             if ui.lastData and ui.lastState then
                 paint(ui.lastData, ui.lastState)
             end
             return
         elseif k == "UiScale" then
             ui.hudScale = if ui.hudScale < 0.95 then 1.0 elseif ui.hudScale < 1.05 then 1.08 else 0.9
+            keysStore.settings.hudScale = ui.hudScale
             resize()
             if ui.lastData and ui.lastState then
                 paint(ui.lastData, ui.lastState)
@@ -120,6 +160,65 @@ local function make(callback: any, beginHold: any)
                 paint(ui.lastData, ui.lastState)
             end
             return
+        elseif k == "UiCodex" then
+            ui.codexOpen = not ui.codexOpen
+            if ui.codexOpen then
+                ui.settingsOpen = false
+                ui.listeningAction = ""
+                if ui.lastState and ui.lastState.bag then
+                    callback("Bag", 0)
+                end
+            end
+            if ui.lastData and ui.lastState then
+                paint(ui.lastData, ui.lastState)
+            end
+            return
+        elseif k == "UiCodexTab" then
+            ui.codexTab = math.clamp(v or 1, 1, CodexData.count())
+            if ui.lastData and ui.lastState then
+                paint(ui.lastData, ui.lastState)
+            end
+            return
+        elseif k == "UiSettings" then
+            ui.settingsOpen = not ui.settingsOpen
+            ui.listeningAction = ""
+            ui.settingsNote = ""
+            if ui.settingsOpen then
+                ui.codexOpen = false
+                if ui.lastState and ui.lastState.bag then
+                    callback("Bag", 0)
+                end
+                if ui.lastState and ui.lastState.menu then
+                    callback("Menu", 0)
+                end
+            end
+            if ui.lastData and ui.lastState then
+                paint(ui.lastData, ui.lastState)
+            end
+            return
+        elseif k == "UiRebind" then
+            local list = Keybinds.list()
+            local item = list[v or 0]
+            if item then
+                ui.listeningAction = item.action
+                ui.settingsNote = T("settingsListening")
+                if ui.lastData and ui.lastState then
+                    paint(ui.lastData, ui.lastState)
+                end
+            end
+            return
+        elseif k == "UiResetKeys" then
+            Keybinds.reset(keysStore)
+            ui.listeningAction = ""
+            ui.settingsNote = T("settingsReset")
+            if ui.lastData and ui.lastState then
+                paint(ui.lastData, ui.lastState)
+            end
+            return
+        elseif k == "Bag" then
+            ui.codexOpen = false
+            ui.settingsOpen = false
+            ui.listeningAction = ""
         end
         callback(k, v or 0)
     end
@@ -203,36 +302,45 @@ local function make(callback: any, beginHold: any)
     local worldGauge = gauge(communityPanel, 18, 27, 382, 6, col.cyan, nil)
 
     -- Panel Hồ sơ Pilot (Phải)
-    local right = panel(canvas, 960, 60, 288, 222, col.cyan, 0.12, 10, "top")
+    local right = panel(canvas, 960, 60, 288, 266, col.cyan, 0.12, 10, "top")
     local profileTitle = label(right, 16, 12, 256, 22, T("profileTitle"), 14, col.cyan)
-    local profile = label(right, 16, 36, 256, 118, "", 14, col.light)
-    local bagBtn = button(right, 16, 166, 122, 40, T("bagBtn"), "Bag", 0, "secondary")
-    local photoBtn = button(right, 148, 166, 124, 40, T("photoBtn"), "Photo", 0, "secondary")
+    local profile = label(right, 16, 36, 256, 114, "", 14, col.light)
+    local bagBtn = button(right, 16, 160, 122, 40, T("bagBtn"), "Bag", 0, "secondary")
+    local photoBtn = button(right, 148, 160, 124, 40, T("photoBtn"), "Photo", 0, "secondary")
+    local codexBtn = button(right, 16, 210, 122, 40, T("codexBtn"), "UiCodex", 0, "secondary")
+    local settingsBtn = button(right, 148, 210, 124, 40, T("settingsBtn"), "UiSettings", 0, "ghost")
+    settingsBtn.TextSize = 12
 
-    -- Panel đội hình tại sảnh (Dưới phải)
-    local pilotsPanel = panel(canvas, 528, 566, 720, 114, col.cyan, 0.14, 10, "left")
-    local pilots = label(pilotsPanel, 16, 10, 688, 66, "", 15, col.light, "center")
-    local pilotsHint = label(pilotsPanel, 16, 80, 688, 24, T("pilotsHint"), 13, col.muted, "center")
+    -- Panel đội hình tại sảnh + Cố vấn Loadout (Dưới phải)
+    local pilotsPanel = panel(canvas, 528, 562, 720, 120, col.cyan, 0.14, 10, "left")
+    local pilots = label(pilotsPanel, 16, 8, 688, 52, "", 14, col.light, "center")
+    local loadoutTip = label(pilotsPanel, 16, 62, 688, 26, "", 13, col.amber, "center")
+    local pilotsHint = label(pilotsPanel, 16, 90, 688, 22, T("pilotsHint"), 12, col.muted, "center")
 
-    -- Panel Kho đồ (Giữa khi mở)
+    -- Cửa sổ nổi Codex & Đổi phím/Trợ năng tách module riêng (tránh giới hạn 200 upvalues của Luau VM)
+    local modals = makeModals(canvas, keysStore, dispatch, beginHold, setText)
+
+    -- Panel Kho đồ (Giữa khi mở) — gom vào bảng bagUi gọn upvalue
     local bag = panel(canvas, 528, 66, 418, 488, col.amber, 0.06, 10, "top")
-    local bagTitle = label(bag, 16, 12, 344, 22, "", 15, col.amber)
     local bagClose = button(bag, 368, 8, 34, 26, "✕", "Bag", 0, "ghost")
     bagClose.TextSize = 13
-    local bagGauge = gauge(bag, 16, 38, 386, 6, col.amber, nil)
     local bagCard = box(bag, 16, 52, 386, 66, col.glass, 0.25, 6)
     Theme.stroke(bagCard, col.cyan, 1, 0.6)
-    local bagItem = label(bagCard, 12, 8, 362, 50, "", 15, col.light)
-
-    local bagNext = button(bag, 16, 128, 188, 42, T("bagNext"), "NextItem", 0, "secondary")
-    local bagEquip = button(bag, 214, 128, 188, 42, T("bagEquip"), "Equip", 0, "primary")
-    local bagCraft = button(bag, 16, 178, 188, 42, T("bagCraft"), "Craft", 0, "secondary")
-    local bagRecycle = button(bag, 214, 178, 188, 42, T("bagRecycle"), "Recycle", 0, "danger")
-    local bagTune = button(bag, 16, 228, 188, 42, T("bagTune"), "Tune", 0, "secondary")
-    local bagEvolve = button(bag, 214, 228, 188, 42, T("bagEvolve"), "Evolve", 0, "secondary")
-    local bagFuse = button(bag, 16, 278, 386, 40, T("bagFuse"), "Fuse", 0, "secondary")
-    local bagOdds = label(bag, 16, 326, 386, 66, T("bagOdds"), 12, col.muted)
-    local bagNote = label(bag, 16, 398, 386, 78, T("bagNote"), 13, col.amber)
+    local bagUi = {
+        panel = bag,
+        title = label(bag, 16, 12, 344, 22, "", 15, col.amber),
+        gauge = gauge(bag, 16, 38, 386, 6, col.amber, nil),
+        item = label(bagCard, 12, 8, 362, 50, "", 15, col.light),
+        nextBtn = button(bag, 16, 128, 188, 42, T("bagNext"), "NextItem", 0, "secondary"),
+        equipBtn = button(bag, 214, 128, 188, 42, T("bagEquip"), "Equip", 0, "primary"),
+        craftBtn = button(bag, 16, 178, 188, 42, T("bagCraft"), "Craft", 0, "secondary"),
+        recycleBtn = button(bag, 214, 178, 188, 42, T("bagRecycle"), "Recycle", 0, "danger"),
+        tuneBtn = button(bag, 16, 228, 188, 42, T("bagTune"), "Tune", 0, "secondary"),
+        evolveBtn = button(bag, 214, 228, 188, 42, T("bagEvolve"), "Evolve", 0, "secondary"),
+        fuseBtn = button(bag, 16, 278, 386, 40, T("bagFuse"), "Fuse", 0, "secondary"),
+        odds = label(bag, 16, 326, 386, 66, T("bagOdds"), 12, col.muted),
+        note = label(bag, 16, 398, 386, 78, T("bagNote"), 13, col.amber),
+    }
 
     -- =========================================================================
     -- 2. HUD CHIẾN ĐẤU
@@ -278,6 +386,40 @@ local function make(callback: any, beginHold: any)
     local feedbackBox, feedbackStroke = panel(hud, 410, 172, 460, 34, col.cyan, 0.12, 6)
     local feedbackLabel = label(feedbackBox, 10, 3, 440, 28, "", 16, col.cyan, "center")
     feedbackLabel.TextStrokeTransparency = 0.25
+
+    -- Thanh Phụ đề Âm thanh / Biến cố (Mục 04 Trợ năng — đặt dưới feedbackBox, không chồng lấn)
+    local subBar = panel(hud, 340, 212, 600, 28, col.cyan, 0.22, 6)
+    local subLabel = label(subBar, 10, 2, 580, 24, "", 12, col.light, "center")
+    subBar.Visible = false
+
+    -- Hộp Phòng tập Phản đòn & Đo độ lệch nhịp Parry (gom bảng trainUi)
+    local trainBox, trainStroke = panel(hud, 24, 58, 290, 138, col.cyan, 0.12, 8, "left")
+    local trainSpeedBtn = button(trainBox, 14, 32, 262, 30, T("trainSlowOff"), "Slow", 0, "secondary")
+    trainSpeedBtn.TextSize = 12
+    local trainUi = {
+        box = trainBox,
+        stroke = trainStroke,
+        title = label(trainBox, 14, 8, 264, 20, T("trainTitle"), 13, col.cyan),
+        speedBtn = trainSpeedBtn,
+        streak = label(trainBox, 14, 68, 264, 20, "", 13, col.amber),
+        timing = label(trainBox, 14, 92, 264, 38, T("trainWait"), 12, col.light),
+    }
+    trainBox.Visible = false
+
+    -- Khung Điện ảnh ngắn có nút Bỏ qua cục bộ (gom bảng cinUi)
+    local cinTop = box(hud, 0, 0, 1280, 36, col.ink, 0.12)
+    local cinBot = box(hud, 0, 654, 1280, 66, col.ink, 0.12)
+    cinTop.ZIndex = 9
+    cinBot.ZIndex = 9
+    cinTop.Visible = false
+    cinBot.Visible = false
+    local cinUi = {
+        top = cinTop,
+        bot = cinBot,
+        title = label(cinBot, 32, 8, 860, 28, "", 20, col.cyan),
+        sub = label(cinBot, 32, 36, 860, 22, "", 13, col.light),
+        skipBtn = button(cinBot, 1086, 14, 162, 38, T("cinSkip"), "CinSkip", 0, "ghost"),
+    }
 
     -- Hộp Hướng dẫn 90 giây đầu (có nút Bỏ qua)
     local tutBox, tutStroke = panel(hud, 24, 58, 290, 146, col.cyan, 0.12, 8, "left")
@@ -479,10 +621,15 @@ local function make(callback: any, beginHold: any)
         )
         ab.TextSize = 13
     end
-    -- Dải chỉnh nhanh trong menu chiến đấu
-    local mFxBtn = button(menu, 14, 276, 192, 36, T("fxOn"), "UiFx", 0, "ghost")
-    local mScaleBtn = button(menu, 214, 276, 192, 36, TF("scaleLabel", 100), "UiScale", 0, "ghost")
-    local mHandBtn = button(menu, 414, 276, 192, 36, T("handBtn"), "Hand", 0, "ghost")
+    -- Dải chỉnh nhanh trong menu chiến đấu (gồm nút mở Đổi phím & Trợ năng)
+    local mFxBtn = button(menu, 14, 276, 144, 36, T("fxOn"), "UiFx", 0, "ghost")
+    local mScaleBtn = button(menu, 164, 276, 144, 36, TF("scaleLabel", 100), "UiScale", 0, "ghost")
+    local mHandBtn = button(menu, 314, 276, 144, 36, T("handBtn"), "Hand", 0, "ghost")
+    local mSetBtn = button(menu, 464, 276, 142, 36, T("settingsBtn"), "UiSettings", 0, "primary")
+    mFxBtn.TextSize = 11
+    mScaleBtn.TextSize = 11
+    mHandBtn.TextSize = 11
+    mSetBtn.TextSize = 11
 
     -- Bánh xe tín hiệu liên lạc nhanh (Z)
     local signals = panel(hud, 344, 260, 592, 132, col.cyan, 0.05, 10, "top")
@@ -666,6 +813,9 @@ local function make(callback: any, beginHold: any)
             ui.prevNotice = ""
             ui.feedbackTimer = 0
             ui.dmgPopTimer = 0
+            ui.subTimer = 0
+            ui.parryStreak = 0
+            ui.parryMsg = ""
             ui.replayStart = 0
             ui.replayMax = 1
             Tutorial.resetForEpoch(tutProgress, d.epoch)
@@ -675,10 +825,22 @@ local function make(callback: any, beginHold: any)
         right.Visible = lobby.Visible
         pilotsPanel.Visible = lobby.Visible
         communityPanel.Visible = lobby.Visible
-        bag.Visible = lobby.Visible and state.bag
+        bagUi.panel.Visible = lobby.Visible and state.bag
         back.Visible = home and state.photo
         report.Visible = final == true
         hud.Visible = gameOn
+
+        modals.updateCodex(lobby.Visible and ui.codexOpen and not state.bag and not ui.settingsOpen, ui.lang, d.codex or 0, ui.codexTab)
+        modals.updateSettings(
+            ui.settingsOpen and not state.photo and not state.watch,
+            ui.lang,
+            ui.subtitles,
+            ui.holdRepeat,
+            ui.reduceFx,
+            ui.hudScale,
+            ui.listeningAction,
+            ui.settingsNote
+        )
 
         options.Visible = not state.photo and not state.watch
         langBtn.Visible = options.Visible
@@ -697,6 +859,7 @@ local function make(callback: any, beginHold: any)
         setText(mFxBtn, fxText)
         setText(mScaleBtn, scaleText)
         setText(mHandBtn, handText)
+        setText(mSetBtn, T("settingsBtn"))
 
         local toastStr = if state.confirm then T("confirmPrefix") .. state.confirm else d.msg
         setText(toast, toastStr)
@@ -706,19 +869,22 @@ local function make(callback: any, beginHold: any)
             lobbyHeader.Text = T("stationHeader")
             lobbyTitle.Text = T("title")
             presetBtn.Text = T("presetBtn")
-            bagBtn.Text = T("bagBtn")
-            photoBtn.Text = T("photoBtn")
+            setText(bagBtn, T("bagBtn"))
+            setText(photoBtn, T("photoBtn"))
+            setText(codexBtn, T("codexBtn"))
+            setText(settingsBtn, T("settingsBtn"))
             profileTitle.Text = T("profileTitle")
             pilotsHint.Text = T("pilotsHint")
-            bagNext.Text = T("bagNext")
-            bagEquip.Text = T("bagEquip")
-            bagCraft.Text = T("bagCraft")
-            bagRecycle.Text = T("bagRecycle")
-            bagTune.Text = T("bagTune")
-            bagEvolve.Text = T("bagEvolve")
-            bagFuse.Text = T("bagFuse")
-            bagOdds.Text = T("bagOdds")
-            bagNote.Text = T("bagNote")
+            setText(loadoutTip, CodexData.recommendLoadout(d.contract, d.frame, ui.lang))
+            setText(bagUi.nextBtn, T("bagNext"))
+            setText(bagUi.equipBtn, T("bagEquip"))
+            setText(bagUi.craftBtn, T("bagCraft"))
+            setText(bagUi.recycleBtn, T("bagRecycle"))
+            setText(bagUi.tuneBtn, T("bagTune"))
+            setText(bagUi.evolveBtn, T("bagEvolve"))
+            setText(bagUi.fuseBtn, T("bagFuse"))
+            setText(bagUi.odds, T("bagOdds"))
+            setText(bagUi.note, T("bagNote"))
 
             local f = C.frames[d.frame]
             local fCol = hexColor(f.color)
@@ -786,9 +952,9 @@ local function make(callback: any, beginHold: any)
                 d.codex,
                 if d.legacy then TF("profilePrev", d.legacy.route, d.legacy.wave) else T("profileDefault")
             )
-            bagTitle.Text = TF("bagTitle", d.owned)
-            setGaugeTarget(bagGauge, d.owned / 80, if d.owned >= 70 then col.red else col.amber)
-            bagItem.Text = d.item
+            setText(bagUi.title, TF("bagTitle", d.owned))
+            setGaugeTarget(bagUi.gauge, d.owned / 80, if d.owned >= 70 then col.red else col.amber)
+            setText(bagUi.item, d.item)
 
             local lines = {}
             for _, a in ipairs(d.team) do
@@ -974,8 +1140,33 @@ local function make(callback: any, beginHold: any)
         menuKey.Text = T("menuBtn")
         readout.Position = if pad then UDim2.fromOffset(18, 56) else UDim2.fromOffset(24, 444)
         tutBox.Position = if pad then UDim2.fromOffset(18, 266) else UDim2.fromOffset(24, 58)
-        menu.Visible = state.menu and not state.watch
-        signals.Visible = state.signals and not state.watch
+        trainUi.box.Position = tutBox.Position
+        menu.Visible = state.menu and not state.watch and not ui.settingsOpen
+        signals.Visible = state.signals and not state.watch and not ui.settingsOpen
+
+        -- Phòng tập phản đòn & Máy đo độ lệch nhịp Parry (Mục 08)
+        trainUi.box.Visible = s.mode == 9 and not state.watch and not state.menu and not state.signals and not ui.settingsOpen
+        if trainUi.box.Visible then
+            setText(trainUi.title, T("trainTitle"))
+            setText(trainUi.speedBtn, if s.slow then T("trainSlowOn") else T("trainSlowOff"))
+            setText(trainUi.streak, TF("trainStreak", ui.parryStreak, ui.parryBest))
+            setText(trainUi.timing, if ui.parryMsg ~= "" then ui.parryMsg else T("trainWait"))
+            trainUi.timing.TextColor3 = ui.parryColor
+            trainUi.stroke.Color = if ui.parryStreak >= 3 then col.emerald else col.cyan
+        end
+
+        -- Phụ đề âm thanh & biến cố (Mục 04)
+        subBar.Visible = ui.subtitles
+            and ui.subTimer > 0
+            and not state.watch
+            and not state.menu
+            and not state.signals
+            and not vote.Visible
+            and not ui.settingsOpen
+            and not ui.cinActive
+        if subBar.Visible then
+            setText(subLabel, ui.subText)
+        end
 
         -- Bỏ phiếu Đợt 3
         local wasVoting = vote.Visible
@@ -1185,8 +1376,8 @@ local function make(callback: any, beginHold: any)
             elseif foeDist <= 230 then col.muted
             else col.red
 
-        -- Gợi ý phím PC / Gamepad & thẻ vai trò
-        hint.Text = if UIS.GamepadEnabled then T("hintGamepad") else T("hintPc")
+        -- Gợi ý phím PC (động theo bảng đổi phím) / Gamepad & thẻ vai trò
+        setText(hint, if UIS.GamepadEnabled then T("hintGamepad") else Keybinds.formatPcHint(keysStore, ui.lang))
         keys.Text = if d.seat == "Right"
             then T("keysRight")
             elseif d.seat == "Left" then T("keysLeft")
@@ -1307,6 +1498,13 @@ local function make(callback: any, beginHold: any)
             end
         end
 
+        if ui.subTimer > 0 then
+            ui.subTimer = math.max(0, ui.subTimer - dt)
+            if ui.subTimer == 0 then
+                subBar.Visible = false
+            end
+        end
+
         if not ui.active then
             return
         end
@@ -1342,12 +1540,87 @@ local function make(callback: any, beginHold: any)
         end
     end
 
+    local function pushSubtitle(key: string)
+        if not ui.subtitles or key == "" then
+            return
+        end
+        ui.subText = T(key)
+        ui.subTimer = 2.6
+        setText(subLabel, ui.subText)
+    end
+
+    local function recordGuard(remUntilImpact: number?)
+        if not remUntilImpact then
+            return
+        end
+        if remUntilImpact >= 0 and remUntilImpact <= 0.45 then
+            local ms = math.floor(remUntilImpact * 1000 + 0.5)
+            ui.parryStreak += 1
+            if ui.parryStreak > ui.parryBest then
+                ui.parryBest = ui.parryStreak
+            end
+            ui.parryMsg = TF("parryPerfect", ms)
+            ui.parryColor = col.emerald
+            triggerFeedback(ui.parryMsg, col.emerald)
+        elseif remUntilImpact > 0.45 then
+            local earlyMs = math.floor((remUntilImpact - 0.45) * 1000 + 0.5)
+            ui.parryStreak = 0
+            ui.parryMsg = TF("parryEarly", earlyMs)
+            ui.parryColor = col.amber
+            triggerFeedback(ui.parryMsg, col.amber)
+        end
+    end
+
+    local function setCinematic(active: boolean, titleVi: string, titleEn: string, subVi: string, subEn: string)
+        ui.cinActive = active
+        cinUi.top.Visible = active
+        cinUi.bot.Visible = active
+        if active then
+            local isEn = ui.lang == "en"
+            setText(cinUi.title, if isEn then titleEn else titleVi)
+            setText(cinUi.sub, if isEn then subEn else subVi)
+            setText(cinUi.skipBtn, T("cinSkip"))
+        end
+    end
+
+    local function captureKey(keyName: string): boolean
+        if not ui.settingsOpen or ui.listeningAction == "" then
+            return false
+        end
+        if keyName == "Escape" then
+            ui.listeningAction = ""
+            ui.settingsNote = ""
+            if ui.lastData and ui.lastState then
+                paint(ui.lastData, ui.lastState)
+            end
+            return true
+        end
+        local ok, reason = Keybinds.rebind(keysStore, ui.listeningAction, keyName)
+        if ok then
+            ui.listeningAction = ""
+            ui.settingsNote = if reason == "Swapped" then T("settingsSwapped") else T("settingsBound")
+        else
+            ui.settingsNote = T("settingsReserved")
+        end
+        if ui.lastData and ui.lastState then
+            paint(ui.lastData, ui.lastState)
+        end
+        return true
+    end
+
     return {
         paint = paint,
         step = step,
         reduceFx = function(): boolean
             return ui.reduceFx
         end,
+        holdRepeat = function(): boolean
+            return ui.holdRepeat
+        end,
+        pushSubtitle = pushSubtitle,
+        recordGuard = recordGuard,
+        setCinematic = setCinematic,
+        captureKey = captureKey,
         axis = function()
             return axis
         end,
