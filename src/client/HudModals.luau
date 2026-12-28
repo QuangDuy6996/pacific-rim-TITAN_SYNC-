@@ -69,14 +69,16 @@ local function makeModals(
     local setCloseBtn = btn(settingsModal, 612, 8, 34, 30, "✕", "UiSettings", 0, "ghost")
     setCloseBtn.TextSize = 13
 
-    local setSubBtn = btn(settingsModal, 20, 48, 150, 34, "", "UiSubtitles", 0, "secondary")
-    local setHoldBtn = btn(settingsModal, 178, 48, 150, 34, "", "UiHoldRepeat", 0, "secondary")
-    local setFxBtn = btn(settingsModal, 336, 48, 150, 34, "", "UiFx", 0, "secondary")
-    local setScaleBtn = btn(settingsModal, 494, 48, 146, 34, "", "UiScale", 0, "secondary")
-    setSubBtn.TextSize = 11
-    setHoldBtn.TextSize = 11
-    setFxBtn.TextSize = 11
-    setScaleBtn.TextSize = 11
+    local setSubBtn = btn(settingsModal, 20, 48, 120, 34, "", "UiSubtitles", 0, "secondary")
+    local setHoldBtn = btn(settingsModal, 146, 48, 120, 34, "", "UiHoldRepeat", 0, "secondary")
+    local setFxBtn = btn(settingsModal, 272, 48, 120, 34, "", "UiFx", 0, "secondary")
+    local setContrastBtn = btn(settingsModal, 398, 48, 120, 34, "", "UiContrast", 0, "secondary")
+    local setScaleBtn = btn(settingsModal, 524, 48, 116, 34, "", "UiScale", 0, "secondary")
+    setSubBtn.TextSize = 10
+    setHoldBtn.TextSize = 10
+    setFxBtn.TextSize = 10
+    setContrastBtn.TextSize = 10
+    setScaleBtn.TextSize = 10
 
     local setNoteLbl = label(settingsModal, 20, 88, 620, 18, "", 12, col.amber, "center")
     local rebindBtns: { TextButton } = {}
@@ -140,6 +142,7 @@ local function makeModals(
         subtitles: boolean,
         holdRepeat: boolean,
         reduceFx: boolean,
+        highContrast: boolean,
         hudScale: number,
         listeningAction: string,
         note: string
@@ -153,6 +156,7 @@ local function makeModals(
         setText(setSubBtn, if subtitles then Locale.t(lang, "subOn") else Locale.t(lang, "subOff"))
         setText(setHoldBtn, if holdRepeat then Locale.t(lang, "holdOn") else Locale.t(lang, "holdOff"))
         setText(setFxBtn, if reduceFx then Locale.t(lang, "fxOff") else Locale.t(lang, "fxOn"))
+        setText(setContrastBtn, if highContrast then Locale.t(lang, "contrastOn") else Locale.t(lang, "contrastOff"))
         setText(setScaleBtn, Locale.fmt(lang, "scaleLabel", math.floor(hudScale * 100 + 0.5)))
         setText(setNoteLbl, note)
         setText(refMapTitle, Locale.t(lang, "refMapTitle"))

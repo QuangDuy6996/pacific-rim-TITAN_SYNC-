@@ -175,6 +175,8 @@ function HudTutorial.evaluate(
     local urgent = false
 
     -- Ưu tiên tình huống khẩn cấp theo thời gian thực (một gợi ý mỗi lúc)
+    local convoy = s.convoy
+    local convoyState = if convoy then convoy.state else nil
     if threat and e.attack == "Crush" then
         urgent = true
         phase = if isEn then "RIFT CRUSH" else "NGHIỀN"
@@ -189,7 +191,7 @@ function HudTutorial.evaluate(
             else string.format("Nhấn %s để móc ngược hoặc %s để bắn xuyên giáp.", pinKey, gunKey)
     elseif threat and seat ~= "Right" then
         urgent = true
-        local unblockable = e.attack == "Shock"
+        local unblockable = e.attack == "Shock" or e.unblockable == true
         phase = if isEn then "INCOMING ATTACK" else "CẢNH BÁO ĐÒN ĐÁNH"
         title = if unblockable
             then (if isEn then "Unblockable — Dash!" else "Không thể đỡ — Lướt né!")
@@ -205,6 +207,39 @@ function HudTutorial.evaluate(
                     else "Nhấn %s ngay trước khi chạm để Đỡ chuẩn (Parry) làm choáng quái.",
                 guardKey
             )
+    elseif convoyState == "Threat" or convoyState == "Come" then
+        urgent = true
+        phase = if isEn then "CONVOY ALERT" else "CẢNH BÁO ĐOÀN XE"
+        if convoyState == "Come" then
+            title = if isEn then "Intercept at convoy lane!" else "Chặn quái ở làn xe vàng!"
+            body = if seat == "Right"
+                then string.format(
+                    if isEn
+                        then "Hostile heading for convoy (▰). Pull with %s or hit weak points with %s."
+                        else "Quái đang lao tới đoàn xe (▰). Dùng %s kéo lại hoặc bắn điểm yếu bằng %s.",
+                    pinKey,
+                    gunKey
+                )
+                else string.format(
+                    if isEn
+                        then "Follow %s to the yellow road (▰) before the kaiju blocks the convoy."
+                        else "Dùng %s chạy ra làn đường xe vàng (▰) chặn trước khi quái cản đường.",
+                    moveKey
+                )
+        else
+            title = if isEn then "Clear the convoy or hit pylon!" else "Đẩy khỏi đoàn xe hoặc vào trụ neo!"
+            body = if seat == "Right"
+                then string.format(
+                    if isEn
+                        then "Pull with %s or fire %s to shove the foe clear of the convoy (+45 HP, +25 PWR)."
+                        else "Dùng %s kéo hoặc %s bắn phụ trợ để đẩy quái khỏi đoàn xe (+45 HP, +25 PIN).",
+                    pinKey,
+                    gunKey
+                )
+                else (if isEn
+                    then "Punch to knock the kaiju off the convoy (+45 HP, +25 PWR) or into a yellow pylon (+75 dmg)."
+                    else "Đấm đẩy quái ra khỏi đoàn xe vàng (+45 HP, +25 PIN) hoặc dồn vào trụ neo (+75 sát thương).")
+        end
     elseif m.heat >= 70 then
         urgent = true
         phase = if isEn then "THERMAL WARNING" else "CẢNH BÁO NHIỆT"
@@ -298,29 +333,38 @@ function HudTutorial.evaluate(
         end
     else
         phase = if isEn then "03 / 03 • TACTICAL HARBOR" else "03 / 03 • CHIẾN THUẬT CẢNG"
-        local brokenPylons = 0
-        if s.pins then
-            for j = 1, 4 do
-                if s.pins[j] == false then
-                    brokenPylons += 1
-                end
-            end
-        end
-        if seat == "Right" then
+        -- Chỉ báo kết quả xác thực từ s.convoy.state của server (không suy diễn s.pins thay cho cứu đoàn xe)
+        if convoyState == "Saved" then
+            title = if isEn then "Convoy saved! (+45 HP, +25 PWR)" else "Đã cứu đoàn xe! (+45 HP, +25 PIN)"
+            body = string.format(
+                if isEn
+                    then "Road clear. Follow ✚ on radar to rescue civilians and press %s to repair."
+                    else "Đoàn xe an toàn. Theo dấu ✚ trên radar để cứu hộ và nhấn %s sửa máy.",
+                repairKey
+            )
+        elseif convoyState == "Pin" then
+            title = if isEn then "Pylon struck (+75 dmg)" else "Trụ neo trúng đích (+75 sát thương)"
+            body = string.format(
+                if isEn
+                    then "Great hit! Watch remaining pylons, follow ✚ to rescue and press %s to repair."
+                    else "Pha dồn trụ chuẩn! Theo dõi các trụ neo còn lại, ✚ cứu hộ và %s sửa máy.",
+                repairKey
+            )
+        elseif convoyState == "Hit" then
+            title = if isEn then "Convoy hit — hold the line" else "Đoàn xe trúng đòn — tiếp tục chiến đấu"
+            body = string.format(
+                if isEn
+                    then "The match continues. Regroup, follow ✚ for rescues and press %s to repair."
+                    else "Trận vẫn tiếp tục. Giữ đội hình, theo ✚ cứu hộ và nhấn %s để sửa máy.",
+                repairKey
+            )
+        elseif seat == "Right" then
             title = if isEn then "Cover convoy & break parts" else "Yểm trợ đoàn xe & phá giáp"
             body = string.format(
                 if isEn
                     then "Use %s to pull kaiju off the yellow convoy or into pylons (+75 dmg); %s to repair."
                     else "Dùng %s kéo quái khỏi đoàn xe vàng hoặc vào trụ neo (+75 sát thương); %s để sửa máy.",
                 pinKey,
-                repairKey
-            )
-        elseif brokenPylons > 0 then
-            title = if isEn then "Pylon struck — protect convoy" else "Đã hạ trụ neo — bảo vệ đoàn xe"
-            body = string.format(
-                if isEn
-                    then "Keep pushing kaiju away from the yellow convoy (▰) and follow ✚ to rescue; %s to repair."
-                    else "Tiếp tục đẩy quái ra khỏi đoàn xe vàng (▰), theo ✚ cứu hộ và nhấn %s để sửa máy.",
                 repairKey
             )
         else
