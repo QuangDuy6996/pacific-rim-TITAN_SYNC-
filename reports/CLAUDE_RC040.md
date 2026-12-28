@@ -6,8 +6,8 @@ Mọi kết quả dưới đây là mô phỏng trên máy (Luau, Lune, Blender)
 | Mục | Trạng thái | Commit |
 |---|---|---|
 | 1. Tích hợp | Xong | 0635f10 (Claude 7236a13), e63f107 (Gemini 8c3354a) |
-| 2. Rig, camera, nước, cinematic | Xong | commit ngay sau e63f107, f9ff0dc |
-| 3. Hero RC, Blender, loader | Chưa | |
+| 2. Rig, camera, nước, cinematic | Xong | 48eb9aa |
+| 3. Hero RC, Blender, loader | Xong | dcd5711 (mã), commit kế tiếp (mesh, video) |
 | 4. Gameplay, mạng, Survival | Chưa | |
 | 5. Kiểm thử tổng | Chưa | |
 | 6. Bàn giao | Chưa | |
@@ -39,3 +39,46 @@ Mọi kết quả dưới đây là mô phỏng trên máy (Luau, Lune, Blender)
 - Giới hạn: đường truyền 250 ms mất 3% gói vẫn khựng khoảng 0,4 giây khi một gói phải gửi lại.
 - Thử: rc_gait040, rc_legs040, rc_motion040, rc_client040 (đã nối vào tools/build.py). Chạy đúng các bộ này trên mã cũ thì cả 15 khối đều hỏng.
 - tools/build.py: 171 PASS. perf_stress30: 30 trận, 0 Instance.new khi đang đánh, 863/940 part, 121 kết nối, bằng mốc trước.
+
+## Mục 3
+### Hero gốc và Hero RC (đo bằng tools/hero_audit040.py, Blender 5.3 headless)
+| Hạng mục | HeroMech_TS01 | HeroMech_TS01_RC |
+|---|---|---|
+| Vật liệu | 2–14 mỗi bộ phận, thành 141 MeshPart trong Roblox | 1 mỗi bộ phận, 61 MeshPart, một atlas 2048 |
+| Tam giác | 15.044, có 48 tam giác diện tích 0 | 14.682, không còn |
+| Bên trái, phải | Ngược: pháo ở tay trái, game bắn từ tay phải | Đúng cả pháo, khiên, đèn đỏ trái, xanh phải |
+| Điểm gắn | Không có | 10 (pháo, khiên, lõi, mắt, hai nắm tay, hai đế, vent, đèn ngực) |
+| Piston | Kéo giãn bằng scale, Roblox không chạy được | Ống lồng, không scale, luôn khớp ít nhất 0,22 m |
+| Đi: đế chân so với sàn | −0,226 đến +0,127 m, 41/60 khung chìm | −0,014 đến +0,517 m, 0/156 khung chìm |
+| Đi: tổng quãng chân trượt | 12,2 m trong 60 khung | 0,63 m trong 156 khung (1,4% quãng đường) |
+| Đấm: hai chân cùng rời sàn | 25/60 khung | 0/102 khung |
+| Bộ phận xuyên nhau | cẳng tay xuyên vai ở 5/20 khung đấm | 0/110 khung kiểm |
+| Tay ngược pha chân cùng bên (−1 là ngược hẳn) | −0,88 | −0,94 |
+
+- File nguồn HeroMech_TS01.blend chỉ được đọc, không sửa. MK1 trong march040.py chỉ để tham khảo.
+- Động tác RC_Walk, RC_Punch, RC_Launch ghi lại từ chính Gait, Rig và camera của game, nên xem trong Blender giống trong trận.
+
+### Loader (src/client/HeroRig.luau)
+- Tìm model HeroMech_TS01_RC trong ReplicatedStorage. Chỉ dùng khi đủ 61 bộ phận, đúng tên, chỗ và cỡ, có mesh, không kèm script. Thiếu hoặc sai thì giữ khung máy cũ. Không có asset ID nào trong mã.
+- Chỉ thay hình của khung 1. Hitbox và sát thương nằm ở máy chủ. Thử cùng một trận có và không có Hero: kết quả giống hệt.
+- Muốn thấy trong Studio: nhập art/export/TitanSync_HeroMech_RC_Parts.glb, đặt tên model đúng như trên, kéo vào ReplicatedStorage. **Công cụ nhập của Studio tải mesh lên tài khoản, nên cần chủ dự án đồng ý trước.** Tôi chưa nhập.
+
+### Cảnh nhả khóa (src/client/Dock.luau, Cinematic.luau)
+- Dài 1,8 giây, xong ở giây 1,9 của trận. Đòn đầu tiên bắt đầu báo ở giây 2,0 nên không bao giờ bị che. Trận không chờ cảnh.
+- Khung hình có đủ hai chân, khóa và quái. Khóa rời chân sau tối đa 0,4 giây. Bấm phím, đi, G, Bỏ qua hoặc có báo đòn thì cảnh tắt ngay.
+- 20 part tạo một lần rồi dùng lại, 0 Instance.new khi chạy.
+
+### Dáng đi, cả khung máy cũ
+| Hạng mục (mô phỏng) | Sau mục 2 | Bây giờ |
+|---|---|---|
+| Bàn chân trụ trượt | tối đa 6,2% | tối đa 1,2% |
+| Hông thấp nhất khi bắt đầu đi (đứng yên là 12,1) | 9,1, giật 62 studs/s | 10,2, tối đa 27 studs/s |
+| Bộ phận chìm khi chiến đấu | 0,77 studs | 0,29 studs |
+| Xác robot chìm khi gục giữa bước, 144 ca | 1,54 studs | 0,66 studs, riêng một ca 1,02 |
+| Tay che vòng báo đòn trong buồng lái khi đấm | 21%, Hero 33% | 0%, tay trong một nửa khi ngồi trong buồng lái |
+
+### Xem và chạy lại
+- art/renders_rc040/HeroRC_preview.mp4: 19,7 giây, 1280×720. Đi 8 bước toàn thân, cận bàn chân, sau vai, rồi đấm phải, thu tay, đấm trái ở hai góc.
+- Thử: rc_hero040, rc_launch040 và phần thêm trong rc_gait040, rc_legs040, rc_client040. Tôi cố ý phá mã 15 chỗ, chỗ nào cũng có ít nhất một bộ báo hỏng.
+- Dựng lại mesh: tools/hero_rc040.py, cách dùng ở đầu file. Cần Blender 5.3.
+- Còn lại: Hero lún nhiều nhất 0,15 studs (khoảng 6 cm) khi đi khập khiễng hoặc gục. Chưa xem trong Studio.
