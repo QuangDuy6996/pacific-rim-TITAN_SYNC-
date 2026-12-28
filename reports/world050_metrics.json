@@ -1,52 +1,46 @@
 {
-  "HaLong": {
-    "groups": {
-      "EvacConvoy": 15,
-      "HaLong_FloatingDock": 14,
-      "HaLong_Karst_Islands": 155,
-      "Leviathan_WaveReveal": 5,
-      "MooringPylon": 28,
-      "Part": 78,
-      "QA_RobotProxy_Dark": 18,
-      "WorldMarkers": 9
-    },
-    "rematchRuntimeNew": 0,
+  "HaLong_20Karst": {
     "shadowLights": 0,
     "shadowParts": 0,
-    "totalParts": 322,
-    "visibleParts": 313
+    "totalParts": 342,
+    "visibleParts": 330
   },
-  "NewYork": {
-    "groups": {
-      "EvacConvoy": 15,
-      "Manhattan_Building": 227,
-      "MooringPylon": 28,
-      "NYC_Landmarks": 80,
-      "Part": 111,
-      "QA_RobotProxy_Dark": 18,
-      "WorldMarkers": 9
-    },
-    "rematchRuntimeNew": 0,
+  "NewYork_Living": {
     "shadowLights": 0,
     "shadowParts": 0,
-    "totalParts": 488,
-    "visibleParts": 477
+    "totalParts": 580,
+    "visibleParts": 565
   },
-  "Shanghai_Night": {
-    "groups": {
-      "ConvoyExitGate": 8,
-      "Dock07_Hangar": 48,
-      "EvacConvoy": 15,
-      "Lujiazui_Skyline": 133,
-      "MooringPylon": 28,
-      "Part": 214,
-      "QA_RobotProxy_Dark": 18,
-      "WorldMarkers": 9
-    },
-    "rematchRuntimeNew": 0,
+  "Prototypes_D": {
+    "D01_Tokyo": 34,
+    "D02_HongKong": 32,
+    "D03_SanFrancisco": 40,
+    "D04_Sydney": 34,
+    "D05_Singapore": 33,
+    "D06_Busan": 31,
+    "D07_Dubai": 44,
+    "D08_TPHCM": 46,
+    "D09_DaNang": 32,
+    "D10_PacificBase": 31
+  },
+  "QA_Destruction": {
+    "damagePct": 56,
     "shadowLights": 0,
     "shadowParts": 0,
-    "totalParts": 473,
-    "visibleParts": 459
+    "totalParts": 630,
+    "visibleParts": 607
+  },
+  "QA_Hangar3D": {
+    "baseRooms": 10,
+    "shadowLights": 0,
+    "shadowParts": 0,
+    "totalParts": 113,
+    "visibleParts": 113
+  },
+  "Shanghai_Living": {
+    "shadowLights": 0,
+    "shadowParts": 0,
+    "totalParts": 576,
+    "visibleParts": 562
   }
 }

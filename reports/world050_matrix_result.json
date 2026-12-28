@@ -1,0 +1,16 @@
+{
+  "abnormal_dt_guards": "PASS (0, 0.0001, 0.5, -1, NaN, Inf)",
+  "hangar_7states_6apis_10rooms": "PASS",
+  "matrix_fail": 0,
+  "matrix_filtered_by_design": 252,
+  "matrix_pass_cli": 1908,
+  "matrix_theoretical": 2160,
+  "prototypes_d01_d10": "PASS (10/10 build + clean Destroy)",
+  "stress_100x_map_reset": "PASS (0 runtime Instance.new)",
+  "stress_100x_time_and_blackout": "PASS (0 runtime Instance.new)",
+  "stress_100x_weather_transitions": "PASS (0 runtime Instance.new)",
+  "stress_30x_rematch": "PASS (0 runtime Instance.new)",
+  "stress_50x_destruction_collapse_reset": "PASS (100% restored, 0 leak)",
+  "studio_live_fps_and_emulator": "NOT_TESTED (Roblox Studio MCP not connected; Studio opened by another session)",
+  "worldbridge_13_apis": "PASS"
+}
