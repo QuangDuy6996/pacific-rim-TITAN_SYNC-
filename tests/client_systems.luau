@@ -35,6 +35,35 @@ assert(string.find(hintVi, "E Lướt") ~= nil, "Dynamic hint must reflect E Das
 Keybinds.reset(kb)
 assert(Keybinds.actionForKey(kb, "Q") == "Guard" and Keybinds.actionForKey(kb, "E") == "Gun")
 
+-- 1b. Kiểm tra inputLabel, formatRoleCard và formatReportTip cho PC / Gamepad / Touch (không gán phím tay cầm chưa có)
+assert(Keybinds.rebind(kb, "Guard", "Space"))
+assert(Keybinds.rebind(kb, "Repair", "U"))
+assert(Keybinds.rebind(kb, "Target", "N"))
+assert(Keybinds.rebind(kb, "Pin", "P"))
+assert(Keybinds.rebind(kb, "Burst", "M"))
+assert(Keybinds.inputLabel(kb, "Repair", "pc", "vi") == "U", "PC Repair uses rebound key U")
+assert(Keybinds.inputLabel(kb, "Repair", "gamepad", "vi") == "B", "Gamepad Repair is B")
+assert(Keybinds.inputLabel(kb, "Skill", "gamepad", "vi") == "D-Pad ↑", "Unmapped gamepad action must fall back to menu D-Pad ↑")
+assert(Keybinds.inputLabel(kb, "Cannon", "gamepad", "en") == "D-Pad ↑", "Unmapped gamepad Cannon must not invent button")
+assert(Keybinds.inputLabel(kb, "Guard", "touch", "vi") == "ĐỠ", "Touch Guard label has no PC key")
+
+local roleSolo = Keybinds.formatRoleCard(kb, "Solo", "pc", "vi")
+assert(string.find(roleSolo, "Space") ~= nil and string.find(roleSolo, "P") ~= nil and string.find(roleSolo, "N") ~= nil and string.find(roleSolo, "M") ~= nil, "Solo role card must reflect all rebound PC keys")
+assert(string.find(roleSolo, "Q Đỡ") == nil and string.find(roleSolo, "F Ghìm") == nil, "Solo role card must not keep hardcoded Q/F")
+
+local rolePad = Keybinds.formatRoleCard(kb, "Left", "gamepad", "en")
+assert(string.find(rolePad, "LT") ~= nil and string.find(rolePad, "LB") ~= nil and string.find(rolePad, "X") ~= nil, "Gamepad Left card uses real gamepad buttons")
+assert(string.find(rolePad, "LMB") == nil and string.find(rolePad, "Shift") == nil, "Gamepad card must not leak PC labels")
+
+local tipBlock = Keybinds.formatReportTip(kb, 0, 0, "pc", "vi")
+assert(string.find(tipBlock, "Space") ~= nil and string.find(tipBlock, " Q ") == nil, "Report tip must use rebound Guard key")
+local tipBreak = Keybinds.formatReportTip(kb, 3, 0, "pc", "en")
+assert(string.find(tipBreak, "N") ~= nil and string.find(tipBreak, "P") ~= nil, "Report break tip must use rebound Target/Pin keys")
+
+Keybinds.reset(kb)
+assert(string.find(Keybinds.formatReportTip(kb, 0, 0, "pc", "vi"), "Q") ~= nil, "Reset restores Q in report tip")
+assert(Keybinds.inputLabel(kb, "Repair", "pc", "vi") == "H", "Reset restores H for Repair")
+
 -- 2. CodexData: mở khóa dần 0..3 & cố vấn Loadout cho mọi nhiệm vụ
 local entries = Codex.entries()
 assert(#entries == 4, "Should have dock lore + 3 kaiju entries")
