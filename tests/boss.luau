@@ -125,10 +125,11 @@ do
     assert(taken == 0 and e.state == "Stun" and e.opened > s.t + 4)
     assert(dealt >= math.floor(e.max * K.crush.bonus))
     assert(s.stats[1].block == 1)
+    local t3_full = C.foes[3].damage * C.attacks.Crush.power * C.tune.foeDamage
     local s2, e2, t2 = duo(true, false)
-    assert(e2.state ~= "Stun" and t2 > 0 and t2 < 20, "shield alone only softens it")
+    assert(e2.state ~= "Stun" and t2 > 0 and t2 < t3_full * 0.25, "shield alone only softens it")
     local s3, e3, t3 = duo(false, true)
-    assert(e3.state ~= "Stun" and t3 > 75, "cannon alone does not stop it")
+    assert(e3.state ~= "Stun" and t3 > C.foes[3].damage * C.attacks.Crush.power * C.tune.foeDamage * 0.9, "cannon alone does not stop it")
     print("PASS two-arm counter needs both seats", math.floor(taken), math.floor(t2), math.floor(t3))
 end
 
@@ -182,12 +183,26 @@ for frame = 1, #C.frames do
     local phases, n = {}, 0
     while s.status == "Play" and s.enemy.kind == 3 do
         n += 1
-        assert(n < 30000, "boss fight never ended")
+        assert(n < 40000, "boss fight never ended")
         local e = s.enemy
         phases[e.phase] = true
         local d = math.sqrt((e.x - m.x) ^ 2 + (e.z - m.z) ^ 2)
         m.dx = if d > 26 then (e.x - m.x) / d else 0
         m.dz = if d > 26 then (e.z - m.z) / d else 0
+        -- Answer the objective markers as the HUD instructs.
+        if s.crisis > s.t then
+            local cx, cz = 80 - m.x, -85 - m.z
+            local len = math.max(1, math.sqrt(cx * cx + cz * cz))
+            m.dx, m.dz = cx / len, cz / len
+        elseif s.add then
+            local ax, az = s.add.x - m.x, s.add.z - m.z
+            local len = math.max(1, math.sqrt(ax * ax + az * az))
+            if len > 100 then
+                m.dx, m.dz = ax / len, az / len
+            elseif n % 30 == 0 then
+                B.act(s, 1, 1, "Solo", "Gun", 1)
+            end
+        end
         if m.hp < m.max - 100 then
             B.act(s, 1, 1, "Solo", "Skill", 4)
         end
@@ -214,6 +229,6 @@ for frame = 1, #C.frames do
         end
         tick(s, 1)
     end
-    assert(s.status == "Win" and phases[1] and phases[2] and phases[3], "Solo frame " .. frame .. " " .. s.status)
+    assert(s.status == "Win" and phases[1] and phases[2] and phases[3], "Solo frame " .. frame .. " " .. s.tip .. " core " .. s.core .. " t " .. s.t)
     print("PASS Solo boss clear without counter", frame, math.floor(s.t), math.floor(m.hp))
 end

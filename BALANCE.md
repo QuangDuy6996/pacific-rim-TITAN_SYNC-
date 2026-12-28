@@ -31,3 +31,12 @@ Với 10.000 DAU, seed 17, điều kiện thường ngày 90, kịch bản tiêu
 - Khe Nứt Nghiền từ pha 2 (mỗi đòn thứ ba, pha 3 mỗi đòn thứ hai). Báo trước 2,8 giây, lõi lộ 1,4 giây cuối. Ghìm, parry và poise không cắt được.
 - Phá đòn: bắn pháo, đấm phải hoặc Burst trúng lõi đang lộ, đồng thời có khiên trong vòng nổ. Thưởng: hủy đòn, choáng 3 giây, mở lõi 6 giây, trừ 4% HP. Dual bắt buộc hai ghế. Solo bấm Q và E. Đi ra khỏi vòng là phương án an toàn, không có thưởng.
 - HP gốc 3400 → 3800 để bù giáp mọc yếu và thưởng phá đòn. Trận của bot mô phỏng 417–642 giây, vẫn dưới mục tiêu 600–900 giây của MASTER_PROMPT (trước đợt này là 490–685).
+
+## Nhịp trận 10–15 phút (đo bằng tests/bots.luau, Solo, 6 khung)
+| Hồ sơ bot | Trung vị trước | Trung vị sau | Thắng trước → sau |
+|---|---|---|---|
+| Mới (đỡ 55%, đánh 1,7 giây/lần) | 648 giây | 987 giây (16 phút) | 19/48 → 24/24 |
+| Thường (đỡ 80%, đánh 1 giây/lần) | 477 giây | 716 giây (12 phút) | 48/48 → 24/24 |
+| Giỏi (đỡ 95%, combo) | 336 giây | 513 giây (8,5 phút) | 48/48 → 24/24 |
+
+Đổi: hpScale 1,9 → 2,7, boss 3800 → 5000, sát thương quái ×0,6, sang đợt sửa 35% máy (tối thiểu 56), sự cố 87 → 120 giây, giới hạn 900 → 1200 giây. Quái đầu tiên vẫn 570 HP nhưng cũng đánh nhẹ hơn. Cột "trước" đo khi bot chưa làm mục tiêu phụ nên tỷ lệ thắng của người mới không so sánh trực tiếp. Đây là mô hình bot, cần người chơi thật xác nhận.

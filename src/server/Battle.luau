@@ -762,7 +762,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
         local spec = C.attacks[e.attack]
         for _, m in ipairs(s.mechs :: { any }) do
             if (m.x - e.tx) ^ 2 + (m.z - e.tz) ^ 2 <= e.radius ^ 2 then
-                if hurt(s, m, f.damage * spec.power, not spec.unblockable) == "dodge" then
+                if hurt(s, m, f.damage * spec.power * T.foeDamage, not spec.unblockable) == "dodge" then
                     dodged(s, m)
                 end
             end
@@ -828,7 +828,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
                 end
                 for _, m in ipairs(s.mechs :: { any }) do
                     if m.hp > 0 then
-                        m.hp = math.min(m.max, m.hp + 56)
+                        m.hp = math.min(m.max, m.hp + math.max(56, m.max * T.waveRepair))
                     end
                 end
             end
@@ -960,7 +960,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
                     note(s, "Trạm điện hỏng  /  -13%")
                 end
             elseif t > s.nextCrisis and e.state == "Chase" and t > s.blackout and e.hp > 0 then
-                s.nextCrisis = t + 87
+                s.nextCrisis = t + T.crisisEvery
                 if e.kind == 3 and e.turn % 2 == 0 and not s.add then
                     s.add = {
                         x = if nearest.x > 0 then -95 else 95,

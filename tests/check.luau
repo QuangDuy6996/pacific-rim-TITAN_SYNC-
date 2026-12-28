@@ -252,9 +252,14 @@ loop(17)
 controller.InputEnded.fire(g)
 assert(reactor.mode == "Critical" and reactor.used)
 print("PASS Solo keyboard hold, focus cancellation, re-hold and release")
-loop(30 * 125)
+for _ = 1, 30 * 300 do
+    if a.data.s.status ~= "Play" then
+        break
+    end
+    loop(1)
+end
 assert(a.data.s.status == "Loss")
-print("PASS unattended defeat + report")
+print("PASS unattended defeat + report", math.floor(a.data.s.t))
 cmd(a, 50000, "Home")
 loop(46)
 local b = pilot(2)
@@ -319,7 +324,7 @@ local function punch()
         false
     )
 end
-for n = 1, 27000 do
+for n = 1, 40000 do
     local s = a.data.s
     if not s or s.status ~= "Play" then
         break

@@ -1,29 +1,29 @@
 $ luau-compile --null src/client/Effects.luau src/client/Highlights.luau src/client/Hud.luau src/client/HudLocale.luau src/client/HudTheme.luau src/client/HudTutorial.luau src/client/Play.client.luau src/client/Port.luau src/client/Rig.luau src/server/Battle.luau src/server/Boss.luau src/server/Enemy.luau src/server/Host.server.luau src/server/Inventory.luau src/server/Journal.luau src/server/Operations.luau src/server/Profiles.luau src/server/Reactor.luau src/server/Season.luau src/shared/Config.luau
-Compiled 5 KLOC into 200 KB bytecode (read 1.44s, parse 0.01s, compile 0.02s)
+Compiled 5 KLOC into 200 KB bytecode (read 0.01s, parse 0.01s, compile 0.02s)
 
 $ luau-analyze src/client/Highlights.luau src/client/HudLocale.luau src/client/HudTutorial.luau src/server/Battle.luau src/server/Boss.luau src/server/Enemy.luau src/server/Inventory.luau src/server/Journal.luau src/server/Reactor.luau src/server/Season.luau src/shared/Config.luau
 
-$ luau tests/sim.luau tests/squad.luau tests/ledger.luau tests/highlights.luau tests/combat.luau tests/enemy.luau tests/boss.luau tests/hud_ui.luau
+$ luau tests/sim.luau tests/squad.luau tests/ledger.luau tests/highlights.luau tests/combat.luau tests/enemy.luau tests/boss.luau tests/hud_ui.luau tests/pacing.luau
 PASS authority, double confirmation, critical, forced cooling, defeat
-1	Rail	Win	487	8	520
-1	Pump	Win	532	8	520
-2	Rail	Win	417	8	390
-2	Pump	Win	468	8	390
-3	Rail	Win	508	8	670
-3	Pump	Win	570	8	670
-4	Rail	Win	537	8	420
-4	Pump	Win	589	8	420
-5	Rail	Win	565	8	475
-5	Pump	Win	642	8	475
-6	Rail	Win	567	8	552
-6	Pump	Win	591	8	552
+1	Rail	Win	690	8	520	Đã khóa khe nứt và bảo vệ cảng	58.639999999994494
+1	Pump	Win	762	8	520	Đã khóa khe nứt và bảo vệ cảng	73.95999999999593
+2	Rail	Win	610	8	390	Đã khóa khe nứt và bảo vệ cảng	100
+2	Pump	Win	730	8	390	Đã khóa khe nứt và bảo vệ cảng	100
+3	Rail	Win	765	8	670	Đã khóa khe nứt và bảo vệ cảng	100
+3	Pump	Win	864	8	670	Đã khóa khe nứt và bảo vệ cảng	100
+4	Rail	Win	765	8	420	Đã khóa khe nứt và bảo vệ cảng	100
+4	Pump	Win	858	8	420	Đã khóa khe nứt và bảo vệ cảng	49.99999999999468
+5	Rail	Win	786	8	475	Đã khóa khe nứt và bảo vệ cảng	100
+5	Pump	Win	939	8	475	Đã khóa khe nứt và bảo vệ cảng	100
+6	Rail	Win	763	8	560	Đã khóa khe nứt và bảo vệ cảng	100
+6	Pump	Win	876	8	560	Đã khóa khe nứt và bảo vệ cảng	100
 PASS mode-specific defeat gates, survival timer, practice reset/slow motion
 PASS defensive controls while hot, recovery and expired duo offer
 PASS emergency deadline, cooldown, fresh crossing, Solo takeover and duplicate
 PASS hold cancellation, Right takeover, death while holding
 PASS 10 squad loops • pilots	2	wins	10
 PASS 10 squad loops • pilots	4	wins	10
-PASS 10 squad loops • pilots	8	wins	10
+PASS 10 squad loops • pilots	8	wins	9
 PASS frequency boundaries, 200 calls = 4 payments, inventory UID guards
 PASS 20 journal fault cases, repeat recovery and stale trade rejection
 PASS challenge idempotence + cap
@@ -38,7 +38,7 @@ PASS parry and perfect-dodge rewards, dodge into Counter Launch
 PASS knockback, hitstun with buffered follow-up, guarded chip only
 PASS poise stagger interrupts, Venomjaw sac rupture
 PASS dash cancels recovery only
-PASS Solo and Dual produce identical outcomes for identical intents	336	335
+PASS Solo and Dual produce identical outcomes for identical intents	336	409.00000000000006
 PASS target choice: distance, threat, throttling and fallen chassis
 PASS approach and telegraphed attacks of at least 1.1 s
 PASS varied move sets without long repeats
@@ -47,20 +47,24 @@ PASS stays inside the arena and slides off walls
 PASS one short retreat when badly hurt
 PASS delayed, limited, deterministic evasion	63/200
 PASS guard breaker is marked unblockable and rate limited
-PASS step cost 8.9 us per foe (CLI, not Studio)
+PASS step cost 16.8 us per foe (CLI, not Studio)
 PASS three phases by health, roar, scarred armour
 PASS Crush only from phase two, every third blow
 PASS Crush ignores control and exposes the core late
-PASS two-arm counter needs both seats	0	15	84
+PASS two-arm counter needs both seats	0	9	50
 PASS Solo can counter Crush or simply evade it
 PASS two chassis can split the counter
-PASS Solo boss clear without counter	1	346	520
-PASS Solo boss clear without counter	2	307	382
-PASS Solo boss clear without counter	3	399	670
-PASS Solo boss clear without counter	4	399	336
-PASS Solo boss clear without counter	5	372	460
-PASS Solo boss clear without counter	6	361	560
+PASS Solo boss clear without counter	1	673	513
+PASS Solo boss clear without counter	2	546	333
+PASS Solo boss clear without counter	3	642	670
+PASS Solo boss clear without counter	4	742	372
+PASS Solo boss clear without counter	5	741	471
+PASS Solo boss clear without counter	6	663	514
 PASS hud_ui: HudLocale (VI/EN) and HudTutorial (90s, devices, situations, skip)
+     moi     thang 24/24  p10 787  giua 987  p90 1055  boss 431
+     thuong  thang 24/24  p10 518  giua 716  p90 768  boss 326
+     gioi    thang 24/24  p10 400  giua 513  p90 545  boss 220
+PASS pacing: average pilot 10-15 minutes, new pilots mostly win
 
 $ rojo build -o build/TitanSync.rbxlx
 Building project 'TitanSync'
@@ -70,10 +74,10 @@ $ lune run tests/check
 PASS place roundtrip, embedded sources 20
 PASS lobby -> Solo, camera, rig transforms, ranged damage, desktop/touch HUD
 PASS Solo keyboard hold, focus cancellation, re-hold and release
-PASS unattended defeat + report
+PASS unattended defeat + report 140
 PASS preserved Solo hold on rejoin, immediate G release before Heartbeat
 PASS dual pairing, cross-seat damage, NaN rejection, dropout and rejoin
-Win 5 +130 CR  /  Common  B 366.33333333340914
+Win 5 +130 CR  /  Rare  C 509.7000000001899
 PASS five-wave client/server bridge, reward receipt, rematch
 
 $ lune run tools/stage
@@ -84,8 +88,8 @@ $ lune run tests/check
 PASS place roundtrip, embedded sources 20
 PASS lobby -> Solo, camera, rig transforms, ranged damage, desktop/touch HUD
 PASS Solo keyboard hold, focus cancellation, re-hold and release
-PASS unattended defeat + report
+PASS unattended defeat + report 140
 PASS preserved Solo hold on rejoin, immediate G release before Heartbeat
 PASS dual pairing, cross-seat damage, NaN rejection, dropout and rejoin
-Win 5 +150 CR  /  Common  S 382.20000000008844
+Win 5 +130 CR  /  Common  C 514.233333333523
 PASS five-wave client/server bridge, reward receipt, rematch

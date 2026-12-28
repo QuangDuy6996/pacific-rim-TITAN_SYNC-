@@ -58,7 +58,7 @@ print("PASS authority, double confirmation, critical, forced cooling, defeat")
 for frame = 1, #C.frames do
     for _, vote in ipairs({ "Rail", "Pump" }) do
         s, m = battle(frame, 1)
-        for n = 1, 28000 do
+        for n = 1, 40000 do
             if s.status ~= "Play" then
                 break
             end
@@ -66,6 +66,20 @@ for frame = 1, #C.frames do
             local d = math.sqrt((e.x - m.x) ^ 2 + (e.z - m.z) ^ 2)
             m.dx = if d > 24 then (e.x - m.x) / d else 0
             m.dz = if d > 24 then (e.z - m.z) / d else 0
+            -- Answer the objective markers as the HUD instructs.
+            if s.crisis > s.t then
+                local cx, cz = 80 - m.x, -85 - m.z
+                local len = math.max(1, math.sqrt(cx * cx + cz * cz))
+                m.dx, m.dz = cx / len, cz / len
+            elseif s.add then
+                local ax, az = s.add.x - m.x, s.add.z - m.z
+                local len = math.max(1, math.sqrt(ax * ax + az * az))
+                if len > 100 then
+                    m.dx, m.dz = ax / len, az / len
+                elseif n % 30 == 0 then
+                    B.act(s, 1, 1, "Solo", "Gun", 1)
+                end
+            end
             if s.voting > s.t then
                 B.act(s, 1, 1, "Solo", vote, 1)
             end
@@ -97,7 +111,7 @@ for frame = 1, #C.frames do
             tick(1)
             assert(m.heat <= 100 and m.energy >= 0 and m.sync <= 100)
         end
-        print(frame, vote, s.status, math.floor(s.t), s.score, math.floor(m.hp))
+        print(frame, vote, s.status, math.floor(s.t), s.score, math.floor(m.hp), s.tip, s.core)
         assert(s.branch == vote and s.status == "Win")
     end
 end

@@ -134,7 +134,7 @@ C.foes = {
     },
     {
         name = "LEVIATHAN",
-        hp = 3800,
+        hp = 5000,
         speed = 14,
         damage = 56,
         color = 0xff487e,
@@ -197,8 +197,12 @@ C.tune = {
     vote = 12,
     seat = 90,
     rescue = 15,
-    hpScale = 1.9,
-    limit = 900,
+    hpScale = 2.7,
+    -- Pacing: longer fights need softer blows and a real patch-up between waves.
+    foeDamage = 0.6,
+    waveRepair = 0.35,
+    crisisEvery = 120,
+    limit = 1200,
     stages = { 2, 2, 1, 2, 1 },
     -- Pilot combat feel. See BALANCE.md for the reasoning behind each number.
     fight = {
