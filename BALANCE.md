@@ -1,7 +1,7 @@
 # Cân bằng thử nghiệm
 Thông số chính ở Config, Battle, Reactor và Inventory. Tăng độ bền từ đối thủ thứ hai lên ×1,9 trong Cảng Đêm sau khi bot hoàn thành quá nhanh. Không áp dụng tăng cho phòng tập. Tăng theo số thân máy, không theo số ghế. Tốc độ người chơi thật cần đo lại. Ghế Right chọn màu của máy Dual. Màu chỉ thay đổi đèn, không tăng sức mạnh.
 
-Mỗi người đủ đóng góp nhận một lần, không tính số ghế trống. Thắng 120 CR + tối đa 30 CR theo mục tiêu phụ, 12 phế liệu, một lượt màu. Thua nhận 20 CR và 3 phế liệu nếu đủ điều kiện. Đủ 3 thắng trong tuần nhận thêm 25 phế liệu. Tháo rã nhận 3 × bậc. Chế tạo Rare A tốn 120 CR và 45 phế liệu. Hợp nhất ba món cùng độ hiếm tốn 90 CR, đầu ra khóa và tối đa Legendary. Tăng Grade có trần 180 CR. Chưa bật tiền thật hoặc giao dịch.
+Mỗi người đủ đóng góp nhận một lần, không tính số ghế trống. Thắng 120 CR + thưởng mục tiêu phụ có trần theo nhiệm vụ và độ khó (xem cuối tệp), 12 phế liệu, một lượt màu. Thua nhận 20 CR và 3 phế liệu nếu đủ điều kiện. Đủ 3 thắng trong tuần nhận thêm 25 phế liệu. Tháo rã nhận 3 × bậc. Chế tạo Rare A tốn 120 CR và 45 phế liệu. Hợp nhất ba món cùng độ hiếm tốn 90 CR, đầu ra khóa và tối đa Legendary. Tăng Grade có trần 180 CR. Chưa bật tiền thật hoặc giao dịch.
 
 ## Kiểm tra xác suất
 Riftborn 5/10.000. S+ 2/100 và đặc tính 5/100 độc lập. Giao ba điều kiện là 1 trên 2 triệu, không phải cơ chế đảm bảo. Kỳ vọng 25 Riftborn trên 50.000 lượt. Ba mẫu NumPy cho 28, 31 và 19. Bài kiểm tra Luau kiểm tra cả hai đầu mọi khoảng xác suất thực.
@@ -21,7 +21,7 @@ Với 10.000 DAU, seed 17, điều kiện thường ngày 90, kịch bản tiêu
 
 ## AI quái (Config.tune.ai, C.foes, C.attacks)
 - Chọn mục tiêu mỗi 0,5 giây theo sát thương gây ra, khoảng cách, máy yếu máu, có độ bám mục tiêu cũ.
-- Mỗi quái có ít nhất hai đòn (húc/cắn, nhổ/quật, húc/đuôi/đập). Không lặp một đòn quá hai lần. Mọi đòn báo trước ít nhất 1,15 giây.
+- Mỗi quái có ít nhất hai đòn (húc/cắn, nhổ/quật, húc/đuôi/đập). Không lặp một đòn quá hai lần. Mọi đòn báo trước ít nhất 1,15 giây ở mức Thường, không bao giờ dưới 1,1 giây ở mức khó hơn (C.windFloor).
 - Né nhảy: chỉ phản ứng với cú đấm đã hiện 0,2 giây, tối đa một lần mỗi 5 giây, tỷ lệ tăng nhẹ nếu người chơi đấm lặp. Ghìm và đấm thứ hai trong chuỗi khó né.
 - Dưới 30% HP quái thường lùi một lần trong 2 giây. Bị kéo chạy quá 2,5 giây thì tăng tốc, quá 5 giây không đánh được thì húc từ xa.
 - Quái mở đầu và phòng tập không né, không lùi, chỉ dùng đòn cơ bản để giữ bài học đỡ.
@@ -43,3 +43,21 @@ Với 10.000 DAU, seed 17, điều kiện thường ngày 90, kịch bản tiêu
 
 ## Đánh đổi chuyên môn (C.skills)
 - Assault: +20% sát thương 7 giây, nhận thêm 15%. Defensive: nhận bớt 45% trong 9 giây, gây bớt 15%. Tactical: mở lõi 6 giây, tốn 20 pin. Technical: hạ 30 nhiệt và hồi 55 HP, hồi chiêu 30 giây thay vì 24.
+
+## Độ khó và mục tiêu phụ (C.tiers, C.missions)
+| Mức | HP quái | Sát thương | Báo đòn | Nhịp sự cố | Trần thưởng | Bot mới / thường / giỏi thắng |
+|---|---|---|---|---|---|---|
+| Thường | ×1 | ×1 | ×1 | ×1 | ×1 | 12/12 • 12/12 • 12/12 |
+| Khó | ×1,15 | ×1,35 | ×0,92 | ×0,9 | ×1,5 | 8/12 • 12/12 • 12/12 |
+| Ác mộng | ×1,3 | ×1,75 | ×0,85 | ×0,8 | ×2 | 0/12 • 12/12 • 12/12 |
+
+- Độ khó chỉ nâng trần CR, không thêm lượt rút màu. Phòng tập không có độ khó. Mỗi nhiệm vụ có một mục tiêu phụ (+2 thưởng), một biến thể địa hình (trụ neo, ngập hai rìa, mất điện đầu trận) và trần riêng 30–45 CR. Hỏng mục tiêu phụ không làm thua.
+- Trần cao nhất là 90 CR (Containment, Ác mộng). tools/economy.py chưa tính phần thưởng này, chỉ tính 120 CR mỗi trận thắng, nên nguồn CR thật sẽ cao hơn mô hình. Cần đưa vào mô hình trước khi chỉnh kinh tế.
+
+## Vũ khí riêng (C.arms)
+- Striker song đao: mỗi cú đấm chém hai nhát. Nhát sau 0,14 giây, đủ lực vào chỗ vỡ giáp, chỉ 40% vào giáp còn nguyên. Giơ khiên hoặc ra khỏi tầm thì mất nhát sau. Thời gian trận của bot gần như giữ nguyên (813/517/401 → 770/502/394 giây).
+- Bastion khiên tên lửa: pháo bay tới sau 0,2–0,6 giây, nhắm chỗ quái đứng lúc bắn nên quái lặn hoặc chạy xa 20 studs thì trượt. Đỡ mỗi đòn nặng nạp thêm một quả, tối đa ba. Bot nhanh hơn khoảng 2–4%. Shield Break tính lúc phóng.
+
+## Bù trễ (T.lag)
+- Máy chủ tự đo ping, cộng 0,04 giây tuổi khung hình, trần 0,15 giây. Không tin đồng hồ client. Đòn trúng máy chưa đỡ được giữ lại đúng bằng độ trễ đó để chờ lệnh đang trên đường. Cửa sổ Parry vẫn là 0,45 giây trên màn hình người chơi. Các cửa sổ combo được cộng cùng mức.
+- tests/latency (mô phỏng): Parry giữ được ở 50 / 150 / 250 ms kèm dao động là 100 / 98 / 68%, không bù là 81 / 46 / 15%.
