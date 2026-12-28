@@ -164,3 +164,9 @@ QA d153531 + Claude 123aa00. Sửa hướng vung tay và chân LOD, build PASS, 
 - Đạt: tools/build.py 101 PASS, harbor040, claude_regression040, claude_combat040, claude_ai040, claude_dual040 (Host thật trên Lune), claude_balance040 96/96, claude_stress040 1000/1000. Gộp khô với ai/codex 2e6c4ae và qa/gemini040 d153531 đạt 115 PASS. Tất cả là mô phỏng, chưa thử Studio.
 - Còn dở: thưởng Survival quá nhanh, băng thông khung trận, ngưỡng đóng góp. Cần quyết định trước khi sửa.
 - Bước tiếp: Codex đọc reports/CLAUDE_CODEX_REVIEW040.md, Gemini đọc reports/CLAUDE_CLIENT_CONTRACT040.md.
+
+## Claude • RC 0.4.0 (qa/claude-rc040, worktree ../TITAN_RC040)
+- Theo dõi từng mục trong reports/CLAUDE_RC040.md.
+- Mục 1 xong: gộp 7236a13 và 8c3354a.
+- Mục 2 xong: dáng đi khóa chân, chuyển động mượt giữa các gói mạng, đèn, nước, buồng lái, vòng báo đòn. tools/build.py 171 PASS, perf_stress30 đạt. Tất cả là mô phỏng, chưa thử Studio.
+- Đang làm: mục 3 (Hero RC trong Blender, preview, loader).

@@ -201,11 +201,13 @@ function CameraRig.makeCockpitOverlay()
         return p
     end
 
-    -- 2 thanh khung kính nghiêng ngoài rìa + táp-lô đáy + 6 đèn trạng thái thời gian thực
+    -- 2 thanh khung kính nghiêng ngoài rìa + táp-lô đáy + 6 đèn trạng thái thời gian thực.
+    -- Táp-lô là kính mờ, nằm dưới 35 độ so với tâm nhìn (mép màn hình là 38), khung kính ngoài 50 độ,
+    -- để vòng báo đòn và thân quái vẫn thấy được ở cự ly cận chiến.
     local strutL = part(V(0.14, 2.4, 0.14), dark)
     local strutR = part(V(0.14, 2.4, 0.14), dark)
-    local dash = part(V(3.2, 0.24, 0.42), dark)
-    local glassRim = part(V(3.1, 0.04, 0.06), cyan, true, 0.35)
+    local dash = part(V(4.6, 0.24, 0.42), dark, false, 0.5)
+    local glassRim = part(V(4.3, 0.03, 0.06), cyan, true, 0.35)
     local indPower = part(V(0.38, 0.09, 0.08), cyan, true)
     local indHeat = part(V(0.38, 0.09, 0.08), amber, true)
     local indSync = part(V(0.38, 0.09, 0.08), cyan, true)
@@ -215,16 +217,16 @@ function CameraRig.makeCockpitOverlay()
 
     local list: { BasePart } = { strutL, strutR, dash, glassRim, indPower, indHeat, indSync, indReactor, indParts, indDual }
     local offsets: { CFrame } = {
-        F(-1.55, 0.10, -2.05) * A(0, 0, -0.18),
-        F(1.55, 0.10, -2.05) * A(0, 0, 0.18),
-        F(0, -1.06, -2.18) * A(0.26, 0, 0),
-        F(0, -0.92, -2.14),
-        F(-1.02, -0.96, -2.04),
-        F(-0.56, -0.96, -2.04),
-        F(-0.10, -0.96, -2.04),
-        F(0.36, -0.96, -2.04),
-        F(0.80, -0.96, -2.04),
-        F(1.18, -0.96, -2.04),
+        F(-2.55, 0.10, -2.05) * A(0, 0, -0.14),
+        F(2.55, 0.10, -2.05) * A(0, 0, 0.14),
+        F(0, -1.71, -2.18) * A(0.26, 0, 0),
+        F(0, -1.51, -2.14),
+        F(-1.02, -1.48, -2.04),
+        F(-0.56, -1.48, -2.04),
+        F(-0.10, -1.48, -2.04),
+        F(0.36, -1.48, -2.04),
+        F(0.80, -1.48, -2.04),
+        F(1.18, -1.48, -2.04),
     }
     local frames: { CFrame } = table.create(#list, HIDDEN)
     local shown = false

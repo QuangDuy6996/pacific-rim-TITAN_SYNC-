@@ -233,6 +233,9 @@ local function act(k: string, v: number?)
 end
 hud = make(act, beginHold, keyStore)
 RS.Frame.OnClientEvent:Connect(function(d: any)
+    if latest and (d.epoch < latest.epoch or (d.epoch == latest.epoch and d.s and latest.s and d.s.t < latest.s.t)) then
+        return -- an older frame overtaken on the way
+    end
     if not latest or latest.epoch ~= d.epoch or (latest.s and not d.s) then
         held = nil
         repeatAction = nil
@@ -246,6 +249,9 @@ RS.Frame.OnClientEvent:Connect(function(d: any)
         state.menu = false
         state.photo = false
         state.cockpit = false
+        if state.camMode == "Cockpit" then
+            state.camMode = "Standard"
+        end
         state.confirm = nil
         state.signals = false
     end
@@ -396,10 +402,9 @@ local function view(pos: Vector3, focus: Vector3, fov: number, dt: number, fast:
     cam.FieldOfView = curFov
 end
 local prev = 0
-local lastClock = 0
-local simT = -1
+local timeline = AnimMath.clockNew()
 local function update(dt: number)
-    local safeDt = math.min(math.max(dt, 0.0001), 0.1)
+    local safeDt = AnimMath.clamp(dt, 0.0001, 0.1)
     clock += safeDt
     if hud and hud.step then
         hud.step(safeDt)
@@ -432,7 +437,16 @@ local function update(dt: number)
     end
     local d = rendered
     local s = d.s
-    port(s, state.lite)
+    local t = 0
+    if s then
+        -- Match time as drawn: runs on smoothly between frames, half speed in slow practice, still once the match is over.
+        t = AnimMath.clockTick(timeline, safeDt, if s.status ~= "Play" then 0 elseif s.slow then 0.5 else 1)
+        if s.t ~= timeline.stamp or not timeline.ready then
+            AnimMath.clockFrame(timeline, s.t)
+            t = timeline.t
+        end
+    end
+    port(s, state.lite, t)
     if add and (not s or not s.add) then
         disposeRig(add)
         add = nil
@@ -454,10 +468,12 @@ local function update(dt: number)
         waterFx(nil, nil, clock, state.lite, false)
         cockpitOverlay(false, cam.CFrame, nil, nil, 0)
         team[1] = ensure(team[1], false, d.frame, d.tint)
+        team[1].inside = false
         team[1].draw(
             { x = 0, z = 0, yaw = 0, hp = 100, step = 0, walk = 0, hit = 0, action = "", aim = 0, guard = 0 },
             clock,
-            safeDt
+            safeDt,
+            if state.lite then 2 else 0
         )
         local theta = if state.photo then clock * 0.38 else 0.62 + math.sin(clock * 0.23) * 0.16
         local off = if state.photo then 0 else -8.4
@@ -466,14 +482,52 @@ local function update(dt: number)
         return
     end
     local m, e = s.mechs[d.index], s.enemy
-    if simT ~= s.t then
-        simT = s.t
-        lastClock = clock
-    end
-    local t = s.t + math.min(0.1, clock - lastClock)
     local reduceFx = hud ~= nil and hud.reduceFx ~= nil and hud.reduceFx()
-    local impulse, subKey = effects(m, e, clock, state.lite, s, reduceFx)
-    waterFx(s, m, clock, state.lite, reduceFx)
+    local camMode: CameraRig.Mode = if state.cockpit then "Cockpit" else state.camMode
+
+    if m.impact ~= lastHit then
+        lastHit = m.impact
+        if lastHit > 0 then
+            hitTime = clock + 0.105
+            flash = clock + 0.24
+        end
+    end
+    local freeze = if not state.lite and not reduceFx and clock < hitTime then 0.001 else safeDt
+    local camPos = cam.CFrame.Position
+    local lowRate = clock - prev >= 1 / 30
+    if lowRate then
+        prev = clock
+    end
+    -- The pilot's chassis and the foe are drawn every frame, others less often when far away or in Lite.
+    for i, b in ipairs(s.mechs :: { any }) do
+        team[i] = ensure(team[i], false, b.frame, b.tint)
+        local distCam = math.sqrt((b.x - camPos.X) ^ 2 + (b.z - camPos.Z) ^ 2)
+        local lKey = "m" .. tostring(i)
+        local own = i == d.index
+        local lod = AnimMath.lodTierHysteresis(distCam, lodCache[lKey], state.lite or reduceFx, own)
+        lodCache[lKey] = lod
+        team[i].inside = own and camMode == "Cockpit" and not state.watch
+        if own or lod == 0 or lowRate then
+            team[i].draw(b, t, if own or lod == 0 then freeze else math.max(freeze, 1 / 30), lod, s.t)
+        end
+    end
+    beast = ensure(beast, true, e.kind)
+    local foeDistCam = math.sqrt((e.x - camPos.X) ^ 2 + (e.z - camPos.Z) ^ 2)
+    local foeLod = AnimMath.lodTierHysteresis(foeDistCam, lodCache.foe, state.lite or reduceFx, false)
+    lodCache.foe = foeLod
+    beast.draw(e, t, freeze, foeLod, s.t)
+    if s.add then
+        add = ensure(add, true, 1)
+        local addDistCam = math.sqrt((s.add.x - camPos.X) ^ 2 + (s.add.z - camPos.Z) ^ 2)
+        local addLod = AnimMath.lodTierHysteresis(addDistCam, lodCache.add, state.lite or reduceFx, false)
+        lodCache.add = addLod
+        if addLod == 0 or lowRate then
+            add.draw(s.add, t, if addLod == 0 then freeze else math.max(freeze, 1 / 30), addLod, s.t)
+        end
+    end
+    local me = team[d.index]
+    local impulse, subKey = effects(m, e, clock, state.lite, s, reduceFx, me, t)
+    waterFx(s, m, clock, state.lite, reduceFx, me, t)
     if subKey and hud and hud.pushSubtitle then
         hud.pushSubtitle(subKey)
     end
@@ -494,22 +548,27 @@ local function update(dt: number)
 
     -- Khoảnh khắc điện ảnh cục bộ (kịch bản 7-shot rút gọn 2.8s, tự hủy tức thì khi có đòn báo trước / khẩn cấp)
     local cinKind, cinU = Cinematic.step(cin, safeDt, d.epoch, s, m, e, state.watch)
+    -- Title bars belong to the camera shots, so they stay away whenever the shots do.
+    local shots = not state.lite and not reduceFx and camMode ~= "Cockpit" and not state.watch
     if hud and hud.setCinematic then
-        if cinKind == "Intro" then
+        if not shots then
+            hud.setCinematic(false, "", "", "", "")
+        elseif cinKind == "Intro" then
             local shot = Cinematic.shotAt(cinU)
             hud.setCinematic(true, shot.titleVi, shot.titleEn, shot.subVi, shot.subEn)
         else
             hud.setCinematic(cinKind ~= "None", cin.titleVi, cin.titleEn, cin.subVi, cin.subEn)
         end
     end
-    local center = V(m.x, 14, m.z)
-    local target = V(e.x, if e.kind == 3 then 16 else 9, e.z)
+    -- Camera, aim line and flashes follow the bodies as drawn, not the last frame received.
+    local center = V(me.x, 14, me.z)
+    local target = V(beast.x, if e.kind == 3 then 16 else 9, beast.z)
     if m.target == 2 then
         target -= V(0, 6, 0)
     elseif m.target == 3 then
-        target += V(-math.sin(e.yaw) * 11, 0, math.cos(e.yaw) * 11)
+        target += V(-math.sin(beast.yaw) * 11, 0, math.cos(beast.yaw) * 11)
     end
-    local dir = V(e.x - m.x, 0, e.z - m.z)
+    local dir = V(beast.x - me.x, 0, beast.z - me.z)
     if dir.Magnitude > 0.1 then
         facing = dir.Unit
     end
@@ -528,45 +587,6 @@ local function update(dt: number)
             send("Move", move.X, move.Z)
         else
             send("Aim", aim)
-        end
-    end
-    if m.impact ~= lastHit then
-        lastHit = m.impact
-        if lastHit > 0 then
-            hitTime = clock + 0.105
-            flash = clock + 0.24
-        end
-    end
-    local freeze = if not state.lite and not reduceFx and clock < hitTime then 0.001 else safeDt
-    local camPos = cam.CFrame.Position
-    local lowRate = clock - prev >= 1 / 30
-    if lowRate then
-        prev = clock
-    end
-    for i, b in ipairs(s.mechs :: { any }) do
-        team[i] = ensure(team[i], false, b.frame, b.tint)
-        local distCam = math.sqrt((b.x - camPos.X) ^ 2 + (b.z - camPos.Z) ^ 2)
-        local lKey = "m" .. tostring(i)
-        local lod = AnimMath.lodTierHysteresis(distCam, lodCache[lKey], state.lite or reduceFx, i == d.index)
-        lodCache[lKey] = lod
-        if lod == 0 or lowRate then
-            team[i].draw(b, t, if lod == 0 then freeze else math.max(freeze, 1 / 30), lod)
-        end
-    end
-    beast = ensure(beast, true, e.kind)
-    local foeDistCam = math.sqrt((e.x - camPos.X) ^ 2 + (e.z - camPos.Z) ^ 2)
-    local foeLod = AnimMath.lodTierHysteresis(foeDistCam, lodCache.foe, state.lite or reduceFx, false)
-    lodCache.foe = foeLod
-    if foeLod == 0 or lowRate then
-        beast.draw(e, t, if foeLod == 0 then freeze else math.max(freeze, 1 / 30), foeLod)
-    end
-    if s.add then
-        add = ensure(add, true, 1)
-        local addDistCam = math.sqrt((s.add.x - camPos.X) ^ 2 + (s.add.z - camPos.Z) ^ 2)
-        local addLod = AnimMath.lodTierHysteresis(addDistCam, lodCache.add, state.lite or reduceFx, false)
-        lodCache.add = addLod
-        if addLod == 0 or lowRate then
-            add.draw(s.add, t, if addLod == 0 then freeze else math.max(freeze, 1 / 30), addLod)
         end
     end
     local arms = C.arms[m.frame]
@@ -615,7 +635,6 @@ local function update(dt: number)
     end
     local shakeVec = right * sx + V(0, sy, 0)
     local noMotion = state.lite or reduceFx or state.watch
-    local camMode: CameraRig.Mode = if state.cockpit then "Cockpit" else (state.camMode or "Standard")
     local camPose = CameraRig.compute(
         camMode,
         center.X,
@@ -631,8 +650,8 @@ local function update(dt: number)
         dir.Magnitude,
         d.seat,
         m.aim or 0,
-        m.step or 0,
-        m.walk or 0,
+        me.gait.phase - 0.9, -- lowest just after a foot lands
+        me.gait.pace,
         (m.dash or 0) > t,
         (m.od or 0) > t or m.mode == "Critical",
         sx,
@@ -644,7 +663,7 @@ local function update(dt: number)
     local combatPos = V(camPose.pos[1], camPose.pos[2], camPose.pos[3])
     local combatFocus = V(camPose.look[1], camPose.look[2], camPose.look[3])
     local showCockpit3D = false
-    if cinKind ~= "None" and not state.lite and not reduceFx and not state.cockpit and not state.watch then
+    if cinKind ~= "None" and shots then
         if cinKind == "Intro" then
             -- Dock 07 (rút gọn 7-shot trong 2.8s): mở thấp thấy chân & khóa bệ, nâng mượt về vai hướng thẳng mục tiêu.
             local lift = math.min(1, cinU / 0.66)

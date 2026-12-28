@@ -13,27 +13,29 @@ def call(*args,export=False):
     print(out,end='',flush=True)
     results.append('$ '+' '.join(args)+'\n'+out)
     p.check_returncode()
-def group(jobs):
-    """Independent checks side by side, six at a time. Every job is reported before failing."""
-    def one(job):
-        env=os.environ.copy()
-        if job[1]: env['EXPORT_SCENE']='1'
-        return subprocess.run(job[0],capture_output=True,env=env,encoding='utf8')
-    with ThreadPoolExecutor(6) as pool: done=list(pool.map(one,jobs))
-    for (args,_),p in zip(jobs,done):
+pool=ThreadPoolExecutor(6)
+def start(jobs):
+    """Independent checks side by side, six at a time."""
+    return [(args,pool.submit(subprocess.run,args,capture_output=True,encoding='utf8')) for args in jobs]
+def finish(started):
+    """Reports every job in the order given, then fails if one of them did."""
+    for args,job in started:
+        p=job.result()
         out=p.stdout+p.stderr
         print(out,end='',flush=True)
         results.append('$ '+' '.join(args)+'\n'+out)
-    for p in done: p.check_returncode()
+    for _,job in started: job.result().check_returncode()
 paths=[p.as_posix() for p in sorted(Path("src").rglob("*.luau"))]
 call('luau-compile','--null',*paths)
-call('luau-analyze',*[p for p in paths if Path(p).stem in ['Config','Battle','Enemy','Boss','HudLocale','HudTutorial','AnimMath','Keybinds','CodexData','Cinematic','Reactor','Inventory','Record','Season','Journal','Trade','Deals','Highlights']])
+call('luau-analyze',*[p for p in paths if Path(p).stem in ['Config','Battle','Enemy','Boss','HudLocale','HudTutorial','AnimMath','Keybinds','CodexData','Cinematic','Gait','Reactor','Inventory','Record','Season','Journal','Trade','Deals','Highlights']])
 place='build/TitanSync.rbxlx'
 Path('build').mkdir(exist_ok=True)
 Path('reports').mkdir(exist_ok=True)
 call('rojo','build','-o',place)
-suites=['claude_ai040','claude_combat040','claude_regression040','claude_balance040','harbor040','rewards040','pacing','stories','tiers','missions','weapons','latency','record','trade','squad','sim','boss','enemy','combat','ledger','highlights','hud_ui','anim_fx','client_systems']
-group([(['lune','run','tests/check'],True), (['lune','run','tests/claude_dual040'],False)]+[(['luau',f'tests/{n}.luau'],False) for n in suites])
+# These read src alone, so they run beside the checks of the place itself. Longest first.
+suites=['tiers','pacing','claude_balance040','squad','rc_gait040','claude_ai040','claude_combat040','claude_regression040','harbor040','rewards040','stories','missions','weapons','latency','record','trade','sim','boss','enemy','combat','ledger','highlights','hud_ui','anim_fx','client_systems']
+side=start([['lune','run',f'tests/{n}'] for n in ['rc_legs040','rc_client040','rc_motion040','claude_dual040']]+[['luau',f'tests/{n}.luau'] for n in suites])
+call('lune','run','tests/check',export=True)
 call('lune','run','tools/stage')
 files={Path(path).name.split('.')[0]:Path(path).read_text(encoding='utf-8') for path in paths}
 seen=set()
@@ -45,5 +47,6 @@ for item in xml.parse(place).iter('Item'):
         seen.add(k)
 assert seen==set(files)
 results.append('PASS exact source equality '+str(len(seen))+' scripts')
-group([(['lune','run','tests/check'],False),(['lune','run','tests/perf_leak'],False)])
+finish(start([['lune','run','tests/check'],['lune','run','tests/perf_leak']]))
+finish(side)
 Path('reports/tests.txt').write_text('\n'.join(results),encoding='utf8')

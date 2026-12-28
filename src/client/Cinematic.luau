@@ -16,6 +16,7 @@ export type State = {
     victoryDone: boolean,
     lastBreaks: number,
     lastAction: string,
+    seen: boolean, -- false until the first frame of a match, which only sets the starting point
     titleVi: string,
     titleEn: string,
     subVi: string,
@@ -83,6 +84,7 @@ function Cinematic.new(): State
         victoryDone = false,
         lastBreaks = 0,
         lastAction = "",
+        seen = false,
         titleVi = "",
         titleEn = "",
         subVi = "",
@@ -100,6 +102,7 @@ function Cinematic.reset(st: State, epoch: number)
     st.victoryDone = false
     st.lastBreaks = 0
     st.lastAction = ""
+    st.seen = false
     st.titleVi = ""
     st.titleEn = ""
     st.subVi = ""
@@ -141,6 +144,13 @@ function Cinematic.step(
 
     if st.epoch ~= epoch then
         Cinematic.reset(st, epoch)
+    end
+    if not st.seen then
+        -- Vào lại giữa trận: giáp đã vỡ, đòn kết liễu đang tung và trận đã thắng từ trước không phải khoảnh khắc mới
+        st.seen = true
+        st.lastBreaks = s.breaks or 0
+        st.lastAction = m.action or ""
+        st.victoryDone = s.status == "Win"
     end
 
     -- Quy tắc an toàn tuyệt đối: hủy ngay nếu quái sắp tung đòn (Wind/Dive) hoặc đang bỏ phiếu / khẩn cấp

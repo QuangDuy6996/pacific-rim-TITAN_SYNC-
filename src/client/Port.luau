@@ -358,7 +358,7 @@ function W.build()
     local tele = W.ring(root, rgb("ff334f"), 1)
     local inner = W.ring(root, amber, 1)
     local last = 0
-    return function(s: any, lite: boolean)
+    return function(s: any, lite: boolean, now: number?)
         local rainOn = not lite
         rainNear.Enabled = rainOn
         rainMid.Enabled = rainOn
@@ -370,7 +370,8 @@ function W.build()
             local r = e.radius * 2
             tele.Size = V(0.15, r, r)
             W.place(tele, e.tx, e.tz, 2.35)
-            local v = math.clamp((e.untilAt - t) / e.duration, 0.02, 1) * r
+            -- Vòng trong khép theo thời gian vẽ mượt giữa hai gói tin, không giật theo nhịp mạng
+            local v = math.clamp((e.untilAt - (now or t)) / e.duration, 0.02, 1) * r
             inner.Size = V(0.2, v, v)
             W.place(inner, e.tx, e.tz, 2.52)
             tele.Color = if e.attack == "Crush" and e.exposed

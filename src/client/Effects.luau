@@ -3,6 +3,7 @@
 -- Hoàn toàn cục bộ phía client, không tạo/hủy Instance trong trận và không che tín hiệu chiến đấu.
 local W = require(script.Parent.Port)
 local M = require(script.Parent.AnimMath)
+local WaterFx = require(script.Parent.WaterFx)
 
 local V, F, A = Vector3.new, CFrame.new, CFrame.Angles
 local rgb = Color3.fromHex
@@ -268,7 +269,7 @@ return function()
     end
 
     -- Theo dõi biến đổi trạng thái từ server (không cần thêm trường mới)
-    local lastBeat = -1
+    local lastFalls = -1
     local lastStrike = -1
     local lastHit = -1
     local lastCounter = 0
@@ -302,7 +303,7 @@ return function()
     local shockOrigin = Vector3.zero
     local wakeStart = -5
     local wakePos = Vector3.zero
-    local wakeFlood = false
+    local wakePower = 1
     local diveStart = -5
     local divePos = Vector3.zero
     local anyVisible = false
@@ -333,9 +334,19 @@ return function()
         workspace:BulkMoveTo(poolParts, poolFrames, Enum.BulkMoveMode.FireCFrameChanged)
     end
 
-    local function update(m: any, e: any, time: number, lite: boolean, s: any?, reduceFx: boolean?): (number, string?)
+    -- body: the chassis as drawn (position, heading, footfalls). now: match time as drawn.
+    local function update(
+        m: any,
+        e: any,
+        time: number,
+        lite: boolean,
+        s: any?,
+        reduceFx: boolean?,
+        body: any?,
+        now: number?
+    ): (number, string?)
         if not m then
-            lastBeat = -1
+            lastFalls = -1
             lastStrike = -1
             lastHit = -1
             lastCounter = 0
@@ -368,8 +379,9 @@ return function()
         local lightFx = lite or (reduceFx == true)
         local shakeImpulse = 0
         local subKey: string? = nil
-        local fX, fZ, rX, rZ = M.yawBasis(m.yaw or 0)
-        local simNow = if s then s.t else time
+        local bx, bz = if body then body.x else m.x, if body then body.z else m.z
+        local fX, fZ, rX, rZ = M.yawBasis(if body then body.yaw else m.yaw or 0)
+        local simNow = now or (if s then s.t else time)
 
         -- 0. Phụ đề âm thanh & cảnh báo biến cố địa hình / đòn đánh (Mục 04 & 06.02)
         if s and not sirenDone and s.t < 2.0 and s.mode ~= 9 then
@@ -452,7 +464,7 @@ return function()
                 local healN = if lightFx then 3 else 6
                 for i = 1, healN do
                     local ang = i * (math.pi * 2 / healN)
-                    emitPuff(time, m.x + math.sin(ang) * 5, 8 + (i % 3) * 2, m.z + math.cos(ang) * 5, 0, 10, 0, 0.72, -2, colHeal, 1.3, 1.2, 0.45, 2)
+                    emitPuff(time, bx + math.sin(ang) * 5, 8 + (i % 3) * 2, bz + math.cos(ang) * 5, 0, 10, 0, 0.72, -2, colHeal, 1.3, 1.2, 0.45, 2)
                 end
             elseif cState == "Hit" then
                 subKey = "subConvoyHit"
@@ -470,8 +482,8 @@ return function()
             shockDur = 0.36
             shockMaxR = 24
             shock.Color = colParry
-            shockOrigin = V(m.x, 3, m.z)
-            burstSparks(time, m.x, 6, m.z, if lightFx then 4 else 8, 22, colParry, 0.32, 0.24, 1.9, 2)
+            shockOrigin = V(bx, 3, bz)
+            burstSparks(time, bx, 6, bz, if lightFx then 4 else 8, 22, colParry, 0.32, 0.24, 1.9, 2)
         end
         if not lightFx and e and (e.skidUntil or 0) > simNow and time - lastSkidEmit >= 0.16 then
             lastSkidEmit = time
@@ -496,40 +508,45 @@ return function()
         end
         lastVoting = isVoting
 
-        -- 1. Bước chân nặng -> Vòng sóng + Bụi sàn khô hoặc Nước bắn vùng ngập (nhánh Rail)
-        local beat = math.floor((m.step or 0) / math.pi)
-        if beat ~= lastBeat and (m.walk or 0) > 3 and m.hp > 0 then
-            lastBeat = beat
-            wakeStart = time
-            local side = if beat % 2 == 0 then -3.2 else 3.2
-            local sx = m.x + rX * side
-            local sz = m.z + rZ * side
-            wakePos = V(sx, 0.25, sz)
-            wakeFlood = s ~= nil and s.branch == "Rail" and math.abs(sx) > 70
-            wake.Color = if wakeFlood then colSplash else colWake
-            if clang.Play then
-                clang.PlaybackSpeed = 0.54 + (beat % 3) * 0.04
-                clang:Play()
-            end
-            shakeImpulse = math.max(shakeImpulse, if wakeFlood then 0.08 else 0.11)
-            local puffN = if lightFx then 2 else 4
-            for i = 1, puffN do
-                local ang = i * (math.pi * 2 / puffN) + beat
-                emitPuff(
-                    time,
-                    sx,
-                    0.8,
-                    sz,
-                    math.sin(ang) * (if wakeFlood then 8 else 6),
-                    if wakeFlood then 11 else 4.5,
-                    math.cos(ang) * (if wakeFlood then 8 else 6),
-                    if wakeFlood then 0.48 else 0.42,
-                    if wakeFlood then 22 else 4,
-                    if wakeFlood then colSplash else colDust,
-                    if wakeFlood then 1.3 else 1.5,
-                    if wakeFlood then 1.8 else 2.2,
-                    0.56
-                )
+        -- 1. Bước chân nặng: đúng lúc và đúng chỗ bàn chân chạm đất. Vùng ngập bắn nước, sàn khô tung bụi.
+        local feet = if body then body.gait else nil
+        if feet and feet.falls ~= lastFalls then
+            local first = lastFalls < 0
+            lastFalls = feet.falls
+            if not first and m.hp > 0 then
+                local sx, sz, power = feet.fallX, feet.fallZ, feet.fallPower
+                local wet = WaterFx.waterDepthAt(s, sx, sz) > 0
+                if clang.Play then
+                    clang.PlaybackSpeed = 0.54 + (feet.falls % 3) * 0.04
+                    clang.Volume = 0.28 * power
+                    clang:Play()
+                end
+                shakeImpulse = math.max(shakeImpulse, (if wet then 0.08 else 0.11) * power)
+                if not wet then
+                    -- Trong nước, vòng sóng nằm trên mặt nước và do WaterFx vẽ
+                    wakeStart = time
+                    wakePos = V(sx, 0.25, sz)
+                    wakePower = power
+                end
+                local puffN = if lightFx or power < 0.5 then 2 else 4
+                for i = 1, puffN do
+                    local ang = i * (math.pi * 2 / puffN) + feet.falls
+                    emitPuff(
+                        time,
+                        sx,
+                        if wet then 2.4 else 0.8,
+                        sz,
+                        math.sin(ang) * (if wet then 8 else 6),
+                        (if wet then 11 else 4.5) * power,
+                        math.cos(ang) * (if wet then 8 else 6),
+                        if wet then 0.48 else 0.42,
+                        if wet then 22 else 4,
+                        if wet then colSplash else colDust,
+                        if wet then 1.3 else 1.5,
+                        (if wet then 1.8 else 2.2) * power,
+                        0.56
+                    )
+                end
             end
         end
 
@@ -583,19 +600,19 @@ return function()
         end
 
         -- 4. Đỡ chuẩn (Parry) / Phản đòn (`m.counter` mới mở)
-        if (m.counter or 0) > lastCounter and (m.counter or 0) > time then
+        if (m.counter or 0) > lastCounter and (m.counter or 0) > simNow then
             lastCounter = m.counter
             subKey = "subParry"
             shockStart = time
             shockDur = 0.42
             shockMaxR = 34
             shock.Color = colParry
-            shockOrigin = V(m.x, 11, m.z)
+            shockOrigin = V(bx, 11, bz)
             if parrySfx.Play then
                 parrySfx:Play()
             end
             shakeImpulse = math.max(shakeImpulse, 0.46)
-            burstSparks(time, m.x, 12, m.z, if lightFx then 6 else 12, 28, colParry, 0.44, 0.30, 2.2)
+            burstSparks(time, bx, 12, bz, if lightFx then 6 else 12, 28, colParry, 0.44, 0.30, 2.2)
         elseif (m.counter or 0) < lastCounter then
             lastCounter = m.counter or 0
         end
@@ -604,7 +621,7 @@ return function()
         if (m.hit or 0) ~= lastHit and (m.hit or 0) > 0 then
             lastHit = m.hit
             shakeImpulse = math.max(shakeImpulse, 0.42)
-            burstSparks(time, m.x, 13, m.z, if lightFx then 4 else 8, 20, colSpark, 0.38, 0.25, 1.5)
+            burstSparks(time, bx, 13, bz, if lightFx then 4 else 8, 20, colSpark, 0.38, 0.25, 1.5)
         end
 
         -- 6. Trụ neo bị đẩy vỡ (`s.pins[j]` chuyển từ true -> false)
@@ -626,7 +643,10 @@ return function()
         if isDive ~= lastDive then
             lastDive = isDive
             diveStart = time
-            divePos = V(e.x, 0.35, e.z)
+            -- Trên sàn khô là đất đá vỡ, chỉ vùng ngập mới có sóng nước
+            local wet = WaterFx.waterDepthAt(s, e.x, e.z) > 0
+            divePos = V(e.x, if wet then 2.12 else 0.35, e.z)
+            diveWave.Color = if wet then colDive else colDust
             if isDive then
                 subKey = "subDive"
             else
@@ -642,9 +662,9 @@ return function()
                 local spread = (i - (jetN + 1) * 0.5) * 2.4
                 emitSpark(
                     time,
-                    m.x - fX * 4.5 + rX * spread,
+                    bx - fX * 4.5 + rX * spread,
                     12.5 + (i % 2) * 2.2,
-                    m.z - fZ * 4.5 + rZ * spread,
+                    bz - fZ * 4.5 + rZ * spread,
                     -fX * 26 + rX * spread * 1.5,
                     2,
                     -fZ * 26 + rZ * spread * 1.5,
@@ -665,9 +685,9 @@ return function()
             shockDur = 0.52
             shockMaxR = 38
             shock.Color = colParry
-            shockOrigin = V(m.x, 12, m.z)
+            shockOrigin = V(bx, 12, bz)
             shakeImpulse = math.max(shakeImpulse, 0.40)
-            burstSparks(time, m.x, 13, m.z, if lightFx then 6 else 12, 30, colParry, 0.50, 0.32, 2.4)
+            burstSparks(time, bx, 13, bz, if lightFx then 6 else 12, 30, colParry, 0.50, 0.32, 2.4)
         elseif (m.od or 0) < lastOd then
             lastOd = m.od or 0
         end
@@ -679,9 +699,9 @@ return function()
             shockDur = 0.56
             shockMaxR = 42
             shock.Color = colCrit
-            shockOrigin = V(m.x, 12, m.z)
+            shockOrigin = V(bx, 12, bz)
             shakeImpulse = math.max(shakeImpulse, 0.50)
-            burstSparks(time, m.x, 13, m.z, if lightFx then 6 else 14, 34, colCrit, 0.54, 0.38, 2.5)
+            burstSparks(time, bx, 13, bz, if lightFx then 6 else 14, 34, colCrit, 0.54, 0.38, 2.5)
         end
         lastCrit = isCrit
 
@@ -692,9 +712,9 @@ return function()
                 local ang = i * (math.pi * 2 / healN)
                 emitPuff(
                     time,
-                    m.x + math.sin(ang) * 5.2,
+                    bx + math.sin(ang) * 5.2,
                     7 + (i % 3) * 2.5,
-                    m.z + math.cos(ang) * 5.2,
+                    bz + math.cos(ang) * 5.2,
                     0,
                     9,
                     0,
@@ -730,9 +750,9 @@ return function()
                 local side = if math.sin(ang) >= 0 then 1 else -1
                 emitPuff(
                     time,
-                    m.x + side * 4.5,
+                    bx + side * 4.5,
                     16.5,
-                    m.z + math.cos(ang) * 2.5,
+                    bz + math.cos(ang) * 2.5,
                     side * (if isVent then 11 else 5),
                     if isVent then 8 else 10,
                     math.cos(ang) * 4,
@@ -754,14 +774,14 @@ return function()
             if armBad or legBad or chestBad then
                 lastDmgEmit = time
                 local oy = if chestBad then 15 elseif armBad then 13.5 else 6
-                local ox = m.x + (if armBad then 5.5 elseif legBad then 2.8 else 0)
-                emitSpark(time, ox, oy, m.z, (time % 2 - 1) * 9, 8, ((time * 3) % 2 - 1) * 9, 0.24, 24, colElectric, 0.18, 1.3)
-                emitPuff(time, ox, oy, m.z, 0, 6.5, 0, 0.58, -2, colSmoke, 1.1, 1.8, 0.62)
+                local ox = bx + (if armBad then 5.5 elseif legBad then 2.8 else 0)
+                emitSpark(time, ox, oy, bz, (time % 2 - 1) * 9, 8, ((time * 3) % 2 - 1) * 9, 0.24, 24, colElectric, 0.18, 1.3)
+                emitPuff(time, ox, oy, bz, 0, 6.5, 0, 0.58, -2, colSmoke, 1.1, 1.8, 0.62)
             end
         end
 
         -- 10. Bọt khí vùng Axit (tắt ở Lite/ReduceFx)
-        if not lightFx and s and s.hazard and s.hazard.expire > time and time - lastAcidEmit >= 0.25 then
+        if not lightFx and s and s.hazard and s.hazard.expire > simNow and time - lastAcidEmit >= 0.25 then
             lastAcidEmit = time
             local a = time * 4.3
             local r = 4 + (time * 7) % 14
@@ -792,8 +812,8 @@ return function()
             and simNow >= (m.when or 0) - 0.04
             and simNow < (m.when or 0) + 0.16
         if firing then
-            local mx = m.x + rX * 7 + fX * 8.5
-            local mz = m.z + rZ * 7 + fZ * 8.5
+            local mx = bx + rX * 7 + fX * 8.5
+            local mz = bz + rZ * 7 + fZ * 8.5
             local pulse = 1 + math.sin(time * 48) * 0.25
             local sz = if m.action == "Burst" then 4.2 * pulse else 2.8 * pulse
             muzzle.Color = if m.action == "Burst" then colCrit else colPlasma
@@ -822,7 +842,7 @@ return function()
         -- Vòng sóng bước chân
         local v = (time - wakeStart) / 0.45
         if v >= 0 and v < 1 then
-            local r = v * (if wakeFlood then 18 else 14) + 0.3
+            local r = v * 14 * wakePower + 0.3
             wake.Size = V(0.14, r, r)
             wake.Transparency = 0.56 + 0.44 * v
             poolFrames[wakeIdx] = F(wakePos.X, 0.22, wakePos.Z) * A(0, 0, math.pi / 2)
@@ -838,7 +858,7 @@ return function()
             local r = 10 + w * 48
             diveWave.Size = V(0.22, r, r)
             diveWave.Transparency = 0.42 + 0.58 * w
-            poolFrames[diveIdx] = F(divePos.X, 0.35, divePos.Z) * A(0, 0, math.pi / 2)
+            poolFrames[diveIdx] = F(divePos) * A(0, 0, math.pi / 2)
             activeCount += 1
         else
             diveWave.Transparency = 1

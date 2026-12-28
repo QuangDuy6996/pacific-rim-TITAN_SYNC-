@@ -477,4 +477,193 @@ function AnimMath.lodTierHysteresis(distance: number, prevLod: number?, lite: bo
     end
 end
 
+-- Match clock for drawing. Frames arrive about twelve times a second, not always evenly. The clock runs on
+-- between them, never falls behind the newest frame, never turns back, and slows down for a moment when a late
+-- frame shows it ran ahead.
+export type MatchClock = { t: number, stamp: number, owed: number, ready: boolean }
+AnimMath.lead = 0.2 -- furthest the clock may run past the newest frame, seconds
+
+function AnimMath.clockNew(): MatchClock
+    return { t = 0, stamp = 0, owed = 0, ready = false }
+end
+
+function AnimMath.clockTick(c: MatchClock, dt: number, rate: number): number
+    if c.ready then
+        local run = AnimMath.clamp(dt, 0, 1) * rate
+        local back = math.min(c.owed, run * 0.5)
+        c.owed -= back
+        c.t = math.max(c.t, math.min(c.t + run - back, c.stamp + AnimMath.lead))
+    end
+    return c.t
+end
+
+function AnimMath.clockFrame(c: MatchClock, stamp: number)
+    local ahead = c.t - stamp
+    if not c.ready or ahead < 0 or ahead > 0.5 then
+        -- First frame, a frame newer than the clock, or a new match or replay.
+        c.t = stamp
+        c.owed = 0
+    else
+        c.owed = ahead * 0.12
+    end
+    c.stamp = stamp
+    c.ready = true
+end
+
+-- Smooth position of a chassis. Between frames it keeps the speed seen between the last two, never more than
+-- the server says it has, so walls, shoves and sudden stops do not overshoot.
+export type Track = {
+    ready: boolean,
+    x: number,
+    z: number,
+    yaw: number,
+    step: number,
+    vx: number, -- speed as drawn
+    vz: number,
+    stamp: number,
+    sx: number,
+    sz: number,
+    syaw: number,
+    sstep: number,
+    gx: number,
+    gz: number,
+    gyaw: number,
+    gstep: number,
+}
+
+function AnimMath.trackNew(): Track
+    return {
+        ready = false, x = 0, z = 0, yaw = 0, step = 0, vx = 0, vz = 0, stamp = 0,
+        sx = 0, sz = 0, syaw = 0, sstep = 0, gx = 0, gz = 0, gyaw = 0, gstep = 0,
+    }
+end
+
+local function limited(seen: number, told: number?): number
+    if told == nil or told ~= told or seen * told <= 0 then
+        return 0
+    end
+    return if math.abs(told) < math.abs(seen) then told else seen
+end
+
+-- stamp is the match time of the state given, t the time being drawn. Returns true when it had to jump.
+function AnimMath.trackStep(
+    k: Track,
+    x: number,
+    z: number,
+    yaw: number,
+    step: number,
+    stamp: number,
+    t: number,
+    dt: number,
+    rate: number,
+    toldX: number?,
+    toldZ: number?
+): boolean
+    if x ~= x or z ~= z or yaw ~= yaw then
+        return false
+    end
+    if stamp ~= k.stamp then
+        local gap = stamp - k.stamp
+        if k.ready and gap > 0 and gap < 0.6 then
+            k.gx = limited((x - k.sx) / gap, toldX)
+            k.gz = limited((z - k.sz) / gap, toldZ)
+            k.gyaw = AnimMath.clamp(AnimMath.wrapAngle(yaw - k.syaw) / gap, -4, 4)
+            k.gstep = AnimMath.clamp((step - k.sstep) / gap, 0, 12)
+        else
+            k.gx, k.gz, k.gyaw, k.gstep = 0, 0, 0, 0
+        end
+        k.stamp, k.sx, k.sz, k.syaw, k.sstep = stamp, x, z, yaw, step
+    end
+    local lead = AnimMath.clamp(t - stamp, 0, AnimMath.lead)
+    local px, pz = x + k.gx * lead, z + k.gz * lead
+    local pyaw, pstep = yaw + k.gyaw * lead, step + k.gstep * lead
+    local far = (px - k.x) ^ 2 + (pz - k.z) ^ 2 > 45 * 45
+    if not k.ready or far then
+        k.ready = true
+        k.x, k.z, k.yaw, k.step = px, pz, pyaw, pstep
+        k.vx, k.vz = 0, 0
+        return true
+    end
+    local slice = AnimMath.clamp(dt, 0, 0.1)
+    if slice <= 0 then
+        return false
+    end
+    local ease = 1 - math.exp(-rate * slice)
+    local dx, dz = (px - k.x) * ease, (pz - k.z) * ease
+    k.x += dx
+    k.z += dz
+    k.yaw += AnimMath.wrapAngle(pyaw - k.yaw) * ease
+    k.step = if math.abs(pstep - k.step) > 6 then pstep else k.step + (pstep - k.step) * ease
+    local blend = 1 - math.exp(-14 * slice)
+    k.vx += (dx / slice - k.vx) * blend
+    k.vz += (dz / slice - k.vz) * blend
+    return false
+end
+
+-- Smooth position of a foe. The server sends no speed for it and shoves it several studs in one step, so it is
+-- drawn a moment late, on the path between frames already received. It never overshoots.
+export type Trail = {
+    count: number,
+    x: number,
+    z: number,
+    yaw: number,
+    step: number,
+    at: { number }, -- match time, newest first
+    hx: { number },
+    hz: { number },
+    hyaw: { number },
+    hstep: { number },
+}
+AnimMath.late = 0.09 -- seconds behind the match clock, just over one frame gap
+
+function AnimMath.trailNew(): Trail
+    return {
+        count = 0, x = 0, z = 0, yaw = 0, step = 0,
+        at = { 0, 0, 0, 0 }, hx = { 0, 0, 0, 0 }, hz = { 0, 0, 0, 0 }, hyaw = { 0, 0, 0, 0 }, hstep = { 0, 0, 0, 0 },
+    }
+end
+
+function AnimMath.trailStep(k: Trail, x: number, z: number, yaw: number, step: number, stamp: number, t: number, dt: number)
+    if x ~= x or z ~= z or yaw ~= yaw then
+        return
+    end
+    local at, hx, hz, hyaw, hstep = k.at, k.hx, k.hz, k.hyaw, k.hstep
+    local fresh = k.count == 0
+    if fresh or stamp ~= at[1] then
+        if fresh or stamp < at[1] or stamp - at[1] > 0.6 or (x - hx[1]) ^ 2 + (z - hz[1]) ^ 2 > 45 * 45 then
+            -- A new foe, a new match, a replay jump or a dive: nothing to glide from.
+            fresh = true
+            k.count = 0
+        end
+        for i = math.min(k.count, 3), 1, -1 do
+            at[i + 1], hx[i + 1], hz[i + 1], hyaw[i + 1], hstep[i + 1] = at[i], hx[i], hz[i], hyaw[i], hstep[i]
+        end
+        at[1], hx[1], hz[1], hyaw[1], hstep[1] = stamp, x, z, yaw, step
+        k.count = math.min(4, k.count + 1)
+    end
+    local when, i = t - AnimMath.late, 1
+    while i < k.count and at[i + 1] > when do
+        i += 1
+    end
+    local px, pz, pyaw, pstep = hx[i], hz[i], hyaw[i], hstep[i]
+    if i < k.count then
+        local u = AnimMath.clamp((when - at[i + 1]) / (at[i] - at[i + 1]), 0, 1)
+        local j = i + 1
+        px = hx[j] + (px - hx[j]) * u
+        pz = hz[j] + (pz - hz[j]) * u
+        pyaw = hyaw[j] + AnimMath.wrapAngle(pyaw - hyaw[j]) * u
+        pstep = hstep[j] + (pstep - hstep[j]) * u
+    end
+    if fresh then
+        k.x, k.z, k.yaw, k.step = px, pz, pyaw, pstep
+        return
+    end
+    -- Only enough smoothing to hide a frame that came late.
+    local ease = 1 - math.exp(-30 * AnimMath.clamp(dt, 0, 0.1))
+    k.x += (px - k.x) * ease
+    k.z += (pz - k.z) * ease
+    k.yaw += AnimMath.wrapAngle(pyaw - k.yaw) * ease
+    k.step = if math.abs(pstep - k.step) > 6 then pstep else k.step + (pstep - k.step) * ease
+end
+
 return AnimMath

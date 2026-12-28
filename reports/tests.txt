@@ -1,14 +1,14 @@
-$ luau-compile --null src/client/AnimMath.luau src/client/CameraRig.luau src/client/Cinematic.luau src/client/CodexData.luau src/client/Effects.luau src/client/Highlights.luau src/client/Hud.luau src/client/HudLocale.luau src/client/HudModals.luau src/client/HudTheme.luau src/client/HudTutorial.luau src/client/Keybinds.luau src/client/Play.client.luau src/client/Port.luau src/client/Rig.luau src/client/WaterFx.luau src/server/Battle.luau src/server/Boss.luau src/server/Deals.luau src/server/Enemy.luau src/server/Host.server.luau src/server/Inventory.luau src/server/Journal.luau src/server/Operations.luau src/server/Profiles.luau src/server/Reactor.luau src/server/Record.luau src/server/Season.luau src/server/Trade.luau src/shared/Config.luau
-Compiled 11 KLOC into 393 KB bytecode (read 0.00s, parse 0.01s, compile 0.01s)
+$ luau-compile --null src/client/AnimMath.luau src/client/CameraRig.luau src/client/Cinematic.luau src/client/CodexData.luau src/client/Effects.luau src/client/Gait.luau src/client/Highlights.luau src/client/Hud.luau src/client/HudLocale.luau src/client/HudModals.luau src/client/HudTheme.luau src/client/HudTutorial.luau src/client/Keybinds.luau src/client/Play.client.luau src/client/Port.luau src/client/Rig.luau src/client/WaterFx.luau src/server/Battle.luau src/server/Boss.luau src/server/Deals.luau src/server/Enemy.luau src/server/Host.server.luau src/server/Inventory.luau src/server/Journal.luau src/server/Operations.luau src/server/Profiles.luau src/server/Reactor.luau src/server/Record.luau src/server/Season.luau src/server/Trade.luau src/shared/Config.luau
+Compiled 12 KLOC into 407 KB bytecode (read 0.00s, parse 0.01s, compile 0.01s)
 
-$ luau-analyze src/client/AnimMath.luau src/client/Cinematic.luau src/client/CodexData.luau src/client/Highlights.luau src/client/HudLocale.luau src/client/HudTutorial.luau src/client/Keybinds.luau src/server/Battle.luau src/server/Boss.luau src/server/Deals.luau src/server/Enemy.luau src/server/Inventory.luau src/server/Journal.luau src/server/Reactor.luau src/server/Record.luau src/server/Season.luau src/server/Trade.luau src/shared/Config.luau
+$ luau-analyze src/client/AnimMath.luau src/client/Cinematic.luau src/client/CodexData.luau src/client/Gait.luau src/client/Highlights.luau src/client/HudLocale.luau src/client/HudTutorial.luau src/client/Keybinds.luau src/server/Battle.luau src/server/Boss.luau src/server/Deals.luau src/server/Enemy.luau src/server/Inventory.luau src/server/Journal.luau src/server/Reactor.luau src/server/Record.luau src/server/Season.luau src/server/Trade.luau src/shared/Config.luau
 
 $ rojo build -o build/TitanSync.rbxlx
 Building project 'TitanSync'
 Built project to TitanSync.rbxlx
 
 $ lune run tests/check
-PASS place roundtrip, embedded sources 30
+PASS place roundtrip, embedded sources 31
 PASS lobby -> Solo, camera, rig transforms, ranged damage, desktop/touch HUD
 PASS Solo keyboard hold, focus cancellation, re-hold and release
 PASS unattended defeat + report 155
@@ -17,8 +17,53 @@ PASS rebinding, HUD size and role survive leaving and rejoining
 PASS trading is off by default, full exchange through commands when allowed
 PASS preserved Solo hold on rejoin, immediate G release before Heartbeat
 PASS dual pairing, cross-seat damage, NaN rejection, dropout and rejoin
-Win 5 +120 CR  /  Common  B 510.9333333335242
+Win 5 +120 CR  /  Common  B 529.0666666668428
 PASS five-wave client/server bridge, reward receipt, rematch
+
+$ lune run tools/stage
+PASS edit view 830 parts
+
+PASS exact source equality 31 scripts
+$ lune run tests/check
+PASS place roundtrip, embedded sources 31
+PASS lobby -> Solo, camera, rig transforms, ranged damage, desktop/touch HUD
+PASS Solo keyboard hold, focus cancellation, re-hold and release
+PASS unattended defeat + report 155
+PASS practice rehearses the missed blow Rush
+PASS rebinding, HUD size and role survive leaving and rejoining
+PASS trading is off by default, full exchange through commands when allowed
+PASS preserved Solo hold on rejoin, immediate G release before Heartbeat
+PASS dual pairing, cross-seat damage, NaN rejection, dropout and rejoin
+Win 5 +120 CR  /  Common  B 529.0666666668428
+PASS five-wave client/server bridge, reward receipt, rematch
+
+$ lune run tests/perf_leak
+PASS perf_leak: 10 rounds Lite/Cinema, 0 runtime Instance.new in 300f combat, parts=863/940, connections=121
+
+$ lune run tests/rc_legs040
+PASS drawn legs: slip at most 6.2% of the way, sole at most 0.11 studs under, ankles closed, arms opposite, detail switches invisible
+PASS no part sinks more than 0.85 studs in strafe, guard, vent, limp, dash, turn or wreck
+
+$ lune run tests/rc_client040
+PASS lamps: wreck, empty battery, Lite, cockpit and hangar; navigation lights stay red and green
+PASS water only past the waterline, rings within 1.1 studs of a sole and 13 wide at most
+PASS perfect block, acid bubbles, splash under water and dust on land
+PASS cockpit frame hides at most 8.7% of the attack rings, never the foe
+PASS telegraph closes in 60 of 60 frames
+PASS intro yields to a wind-up, a key, Skip and G; no bars or camera motion in Lite and reduced motion
+PASS rejoin: chassis in its place at once, no stale cinematic
+PASS replay glides, no cinematic on top
+PASS frames out of order never pull the chassis back
+
+$ lune run tests/rc_motion040
+PASS steady walk in Lite, studs/s on screen: W 29-31, D 29-31, S 29-31, A 29-31
+PASS steady walk in Cinema, studs/s on screen: W 29-31, D 29-31, S 29-31, A 29-31
+PASS wall 0.18 studs past, foe kept 16.0 away, settles on the server's spot, dash drawn at 119 studs/s
+     mang 50 ms: than may 29-32 studs/s, rung 0.19 px/khung^2
+     mang 150 ms: than may 28-39 studs/s, rung 0.46 px/khung^2
+     mang 250 ms, 3% mat goi: than may 1-82 studs/s, rung 3.24 px/khung^2
+PASS even motion at 50 and 150 ms, 30 and 144 Hz
+PASS odd render steps keep chassis and camera in place
 
 $ lune run tests/claude_dual040
 PASS seats are exclusive, either survivor takes over before the next tick, Dual returns
@@ -28,6 +73,63 @@ PASS leaving at the reward pays exactly once
 PASS both drop at once, then fifteen reconnects
 PASS stale sessions, matches, sequences and malformed packets are ignored
 PASS rematch starts clean, Home leaves the partner in Solo
+
+$ luau tests/tiers.luau
+     Thường moi     thang 12/12
+     Thường thuong  thang 12/12
+     Thường gioi    thang 12/12
+     Khó     moi     thang 8/12
+     Khó     thuong  thang 12/12
+     Khó     gioi    thang 12/12
+     Ác mộng moi     thang 0/12
+     Ác mộng thuong  thang 12/12
+     Ác mộng gioi    thang 12/12
+PASS every tier can be finished by a skilled pilot
+
+$ luau tests/pacing.luau
+     moi     thang 22/24  p10 797  giua 987  p90 1078  boss 444
+     thuong  thang 24/24  p10 503  giua 722  p90 773  boss 327
+     gioi    thang 24/24  p10 361  giua 482  p90 522  boss 211
+PASS pacing: average pilot 10-15 minutes, new pilots mostly win
+
+$ luau tests/claude_balance040.luau
+ten                        | thang   | giay | boss | sat thuong | mat HP | guc | khan cap | nong | pha giap | combo | phu | CR | ly do thua
+Cảng Đêm Solo          |   6/6   |  487 | 217 | 20697 |  291 | 0.00 | 1.00 |   93 | 10.0 | 79.8 |   0% | 150 | 
+Cảng Đêm Dual          |   6/6   |  518 | 234 | 21060 |  377 | 0.00 | 1.00 |   96 | 10.0 | 83.8 |   0% | 150 | 
+Elimination Solo           |   6/6   |  273 | 128 | 11578 |  171 | 0.00 | 1.00 |   49 | 10.0 | 44.8 | 100% | 158 | 
+Elimination Dual           |   6/6   |  302 | 126 | 11330 |  151 | 0.00 | 1.00 |   51 | 10.5 | 45.0 | 100% | 160 | 
+Defense Solo               |   6/6   |  504 | 216 | 20517 |  324 | 0.00 | 1.00 |   91 | 10.0 | 77.8 | 100% | 160 | 
+Defense Dual               |   6/6   |  535 | 226 | 20702 |  326 | 0.00 | 1.00 |   92 | 10.0 | 86.2 | 100% | 160 | 
+Rescue Solo                |   6/6   |  511 | 230 | 20901 |  369 | 0.00 | 1.00 |   93 | 10.0 | 83.5 | 100% | 150 | 
+Rescue Dual                |   6/6   |  531 | 241 | 21165 |  289 | 0.00 | 1.00 |   93 | 10.0 | 88.8 | 100% | 150 | 
+Escort Solo                |   6/6   |  503 | 226 | 20953 |  355 | 0.00 | 1.00 |   96 | 10.0 | 80.8 | 100% | 155 | 
+Escort Dual                |   6/6   |  523 | 225 | 20894 |  269 | 0.00 | 1.00 |   96 | 10.2 | 89.0 | 100% | 155 | 
+Survival Solo              |   6/6   |  330 |  58 | 13579 |  247 | 0.00 | 1.00 |   56 |  8.2 | 55.8 | 100% | 158 | 
+Survival Dual              |   6/6   |  330 |  37 | 12468 |  241 | 0.00 | 1.00 |   53 |  8.2 | 54.5 | 100% | 160 | 
+Hunt Solo                  |   6/6   |  527 | 234 | 20759 |  315 | 0.00 | 1.00 |   94 | 30.0 | 86.0 | 100% | 155 | 
+Hunt Dual                  |   6/6   |  512 | 235 | 21096 |  357 | 0.00 | 1.00 |   96 | 30.0 | 90.3 | 100% | 155 | 
+Containment Solo           |   6/6   |  501 | 221 | 20637 |  327 | 0.00 | 1.00 |   93 | 10.0 | 79.0 | 100% | 165 | 
+Containment Dual           |   6/6   |  537 | 230 | 20721 |  302 | 0.00 | 1.00 |   97 | 10.0 | 84.0 | 100% | 165 | 
+PASS a good pilot can finish every mission, Solo and Dual
+
+$ luau tests/squad.luau
+PASS 10 squad loops • pilots	2	wins	9
+PASS 10 squad loops • pilots	4	wins	10
+PASS 10 squad loops • pilots	8	wins	10
+
+$ luau tests/rc_gait040.luau
+     khung 1  huong di: so buoc moi giay, ti le hai chan roi dat   0:2.0/s 25%   90:2.0/s 24%   180:2.0/s 25%   270:2.0/s 24%
+     khung 2  huong di: so buoc moi giay, ti le hai chan roi dat   0:2.5/s 30%   90:2.5/s 30%   180:2.5/s 30%   270:2.5/s 30%
+     khung 3  huong di: so buoc moi giay, ti le hai chan roi dat   0:1.8/s 16%   90:1.8/s 14%   180:1.8/s 16%   270:1.8/s 14%
+     khung 4  huong di: so buoc moi giay, ti le hai chan roi dat   0:1.8/s 22%   90:1.8/s 22%   180:1.8/s 22%   270:1.8/s 22%
+     khung 5  huong di: so buoc moi giay, ti le hai chan roi dat   0:2.0/s 28%   90:2.0/s 27%   180:2.0/s 28%   270:2.0/s 27%
+     khung 6  huong di: so buoc moi giay, ti le hai chan roi dat   0:2.0/s 19%   90:2.0/s 18%   180:2.0/s 19%   270:2.0/s 18%
+PASS planted feet stay put for 6 frames, 4 facings, 8 directions of travel, 3 speeds
+PASS even stride: lands 5.7 ahead, leaves 5.8 behind, 12 alternating steps
+PASS start, stop (0.98 s to stand still), reverse, turn on the spot, dash and brace without a sliding foot
+PASS odd frame times, stall, teleport, not a number, 30/60/144 Hz
+PASS match clock: never back, never ahead by more than 0.2 s, half speed, stall, new match
+PASS shoves, charges and dives never overshoot
 
 $ luau tests/claude_ai040.luau
      quai 1 bon may danh deu: 16/16/24/16  lien tiep nhieu nhat 2
@@ -80,26 +182,6 @@ PASS a delayed dodge still makes the charge skid
 PASS a seat handover drops the leaver's queued press, keeps the partner's
 PASS core never reads below zero
 
-$ luau tests/claude_balance040.luau
-ten                        | thang   | giay | boss | sat thuong | mat HP | guc | khan cap | nong | pha giap | combo | phu | CR | ly do thua
-Cảng Đêm Solo          |   6/6   |  487 | 217 | 20697 |  291 | 0.00 | 1.00 |   93 | 10.0 | 79.8 |   0% | 150 | 
-Cảng Đêm Dual          |   6/6   |  518 | 234 | 21060 |  377 | 0.00 | 1.00 |   96 | 10.0 | 83.8 |   0% | 150 | 
-Elimination Solo           |   6/6   |  273 | 128 | 11578 |  171 | 0.00 | 1.00 |   49 | 10.0 | 44.8 | 100% | 158 | 
-Elimination Dual           |   6/6   |  302 | 126 | 11330 |  151 | 0.00 | 1.00 |   51 | 10.5 | 45.0 | 100% | 160 | 
-Defense Solo               |   6/6   |  504 | 216 | 20517 |  324 | 0.00 | 1.00 |   91 | 10.0 | 77.8 | 100% | 160 | 
-Defense Dual               |   6/6   |  535 | 226 | 20702 |  326 | 0.00 | 1.00 |   92 | 10.0 | 86.2 | 100% | 160 | 
-Rescue Solo                |   6/6   |  511 | 230 | 20901 |  369 | 0.00 | 1.00 |   93 | 10.0 | 83.5 | 100% | 150 | 
-Rescue Dual                |   6/6   |  531 | 241 | 21165 |  289 | 0.00 | 1.00 |   93 | 10.0 | 88.8 | 100% | 150 | 
-Escort Solo                |   6/6   |  503 | 226 | 20953 |  355 | 0.00 | 1.00 |   96 | 10.0 | 80.8 | 100% | 155 | 
-Escort Dual                |   6/6   |  523 | 225 | 20894 |  269 | 0.00 | 1.00 |   96 | 10.2 | 89.0 | 100% | 155 | 
-Survival Solo              |   6/6   |  330 |  58 | 13579 |  247 | 0.00 | 1.00 |   56 |  8.2 | 55.8 | 100% | 158 | 
-Survival Dual              |   6/6   |  330 |  37 | 12468 |  241 | 0.00 | 1.00 |   53 |  8.2 | 54.5 | 100% | 160 | 
-Hunt Solo                  |   6/6   |  527 | 234 | 20759 |  315 | 0.00 | 1.00 |   94 | 30.0 | 86.0 | 100% | 155 | 
-Hunt Dual                  |   6/6   |  512 | 235 | 21096 |  357 | 0.00 | 1.00 |   96 | 30.0 | 90.3 | 100% | 155 | 
-Containment Solo           |   6/6   |  501 | 221 | 20637 |  327 | 0.00 | 1.00 |   93 | 10.0 | 79.0 | 100% | 165 | 
-Containment Dual           |   6/6   |  537 | 230 | 20721 |  302 | 0.00 | 1.00 |   97 | 10.0 | 84.0 | 100% | 165 | 
-PASS a good pilot can finish every mission, Solo and Dual
-
 $ luau tests/harbor040.luau
 PASS missed first blow is covered once per chassis, then a real retry
 PASS every pylon is worth exactly 75, once, for every chassis
@@ -118,26 +200,8 @@ PASS Pump and Rail matches from start to reward, rematch starts clean
 $ luau tests/rewards040.luau
 PASS mission caps, both routes, defeat and duplicate receipts
 
-$ luau tests/pacing.luau
-     moi     thang 22/24  p10 797  giua 987  p90 1078  boss 444
-     thuong  thang 24/24  p10 503  giua 722  p90 773  boss 327
-     gioi    thang 24/24  p10 361  giua 482  p90 522  boss 211
-PASS pacing: average pilot 10-15 minutes, new pilots mostly win
-
 $ luau tests/stories.luau
 PASS all 24 frame and specialisation pairs finish
-
-$ luau tests/tiers.luau
-     Thường moi     thang 12/12
-     Thường thuong  thang 12/12
-     Thường gioi    thang 12/12
-     Khó     moi     thang 8/12
-     Khó     thuong  thang 12/12
-     Khó     gioi    thang 12/12
-     Ác mộng moi     thang 0/12
-     Ác mộng thuong  thang 12/12
-     Ác mộng gioi    thang 12/12
-PASS every tier can be finished by a skilled pilot
 
 $ luau tests/missions.luau
 PASS difficulty scales foes and keeps readable telegraphs
@@ -175,11 +239,6 @@ PASS bound, equipped, stale, over-limit and copied cores never move
 PASS unfrozen cores are refused, dead locks are reclaimed, live ones respected
 PASS 280 crash points, every trade whole or undone	175 completed
 PASS 1500 racing schedules keep one owner per core	491 trades completed
-
-$ luau tests/squad.luau
-PASS 10 squad loops • pilots	2	wins	9
-PASS 10 squad loops • pilots	4	wins	10
-PASS 10 squad loops • pilots	8	wins	10
 
 $ luau tests/sim.luau
 PASS authority, double confirmation, critical, forced cooling, defeat
@@ -224,7 +283,7 @@ PASS stays inside the arena and slides off walls
 PASS one short retreat when badly hurt
 PASS delayed, limited, deterministic evasion	63/200
 PASS guard breaker is marked unblockable and rate limited
-PASS step cost 9.2 us per foe (CLI, not Studio)
+PASS step cost 12.9 us per foe (CLI, not Studio)
 PASS Razorback skids only after a missed charge
 PASS practice drill repeats the missed blow, slow then full speed
 
@@ -259,23 +318,3 @@ PASS anim_fx: AnimMath (IK2D, footLock, spring, 4-phase strike, bladeEcho, traum
 
 $ luau tests/client_systems.luau
 PASS client_systems: Keybinds (rebind/swap/reserved), CodexData (unlock/loadout), Cinematic (safe abort/skip)
-
-$ lune run tools/stage
-PASS edit view 830 parts
-
-PASS exact source equality 30 scripts
-$ lune run tests/check
-PASS place roundtrip, embedded sources 30
-PASS lobby -> Solo, camera, rig transforms, ranged damage, desktop/touch HUD
-PASS Solo keyboard hold, focus cancellation, re-hold and release
-PASS unattended defeat + report 155
-PASS practice rehearses the missed blow Rush
-PASS rebinding, HUD size and role survive leaving and rejoining
-PASS trading is off by default, full exchange through commands when allowed
-PASS preserved Solo hold on rejoin, immediate G release before Heartbeat
-PASS dual pairing, cross-seat damage, NaN rejection, dropout and rejoin
-Win 5 +120 CR  /  Common  B 510.9333333335242
-PASS five-wave client/server bridge, reward receipt, rematch
-
-$ lune run tests/perf_leak
-PASS perf_leak: 10 rounds Lite/Cinema, 0 runtime Instance.new in 300f combat, parts=863/940, connections=121
