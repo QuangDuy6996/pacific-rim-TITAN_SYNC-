@@ -9,8 +9,41 @@ Mọi kết quả dưới đây là mô phỏng trên máy (Luau, Lune, Blender)
 | 2. Rig, camera, nước, cinematic | Xong | 48eb9aa |
 | 3. Hero RC, Blender, loader | Xong | dcd5711 (mã), cac5d92 (mesh, video) |
 | 4. Gameplay, mạng, Survival | Xong | b4757c7 (mã, bộ thử), bb19734 (Survival, báo cáo) |
-| 5. Kiểm thử tổng | Xong | commit "Studio fixture" |
-| 6. Bàn giao | Chưa | |
+| 5. Kiểm thử tổng | Xong | e4c44a7 |
+| 6. Bàn giao | Xong | commit cuối nhánh |
+
+## Tóm tắt cho Codex
+**Nhánh** qa/claude-rc040, từ 312809e, đã gộp 7236a13 và 8c3354a. Gộp thử với ai/codex 225e0fd: không xung đột. Chưa gộp, chưa push.
+
+**Lỗi đã sửa**
+1. Bàn chân trượt 49–144% quãng đường, chìm sàn, xác robot chìm 7–10 studs.
+2. Robot giật giữa các gói mạng, lướt vẽ sai tốc độ, vòng báo đòn khép giật.
+3. Khung buồng lái và cánh tay che vòng báo đòn.
+4. Đèn pha sáng trên xác robot. Nước hiện sai chỗ.
+5. Cinematic cũ phát lại khi vào lại trận. Cảnh nhả khóa dài hơn lúc quái ra đòn đầu.
+6. Hero gốc bị ngược trái phải, chân chìm sàn, 141 MeshPart. Bản RC còn 61.
+7. Một gói rớt ở 250 ms làm robot dừng, đồng hồ đòn đứng.
+8. Phiên cũ bị thay vẫn giữ G.
+
+**Chưa đạt hoặc chưa thử**
+- Không có bộ thử nào hỏng. Chưa thử: Studio, máy thật, mạng thật, hai người thật, cảm ứng, tay cầm.
+- Ở 250 ms mất 3% gói, thỉnh thoảng vẫn lỡ một lần đỡ hoàn hảo.
+- Hero lún tối đa 0,15 studs khi khập khiễng. Xác robot có một ca lún 1,02 studs trong 144.
+
+**Cần Codex duyệt**
+- Host chờ 0,6 giây thay vì 0,4 trước khi dừng robot không còn lệnh đi.
+- Robot của mình và quái được vẽ ở mọi khung, cả Lite. Đo thời gian khung thật bằng RC040QA trước khi nhận.
+- Dual rớt cả hai ghế khi còn người khác trên máy chủ thì trận đóng sau 1 giây. Có sẵn từ trước, tôi không đổi.
+
+**Cần chủ dự án quyết định**
+- Nhập mesh Hero vào Studio. Việc này tải mesh lên tài khoản Roblox.
+- Thời gian Survival, xem bảng ở mục 4.
+
+**Cách chạy**
+- Chơi thử: mở build/TitanSync.rbxlx trong Studio rồi bấm Play.
+- Kiểm tra tự động trong Studio: xem bảng ba place QA ở mục 5.
+- Kiểm tra trên máy: python -X utf8 tools/build.py từ menu TITAN_AI.
+- Xem phim: art/renders_rc040/HeroRC_preview.mp4.
 
 ## Mục 1
 - PROGRESS.md giữ đủ cả ba bên. Danh sách QA của Gemini đánh số lại 5–7 vì trùng số 4.
@@ -168,3 +201,9 @@ Không có MCP Studio trong phiên này nên tôi chưa chạy Studio. Đã chu�
 
 - Cửa sổ Output in TS_RC_FRAME (thời gian khung thật của từng cảnh), TS_RC_OK hoặc TS_RC_BAD, cuối cùng TS_RC_RESULT PASS hoặc FAIL.
 - Cả ba đã chạy khô trên engine giả của bộ thử và đạt: RC040QA cả hai lượt, Dual 2 client, Drop 4 client.
+
+## Nguồn tham khảo
+- [Mỗi MeshPart một SurfaceAppearance](https://create.roblox.com/docs/onboarding/artists), lý do Hero RC dùng một vật liệu cho mỗi bộ phận.
+- [Giới hạn texture](https://create.roblox.com/docs/art/modeling/texture-specifications).
+- [GetNetworkPing là thời gian khứ hồi](https://devforum.roblox.com/t/playergetnetworkping-lacks-documentation/1544599), theo thảo luận trên diễn đàn, không phải tài liệu chính thức.
+- [GetNetworkPing bỏ qua Incoming Replication Lag của Studio](https://devforum.roblox.com/t/playergetnetworkping-does-not-account-for-studios-incoming-replication-lag-setting/3278226).
