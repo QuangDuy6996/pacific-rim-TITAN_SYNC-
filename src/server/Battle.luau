@@ -31,7 +31,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
         s.expiry = s.t + 2.6
     end
     local function spawn(s: any)
-        local k = if s.wave == 5 then 3 elseif s.wave == 2 or (s.wave == 4 and s.remaining == 1) then 2 else 1
+        local k = if s.drill then s.drill.kind elseif s.wave == 5 then 3 elseif s.wave == 2 or (s.wave == 4 and s.remaining == 1) then 2 else 1
         local f = C.foes[k]
         local hp = math.floor(
             f.hp
@@ -198,6 +198,17 @@ return function(C: any, R: any, Enemy: any, Boss: any)
         note(s, "Q  /  Đỡ cú húc khi vòng đỏ khép lại")
         return s
     end
+    -- Turns a practice match into a slowed rehearsal of one blow that got through before.
+    function B.drill(s: any, missed: any)
+        if s.mode ~= 9 or not missed or not C.attacks[missed.attack] or not C.foes[missed.kind] then
+            return
+        end
+        s.drill = { attack = missed.attack, kind = missed.kind }
+        s.clean = 0
+        s.slow = true
+        spawn(s)
+        note(s, "TẬP LẠI  /  " .. missed.attack .. " • Đỡ sạch 2 lần để về tốc độ chuẩn")
+    end
     function B.register(s: any, id: number)
         if not s.stats[id] then
             s.stats[id] = { damage = 0, block = 0, aid = 0, combo = 0, breaks = 0, active = 0, dodge = 0, parry = 0 }
@@ -257,6 +268,17 @@ return function(C: any, R: any, Enemy: any, Boss: any)
         local x, z = unit(m.x - e.x, m.z - e.z)
         move(m, x * n, z * n)
     end
+    -- Practice drill: two clean answers in a row bring the replayed blow up to full speed.
+    local function answered(s: any, clean: boolean)
+        if not s.drill then
+            return
+        end
+        s.clean = if clean then s.clean + 1 else 0
+        if s.clean >= 2 and s.slow then
+            s.slow = false
+            note(s, "TỐC ĐỘ CHUẨN  /  Đỡ lại đòn " .. s.drill.attack)
+        end
+    end
     -- Result: "none", "dodge", "parry", "block", "cover" or "hit". Damage is decided here only.
     local function hurt(s: any, m: any, dmg: number, blockable: boolean, src: any?): string
         local t = s.t
@@ -275,6 +297,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
             end
             if m.parry > t then
                 -- Poise first: poise() ignores an already stunned foe.
+                answered(s, true)
                 poise(s, e, FT.parryPoise)
                 stun(e, t, 1.1)
                 m.counter = t + 1
@@ -291,6 +314,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
             dmg *= if C.alt(m.kit, 3) then 0.4 else 0.18
             e.blocks += 1
             if heavy then
+                answered(s, true)
                 push(m, e, FT.blockPush)
             end
         elseif s.serial == 1 and not m.cover and blockable then
@@ -303,6 +327,13 @@ return function(C: any, R: any, Enemy: any, Boss: any)
             if m.boost <= t then
                 m.reel = t + FT.hitstun
             end
+        end
+        if heavy and not (blockable and m.guard > t) then
+            -- Remembered per chassis so the practice room can replay it next time.
+            if e.attack ~= "" then
+                m.missed = { attack = e.attack, kind = e.kind }
+            end
+            answered(s, false)
         end
         local n = dmg * C.frames[m.frame].armor * (if m.boost > t then 0.55 else 1)
         m.hp = if s.mode == 9 then math.max(1, m.hp - n) else math.max(0, m.hp - n)
@@ -325,6 +356,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
             return
         end
         m.dodgeAt = t
+        answered(s, true)
         -- The read was correct, so the rest of the dash recovery is forgiven.
         if not m.pending then
             m.ready = math.min(m.ready, t)
@@ -743,7 +775,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
         if e.state == "Chase" or e.state == "Recover" then
             local name, a = AI.drive(s, e, dt, rng)
             if name then
-                AI.wind(s, e, if X.due(s, e) then "Crush" else name, a)
+                AI.wind(s, e, if not s.drill and X.due(s, e) then "Crush" else name, a)
                 X.wound(s, e, note)
             end
             return
@@ -758,6 +790,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
             return
         end
         if X.resolve(s, e, note) then
+            answered(s, true)
             X.phase(s, e, note)
             return
         end

@@ -140,6 +140,12 @@ local function start()
     end
     match = B.new(specs, contract, math.random(1, 99999))
     match.uid = P.guid()
+    for _, u in ipairs(roster) do
+        if u.index > 0 and u.missed then
+            B.drill(match, u.missed)
+            break
+        end
+    end
     O.log("Start")
     for _, u in ipairs(roster) do
         if u.index > 0 then
@@ -154,6 +160,9 @@ local function start()
     end
 end
 local function leave(u: any)
+    if match and u.index ~= 0 then
+        u.missed = match.mechs[u.index].missed or u.missed
+    end
     detachPilot(u)
     u.index = 0
     u.ready = false

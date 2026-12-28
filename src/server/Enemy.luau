@@ -103,6 +103,9 @@ return function(C: any)
             -- Kited for too long: commit to the gap closer from any range.
             return if t - e.lastAttack > A.stuckReset then f.moves[1] else nil
         end
+        if s.drill then
+            return s.drill.attack
+        end
         if e.blocks >= 2 and t >= e.shockAt and d <= C.attacks.Shock.radius + 24 then
             return "Shock"
         end

@@ -260,6 +260,25 @@ for _ = 1, 30 * 300 do
 end
 assert(a.data.s.status == "Loss")
 print("PASS unattended defeat + report", math.floor(a.data.s.t))
+-- The practice room replays, slowed, a blow that got through in the match just lost.
+cmd(a, 40000, "Home")
+loop(46)
+for i = 1, 8 do
+    cmd(a, 40000 + i, "Contract")
+    loop(2)
+end
+loop(10)
+assert(a.data.contract == 9)
+cmd(a, 40009, "Join")
+loop(60)
+local drill = a.data.s.drill
+assert(drill and a.data.s.slow and a.data.s.enemy.kind == drill.kind, "practice did not rehearse the miss")
+cmd(a, 40010, "Home")
+loop(46)
+cmd(a, 40011, "Contract")
+loop(6)
+assert(a.data.contract == 1)
+print("PASS practice rehearses the missed blow", drill.attack)
 cmd(a, 50000, "Home")
 loop(46)
 local b = pilot(2)
