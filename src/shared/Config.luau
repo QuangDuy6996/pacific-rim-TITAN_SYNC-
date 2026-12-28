@@ -239,6 +239,9 @@ C.tune = {
     waveRepair = 0.35,
     crisisEvery = 120,
     limit = 1200,
+    -- Lag compensation. The server measures the ping itself, no client clock is trusted.
+    -- net: average age of a broadcast frame. max: hard ceiling, however slow the link is.
+    lag = { net = 0.04, max = 0.15, smooth = 0.2 },
     stages = { 2, 2, 1, 2, 1 },
     -- Pilot combat feel. See BALANCE.md for the reasoning behind each number.
     fight = {

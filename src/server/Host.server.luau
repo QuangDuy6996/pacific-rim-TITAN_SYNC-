@@ -377,6 +377,13 @@ local function advance(dt: number)
         if elapsed - u.last < 3 then
             u.engaged += dt
         end
+        if elapsed >= (u.pingAt or 0) then
+            u.pingAt = elapsed + 0.5
+            local ok, ping = pcall(u.player.GetNetworkPing, u.player)
+            local seen = if ok and finite(ping) then math.clamp(ping, 0, 1) else 0
+            u.ping = (u.ping or seen) + (seen - (u.ping or seen)) * C.tune.lag.smooth
+        end
+        B.lag(match, u.index, u.controls, u.ping + C.tune.lag.net)
     end
     for _, m in ipairs(match.mechs :: { any }) do
         if elapsed - (m.control or 0) > 0.4 then

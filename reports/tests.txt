@@ -1,5 +1,5 @@
 $ luau-compile --null src/client/AnimMath.luau src/client/Cinematic.luau src/client/CodexData.luau src/client/Effects.luau src/client/Highlights.luau src/client/Hud.luau src/client/HudLocale.luau src/client/HudModals.luau src/client/HudTheme.luau src/client/HudTutorial.luau src/client/Keybinds.luau src/client/Play.client.luau src/client/Port.luau src/client/Rig.luau src/server/Battle.luau src/server/Boss.luau src/server/Enemy.luau src/server/Host.server.luau src/server/Inventory.luau src/server/Journal.luau src/server/Operations.luau src/server/Profiles.luau src/server/Reactor.luau src/server/Season.luau src/shared/Config.luau
-Compiled 8 KLOC into 295 KB bytecode (read 0.01s, parse 0.01s, compile 0.02s)
+Compiled 8 KLOC into 296 KB bytecode (read 0.01s, parse 0.01s, compile 0.02s)
 
 $ luau-analyze src/client/AnimMath.luau src/client/Cinematic.luau src/client/CodexData.luau src/client/Highlights.luau src/client/HudLocale.luau src/client/HudTutorial.luau src/client/Keybinds.luau src/server/Battle.luau src/server/Boss.luau src/server/Enemy.luau src/server/Inventory.luau src/server/Journal.luau src/server/Reactor.luau src/server/Season.luau src/shared/Config.luau
 
@@ -15,7 +15,7 @@ PASS unattended defeat + report 140
 PASS practice rehearses the missed blow Rush
 PASS preserved Solo hold on rejoin, immediate G release before Heartbeat
 PASS dual pairing, cross-seat damage, NaN rejection, dropout and rejoin
-Win 5 +130 CR  /  Rare  C 540.8666666668321
+Win 5 +120 CR  /  Rare  C 530.6666666668414
 PASS five-wave client/server bridge, reward receipt, rematch
 
 $ luau tests/pacing.luau
@@ -50,6 +50,15 @@ PASS twin blades cut twice and favour broken armour
 PASS second cut is cancelled by guard and by a new foe
 PASS missiles fly, can be dodged and are loaded by heavy blocks
 PASS missiles keep Shield Break and handle reinforcements
+
+$ luau tests/latency.luau
+PASS parry and dodge windows look the same at 0, 50 and 100 ms
+PASS compensation is capped, per seat and rejects bad numbers
+      50 ms + jitter: parry 100% bu tre,  81% khong bu
+     150 ms + jitter: parry  98% bu tre,  46% khong bu
+     250 ms + jitter: parry  68% bu tre,  15% khong bu
+PASS jittered links keep most parries
+PASS combo windows get the same bounded allowance
 
 $ luau tests/squad.luau
 PASS 10 squad loops • pilots	2	wins	10
@@ -99,7 +108,7 @@ PASS stays inside the arena and slides off walls
 PASS one short retreat when badly hurt
 PASS delayed, limited, deterministic evasion	63/200
 PASS guard breaker is marked unblockable and rate limited
-PASS step cost 21.3 us per foe (CLI, not Studio)
+PASS step cost 25.9 us per foe (CLI, not Studio)
 PASS Razorback skids only after a missed charge
 PASS practice drill repeats the missed blow, slow then full speed
 
@@ -147,7 +156,7 @@ PASS unattended defeat + report 140
 PASS practice rehearses the missed blow Rush
 PASS preserved Solo hold on rejoin, immediate G release before Heartbeat
 PASS dual pairing, cross-seat damage, NaN rejection, dropout and rejoin
-Win 5 +120 CR  /  Common  B 535.2000000001706
+Win 5 +140 CR  /  Common  A 535.2000000001706
 PASS five-wave client/server bridge, reward receipt, rematch
 
 $ lune run tests/perf_leak

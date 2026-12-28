@@ -166,6 +166,9 @@ local function pilot(n)
     local p = {
         UserId = n,
         DisplayName = "Pilot" .. n,
+        GetNetworkPing = function()
+            return 0.05
+        end,
         WaitForChild = function()
             return {}
         end,

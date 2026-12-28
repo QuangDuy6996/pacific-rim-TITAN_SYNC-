@@ -202,6 +202,9 @@ return function(C: any, R: any, Enemy: any, Boss: any)
                 dodgeAt = 0,
                 feints = 0,
                 load = 0,
+                lagLeft = 0,
+                lagRight = 0,
+                comp = 0,
             }
             table.insert(s.mechs, m)
         end
@@ -227,6 +230,17 @@ return function(C: any, R: any, Enemy: any, Boss: any)
     function B.register(s: any, id: number)
         if not s.stats[id] then
             s.stats[id] = { damage = 0, block = 0, aid = 0, combo = 0, breaks = 0, active = 0, dodge = 0, parry = 0 }
+        end
+    end
+    -- Host reports the measured delay of whoever holds each half of the controls.
+    function B.lag(s: any, i: number, seat: string, seconds: number)
+        local m = s.mechs[i]
+        local n = if seconds == seconds then math.clamp(seconds, 0, T.lag.max) else 0
+        if seat ~= "Right" then
+            m.lagLeft = n
+        end
+        if seat ~= "Left" then
+            m.lagRight = n
         end
     end
     -- Progress of the mission's optional goal. Failing it never ends the match.
@@ -432,7 +446,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
             i = table.find(s.mechs, m),
             range = d,
             add = a == s.add,
-            shove = m.shove > s.t,
+            shove = m.shove > s.t - m.comp,
             serial = s.serial,
         })
         m.load = 0
@@ -515,15 +529,15 @@ return function(C: any, R: any, Enemy: any, Boss: any)
             if stun(e, t, 1.35) then
                 e.air = t + 1.3
             end
-        elseif e.air > t and not ranged then
+        elseif e.air > t - m.comp and not ranged then
             combo = 4
             e.air = 0
         elseif k == "Burst" then
             combo = 5
-        elseif k == "Gun" and (if shot then shot.shove else m.shove > t) then
+        elseif k == "Gun" and (if shot then shot.shove else m.shove > t - m.comp) then
             combo = 2
             m.shove = 0
-        elseif m.pinned > t then
+        elseif m.pinned > t - m.comp then
             m.pinned = 0
             combo = 1
         end
@@ -770,7 +784,8 @@ return function(C: any, R: any, Enemy: any, Boss: any)
         end
         m.bufGuard = 0
         m.guard = t + 1.3
-        m.parry = t + 0.45
+        -- Same 0.45 s as seen on the pilot's own screen, whatever the delay.
+        m.parry = t + 0.45 - m.lagLeft
         m.defender = id
         m.shieldReady = t + 1.7
         if C.alt(m.kit, 3) then
@@ -846,9 +861,10 @@ return function(C: any, R: any, Enemy: any, Boss: any)
             return "Áp sát khi HP quái ≤ 12%"
         end
         -- Alternating Left/Right inside the chain window builds a three-hit string.
+        local lag = if C.right[k] then m.lagRight else m.lagLeft
         local step = 0
         if PUNCH[k] then
-            step = if m.chain > 0 and m.chain < 3 and m.chainKey ~= k and t <= m.chainAt then m.chain + 1 else 1
+            step = if m.chain > 0 and m.chain < 3 and m.chainKey ~= k and t - lag <= m.chainAt then m.chain + 1 else 1
         end
         if k == "Gun" then
             if not R.spend(m, t, T.gun, T.gunHeat) then
@@ -860,7 +876,8 @@ return function(C: any, R: any, Enemy: any, Boss: any)
         m.chain = step
         m.chainKey = if step > 0 then k else ""
         -- The counter window is judged when the arm is thrown, not when it lands.
-        m.countered = k == "Pull" and m.counter > t
+        m.countered = k == "Pull" and m.counter > t - lag
+        m.comp = lag
         m.action = k
         m.by = id
         m.pending = true
@@ -922,7 +939,14 @@ return function(C: any, R: any, Enemy: any, Boss: any)
         local landed = false
         for _, m in ipairs(s.mechs :: { any }) do
             if (m.x - e.tx) ^ 2 + (m.z - e.tz) ^ 2 <= e.radius ^ 2 then
-                local result = hurt(s, m, f.damage * spec.power * T.foeDamage * C.tiers[s.tier].damage, not spec.unblockable)
+                local dmg, blockable = f.damage * spec.power * T.foeDamage * C.tiers[s.tier].damage, not spec.unblockable
+                if m.hp > 0 and m.lagLeft > 0 and m.dash <= t and not (blockable and m.guard > t) then
+                    -- The answer may still be on the wire. Hold this one blow for the pilot's own delay.
+                    m.late = { by = t + m.lagLeft, damage = dmg, blockable = blockable, serial = s.serial }
+                    landed = true
+                    continue
+                end
+                local result = hurt(s, m, dmg, blockable)
                 if result == "dodge" then
                     dodged(s, m)
                 elseif result ~= "none" then
@@ -1017,6 +1041,13 @@ return function(C: any, R: any, Enemy: any, Boss: any)
         local escort = false
         for _, m in ipairs(s.mechs :: { any }) do
             R.tick(m, t, dt)
+            local late = m.late
+            if late and (t >= late.by or m.dash > t or (late.blockable and m.guard > t) or late.serial ~= s.serial) then
+                m.late = nil
+                if late.serial == s.serial and hurt(s, m, late.damage, late.blockable) == "dodge" then
+                    dodged(s, m)
+                end
+            end
             if m.hp <= 0 then
                 continue
             end
