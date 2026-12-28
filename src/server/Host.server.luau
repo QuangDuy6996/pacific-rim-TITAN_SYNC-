@@ -62,10 +62,26 @@ Players.PlayerAdded:Connect(join)
 for _, p in ipairs(Players:GetPlayers()) do
     task.spawn(join, p)
 end
+-- Transfer control before another RemoteEvent can arrive, even within this frame.
+local function detachPilot(u: any)
+    if not match or u.index == 0 then return end
+    local m = match.mechs[u.index]
+    R.detach(m, u.id)
+    if u.seat == "Left" then m.dx, m.dz = 0, 0 end
+    local other = u.partner and users[u.partner]
+    if other and other.player and other.index == u.index then
+        other.controls = "Solo"
+        m.aim = 0
+    end
+end
+local function soloHolding(u: any, m: any): boolean
+    return u ~= nil and u.player ~= nil and u.controls == "Solo"
+        and (m.stabilizer == u.id or m.releasePilot == u.id)
+end
 Players.PlayerRemoving:Connect(function(p)
     local u = users[p.UserId]
     if u and u.player == p then
-        if match and u.index > 0 then R.detach(match.mechs[u.index], u.id) end
+        detachPilot(u)
         u.away = elapsed + C.tune.seat
         u.player = nil
         u.ready = false
@@ -138,7 +154,7 @@ local function start()
     end
 end
 local function leave(u: any)
-    if match and u.index > 0 then R.detach(match.mechs[u.index], u.id) end
+    detachPilot(u)
     u.index = 0
     u.ready = false
     u.partner = nil
@@ -272,11 +288,12 @@ input.OnServerEvent:Connect(function(p: Player, version: any, seq: any, k: any, 
         return
     end
     local m = match.mechs[u.index]
-    if u.controls == "Solo" and u.partner then
-        local other = users[u.partner]
-        if other and other.player and other.index == u.index and elapsed - other.last < 18 then
-            u.controls = u.seat
-        end
+    local other = u.partner and users[u.partner]
+    -- Reconnecting pilots wait until the survivor releases or the window expires.
+    if other and other.index == u.index and soloHolding(other, m) then return end
+    if u.controls == "Solo" and not soloHolding(u, m) and other and other.player
+        and other.index == u.index and elapsed - other.last < 18 and not m.pending and m.ask == "" then
+        u.controls = u.seat
     end
     if k == "Move" then
         if u.controls == "Right" then
@@ -425,7 +442,9 @@ local function broadcast()
             data.s = scene
             data.stat = match.stats[u.id]
             data.reward = u.reward
-            data.dual = u.partner ~= nil
+            local partner = u.partner and users[u.partner]
+            data.dual = partner ~= nil and partner.player ~= nil and partner.index == u.index
+                and u.controls ~= "Solo" and partner.controls ~= "Solo"
             data.vote = match.votes[tostring(u.id)]
             data.swap = u.swap
             if u.partner then
