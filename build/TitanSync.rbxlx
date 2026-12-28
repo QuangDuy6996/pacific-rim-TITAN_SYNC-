@@ -1677,6 +1677,12 @@ return function(C: any, R: any, Enemy: any, Boss: any)
     function B.rail(s: any)
         if s.rail and s.wave == 5 and s.enemy.hp > 0 and s.status == "Play" then
             s.rail = false
+            -- Plates still standing are broken by the team. No pilot gets the personal credit.
+            for _, v in ipairs(s.enemy.plates :: { number }) do
+                if v > 0 then
+                    s.breaks += 1
+                end
+            end
             s.enemy.plates = { 0, 0, 0 }
             s.enemy.opened = s.t + 12
             s.enemy.hp = math.max(1, s.enemy.hp - s.enemy.max * 0.16)
@@ -4200,11 +4206,11 @@ function AnimMath.clamp(x: number, lo: number, hi: number): number
     if x ~= x then
         return lo
     end
-    if x < lo then
-        return lo
-    end
-    if x > hi then
+    if x == math.huge or x > hi then
         return hi
+    end
+    if x == -math.huge or x < lo then
+        return lo
     end
     return x
 end
@@ -4403,13 +4409,15 @@ function AnimMath.strikeCurveInto(
             out.hipLead = -0.18 * a
             out.weightDrop = 0.75 * heavy * a
         else
-            -- Pha 2: Hông xoay trước, cánh tay bung lực cực nhanh tới điểm chạm
+            -- Pha 2: Hông bung xoay trước (ease-out nhanh), vai/thân trên theo sau một nhịp, tay đạt đỉnh đúng whenAt
             local b = (u - 0.62) / 0.38
-            local hipB = AnimMath.smoothStep(math.min(1, b * 1.4))
+            local hipU = math.min(1, b * 1.45)
+            local hipB = 1 - (1 - hipU) * (1 - hipU)
+            local torsoB = AnimMath.smoothStep(AnimMath.clamp((b - 0.12) / 0.88, 0, 1))
             local armB = 1 - (1 - b) * (1 - b)
             out.phase = 2
             out.extension = AnimMath.lerp(-0.62, 1.05, armB)
-            out.torsoTwist = AnimMath.lerp(-0.34, 0.54, armB)
+            out.torsoTwist = AnimMath.lerp(-0.34, 0.54, torsoB)
             out.hipLead = AnimMath.lerp(-0.18, 0.42, hipB)
             out.weightDrop = (0.75 - 0.25 * armB) * heavy
         end
@@ -4515,21 +4523,75 @@ function AnimMath.traumaStep(s: TraumaState, dt: number, disabled: boolean): (nu
     return ox, oy, roll
 end
 
+-- Đường cong nhát chém thứ hai của Striker song đao (đồng bộ độ trễ 0.14s của C.arms[2].delay)
+function AnimMath.bladeEchoCurve(t: number, whenAt: number, delay: number): number
+    if whenAt <= 0 or delay <= 0 then
+        return 0
+    end
+    local dt = t - whenAt
+    if dt < 0 or dt > delay + 0.16 then
+        return 0
+    end
+    if dt <= delay then
+        local u = AnimMath.clamp(dt / delay, 0, 1)
+        return 1 - (1 - u) * (1 - u)
+    end
+    local v = AnimMath.clamp((dt - delay) / 0.16, 0, 1)
+    return 1 - AnimMath.smoothStep(v)
+end
+
 -- Phân bậc LOD theo khoảng cách & chế độ đồ họa:
 -- 0 = Cao (Cinema gần), 1 = Trung bình (xa vừa hoặc đồng đội xa), 2 = Thấp (Lite hoặc rất xa)
 function AnimMath.lodTier(distance: number, lite: boolean, isLocalPlayer: boolean): number
-    if lite then
+    if lite or distance ~= distance or distance == math.huge then
         return 2
     end
-    if isLocalPlayer and distance < 110 then
+    local d = if distance < 0 then 0 else distance
+    if isLocalPlayer and d < 110 then
         return 0
     end
-    if distance < 95 then
+    if d < 95 then
         return 0
-    elseif distance < 185 then
+    elseif d < 185 then
         return 1
     end
     return 2
+end
+
+-- LOD có vùng trễ (hysteresis ±12 studs) tránh nhấp nháy chuyển bậc liên tục tại ranh giới khoảng cách.
+function AnimMath.lodTierHysteresis(distance: number, prevLod: number?, lite: boolean, isLocalPlayer: boolean): number
+    if lite or distance ~= distance or distance == math.huge then
+        return 2
+    end
+    if prevLod == nil then
+        return AnimMath.lodTier(distance, false, isLocalPlayer)
+    end
+    local d = if distance < 0 then 0 else distance
+    local band01 = if isLocalPlayer then 110 else 95
+    local band12 = 185
+    local margin = 12
+    if prevLod <= 0 then
+        if d > band12 + margin then
+            return 2
+        elseif d > band01 + margin then
+            return 1
+        end
+        return 0
+    elseif prevLod == 1 then
+        if d < band01 - margin then
+            return 0
+        elseif d > band12 + margin then
+            return 2
+        end
+        return 1
+    else
+        if d < band01 - margin then
+            return 0
+        elseif d < band12 - margin then
+            return 1
+        end
+        return 2
+    end
 end
 
 return AnimMath
@@ -4883,12 +4945,14 @@ local colWake = rgb("86d3ec")
 local colDive = rgb("38b2d8")
 local colHeal = rgb("49f0a0")
 local colCrit = rgb("ff6d36")
+local colRoar = rgb("ff4f9e")
 
 local HIDDEN = F(0, -120, 0)
 local PIN_POS = { { -62, -55 }, { 62, -55 }, { -62, 55 }, { 62, 55 } }
 
 type ParticleSlot = {
     active: boolean,
+    prio: number, -- 1 = trang trí/bụi/khói, 2 = chiến đấu quan trọng (Parry/Dodge/Break/Crush/Boss)
     t0: number,
     dur: number,
     ox: number,
@@ -4929,6 +4993,7 @@ return function()
         local p = W.box(folder, V(0.28, 0.28, 1.9), HIDDEN, colSpark, Enum.Material.Neon)
         sparks[i] = {
             active = false,
+            prio = 1,
             t0 = -10,
             dur = 0.4,
             ox = 0,
@@ -4955,6 +5020,7 @@ return function()
         local p = W.box(folder, V(1.6, 1.6, 1.6), HIDDEN, colSteam, Enum.Material.SmoothPlastic, "Ball")
         puffs[i] = {
             active = false,
+            prio = 1,
             t0 = -10,
             dur = 0.6,
             ox = 0,
@@ -4997,7 +5063,28 @@ return function()
     local parrySfx = sound("action_jump", 1.18, 0.34)
     local warnSfx = sound("action_get_up", 1.35, 0.24)
 
-    -- Hàm phát hạt tái sử dụng slot (zero-allocation)
+    -- Chọn slot theo độ ưu tiên: hiệu ứng trang trí (prio=1) KHÔNG bao giờ ghi đè hiệu ứng chiến đấu (prio=2)
+    local function pickSlot(list: { ParticleSlot }, count: number, cursor: number, prio: number): (ParticleSlot?, number)
+        for offset = 0, count - 1 do
+            local idx = (cursor + offset - 1) % count + 1
+            if not list[idx].active then
+                return list[idx], idx % count + 1
+            end
+        end
+        for offset = 0, count - 1 do
+            local idx = (cursor + offset - 1) % count + 1
+            if list[idx].prio <= prio then
+                return list[idx], idx % count + 1
+            end
+        end
+        if prio >= 2 then
+            local idx = cursor
+            return list[idx], idx % count + 1
+        end
+        return nil, cursor
+    end
+
+    -- Hàm phát hạt tái sử dụng slot có ưu tiên (zero-allocation)
     local function emitSpark(
         now: number,
         ox: number,
@@ -5010,11 +5097,17 @@ return function()
         grav: number,
         color: Color3,
         sizeW: number,
-        sizeL: number
+        sizeL: number,
+        prio: number?
     )
-        local slot = sparks[sparkCursor]
-        sparkCursor = sparkCursor % SPARK_COUNT + 1
+        local pLevel = prio or 1
+        local slot, nextCur = pickSlot(sparks, SPARK_COUNT, sparkCursor, pLevel)
+        sparkCursor = nextCur
+        if not slot then
+            return
+        end
         slot.active = true
+        slot.prio = pLevel
         slot.t0 = now
         slot.dur = dur
         slot.ox, slot.oy, slot.oz = ox, oy, oz
@@ -5039,11 +5132,17 @@ return function()
         color: Color3,
         baseSize: number,
         grow: number,
-        minAlpha: number
+        minAlpha: number,
+        prio: number?
     )
-        local slot = puffs[puffCursor]
-        puffCursor = puffCursor % PUFF_COUNT + 1
+        local pLevel = prio or 1
+        local slot, nextCur = pickSlot(puffs, PUFF_COUNT, puffCursor, pLevel)
+        puffCursor = nextCur
+        if not slot then
+            return
+        end
         slot.active = true
+        slot.prio = pLevel
         slot.t0 = now
         slot.dur = dur
         slot.ox, slot.oy, slot.oz = ox, oy, oz
@@ -5065,7 +5164,8 @@ return function()
         color: Color3,
         dur: number,
         sizeW: number,
-        sizeL: number
+        sizeL: number,
+        prio: number?
     )
         for i = 1, count do
             local ang = (i / count) * math.pi * 2 + now * 3.7
@@ -5083,7 +5183,8 @@ return function()
                 28,
                 color,
                 sizeW,
-                sizeL
+                sizeL,
+                prio or 2
             )
         end
     end
@@ -5105,6 +5206,12 @@ return function()
     local lastVoting = false
     local lastVent = false
     local lastHot = false
+    local lastDodge = -1
+    local lastBossPhase = 1
+    local lastCrushExposed = false
+    local lastCrushStruck = false
+    local lastConvoy = ""
+    local lastSkidEmit = -5
     local sirenDone = false
     local lastPins = { true, true, true, true }
     local lastVentEmit = -5
@@ -5166,6 +5273,12 @@ return function()
             lastVoting = false
             lastVent = false
             lastHot = false
+            lastDodge = -1
+            lastBossPhase = 1
+            lastCrushExposed = false
+            lastCrushStruck = false
+            lastConvoy = ""
+            lastSkidEmit = -5
             sirenDone = false
             for i = 1, 4 do
                 lastPins[i] = true
@@ -5191,7 +5304,7 @@ return function()
         end
         local isWind = e ~= nil and e.hp > 0 and e.state == "Wind"
         if isWind and not lastWind then
-            if e.attack == "Shock" then
+            if e.attack == "Shock" or e.unblockable == true then
                 subKey = "subShock"
             elseif e.attack == "Acid" then
                 subKey = "subAcid"
@@ -5199,11 +5312,93 @@ return function()
                 subKey = "subRush"
             end
             if warnSfx.Play then
-                warnSfx.PlaybackSpeed = if e.attack == "Shock" then 1.55 else 1.25
+                warnSfx.PlaybackSpeed = if (e.attack == "Shock" or e.unblockable == true) then 1.55 else 1.25
                 warnSfx:Play()
             end
         end
         lastWind = isWind
+
+        -- Boss Leviathan chuyển pha gầm (Roar shockwave) & Crush lõi mở/trúng
+        if e and e.kind == 3 then
+            local ph = e.phase or 1
+            if ph > lastBossPhase then
+                subKey = "subBossPhase"
+                shockStart = time
+                shockDur = 0.72
+                shockMaxR = 56
+                shock.Color = colRoar
+                shockOrigin = V(e.x, 8, e.z)
+                shakeImpulse = math.max(shakeImpulse, 0.48)
+                burstSparks(time, e.x, 14, e.z, if lightFx then 6 else 14, 34, colRoar, 0.58, 0.4, 2.4, 2)
+            end
+            lastBossPhase = ph
+            local expNow = e.attack == "Crush" and e.exposed == true
+            if expNow and not lastCrushExposed then
+                burstSparks(time, e.x, 12, e.z, if lightFx then 4 else 10, 26, colBreak, 0.45, 0.35, 2.2, 2)
+            end
+            lastCrushExposed = expNow
+            local strNow = e.attack == "Crush" and e.struck == true
+            if strNow and not lastCrushStruck then
+                shockStart = time
+                shockDur = 0.46
+                shockMaxR = 38
+                shock.Color = colParry
+                shockOrigin = V(e.x, 12, e.z)
+                shakeImpulse = math.max(shakeImpulse, 0.44)
+                burstSparks(time, e.x, 12, e.z, if lightFx then 6 else 12, 32, colParry, 0.48, 0.35, 2.3, 2)
+            end
+            lastCrushStruck = strNow
+        else
+            lastBossPhase = 1
+            lastCrushExposed = false
+            lastCrushStruck = false
+        end
+
+        -- Sự kiện đoàn xe Alpha 0.4.0 xác thực từ s.convoy.state
+        local cState = if s and s.convoy then s.convoy.state else ""
+        if cState ~= "" and cState ~= lastConvoy then
+            if cState == "Come" then
+                subKey = "subConvoyCome"
+                if warnSfx.Play then
+                    warnSfx.PlaybackSpeed = 1.15
+                    warnSfx:Play()
+                end
+            elseif cState == "Threat" then
+                subKey = "subConvoyThreat"
+                if warnSfx.Play then
+                    warnSfx.PlaybackSpeed = 1.45
+                    warnSfx:Play()
+                end
+            elseif cState == "Saved" then
+                subKey = "subConvoySaved"
+                local healN = if lightFx then 3 else 6
+                for i = 1, healN do
+                    local ang = i * (math.pi * 2 / healN)
+                    emitPuff(time, m.x + math.sin(ang) * 5, 8 + (i % 3) * 2, m.z + math.cos(ang) * 5, 0, 10, 0, 0.72, -2, colHeal, 1.3, 1.2, 0.45, 2)
+                end
+            elseif cState == "Hit" then
+                subKey = "subConvoyHit"
+                local cx = if s and s.cart then s.cart else 0
+                burstSparks(time, cx, 5, 90, if lightFx then 5 else 10, 22, colCrit, 0.48, 0.32, 1.8, 2)
+            end
+            lastConvoy = cState
+        end
+
+        -- Đòn né hoàn hảo (Perfect Dodge) & Bụi trượt đà Razorback (skidUntil)
+        if (m.dodgeAt or 0) > 0 and m.dodgeAt ~= lastDodge then
+            lastDodge = m.dodgeAt
+            subKey = "subPerfectDodge"
+            shockStart = time
+            shockDur = 0.36
+            shockMaxR = 24
+            shock.Color = colParry
+            shockOrigin = V(m.x, 3, m.z)
+            burstSparks(time, m.x, 6, m.z, if lightFx then 4 else 8, 22, colParry, 0.32, 0.24, 1.9, 2)
+        end
+        if not lightFx and e and (e.skidUntil or 0) > simNow and time - lastSkidEmit >= 0.16 then
+            lastSkidEmit = time
+            emitPuff(time, e.x, 1.4, e.z, (time % 2 - 1) * 5, 4.5, ((time * 3) % 2 - 1) * 5, 0.48, 3, colDust, 1.8, 2.4, 0.58, 1)
+        end
 
         local isBlackout = s ~= nil and (s.blackout or 0) > simNow
         if isBlackout and not lastBlackout then
@@ -5716,6 +5911,8 @@ local function make(callback: any, beginHold: any, keyStore: any?)
         reduceFx = keysStore.settings.reduceFx,
         subtitles = keysStore.settings.subtitles,
         holdRepeat = keysStore.settings.holdRepeat,
+        highContrast = false,
+        appliedContrast = false,
         hudScale = keysStore.settings.hudScale,
         codexOpen = false,
         codexTab = 1,
@@ -5729,9 +5926,11 @@ local function make(callback: any, beginHold: any, keyStore: any?)
         lastEpoch = -1,
         prevDamage = 0,
         prevBlock = 0,
+        prevDodge = 0,
         prevCombo = 0,
         prevBreaks = 0,
         prevNotice = "",
+        lastConvoyState = "",
         feedbackText = "",
         feedbackColor = col.cyan,
         feedbackTimer = 0,
@@ -5822,6 +6021,12 @@ local function make(callback: any, beginHold: any, keyStore: any?)
             ui.holdRepeat = not ui.holdRepeat
             keysStore.settings.holdRepeat = ui.holdRepeat
             callback("SaveOption", 3)
+            if ui.lastData and ui.lastState then
+                paint(ui.lastData, ui.lastState)
+            end
+            return
+        elseif k == "UiContrast" then
+            ui.highContrast = not ui.highContrast
             if ui.lastData and ui.lastState then
                 paint(ui.lastData, ui.lastState)
             end
@@ -6047,31 +6252,33 @@ local function make(callback: any, beginHold: any, keyStore: any?)
     local replayFill = box(replayTrack, 0, 0, 0, 8, col.cyan, 0, 4)
     local replayClock = label(replayBot, 1014, 10, 160, 28, "00:00", 14, col.light)
 
-    -- Header Boss & Nhiệm vụ (Top Center)
-    local header, headerStroke = panel(hud, 325, 14, 630, 98, col.cyan, 0.14, 8, "top")
-    local enemy = label(header, 16, 8, 598, 24, "", 18, col.light, "center")
-    local bossGauge = gauge(header, 18, 36, 594, 10, col.red, nil)
+    -- Header Boss & Nhiệm vụ (Top Center, gồm thanh Poise mất thăng bằng)
+    local header, headerStroke = panel(hud, 325, 12, 630, 106, col.cyan, 0.14, 8, "top")
+    local enemy = label(header, 16, 6, 598, 22, "", 18, col.light, "center")
+    local bossGauge = gauge(header, 18, 32, 594, 10, col.red, nil)
     local phaseTick70 = box(bossGauge.bg, math.floor(594 * 0.7), -1, 2, 12, col.light, 0.35)
     local phaseTick35 = box(bossGauge.bg, math.floor(594 * 0.35), -1, 2, 12, col.amber, 0.25)
     phaseTick70.ZIndex = 3
     phaseTick35.ZIndex = 3
-    local mission = label(header, 12, 52, 606, 20, "", 13, col.muted, "center")
-    local objective = label(header, 12, 73, 606, 20, "", 14, col.amber, "center")
+    ui.poiseGauge = gauge(header, 18, 45, 594, 4, col.amber, nil)
+    ui.poiseGauge.bg.Visible = false
+    local mission = label(header, 12, 54, 606, 20, "", 13, col.muted, "center")
+    local objective = label(header, 12, 76, 606, 24, "", 14, col.amber, "center")
 
-    -- Banner Cảnh báo Đòn / Overdrive / Emergency Critical / Lock
-    local alertPanel, alertStroke = panel(hud, 350, 118, 580, 48, col.cyan, 0.14, 8)
-    local alert = label(alertPanel, 12, 5, 556, 28, "", 20, col.cyan, "center")
+    -- Banner Cảnh báo Đòn / Overdrive / Emergency Critical / Lock / Đoàn xe
+    local alertPanel, alertStroke = panel(hud, 350, 124, 580, 48, col.cyan, 0.14, 8)
+    local alert = label(alertPanel, 12, 5, 556, 28, "", 19, col.cyan, "center")
     alert.TextStrokeTransparency = 0.28
     local alertTrack = box(alertPanel, 18, 36, 544, 6, col.glass, 0.4, 3)
     local alertFill = box(alertTrack, 0, 0, 0, 6, col.amber, 0, 3)
 
-    -- Pop-up Phản hồi Chiến đấu (Parry / Combo / Phá giáp / Phản công)
-    local feedbackBox, feedbackStroke = panel(hud, 410, 172, 460, 34, col.cyan, 0.12, 6)
-    local feedbackLabel = label(feedbackBox, 10, 3, 440, 28, "", 16, col.cyan, "center")
+    -- Pop-up Phản hồi Chiến đấu (Parry / Perfect Dodge / Combo / Phá giáp / Đoàn xe)
+    local feedbackBox, feedbackStroke = panel(hud, 410, 178, 460, 34, col.cyan, 0.12, 6)
+    local feedbackLabel = label(feedbackBox, 10, 3, 440, 28, "", 15, col.cyan, "center")
     feedbackLabel.TextStrokeTransparency = 0.25
 
     -- Thanh Phụ đề Âm thanh / Biến cố (Mục 04 Trợ năng — đặt dưới feedbackBox, không chồng lấn)
-    local subBar = panel(hud, 340, 212, 600, 28, col.cyan, 0.22, 6)
+    local subBar = panel(hud, 340, 218, 600, 28, col.cyan, 0.22, 6)
     local subLabel = label(subBar, 10, 2, 580, 24, "", 12, col.light, "center")
     subBar.Visible = false
 
@@ -6119,7 +6326,8 @@ local function make(callback: any, beginHold: any, keyStore: any?)
     local readout, readoutStroke = panel(hud, 24, 444, 300, 204, col.cyan, 0.12, 8, "left")
     local roleBadge, roleBadgeText, roleBadgeStroke = badge(readout, 14, 10, 96, 22, "SOLO", col.cyan, col.ink)
     local callsign = label(readout, 116, 10, 172, 22, "", 13, col.light)
-    local linkStatus = label(readout, 14, 33, 272, 16, "", 11, col.muted)
+    local linkStatus = label(readout, 14, 33, 146, 16, "", 11, col.muted)
+    ui.combatExtra = label(readout, 160, 33, 128, 16, "", 11, col.amber, "right")
 
     local barNames = { "barHp", "barEnergy", "barHeat", "barSync" }
     local barColors = { col.emerald, col.blue, col.amber, col.cyan }
@@ -6202,8 +6410,8 @@ local function make(callback: any, beginHold: any, keyStore: any?)
     local hintBar = panel(hud, 24, 664, 1232, 38, col.cyan, 0.16, 6)
     local hint = label(hintBar, 12, 2, 1208, 34, "", 13, col.light, "center")
 
-    -- Bỏ phiếu Đợt 3
-    local vote = panel(hud, 350, 326, 580, 174, col.amber, 0.05, 10, "top")
+    -- Bỏ phiếu Đợt 3 (y=286..460, tách biệt hoàn toàn khỏi emergency y=488..644)
+    local vote = panel(hud, 350, 286, 580, 174, col.amber, 0.05, 10, "top")
     local vtitle = label(vote, 16, 10, 548, 28, "", 17, col.amber, "center")
     local vtrack = box(vote, 24, 42, 532, 6, col.glass, 0.4, 3)
     local vfill = box(vtrack, 0, 0, 532, 6, col.amber, 0, 3)
@@ -6407,6 +6615,17 @@ local function make(callback: any, beginHold: any, keyStore: any?)
     toast.TextStrokeTransparency = 0.22
     toast.ZIndex = 10
 
+    ui.contrastPanels = { lobby, right, pilotsPanel, header, alertPanel, feedbackBox, subBar, tutBox, readout, targetBox, keysBox, vote, emergency, report }
+    ui.contrastBaseAlpha = {}
+    for idx, p in ipairs(ui.contrastPanels) do
+        ui.contrastBaseAlpha[idx] = p.BackgroundTransparency
+    end
+    ui.contrastStrokes = { headerStroke, alertStroke, feedbackStroke, tutStroke, readoutStroke, targetStroke, keysStroke, emgStroke, reportStroke }
+    ui.contrastBaseStroke = {}
+    for idx, st in ipairs(ui.contrastStrokes) do
+        ui.contrastBaseStroke[idx] = { st.Thickness, st.Transparency }
+    end
+
     -- =========================================================================
     -- HELPERS CẬP NHẬT THANH GAUGE & HOẠT ẢNH MƯỢT (ZERO-ALLOCATION)
     -- =========================================================================
@@ -6499,9 +6718,11 @@ local function make(callback: any, beginHold: any, keyStore: any?)
             ui.lastEpoch = d.epoch
             ui.prevDamage = 0
             ui.prevBlock = 0
+            ui.prevDodge = 0
             ui.prevCombo = 0
             ui.prevBreaks = 0
             ui.prevNotice = ""
+            ui.lastConvoyState = ""
             ui.feedbackTimer = 0
             ui.dmgPopTimer = 0
             ui.subTimer = 0
@@ -6528,10 +6749,24 @@ local function make(callback: any, beginHold: any, keyStore: any?)
             ui.subtitles,
             ui.holdRepeat,
             ui.reduceFx,
+            ui.highContrast,
             ui.hudScale,
             ui.listeningAction,
             ui.settingsNote
         )
+
+        -- Áp dụng chế độ Tương phản cao cục bộ (Accessibility — giữ nguyên độ mờ gốc khi tắt)
+        if ui.appliedContrast ~= ui.highContrast then
+            ui.appliedContrast = ui.highContrast
+            for idx, p in ipairs(ui.contrastPanels) do
+                p.BackgroundTransparency = if ui.highContrast then 0.02 else ui.contrastBaseAlpha[idx]
+            end
+            for idx, st in ipairs(ui.contrastStrokes) do
+                local orig = ui.contrastBaseStroke[idx]
+                st.Thickness = if ui.highContrast then 2.0 else orig[1]
+                st.Transparency = if ui.highContrast then 0.1 else orig[2]
+            end
+        end
 
         local padNow = UIS.TouchEnabled and not UIS.KeyboardEnabled
         local devNow = if padNow then "touch" elseif UIS.GamepadEnabled then "gamepad" else "pc"
@@ -6607,9 +6842,14 @@ local function make(callback: any, beginHold: any, keyStore: any?)
                 .. (if aim.side then "\n✦ " .. (if ui.lang == "en" then aim.en else aim.text) else "")
             local level = C.tiers[d.tier or 1]
             ui.tierBtn.Text = (if ui.lang == "en" then level.en else level.name) .. "  ›"
+            local roleTradeoff = if d.role == 1
+                then (if ui.lang == "en" then "+20% dmg / +15% taken" else "+20% công / +15% sát thương nhận")
+                elseif d.role == 2 then (if ui.lang == "en" then "-45% taken / -15% dmg" else "-45% sát thương nhận / -15% công")
+                elseif d.role == 3 then (if ui.lang == "en" then "Expose core 6s / 20 PWR" else "Mở lõi 6s / tốn 20 PIN")
+                else (if ui.lang == "en" then "-30 Heat +55 HP / 30s CD" else "-30 Nhiệt +55 HP / hồi 30s")
             setText(
                 info,
-                C.info[d.contract] .. " • " .. C.perk[d.frame]
+                C.info[d.contract] .. " • " .. C.perk[d.frame] .. " • " .. C.roles[d.role] .. " (" .. roleTradeoff .. ")"
             )
             local specRatios = {
                 math.clamp(f.hp / 670, 0.2, 1),
@@ -6739,7 +6979,13 @@ local function make(callback: any, beginHold: any, keyStore: any?)
             tipTitle.Text = T("tipTitle")
             tipText.Text = branchImpact
                 .. "\n"
-                .. TF("reportHarborLine", Locale.convoyResult(ui.lang, if s.mode == 1 and s.convoy then s.convoy.state else nil, convoyPct), s.saved or 0, triggeredPins, startPins)
+                .. TF(
+                    "reportHarborLine",
+                    Locale.convoyResult(ui.lang, if s.mode == 1 and s.convoy then s.convoy.state else nil, convoyPct),
+                    s.saved or 0,
+                    triggeredPins,
+                    startPins
+                )
                 .. "\n"
                 .. Keybinds.formatReportTip(keysStore, st.block, st.breaks, devNow, ui.lang)
 
@@ -6819,14 +7065,30 @@ local function make(callback: any, beginHold: any, keyStore: any?)
                 else
                     triggerFeedback(T("fbBlock"), col.emerald)
                 end
+            elseif (st.dodge or 0) > ui.prevDodge then
+                triggerFeedback(T("fbPerfectDodge"), col.overdrive)
             elseif (m.counter or 0) > t and ui.feedbackTimer <= 0.1 then
                 triggerFeedback(TF("fbCounter", math.max(0, m.counter - t)), col.cyan)
             end
             ui.prevDamage = st.damage
             ui.prevBlock = st.block
+            ui.prevDodge = st.dodge or 0
             ui.prevCombo = st.combo
             ui.prevBreaks = st.breaks
             ui.prevNotice = s.notice or ""
+        end
+        -- Phản hồi tức thì theo trạng thái đoàn xe xác thực từ server (s.convoy.state)
+        local convoy = s.convoy
+        local cState = if convoy then convoy.state else ""
+        if not state.watch and cState ~= "" and cState ~= ui.lastConvoyState then
+            if cState == "Saved" then
+                triggerFeedback(T("fbConvoySaved"), col.emerald)
+            elseif cState == "Pin" then
+                triggerFeedback(T("fbConvoyPin"), col.amber)
+            elseif cState == "Hit" then
+                triggerFeedback(T("fbConvoyHit"), col.red)
+            end
+            ui.lastConvoyState = cState
         end
         feedbackBox.Visible = ui.feedbackTimer > 0 and not state.watch and not state.menu and not state.signals
 
@@ -6853,14 +7115,24 @@ local function make(callback: any, beginHold: any, keyStore: any?)
         local threat = e.hp > 0 and (e.state == "Wind" or e.state == "Dive")
         local hazardThreat = s.hazard and s.hazard.expire > t
         local addThreat = s.add ~= nil
-        if threat or hazardThreat or addThreat then
-            local tx = if threat then (e.tx or e.x) elseif addThreat then s.add.x else s.hazard.x
-            local tz = if threat then (e.tz or e.z) elseif addThreat then s.add.z else s.hazard.z
+        local convoyThreat = convoy ~= nil and (cState == "Come" or cState == "Threat")
+        if threat or hazardThreat or addThreat or convoyThreat then
+            local tx = if threat
+                then (e.tx or e.x)
+                elseif convoyThreat then (convoy.x or s.cart or 0)
+                elseif addThreat then s.add.x
+                else s.hazard.x
+            local tz = if threat
+                then (e.tz or e.z)
+                elseif convoyThreat then (convoy.z or 90)
+                elseif addThreat then s.add.z
+                else s.hazard.z
             local ang = math.atan2(tx - m.x, -(tz - m.z))
             threatArrow.Visible = true
             threatArrow.Position = UDim2.fromOffset(82 + math.sin(ang) * 82, 82 - math.cos(ang) * 82)
             threatArrow.Rotation = math.deg(ang)
-            threatArrow.TextColor3 = if (threat and e.attack == "Shock") or hazardThreat then col.critical else col.amber
+            local isUnblock = threat and (e.attack == "Shock" or e.unblockable == true)
+            threatArrow.TextColor3 = if isUnblock or hazardThreat then col.critical else col.amber
             chartStroke.Color = threatArrow.TextColor3
         else
             threatArrow.Visible = false
@@ -6906,8 +7178,12 @@ local function make(callback: any, beginHold: any, keyStore: any?)
             local slowTag = Keybinds.inputLabel(keysStore, "Slow", device, ui.lang)
             setText(trainUi.speedBtn, TF(if s.slow then "trainSlowOn" else "trainSlowOff", slowTag))
             setText(trainUi.streak, TF("trainStreak", ui.parryStreak, ui.parryBest))
-            setText(trainUi.timing, if ui.parryMsg ~= "" then ui.parryMsg else T("trainWait"))
-            trainUi.timing.TextColor3 = ui.parryColor
+            local drillText = if s.drill
+                then TF("trainDrillFmt", s.drill.attack or "Rush", s.clean or 0)
+                elseif ui.parryMsg ~= "" then ui.parryMsg
+                else T("trainWait")
+            setText(trainUi.timing, drillText)
+            trainUi.timing.TextColor3 = if s.drill then col.cyan else ui.parryColor
             trainUi.stroke.Color = if ui.parryStreak >= 3 then col.emerald else col.cyan
         end
 
@@ -6926,7 +7202,7 @@ local function make(callback: any, beginHold: any, keyStore: any?)
 
         -- Bỏ phiếu Đợt 3
         local wasVoting = vote.Visible
-        vote.Visible = s.voting > t and not state.watch
+        vote.Visible = s.voting > t and not state.watch and not state.menu and not state.signals and not ui.settingsOpen
         if vote.Visible then
             local left = math.max(0, s.voting - t)
             vtitle.Text = TF("voteTitle", math.ceil(left))
@@ -6939,9 +7215,15 @@ local function make(callback: any, beginHold: any, keyStore: any?)
             end
         end
 
-        -- Header Boss & Nhiệm vụ
+        -- Header Boss & Nhiệm vụ (kèm thanh Poise mất thăng bằng)
         enemy.Text = TF("phaseFmt", C.foes[e.kind].name, math.max(0, math.ceil(e.hp)), math.ceil(e.max), e.phase)
         setGaugeTarget(bossGauge, e.hp / math.max(1, e.max), if e.opened > t then col.amber else col.red)
+        local hasPoise = e.poiseMax ~= nil and e.poiseMax > 0 and e.hp > 0
+        ui.poiseGauge.bg.Visible = hasPoise
+        if hasPoise then
+            local pRatio = (e.poise or 0) / math.max(1, e.poiseMax)
+            setGaugeTarget(ui.poiseGauge, pRatio, if pRatio >= 0.75 then col.overdrive else col.amber)
+        end
         phaseTick70.Visible = e.kind == 3
         phaseTick35.Visible = e.kind == 3
         mission.Text = TF(
@@ -6962,8 +7244,10 @@ local function make(callback: any, beginHold: any, keyStore: any?)
             end
         end
         local convoyPct = math.clamp(math.floor(((s.cart or -86) + 86) / 176 * 100 + 0.5), 0, 100)
-        objective.Text = if s.add
-            then TF("objAdd", Keybinds.inputLabel(keysStore, "Gun", device, ui.lang), math.ceil(s.add.hp))
+        objective.Text = if cState == "Threat"
+            then TF("objConvoyThreat", math.max(0, math.ceil((convoy.untilAt or t) - t)))
+            elseif cState == "Come" then TF("objConvoyCome", math.max(0, math.ceil((convoy.untilAt or t) - t)))
+            elseif s.add then TF("objAdd", Keybinds.inputLabel(keysStore, "Gun", device, ui.lang), math.ceil(s.add.hp))
             elseif s.crisis > t then TF("objCrisis", math.ceil(s.crisis - t))
             elseif (s.blackout or 0) > t then TF("objBlackout", math.ceil(s.blackout - t))
             elseif s.rail and s.wave == 5 then TF("objRailReady", Keybinds.inputLabel(keysStore, "Cannon", device, ui.lang))
@@ -6976,7 +7260,7 @@ local function make(callback: any, beginHold: any, keyStore: any?)
                         .. (if s.side.ok then " ✓" else "")
                     else "")
 
-        -- Alert Banner & Trạng thái Overdrive / Emergency / Lock / Threat
+        -- Alert Banner & Trạng thái Overdrive / Emergency / Lock / Threat / Convoy
         local alertMsg = ""
         local alertCol = col.cyan
         local alertRatio = 0
@@ -6991,15 +7275,27 @@ local function make(callback: any, beginHold: any, keyStore: any?)
         elseif threat then
             local rem = math.max(0, (e.untilAt or 0) - t)
             local dur = math.max(0.5, e.duration or 1.65)
-            local unblockable = e.attack == "Shock"
-            alertMsg = if e.attack == "Crush"
-                then (if ui.lang == "en" then "CRUSH " else "NGHIỀN ") .. Tutorial.crush(ui.lang == "en", d.seat, device, e.exposed, e.struck, boundKey) .. string.format(" %.1fs", rem)
-                elseif unblockable
-                then TF("unblockableFmt", e.attack, if device == "pc" then boundKey("Dash") elseif device == "gamepad" then "LB" else T("padDash"), rem)
-                else TF("blockableFmt", e.attack, if device == "pc" then boundKey("Guard") elseif device == "gamepad" then "LT" else T("padGuard"), rem)
-            alertCol = if unblockable then col.critical else col.amber
+            local unblockable = e.attack == "Shock" or e.unblockable == true
+            if e.attack == "Crush" then
+                alertMsg = (if ui.lang == "en" then "CRUSH " else "NGHIỀN ")
+                    .. Tutorial.crush(ui.lang == "en", d.seat, device, e.exposed, e.struck, boundKey)
+                    .. string.format(" %.1fs", rem)
+                alertCol = if e.struck then col.emerald elseif e.exposed then col.overdrive else col.critical
+                ui.edgeMode = if e.struck then "Overdrive" else "Danger"
+            elseif unblockable then
+                alertMsg = TF("unblockableFmt", e.attack, if device == "pc" then boundKey("Dash") elseif device == "gamepad" then "LB" else T("padDash"), rem)
+                alertCol = col.critical
+                ui.edgeMode = "Danger"
+            else
+                alertMsg = TF("blockableFmt", e.attack, if device == "pc" then boundKey("Guard") elseif device == "gamepad" then "LT" else T("padGuard"), rem)
+                alertCol = col.amber
+            end
             alertRatio = math.clamp(1 - rem / dur, 0, 1)
-            ui.edgeMode = if unblockable then "Danger" else ""
+        elseif cState == "Threat" or cState == "Come" then
+            local rem = math.max(0, (convoy.untilAt or t) - t)
+            alertMsg = TF(if cState == "Threat" then "convoyBannerThreat" else "convoyBannerCome", math.ceil(rem))
+            alertCol = if cState == "Threat" then col.critical else col.amber
+            alertRatio = math.clamp(rem / (if cState == "Threat" then 12 else 9), 0, 1)
         elseif m.mode == "Critical" then
             local rem = math.max(0, (m.untilAt or 0) - t)
             alertMsg = TF("criticalBanner", rem)
@@ -7081,6 +7377,29 @@ local function make(callback: any, beginHold: any, keyStore: any?)
             else "● " .. T("seatSolo")
         linkStatus.Text = linkText
         linkStatus.TextColor3 = if d.dual then col.emerald elseif d.other then col.amber else col.muted
+
+        -- Chỉ thị trạng thái chiến đấu bổ sung từ dữ liệu thực: Khựng (reel), Tên lửa Bastion (load), Chuỗi 3 đòn (chain)
+        local extraText = ""
+        local extraCol = col.amber
+        local arms = C.arms and C.arms[m.frame]
+        if (m.reel or 0) > t then
+            extraText = T("reelTag")
+            extraCol = col.red
+        elseif arms and arms.missiles then
+            local loaded = math.clamp(m.load or 0, 0, arms.load or 3)
+            local maxLoad = arms.load or 3
+            local pips = string.rep("●", loaded) .. string.rep("○", maxLoad - loaded)
+            extraText = TF("missileReady", pips, loaded, maxLoad)
+            extraCol = if loaded >= maxLoad then col.overdrive elseif loaded > 0 then col.amber else col.muted
+        elseif (m.chain or 0) >= 3 then
+            extraText = T("chainFinisher")
+            extraCol = col.overdrive
+        elseif (m.chain or 0) == 2 then
+            extraText = TF("chainTag", 2)
+            extraCol = col.cyan
+        end
+        setText(ui.combatExtra, extraText)
+        ui.combatExtra.TextColor3 = extraCol
 
         -- 4 thanh chỉ số (HP / Energy / Heat / Sync)
         local hpRatio = m.hp / math.max(1, m.max)
@@ -7300,6 +7619,9 @@ local function make(callback: any, beginHold: any, keyStore: any?)
 
         if not ui.lite and not ui.reduceFx then
             stepGauge(bossGauge, dt)
+            if ui.poiseGauge.bg.Visible then
+                stepGauge(ui.poiseGauge, dt)
+            end
             stepGauge(armorGauge, dt)
             for i = 1, 4 do
                 stepGauge(barGauges[i], dt)
@@ -7505,6 +7827,8 @@ local dict: { [string]: { [string]: string } } = {
         cinemaPlain = "CINEMA",
         fxOn = "HIỆU ỨNG: BẬT",
         fxOff = "HIỆU ỨNG: GIẢM",
+        contrastOn = "TƯƠNG PHẢN: CAO",
+        contrastOff = "TƯƠNG PHẢN: CHUẨN",
         scaleLabel = "CỠ HUD: %d%%",
         langBtn = "VI",
         backPhoto = "TRỞ VỀ",
@@ -7561,6 +7885,28 @@ local dict: { [string]: { [string]: string } } = {
         objBlackout = "⚠ MẤT ĐIỆN CẢNG (%ds) • Đèn tắt — bám radar & dấu báo đòn",
         objRailReady = "PHÁO RAY SẴN SÀNG • Dùng [%s] phá giáp Boss",
         objConvoy = "▰ ĐOÀN XE %d%% • Giữ quái xa tuyến xe & dùng trụ neo (%d/4)",
+        objConvoyCome = "⚠ QUÁI NHẮM ĐOÀN XE • Chặn ngay trên làn xe vàng (%ds)",
+        objConvoyThreat = "⚠ ĐOÀN XE BỊ CHẶN (%ds) • Đấm đẩy ra xa hoặc dồn vào trụ neo!",
+        convoyBannerCome = "⚠ QUÁI TIẾN TỚI ĐOÀN XE  •  %ds",
+        convoyBannerThreat = "⚠ CỨU ĐOÀN XE NGAY  •  ĐẨY RA XA / TRỤ NEO  •  %ds",
+        fbConvoySaved = "✦ ĐOÀN XE AN TOÀN  •  +45 HP • +25 PIN",
+        fbConvoyPin = "◈ TRỤ NEO +75  •  ĐÃ CẮT ĐƯỜNG QUÁI!",
+        fbConvoyHit = "⚠ ĐOÀN XE TRÚNG ĐÒN  •  Trận vẫn tiếp tục",
+        fbPerfectDodge = "⚡ NÉ HOÀN HẢO  •  +10 PIN • +5 SYNC",
+        missileReady = "🚀 TÊN LỬA: %s (%d/%d)",
+        chainTag = "CHUỖI ×%d",
+        chainFinisher = "ĐÒN KẾT ×3!",
+        reelTag = "⚠ KHỰNG (Lệnh đã vào đệm)",
+        poiseLabel = "THẾ",
+        trainDrillFmt = "Bài tập: %s • Đỡ sạch %d/2 để về 1,0×",
+        crushStepExposed = "LÕI ĐANG MỞ — Bắn [%s] + Giữ [%s] trong vòng",
+        crushStepStruck = "✓ ĐÃ TRÚNG LÕI — Giữ khiên [%s] trong vòng!",
+        subConvoyCome = "[ĐOÀN XE] Quái vật đang lao tới chặn làn đường sơ tán!",
+        subConvoyThreat = "[KHẨN CẤP] Đoàn xe bị chặn — đẩy quái ra xa hoặc vào trụ neo!",
+        subConvoySaved = "[ĐOÀN XE] Đoàn xe đã thoát an toàn! (+45 HP, +25 PIN)",
+        subConvoyHit = "[ĐOÀN XE] Đoàn xe trúng đòn và tạm dừng — trận vẫn tiếp diễn!",
+        subPerfectDodge = "[PHẢN XẠ] Né hoàn hảo — mở cửa sổ phản công!",
+        subBossPhase = "[BOSS] Leviathan gầm chuyển pha — giáp phục hồi một phần!",
         blackoutBanner = "⚡ MẤT ĐIỆN CẢNG  •  %ds",
 
         -- Threat & Alerts
@@ -7650,7 +7996,10 @@ local dict: { [string]: { [string]: string } } = {
         branchPumpImpact = "Đợt 3: Trạm Bơm — Đường khô ráo, mở vòng sửa chữa",
         branchRailImpact = "Đợt 3: Pháo Ray — Hai mép ngập nước, cấp pháo phá giáp",
         branchNoneImpact = "Đợt 3: Chưa tới thời điểm bỏ phiếu nguồn điện",
-        convoySaved = "đã cứu", convoyPin = "trúng trụ", convoyHit = "bị đánh", convoyIdle = "đã qua",
+        convoySaved = "đã cứu",
+        convoyPin = "trúng trụ",
+        convoyHit = "bị đánh",
+        convoyIdle = "đã qua",
         reportHarborLine = "Đoàn xe %s  •  Sơ tán %d/3  •  Trụ neo kích hoạt %d/%d",
         partnerTitle = "ĐỒNG LÁI",
         partnerLine = "%d sát thương  •  %d đỡ đòn  •  %d phá giáp",
@@ -7728,6 +8077,8 @@ local dict: { [string]: { [string]: string } } = {
         cinemaPlain = "CINEMA",
         fxOn = "FX: FULL",
         fxOff = "FX: REDUCED",
+        contrastOn = "CONTRAST: HIGH",
+        contrastOff = "CONTRAST: STD",
         scaleLabel = "HUD SCALE: %d%%",
         langBtn = "EN",
         backPhoto = "RETURN",
@@ -7783,6 +8134,28 @@ local dict: { [string]: { [string]: string } } = {
         objBlackout = "⚠ HARBOR BLACKOUT (%ds) • Lights out — watch radar & telegraphs",
         objRailReady = "RAIL CANNON READY • Use [%s] to shatter Boss armor",
         objConvoy = "▰ CONVOY %d%% • Keep foes off convoy lane & use pylons (%d/4)",
+        objConvoyCome = "⚠ FOE TARGETING CONVOY • Intercept on yellow lane (%ds)",
+        objConvoyThreat = "⚠ CONVOY BLOCKED (%ds) • Shove foe clear or into a pylon!",
+        convoyBannerCome = "⚠ HOSTILE HEADING FOR CONVOY  •  %ds",
+        convoyBannerThreat = "⚠ PROTECT CONVOY NOW  •  SHOVE CLEAR / PYLON  •  %ds",
+        fbConvoySaved = "✦ CONVOY SAVED  •  +45 HP • +25 PWR",
+        fbConvoyPin = "◈ PYLON +75  •  HOSTILE INTERCEPTED!",
+        fbConvoyHit = "⚠ CONVOY HIT  •  Match continues",
+        fbPerfectDodge = "⚡ PERFECT DODGE  •  +10 PWR • +5 SYNC",
+        missileReady = "🚀 MISSILES: %s (%d/%d)",
+        chainTag = "CHAIN ×%d",
+        chainFinisher = "FINISHER ×3!",
+        reelTag = "⚠ HITSTUN (Input buffered)",
+        poiseLabel = "POISE",
+        trainDrillFmt = "Drill: %s • %d/2 clean guards for 1.0x",
+        crushStepExposed = "CORE OPEN — Fire [%s] + Hold [%s] in ring",
+        crushStepStruck = "✓ CORE HIT — Hold guard [%s] inside ring!",
+        subConvoyCome = "[CONVOY] Hostile breaking off toward the evacuation lane!",
+        subConvoyThreat = "[URGENT] Convoy blocked — shove the kaiju clear or into a pylon!",
+        subConvoySaved = "[CONVOY] Evacuation convoy safe! (+45 HP, +25 PWR)",
+        subConvoyHit = "[CONVOY] Convoy took a blow and stalled — battle continues!",
+        subPerfectDodge = "[REFLEX] Perfect Dodge — counter window open!",
+        subBossPhase = "[BOSS] Leviathan roars into next phase — scarred armor regrown!",
         blackoutBanner = "⚡ HARBOR BLACKOUT  •  %ds",
 
         replayBadge = "● REC   ▶ REPLAY 1×",
@@ -7865,7 +8238,10 @@ local dict: { [string]: { [string]: string } } = {
         branchPumpImpact = "Wave 3: Pump Station — Dry lower dock + repair zone active",
         branchRailImpact = "Wave 3: Rail Cannon — Flanks flooded, anti-armor rail shot ready",
         branchNoneImpact = "Wave 3: Power allocation vote not yet reached",
-        convoySaved = "saved", convoyPin = "pylon", convoyHit = "hit", convoyIdle = "passed",
+        convoySaved = "saved",
+        convoyPin = "pylon",
+        convoyHit = "hit",
+        convoyIdle = "passed",
         reportHarborLine = "Convoy %s  •  Evacuated %d/3  •  Pylons triggered %d/%d",
         partnerTitle = "CO-PILOT",
         partnerLine = "%d damage  •  %d guards  •  %d breaks",
@@ -7899,11 +8275,27 @@ function HudLocale.fmt(lang: string, key: string, ...: any): string
     return string.format(template, ...)
 end
 
+-- Khớp chính xác hợp đồng convoyResult của Codex (46eb40f) để không trùng lặp hay xung đột khi gộp.
 function HudLocale.convoyResult(lang: string, state: string?, percent: number): string
     if state == "Saved" or state == "Hit" or state == "Pin" or state == "Idle" then
         return HudLocale.t(lang, "convoy" .. state)
     end
     return tostring(percent) .. "%"
+end
+
+function HudLocale.keys(lang: string): { string }
+    local bucket = dict[lang] or dict.vi
+    local out: { string } = {}
+    for k in pairs(bucket) do
+        table.insert(out, k)
+    end
+    table.sort(out)
+    return out
+end
+
+function HudLocale.hasKey(lang: string, key: string): boolean
+    local bucket = dict[lang]
+    return bucket ~= nil and bucket[key] ~= nil
 end
 
 return HudLocale
@@ -7984,14 +8376,16 @@ local function makeModals(
     local setCloseBtn = btn(settingsModal, 612, 8, 34, 30, "✕", "UiSettings", 0, "ghost")
     setCloseBtn.TextSize = 13
 
-    local setSubBtn = btn(settingsModal, 20, 48, 150, 34, "", "UiSubtitles", 0, "secondary")
-    local setHoldBtn = btn(settingsModal, 178, 48, 150, 34, "", "UiHoldRepeat", 0, "secondary")
-    local setFxBtn = btn(settingsModal, 336, 48, 150, 34, "", "UiFx", 0, "secondary")
-    local setScaleBtn = btn(settingsModal, 494, 48, 146, 34, "", "UiScale", 0, "secondary")
-    setSubBtn.TextSize = 11
-    setHoldBtn.TextSize = 11
-    setFxBtn.TextSize = 11
-    setScaleBtn.TextSize = 11
+    local setSubBtn = btn(settingsModal, 20, 48, 120, 34, "", "UiSubtitles", 0, "secondary")
+    local setHoldBtn = btn(settingsModal, 146, 48, 120, 34, "", "UiHoldRepeat", 0, "secondary")
+    local setFxBtn = btn(settingsModal, 272, 48, 120, 34, "", "UiFx", 0, "secondary")
+    local setContrastBtn = btn(settingsModal, 398, 48, 120, 34, "", "UiContrast", 0, "secondary")
+    local setScaleBtn = btn(settingsModal, 524, 48, 116, 34, "", "UiScale", 0, "secondary")
+    setSubBtn.TextSize = 10
+    setHoldBtn.TextSize = 10
+    setFxBtn.TextSize = 10
+    setContrastBtn.TextSize = 10
+    setScaleBtn.TextSize = 10
 
     local setNoteLbl = label(settingsModal, 20, 88, 620, 18, "", 12, col.amber, "center")
     local rebindBtns: { TextButton } = {}
@@ -8055,6 +8449,7 @@ local function makeModals(
         subtitles: boolean,
         holdRepeat: boolean,
         reduceFx: boolean,
+        highContrast: boolean,
         hudScale: number,
         listeningAction: string,
         note: string
@@ -8068,6 +8463,7 @@ local function makeModals(
         setText(setSubBtn, if subtitles then Locale.t(lang, "subOn") else Locale.t(lang, "subOff"))
         setText(setHoldBtn, if holdRepeat then Locale.t(lang, "holdOn") else Locale.t(lang, "holdOff"))
         setText(setFxBtn, if reduceFx then Locale.t(lang, "fxOff") else Locale.t(lang, "fxOn"))
+        setText(setContrastBtn, if highContrast then Locale.t(lang, "contrastOn") else Locale.t(lang, "contrastOff"))
         setText(setScaleBtn, Locale.fmt(lang, "scaleLabel", math.floor(hudScale * 100 + 0.5)))
         setText(setNoteLbl, note)
         setText(refMapTitle, Locale.t(lang, "refMapTitle"))
@@ -8494,6 +8890,8 @@ function HudTutorial.evaluate(
     local urgent = false
 
     -- Ưu tiên tình huống khẩn cấp theo thời gian thực (một gợi ý mỗi lúc)
+    local convoy = s.convoy
+    local convoyState = if convoy then convoy.state else nil
     if threat and e.attack == "Crush" then
         urgent = true
         phase = if isEn then "RIFT CRUSH" else "NGHIỀN"
@@ -8508,7 +8906,7 @@ function HudTutorial.evaluate(
             else string.format("Nhấn %s để móc ngược hoặc %s để bắn xuyên giáp.", pinKey, gunKey)
     elseif threat and seat ~= "Right" then
         urgent = true
-        local unblockable = e.attack == "Shock"
+        local unblockable = e.attack == "Shock" or e.unblockable == true
         phase = if isEn then "INCOMING ATTACK" else "CẢNH BÁO ĐÒN ĐÁNH"
         title = if unblockable
             then (if isEn then "Unblockable — Dash!" else "Không thể đỡ — Lướt né!")
@@ -8524,6 +8922,39 @@ function HudTutorial.evaluate(
                     else "Nhấn %s ngay trước khi chạm để Đỡ chuẩn (Parry) làm choáng quái.",
                 guardKey
             )
+    elseif convoyState == "Threat" or convoyState == "Come" then
+        urgent = true
+        phase = if isEn then "CONVOY ALERT" else "CẢNH BÁO ĐOÀN XE"
+        if convoyState == "Come" then
+            title = if isEn then "Intercept at convoy lane!" else "Chặn quái ở làn xe vàng!"
+            body = if seat == "Right"
+                then string.format(
+                    if isEn
+                        then "Hostile heading for convoy (▰). Pull with %s or hit weak points with %s."
+                        else "Quái đang lao tới đoàn xe (▰). Dùng %s kéo lại hoặc bắn điểm yếu bằng %s.",
+                    pinKey,
+                    gunKey
+                )
+                else string.format(
+                    if isEn
+                        then "Follow %s to the yellow road (▰) before the kaiju blocks the convoy."
+                        else "Dùng %s chạy ra làn đường xe vàng (▰) chặn trước khi quái cản đường.",
+                    moveKey
+                )
+        else
+            title = if isEn then "Clear the convoy or hit pylon!" else "Đẩy khỏi đoàn xe hoặc vào trụ neo!"
+            body = if seat == "Right"
+                then string.format(
+                    if isEn
+                        then "Pull with %s or fire %s to shove the foe clear of the convoy (+45 HP, +25 PWR)."
+                        else "Dùng %s kéo hoặc %s bắn phụ trợ để đẩy quái khỏi đoàn xe (+45 HP, +25 PIN).",
+                    pinKey,
+                    gunKey
+                )
+                else (if isEn
+                    then "Punch to knock the kaiju off the convoy (+45 HP, +25 PWR) or into a yellow pylon (+75 dmg)."
+                    else "Đấm đẩy quái ra khỏi đoàn xe vàng (+45 HP, +25 PIN) hoặc dồn vào trụ neo (+75 sát thương).")
+        end
     elseif m.heat >= 70 then
         urgent = true
         phase = if isEn then "THERMAL WARNING" else "CẢNH BÁO NHIỆT"
@@ -8617,29 +9048,38 @@ function HudTutorial.evaluate(
         end
     else
         phase = if isEn then "03 / 03 • TACTICAL HARBOR" else "03 / 03 • CHIẾN THUẬT CẢNG"
-        local brokenPylons = 0
-        if s.pins then
-            for j = 1, 4 do
-                if s.pins[j] == false then
-                    brokenPylons += 1
-                end
-            end
-        end
-        if seat == "Right" then
+        -- Chỉ báo kết quả xác thực từ s.convoy.state của server (không suy diễn s.pins thay cho cứu đoàn xe)
+        if convoyState == "Saved" then
+            title = if isEn then "Convoy saved! (+45 HP, +25 PWR)" else "Đã cứu đoàn xe! (+45 HP, +25 PIN)"
+            body = string.format(
+                if isEn
+                    then "Road clear. Follow ✚ on radar to rescue civilians and press %s to repair."
+                    else "Đoàn xe an toàn. Theo dấu ✚ trên radar để cứu hộ và nhấn %s sửa máy.",
+                repairKey
+            )
+        elseif convoyState == "Pin" then
+            title = if isEn then "Pylon struck (+75 dmg)" else "Trụ neo trúng đích (+75 sát thương)"
+            body = string.format(
+                if isEn
+                    then "Great hit! Watch remaining pylons, follow ✚ to rescue and press %s to repair."
+                    else "Pha dồn trụ chuẩn! Theo dõi các trụ neo còn lại, ✚ cứu hộ và %s sửa máy.",
+                repairKey
+            )
+        elseif convoyState == "Hit" then
+            title = if isEn then "Convoy hit — hold the line" else "Đoàn xe trúng đòn — tiếp tục chiến đấu"
+            body = string.format(
+                if isEn
+                    then "The match continues. Regroup, follow ✚ for rescues and press %s to repair."
+                    else "Trận vẫn tiếp tục. Giữ đội hình, theo ✚ cứu hộ và nhấn %s để sửa máy.",
+                repairKey
+            )
+        elseif seat == "Right" then
             title = if isEn then "Cover convoy & break parts" else "Yểm trợ đoàn xe & phá giáp"
             body = string.format(
                 if isEn
                     then "Use %s to pull kaiju off the yellow convoy or into pylons (+75 dmg); %s to repair."
                     else "Dùng %s kéo quái khỏi đoàn xe vàng hoặc vào trụ neo (+75 sát thương); %s để sửa máy.",
                 pinKey,
-                repairKey
-            )
-        elseif brokenPylons > 0 then
-            title = if isEn then "Pylon struck — protect convoy" else "Đã hạ trụ neo — bảo vệ đoàn xe"
-            body = string.format(
-                if isEn
-                    then "Keep pushing kaiju away from the yellow convoy (▰) and follow ✚ to rescue; %s to repair."
-                    else "Tiếp tục đẩy quái ra khỏi đoàn xe vàng (▰), theo ✚ cứu hộ và nhấn %s để sửa máy.",
                 repairKey
             )
         else
@@ -9348,6 +9788,7 @@ local function key(k: Enum.KeyCode): number
     return if UIS:IsKeyDown(k) then 1 else 0
 end
 local team: any = {}
+local lodCache: { [string]: number } = {}
 local beast: any = nil
 local add: any = nil
 local sent = 0
@@ -9396,12 +9837,16 @@ local prev = 0
 local lastClock = 0
 local simT = -1
 local function update(dt: number)
-    clock += dt
+    local safeDt = math.min(math.max(dt, 0.0001), 0.1)
+    clock += safeDt
     if hud and hud.step then
-        hud.step(dt)
+        hud.step(safeDt)
     end
     if not latest then
         return
+    end
+    if state.menu or state.signals or state.watch or not latest.s or latest.s.status ~= "Play" then
+        repeatAction = nil
     end
     if state.confirm and clock > state.timeout then
         state.confirm = nil
@@ -9436,6 +9881,7 @@ local function update(dt: number)
         team[i] = nil
     end
     if not s then
+        table.clear(lodCache)
         if beast then
             disposeRig(beast)
             beast = nil
@@ -9447,7 +9893,7 @@ local function update(dt: number)
         team[1].draw(
             { x = 0, z = 0, yaw = 0, hp = 100, step = 0, walk = 0, hit = 0, action = "", aim = 0, guard = 0 },
             clock,
-            dt
+            safeDt
         )
         local theta = if state.photo then clock * 0.38 else 0.62 + math.sin(clock * 0.23) * 0.16
         local off = if state.photo then 0 else -8.4
@@ -9469,7 +9915,7 @@ local function update(dt: number)
     if impulse > 0 and not state.watch then
         AnimMath.traumaAdd(trauma, impulse)
     end
-    local sx, sy, sroll = AnimMath.traumaStep(trauma, dt, state.lite or reduceFx or state.watch)
+    local sx, sy, sroll = AnimMath.traumaStep(trauma, safeDt, state.lite or reduceFx or state.watch)
 
     -- Tùy chọn Trợ năng: Giữ thay bấm liên tục cho đòn đánh cơ bản (không chạm Emergency hold)
     if repeatAction and not held and not state.watch and s.status == "Play" and clock >= repeatNext then
@@ -9482,7 +9928,7 @@ local function update(dt: number)
     end
 
     -- Khoảnh khắc điện ảnh cục bộ (an toàn, tự hủy khi có đòn sắp tới)
-    local cinKind, cinU = Cinematic.step(cin, dt, d.epoch, s, m, e, state.watch)
+    local cinKind, cinU = Cinematic.step(cin, safeDt, d.epoch, s, m, e, state.watch)
     if hud and hud.setCinematic then
         hud.setCinematic(cinKind ~= "None", cin.titleVi, cin.titleEn, cin.subVi, cin.subEn)
     end
@@ -9521,7 +9967,7 @@ local function update(dt: number)
             flash = clock + 0.24
         end
     end
-    local freeze = if not state.lite and not reduceFx and clock < hitTime then 0.001 else dt
+    local freeze = if not state.lite and not reduceFx and clock < hitTime then 0.001 else safeDt
     local camPos = cam.CFrame.Position
     local lowRate = clock - prev >= 1 / 30
     if lowRate then
@@ -9530,21 +9976,25 @@ local function update(dt: number)
     for i, b in ipairs(s.mechs :: { any }) do
         team[i] = ensure(team[i], false, b.frame, b.tint)
         local distCam = math.sqrt((b.x - camPos.X) ^ 2 + (b.z - camPos.Z) ^ 2)
-        local lod = AnimMath.lodTier(distCam, state.lite or reduceFx, i == d.index)
+        local lKey = "m" .. tostring(i)
+        local lod = AnimMath.lodTierHysteresis(distCam, lodCache[lKey], state.lite or reduceFx, i == d.index)
+        lodCache[lKey] = lod
         if lod == 0 or lowRate then
             team[i].draw(b, t, if lod == 0 then freeze else math.max(freeze, 1 / 30), lod)
         end
     end
     beast = ensure(beast, true, e.kind)
     local foeDistCam = math.sqrt((e.x - camPos.X) ^ 2 + (e.z - camPos.Z) ^ 2)
-    local foeLod = AnimMath.lodTier(foeDistCam, state.lite or reduceFx, false)
+    local foeLod = AnimMath.lodTierHysteresis(foeDistCam, lodCache.foe, state.lite or reduceFx, false)
+    lodCache.foe = foeLod
     if foeLod == 0 or lowRate then
         beast.draw(e, t, if foeLod == 0 then freeze else math.max(freeze, 1 / 30), foeLod)
     end
     if s.add then
         add = ensure(add, true, 1)
         local addDistCam = math.sqrt((s.add.x - camPos.X) ^ 2 + (s.add.z - camPos.Z) ^ 2)
-        local addLod = AnimMath.lodTier(addDistCam, state.lite or reduceFx, false)
+        local addLod = AnimMath.lodTierHysteresis(addDistCam, lodCache.add, state.lite or reduceFx, false)
+        lodCache.add = addLod
         if addLod == 0 or lowRate then
             add.draw(s.add, t, if addLod == 0 then freeze else math.max(freeze, 1 / 30), addLod)
         end
@@ -9594,43 +10044,51 @@ local function update(dt: number)
         flare.Transparency = 1
     end
     local shakeVec = right * sx + V(0, sy, 0)
+    local combatRadius = math.clamp(dir.Magnitude * 0.36, 16, 39)
+    local combatFocus = center + facing * combatRadius + right * (4 + (if d.seat == "Right" then 5 * m.aim else 0))
+    local combatSide = if state.watch then -41 else math.clamp(41 - dir.Magnitude * 0.2, 16, 39)
+    local combatPos = center - facing * 29 + right * combatSide + V(0, if state.watch then 12 else 24, 0)
     if cinKind ~= "None" and not state.lite and not reduceFx and not state.cockpit and not state.watch then
         if cinKind == "Intro" then
-            -- Dock 07: rise from deck height, then settle into the combat framing.
+            -- Dock 07: mở thấp rõ bàn chân & bệ nhả khóa, nâng mượt về vai hướng thẳng mục tiêu (không cắt cỡ cảnh đột ngột).
             local lift = math.min(1, cinU / 0.66)
             lift = lift * lift * (3 - 2 * lift)
-            local blend = math.clamp((cinU - 0.42) / 0.58, 0, 1)
+            local blend = math.clamp((cinU - 0.38) / 0.62, 0, 1)
             blend = blend * blend * (3 - 2 * blend)
-            local angle = 1.48 - lift * 0.64
-            local deck = center + right * (36 * math.sin(angle)) - facing * (36 * math.cos(angle)) + V(0, -10 + 18 * lift, 0)
-            local shoulder = center - facing * 29 + right * math.clamp(41 - dir.Magnitude * 0.2, 16, 39) + V(0, 24, 0)
-            local aimAt = center + facing * math.clamp(dir.Magnitude * 0.36, 16, 39) + right * (4 + (if d.seat == "Right" then 5 * m.aim else 0))
-            view(deck:Lerp(shoulder, blend), (center + V(0, 2 * lift, 0)):Lerp(aimAt, blend), 52 + 9 * blend, dt, true, 0)
+            local angle = 1.44 - lift * 0.62
+            local deck = center + right * (36 * math.sin(angle)) - facing * (36 * math.cos(angle)) + V(0, -9 + 18 * lift, 0)
+            local lowLook = center + V(0, -4 + 6 * lift, 0)
+            view(deck:Lerp(combatPos, blend), lowLook:Lerp(combatFocus, blend), 55 + 6 * blend, safeDt, true, 0)
         elseif cinKind == "FirstBreak" then
-            local cPos = center + right * 32 - facing * 14 + V(0, 7, 0) + shakeVec * 0.5
-            view(cPos, (center + target) * 0.5 + V(0, 2, 0), 52, dt, false, sroll * 0.5)
+            -- Hòa vào/ra mềm từ góc vai chuẩn sang góc cận phá giáp (tránh đổi cỡ cảnh gắt)
+            local ease = math.sin(cinU * math.pi)
+            local breakPos = center + right * 32 - facing * 14 + V(0, 11, 0)
+            local breakLook = (center + target) * 0.5 + V(0, 2, 0)
+            view(combatPos:Lerp(breakPos, ease * 0.65) + shakeVec * 0.4, combatFocus:Lerp(breakLook, ease * 0.7), 61 - 5 * ease, safeDt, false, sroll * 0.35)
         elseif cinKind == "Victory" then
             local ang = cinU * 2.1
             local cPos = center + V(math.sin(ang) * 44, 14, math.cos(ang) * 44)
-            view(cPos, center + V(0, 3, 0), 50, dt, false, 0)
+            view(cPos, center + V(0, 3, 0), 52, safeDt, false, 0)
         else
-            local cPos = center + right * 42 + V(0, 6, 0) + shakeVec * 0.4
-            view(cPos, (center + target) * 0.5, 55, dt, false, sroll * 0.4)
+            local ease = math.sin(cinU * math.pi)
+            local finPos = center + right * 38 - facing * 10 + V(0, 12, 0)
+            local finLook = (center + target) * 0.5
+            view(combatPos:Lerp(finPos, ease * 0.55) + shakeVec * 0.35, combatFocus:Lerp(finLook, ease * 0.65), 61 - 4 * ease, safeDt, false, sroll * 0.3)
         end
     elseif state.cockpit and not state.watch then
-        local eye = center + V(0, 8, 0) + facing * 6 + shakeVec * 0.45
-        view(eye, eye + facing * 40 + V(0, -5, 0), 82, dt, true, sroll * 0.6)
+        -- Camera buồng lái ổn định: giảm nghiêng chống chóng mặt & bám rõ mục tiêu phía trước
+        local eye = center + V(0, 8, 0) + facing * 6 + shakeVec * 0.26
+        local cockRoll = math.clamp(sroll * 0.28, -0.008, 0.008)
+        local cockLook = (eye + facing * 42 + V(0, -3.5, 0)):Lerp(target + V(0, 2, 0), 0.35)
+        view(eye, cockLook, 76, safeDt, true, cockRoll)
     else
-        local radius = math.clamp(dir.Magnitude * 0.36, 16, 39)
-        local focus = center + facing * radius + right * (4 + (if d.seat == "Right" then 5 * m.aim else 0))
-        local side = if state.watch then -41 else math.clamp(41 - dir.Magnitude * 0.2, 16, 39)
-        local pos = center - facing * 29 + right * side + V(0, if state.watch then 12 else 24, 0) + shakeVec
+        local pos = combatPos + shakeVec
         local targetFov = if state.watch
             then 54
             elseif not state.lite and not reduceFx and (m.dash or 0) > t then 64.5
             elseif not state.lite and not reduceFx and ((m.od or 0) > t or m.mode == "Critical") then 63
             else 61
-        view(pos, focus + V(0, sy * 0.5, 0), targetFov, dt, false, sroll)
+        view(pos, combatFocus + V(0, sy * 0.5, 0), targetFov, safeDt, false, sroll)
     end
 end
 Run:BindToRenderStep("TSBridge", Enum.RenderPriority.Camera.Value + 1, update)
@@ -9727,20 +10185,26 @@ function W.place(p: Part, x: number, z: number, h: number)
 end
 function W.build()
     local L = game:GetService("Lighting")
-    L.ClockTime = 5.9
-    L.Brightness = 2
-    L.EnvironmentDiffuseScale = 0.48
-    L.EnvironmentSpecularScale = 0.65
-    L.Ambient = rgb("8197ad")
-    L.OutdoorAmbient = rgb("9badbe")
-    L.FogColor = rgb("405977")
-    L.FogStart = 135
-    L.FogEnd = 600
+    L.ClockTime = 5.95
+    L.Brightness = 2.25
+    L.EnvironmentDiffuseScale = 0.56
+    L.EnvironmentSpecularScale = 0.72
+    L.Ambient = rgb("8ba3ba")
+    L.OutdoorAmbient = rgb("a4b8ca")
+    L.FogColor = rgb("445f7e")
+    L.FogStart = 145
+    L.FogEnd = 620
     local bloom = Instance.new("BloomEffect")
-    bloom.Intensity = 0.4
-    bloom.Size = 22
+    bloom.Intensity = 0.38
+    bloom.Size = 20
     bloom.Threshold = 1.25
     bloom.Parent = L
+    local cc = Instance.new("ColorCorrectionEffect")
+    cc.Brightness = 0.04
+    cc.Contrast = 0.07
+    cc.Saturation = 0.06
+    cc.TintColor = rgb("edf7ff")
+    cc.Parent = L
     local root = Instance.new("Folder")
     root.Name = "Bến 07  •  Đông Hải"
     root.Parent = workspace
@@ -9766,14 +10230,24 @@ function W.build()
     end
     local pins: { any } = {}
     local floods: { any } = {}
+    local floodEdges: { any } = {}
+    local emergencyLamps: { any } = {}
     local lamps: { any } = {}
     local bridge: { any } = {}
     for _, sign in ipairs({ -1, 1 }) do
         for _, x in ipairs({ 70, 139 }) do
             box(sign * x, 0.04, 0, 0.6, 0.08, 309, if x == 70 then pale else amber)
             for i = -6, 6 do
-                box(sign * (x + 1), 0.06, 24 * i, 1.5, 0.09, 8, if x == 70 then amber else cyan, true)
+                local strip = box(sign * (x + 1), 0.06, 24 * i, 1.5, 0.09, 8, if x == 70 then amber else cyan, true)
+                if x == 70 then
+                    table.insert(floodEdges, strip)
+                end
             end
+        end
+        for _, ez in ipairs({ -56, 56 }) do
+            local emgLight = box(sign * 24, 0.09, ez, 2.2, 0.1, 12, amber, true)
+            emgLight.Transparency = 0.85
+            table.insert(emergencyLamps, emgLight)
         end
         for i = -5, 5 do
             box(sign * 22, 0.06, 28 * i, 0.48, 0.09, 14, pale)
@@ -9918,6 +10392,7 @@ function W.build()
     local last = 0
     return function(s: any, lite: boolean)
         particles.Enabled = not lite
+        cc.Enabled = not lite
         local t = if s then s.t else 0
         if s and (s.enemy.state == "Wind" or s.enemy.state == "Dive") then
             local e = s.enemy
@@ -9927,7 +10402,11 @@ function W.build()
             local v = math.clamp((e.untilAt - t) / e.duration, 0.02, 1) * r
             inner.Size = V(0.2, v, v)
             W.place(inner, e.tx, e.tz, 2.52)
-            tele.Color = if e.attack == "Shock" then rgb("d74fff") else rgb("f82746")
+            tele.Color = if e.attack == "Crush" and e.exposed
+                then cyan
+                elseif e.attack == "Shock" or e.unblockable == true then rgb("d74fff")
+                else rgb("f82746")
+            inner.Color = if e.attack == "Crush" and e.struck then rgb("49f0a0") else amber
         else
             W.place(tele, 0, 0, -30)
             W.place(inner, 0, 0, -30)
@@ -9936,19 +10415,28 @@ function W.build()
             return
         end
         last = t
+        local flooded = s ~= nil and (s.flood == true or s.branch == "Rail")
+        local darkNow = s ~= nil and (s.blackout or 0) > t
         for i, p in ipairs(pins) do
             p.Parent = if not s or s.pins[i] then root else nil
         end
         for _, p in ipairs(floods) do
-            p.Transparency = if s and (s.flood or s.branch == "Rail") then 0.34 else 1
+            p.Transparency = if flooded then 0.34 else 1
+        end
+        for _, p in ipairs(floodEdges) do
+            p.Color = if flooded then cyan else amber
         end
         for _, p in ipairs(bridge) do
             p.Transparency = if s and s.branch == "Rail" then 1 else 0
         end
         for _, p in ipairs(lamps) do
-            p.Transparency = if s and s.blackout > t then 1 else 0
+            p.Transparency = if darkNow then 1 else 0
         end
-        L.Brightness = if s and s.blackout > t then 0.6 else 2
+        for _, p in ipairs(emergencyLamps) do
+            p.Transparency = if darkNow then 0.08 else 0.85
+        end
+        L.Brightness = if darkNow then 0.75 else 2.25
+        L.FogEnd = if darkNow then 400 elseif lite then 660 else 600
         cart:PivotTo(F(if s then s.cart else -40, 2.5, 90))
         W.place(
             evac,
@@ -9984,10 +10472,12 @@ local colOverdrive = Color3.fromHex("8cfaff")
 local colHot = Color3.fromHex("ff334b")
 local colVent = Color3.fromHex("a8f2ff")
 local colDead = Color3.fromHex("263440")
+local colLowPower = Color3.fromHex("3c5e6e")
 local colCoreOpen = Color3.fromHex("ffef66")
 local colWarnRush = Color3.fromHex("ff6b3d")
 local colWarnShock = Color3.fromHex("e04dff")
 local colWarnAcid = Color3.fromHex("baff3b")
+local colRoar = Color3.fromHex("ff5296")
 local neon = Enum.Material.Neon
 local SIDES = { -1, 1 }
 
@@ -10221,6 +10711,9 @@ local function rig(foe: boolean, id: number, tint: number?)
     local lastBeat = -1
     local lastLightKey = ""
     local lastPlateState = 0
+    local lastPhase = 1
+    local lastFoeT = -1
+    local roarUntil = 0
     local rayTimer = 0
 
     local feet: { [number]: M.FootState } = {
@@ -10294,6 +10787,9 @@ local function rig(foe: boolean, id: number, tint: number?)
             elseif venting then
                 lightCol = colVent
                 lightKey = "Vent"
+            elseif (m.energy or 100) < 10 then
+                lightCol = colLowPower
+                lightKey = "LowPwr"
             elseif (m.chest or 100) < 30 and math.sin(t * 19) > 0.65 then
                 lightCol = colDead
                 lightKey = "ChestFlicker"
@@ -10310,10 +10806,16 @@ local function rig(foe: boolean, id: number, tint: number?)
                 dipSpring.velocity -= 6 * profile.mass
             end
 
-            -- 3. Đường cong chiến đấu 4 pha đồng bộ chính xác với start/when/ready của server
+            -- 3. Đường cong chiến đấu 4 pha + Chuỗi 3 đòn + Song đao Striker nhát chém thứ 2
             local act = m.action or ""
-            local strike = M.strikeCurveInto(strikeBuf, act, t, m.start or 0, m.when or 0, m.ready or 0, profile.mass)
+            local chainStep = m.chain or 0
+            local finisherMult = if (act == "Left" or act == "Right") and chainStep >= 3 then 1.24 else 1.0
+            local strike = M.strikeCurveInto(strikeBuf, act, t, m.start or 0, m.when or 0, m.ready or 0, profile.mass * finisherMult)
             local lead = if act == "Left" or act == "Pin" then -1 else 1
+            local reelAmt = if (m.reel or 0) > t then M.clamp((m.reel - t) / 0.3, 0, 1) else 0
+            local bladeEcho = if id == 2 and (act == "Left" or act == "Right") and not guarding
+                then M.bladeEchoCurve(t, m.when or 0, 0.14)
+                else 0
             local braced = guarding or act == "Pin" or act == "Gun" or act == "Burst" or act == "Pull"
 
             -- 4. Khóa bàn chân + Raycast địa hình (chỉ ở LOD 0)
@@ -10403,19 +10905,20 @@ local function rig(foe: boolean, id: number, tint: number?)
             local pelvis = F(0, pelvisY, 0) * A(pelvisPitch, hipYaw, swayRoll)
             pose.pelvis = pelvis
 
-            local targetTorsoYaw = lead * strike.torsoTwist + (m.aim or 0) * 0.34
+            local targetTorsoYaw = lead * (strike.torsoTwist * finisherMult - bladeEcho * 0.52) + (m.aim or 0) * 0.34
             local torsoYaw = M.springStep(torsoYawSpring, targetTorsoYaw, profile.torsoLag * 9, profile.damping, safeDt)
             local targetTorsoPitch = -0.10 * fwdVel
                 - (if dashing then 0.16 elseif venting then 0.20 elseif act == "Pull" then -0.18 else 0)
                 + hit * 0.22
+                + reelAmt * 0.28
                 + strike.recoil * 0.20
                 - fall * 0.35
             local torsoPitch = M.springStep(pitchSpring, targetTorsoPitch, profile.stiffness * 0.9, profile.damping, safeDt)
             local torso = pelvis * F(0, 4.9, 0) * A(torsoPitch, torsoYaw - hipYaw, -swayRoll * 0.32 - latVel * 0.06)
             pose.body = torso
 
-            local headPitch = (if venting then 0.18 else 0) + (if fall > 0 then -0.45 else 0) + hit * 0.15
-            pose.head = torso * F(0, 5.4, -0.25) * A(headPitch, (m.aim or 0) * 0.32, 0)
+            local headPitch = (if venting then 0.18 else 0) + (if fall > 0 then -0.45 else 0) + hit * 0.15 + reelAmt * 0.18
+            pose.head = torso * F(0, 5.4, -0.25) * A(headPitch, (m.aim or 0) * 0.32 + reelAmt * math.sin(t * 28) * 0.12, 0)
 
             -- 6. Giải IK chân 2 đoạn + góc bàn chân tự nhiên khi nhấc/đón đất + Piston cơ khí co giãn
             for _, i in ipairs(SIDES) do
@@ -10448,7 +10951,11 @@ local function rig(foe: boolean, id: number, tint: number?)
 
             for _, i in ipairs(SIDES) do
                 local isStrikeArm = (i == lead) or act == "Pin" or act == "Pull" or act == "Burst" or act == "Finish"
-                local armExt = if isStrikeArm then strike.extension else -strike.extension * 0.28
+                local echoArm = if i == -lead then bladeEcho else 0
+                local armExt = if isStrikeArm
+                    then strike.extension * finisherMult
+                    elseif echoArm > 0 then echoArm * 1.15
+                    else -strike.extension * 0.28
                 local recoilPull = if (i == 1 or act == "Burst") then strike.recoil else 0
                 local dmgDroop = if armDamaged and i == 1 and not isStrikeArm
                     then -0.34 + math.sin(t * 16) * 0.05
@@ -10463,6 +10970,7 @@ local function rig(foe: boolean, id: number, tint: number?)
                     - guardPush
                     - 0.52 * dashAmt
                     - 0.25 * ventAmt
+                    - 0.35 * reelAmt
                     + (if act == "Pin" then 0.25 elseif act == "Pull" then -0.20 * armExt else 0)
                     + dmgDroop
 
@@ -10471,6 +10979,8 @@ local function rig(foe: boolean, id: number, tint: number?)
                         0.15
                         + 0.22 * guardAmt
                         + 0.36 * ventAmt
+                        + 0.34 * reelAmt
+                        - 0.48 * echoArm
                         + (if act == "Burst" then 0.42 * math.max(0, 1 - armExt) else 0)
                         - (if act == "Pin" then 0.24 else 0)
                         + (if armDamaged and i == 1 then 0.18 else 0)
@@ -10492,23 +11002,53 @@ local function rig(foe: boolean, id: number, tint: number?)
                 pose["hand" .. i] = armCf * F(0, -5.1, 0) * A(elPitch, 0, elRoll)
             end
         else
-            -- QUÁI VẬT (Razorback, Venomjaw, Leviathan): quán tính, báo đòn, giáp vỡ & lộ lõi
+            -- QUÁI VẬT & BOSS (Razorback, Venomjaw, Leviathan): quán tính, báo đòn, Crush, chuyển pha gầm, trượt đà, nhảy né, giáp vỡ & lộ lõi
             local wind = if m.state == "Wind" then 1 else 0
+            local isCrush = wind > 0 and m.attack == "Crush"
             local dive = m.state == "Dive"
             local airborne = (m.air or 0) > t
             local stunned = (m.stun or 0) > t
             local limp = (m.limp or 0) > t
             local tailBroken = (m.tail or 0) > t
-            local coreOpened = (m.opened or 0) > t
+            local coreOpened = (m.opened or 0) > t or (isCrush and m.exposed == true)
+            local skidding = (m.skidUntil or 0) > t
+            local hopping = (m.hopUntil or 0) > t
+            local poiseHigh = (m.poiseMax or 0) > 0 and ((m.poise or 0) / math.max(1, m.poiseMax)) >= 0.75
 
-            -- Báo loại đòn trực tiếp qua đèn sống lưng/mắt quái vật để đọc nhanh trên màn hình nhỏ
+            -- Phát hiện chuyển pha Leviathan để kích hoạt hoạt ảnh gầm 1.4s (tự reset nếu t nhảy ngược khi Replay)
+            local curPhase = m.phase or 1
+            if t < lastFoeT or roarUntil - t > 2.0 then
+                roarUntil = 0
+                lastPhase = curPhase
+            elseif id == 3 and curPhase > lastPhase then
+                roarUntil = t + 1.4
+            end
+            lastFoeT = t
+            lastPhase = curPhase
+            local roaring = roarUntil > t
+
+            -- Báo loại đòn trực tiếp qua đèn sống lưng/mắt quái vật (đồng bộ 100% e.unblockable & Crush)
             local foeCol = accent
             local foeKey = "FoeBase"
             if m.hp <= 0 then
                 foeCol = colDead
                 foeKey = "FoeDead"
+            elseif roaring then
+                foeCol = colRoar
+                foeKey = "FoeRoar"
+            elseif isCrush then
+                if m.struck then
+                    foeCol = colOverdrive
+                    foeKey = "FoeCrushStruck"
+                elseif m.exposed then
+                    foeCol = colCoreOpen
+                    foeKey = "FoeCrushExp"
+                else
+                    foeCol = colWarnShock
+                    foeKey = "FoeCrush"
+                end
             elseif wind > 0 then
-                if m.attack == "Shock" then
+                if m.attack == "Shock" or m.unblockable == true then
                     foeCol = colWarnShock
                     foeKey = "FoeShock"
                 elseif m.attack == "Acid" then
@@ -10521,12 +11061,13 @@ local function rig(foe: boolean, id: number, tint: number?)
             end
             applyLights(foeCol, foeKey)
 
-            -- Phản ánh vỡ giáp từng bộ phận (plates[1..3]) trực tiếp lên mô hình 3D
+            -- Phản ánh vỡ giáp từng bộ phận (plates[1..3]) & lõi Crush/opened trực tiếp lên mô hình 3D
             local plates = m.plates
             local plateMask = (if plates and (plates[1] or 1) <= 0 then 1 else 0)
                 + (if plates and (plates[2] or 1) <= 0 then 2 else 0)
                 + (if plates and (plates[3] or 1) <= 0 then 4 else 0)
                 + (if coreOpened then 8 else 0)
+                + (if isCrush and m.struck then 16 else 0)
             if plateMask ~= lastPlateState then
                 lastPlateState = plateMask
                 for g = 1, 3 do
@@ -10536,36 +11077,52 @@ local function rig(foe: boolean, id: number, tint: number?)
                     end
                 end
                 for _, p in ipairs(chestCoreLit) do
-                    p.Color = if coreOpened then colCoreOpen else accent
+                    p.Color = if isCrush and m.struck then colOverdrive elseif coreOpened then colCoreOpen else accent
                 end
             end
 
+            local hopArc = if hopping then math.sin(M.clamp((m.hopUntil - t) / 0.2, 0, 1) * math.pi) * 3.4 else 0
+            local crushLift = if isCrush then 3.2 else 0
+            local roarLift = if roaring then 2.4 else 0
             local height = if dive
                 then -21
                 elseif m.hp <= 0 then 1.2
                 elseif airborne then 16.5 + math.sin(t * 9) * 1.1
-                else 8.0 + math.sin(t * 3) * 0.28 - wind * 1.35 - (if limp then 0.8 else 0)
+                else 8.0 + math.sin(t * 3) * 0.28 + hopArc + crushLift + roarLift - (if isCrush then 0 else wind * 1.35) - (if limp then 0.8 else 0) - (if skidding then 1.1 else 0)
 
             local spineTwist = hit * 0.42 * (if math.sin(t * 17) >= 0 then 1 else -1)
+                + (if skidding then 0.26 else 0)
             local bodyPitch = hit * 0.34
-                - 0.22 * wind
+                + (if isCrush then 0.36 elseif roaring then 0.32 else -0.22 * wind)
+                + (if skidding then -0.28 else 0)
                 + (if airborne then 0.48 elseif dive then -0.55 elseif stunned then -0.25 else 0)
             local bodyRoll = if stunned
                 then math.sin(t * 11) * 0.28
+                elseif skidding then 0.26
+                elseif roaring then math.sin(t * 22) * 0.08
                 elseif limp then 0.14 + math.sin(step) * 0.12
                 else math.sin(step) * 0.068
 
             local body = F(0, height, 0) * A(bodyPitch, spineTwist, bodyRoll)
             pose.body = body
+            local headShake = if poiseHigh then math.sin(t * 14) * 0.18 else 0
             pose.head = body
                 * F(0, 1, -9)
-                * A(0.42 * wind + 0.24 * hit - (if stunned then 0.32 else 0), 0.14 * math.sin(t) - spineTwist * 0.5, 0)
-            pose.jaw = pose.head * F(0, -2, 0) * A(-0.24 - 0.62 * wind - 0.2 * hit, 0, 0)
+                * A(
+                    (if roaring then 0.55 elseif isCrush then 0.35 else 0.42 * wind) + 0.24 * hit - (if stunned then 0.32 else 0),
+                    0.14 * math.sin(t) - spineTwist * 0.5 + headShake,
+                    0
+                )
+            pose.jaw = pose.head * F(0, -2, 0) * A(-0.24 - (if roaring then 0.85 else 0.62 * wind) - 0.2 * hit, 0, 0)
 
             local pawSwing = if limp then 0.32 else 0.55
             for _, i in ipairs(SIDES) do
                 for _, k in ipairs(SIDES) do
-                    local flail = if airborne then math.sin(t * 15 + i + k) * 0.75 else i * k * pawSwing * math.sin(step)
+                    local flail = if airborne
+                        then math.sin(t * 15 + i + k) * 0.75
+                        elseif isCrush and k == -1 then 1.15 -- Hai chi trước giơ cao chuẩn bị Nghiền
+                        elseif skidding then -0.55
+                        else i * k * pawSwing * math.sin(step)
                     pose["paw" .. i .. k] = body * F(i * 5, 0, k * 5.6) * A(flail, 0, 0)
                 end
             end
