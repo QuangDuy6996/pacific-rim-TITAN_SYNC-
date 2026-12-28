@@ -131,6 +131,17 @@
   - Loại bỏ cấp phát table trong vòng lặp `Rig.draw` (`SIDES` hằng số, `strikeCurveInto` ghi trực tiếp vào buffer cấp phát sẵn) và thêm `Rig.destroy()` dọn sạch tham chiếu khi hủy/tái đấu.
   - Bổ sung kiểm thử rò rỉ `tests/perf_leak.luau` chạy 10 lượt vào trận / chiến đấu / về Hangar liên tiếp xen kẽ `Lite` và `Cinema`.
 
+## 2.5. Đợt rà soát sâu, sửa lỗi hình học & hoàn thiện tỉ mỉ (Polish Pass)
+- **Commit:** `c606ad7` — `Polish Phase 1-2: fix yawBasis FX coords, directional lean, UI dirty-check, Hangar stats, range/pin/FPS and dynamic FOV`
+- **Các lỗi đã tự phát hiện & sửa triệt để:**
+  - Sửa lệch dấu trục X khi xoay `m.yaw` trong `Effects.luau` (vị trí bước chân & lóe đầu nòng Plasma) bằng hàm cơ sở chuẩn `AnimMath.yawBasis(yaw)` khớp tuyệt đối với `CFrame.Angles(0, -yaw, 0)`, kèm unit test trong `tests/anim_fx.luau`.
+- **Nâng cấp chi tiết & tối ưu bổ sung:**
+  - **Hoạt ảnh (`Rig.luau`):** Nghiêng thân đúng theo vector vận tốc tiến/lùi/lướt ngang (`vx, vz`), xoay góc mũi bàn chân tự nhiên khi nhấc bước và phẳng tuyệt đối khi chạm đất, phản lực nảy tay khi chạm đòn & đẩy khiên khi đỡ, đổi màu đèn sống lưng/mắt quái vật theo loại đòn sắp ra (`Rush` cam, `Shock` tím, `Acid` xanh lục), tối ưu đường đi nhẹ cho `LOD 2`.
+  - **Hiệu ứng (`Effects.luau`):** Thêm vệt phản lực `Dash` sau lưng mech, xung kích bùng sáng khi kích hoạt `Overdrive`/`Critical`, hạt xanh ngọc khi `Repair`, và biến thiên pitch âm thanh bước chân/va chạm.
+  - **UI/UX & Hiệu năng HUD (`Hud.luau`, `HudLocale.luau`):** Thêm cơ chế dirty-check `setText` tránh gán lặp `.Text` mỗi gói mạng; thêm 3 thanh so sánh trực quan `GIÁP / TỐC / LỰC` trên Hangar; thêm nút đóng `✕` trực tiếp cho Kho đồ, Menu lệnh và Bảng tín hiệu; hiển thị trạng thái **tầm đánh** (`CẬN CHIẾN <=38 / TẦM KÉO <=78 / TẦM PHÁO <=230 / NGOÀI TẦM`) trên thẻ mục tiêu; báo trước **chi phí PIN** (`LƯỚT 20 • PHÁO 30`); hit-flash viền đỏ nhẹ khi nhận đòn (tự tắt khi bật Giảm hiệu ứng); và **đồng hồ FPS thực tế** đo bằng trung bình trượt EMA của `dt` (cập nhật mỗi 0,35s) để hỗ trợ nghiệm thu trực tiếp trên Studio.
+  - **Camera & Vũ khí (`Play.client.luau`):** Phân biệt chùm `Gun` (cyan, dày 1,35) với `Reactor Burst` (cam-vàng, dày 2,35); thêm Dynamic FOV tinh tế (`64,5°` khi Dash, `63°` khi Overdrive/Critical, khóa cứng `61°` ở Lite/Giảm hiệu ứng); kẹp độ cao camera `Y >= 4,5` chống tụt xuống sàn.
+- **Kiểm thử xác nhận lại:** `luau-analyze` (0 lỗi), `tests/anim_fx.luau` (PASS + `yawBasis`), `tests/hud_ui.luau` (PASS), `tools/build.py` (PASS, 6 KLOC → 222 KB, 19/19 script khớp nguồn), `lune run tests/perf_leak` (PASS 10 trận liên tiếp, `0 runtime Instance.new`, `parts=702/779`, `connections=88`).
+
 ---
 
 ## Tổng hợp kết quả kiểm thử Giai đoạn 2 (Mô phỏng ngoại tuyến)
