@@ -14,6 +14,9 @@ local colHot = Color3.fromHex("ff334b")
 local colVent = Color3.fromHex("a8f2ff")
 local colDead = Color3.fromHex("263440")
 local colCoreOpen = Color3.fromHex("ffef66")
+local colWarnRush = Color3.fromHex("ff6b3d")
+local colWarnShock = Color3.fromHex("e04dff")
+local colWarnAcid = Color3.fromHex("baff3b")
 local neon = Enum.Material.Neon
 local SIDES = { -1, 1 }
 
@@ -256,6 +259,7 @@ local function rig(foe: boolean, id: number, tint: number?)
     local footLocalX: { [number]: number } = { [-1] = -2.58, [1] = 2.58 }
     local footLocalY: { [number]: number } = { [-1] = 0, [1] = 0 }
     local footLocalZ: { [number]: number } = { [-1] = 0, [1] = 0 }
+    local footLifted: { [number]: number } = { [-1] = 0, [1] = 0 }
     local strikeBuf: M.StrikeSample = {
         phase = 0,
         extension = 0,
@@ -360,40 +364,55 @@ local function rig(foe: boolean, id: number, tint: number?)
 
             for _, i in ipairs(SIDES) do
                 local limpScale = if legDamaged and i == 1 then 0.55 else 1
-                local wx, wz, lift, _ = M.updateFootLock(
-                    feet[i],
-                    i,
-                    step,
-                    walk,
-                    basePos.X,
-                    basePos.Z,
-                    fX,
-                    fZ,
-                    rX,
-                    rZ,
-                    2.58 * S,
-                    profile.strideLen * S * limpScale,
-                    profile.liftHeight * limpScale,
-                    braced or fall > 0,
-                    safeDt
-                )
-                if doRay then
-                    feet[i].groundY = sampleGround(wx, wz)
-                elseif detail > 0 then
-                    feet[i].groundY = 0
+                if detail >= 2 then
+                    -- LOD 2: bỏ foot-lock & Raycast để tiết kiệm CPU nhưng giữ nhịp bước rõ ràng
+                    local swing = i * math.sin(step) * walk * limpScale
+                    local lift = math.max(0, i * math.cos(step)) * walk * profile.liftHeight * limpScale
+                    footLocalX[i] = i * 2.58
+                    footLocalZ[i] = M.clamp(swing * profile.strideLen, -5.2, 5.2)
+                    footLocalY[i] = lift
+                    footLifted[i] = lift
+                else
+                    local wx, wz, lift, _ = M.updateFootLock(
+                        feet[i],
+                        i,
+                        step,
+                        walk,
+                        basePos.X,
+                        basePos.Z,
+                        fX,
+                        fZ,
+                        rX,
+                        rZ,
+                        2.58 * S,
+                        profile.strideLen * S * limpScale,
+                        profile.liftHeight * limpScale,
+                        braced or fall > 0,
+                        safeDt
+                    )
+                    if doRay then
+                        feet[i].groundY = sampleGround(wx, wz)
+                    elseif detail > 0 then
+                        feet[i].groundY = 0
+                    end
+                    local gyLocal = feet[i].groundY / S
+                    if gyLocal < minGroundLocal then
+                        minGroundLocal = gyLocal
+                    end
+                    local dx = wx - basePos.X
+                    local dz = wz - basePos.Z
+                    footLocalX[i] = M.clamp((dx * rX + dz * rZ) / S, i * 2.58 - 1.2, i * 2.58 + 1.2)
+                    footLocalZ[i] = M.clamp(-(dx * fX + dz * fZ) / S, -5.2, 5.2)
+                    footLocalY[i] = gyLocal + lift
+                    footLifted[i] = lift
                 end
-                local gyLocal = feet[i].groundY / S
-                if gyLocal < minGroundLocal then
-                    minGroundLocal = gyLocal
-                end
-                local dx = wx - basePos.X
-                local dz = wz - basePos.Z
-                footLocalX[i] = M.clamp((dx * rX + dz * rZ) / S, i * 2.58 - 1.2, i * 2.58 + 1.2)
-                footLocalZ[i] = M.clamp(-(dx * fX + dz * fZ) / S, -5.2, 5.2)
-                footLocalY[i] = gyLocal + lift
             end
 
-            -- 5. Tính trọng tâm Hông (pelvis) & Thân trên (torso có độ trễ quán tính)
+            -- 5. Tính trọng tâm Hông (pelvis) & Thân trên (torso có độ trễ quán tính + nghiêng theo hướng vận tốc thực)
+            local vx, vz = m.vx or 0, m.vz or 0
+            local fwdVel = M.clamp((vx * fX + vz * fZ) / 30, -1, 1.4)
+            local latVel = M.clamp((vx * rX + vz * rZ) / 30, -1.2, 1.2)
+
             local targetDip = -strike.weightDrop
                 - (if venting then 1.05 elseif guarding then 0.65 elseif dashing then 0.85 else 0)
                 - (if legDamaged then 0.55 else 0)
@@ -404,29 +423,30 @@ local function rig(foe: boolean, id: number, tint: number?)
             local stepBob = -math.abs(math.cos(step)) * walk * profile.dipDepth
             local pelvisY = 12.1 + dynDip + idleBreath + stepBob
 
-            -- Hông xoay dẫn trước vai khi tung đòn; thân trên bám theo có độ trễ theo khối lượng
+            -- Hông xoay dẫn trước vai khi tung đòn; thân trên nghiêng đúng hướng tiến/lùi/lướt ngang
             local hipYaw = lead * strike.hipLead + (m.aim or 0) * 0.12
             local swayRoll = walk * (0.045 * profile.mass) * math.sin(step)
+                - latVel * (if dashing then 0.24 else 0.11)
                 + (if legDamaged then 0.11 else 0)
-            local pelvisPitch = -0.07 * walk - (if dashing then 0.24 else 0) + hit * 0.14 - fall * 0.42
+            local pelvisPitch = -0.09 * fwdVel - (if dashing then 0.16 else 0) + hit * 0.14 - fall * 0.42
             local pelvis = F(0, pelvisY, 0) * A(pelvisPitch, hipYaw, swayRoll)
             pose.pelvis = pelvis
 
             local targetTorsoYaw = lead * strike.torsoTwist + (m.aim or 0) * 0.34
             local torsoYaw = M.springStep(torsoYawSpring, targetTorsoYaw, profile.torsoLag * 9, profile.damping, safeDt)
-            local targetTorsoPitch = -0.08 * walk
-                - (if dashing then 0.22 elseif venting then 0.20 elseif act == "Pull" then -0.18 else 0)
+            local targetTorsoPitch = -0.10 * fwdVel
+                - (if dashing then 0.16 elseif venting then 0.20 elseif act == "Pull" then -0.18 else 0)
                 + hit * 0.22
                 + strike.recoil * 0.20
                 - fall * 0.35
             local torsoPitch = M.springStep(pitchSpring, targetTorsoPitch, profile.stiffness * 0.9, profile.damping, safeDt)
-            local torso = pelvis * F(0, 4.9, 0) * A(torsoPitch, torsoYaw - hipYaw, -swayRoll * 0.35)
+            local torso = pelvis * F(0, 4.9, 0) * A(torsoPitch, torsoYaw - hipYaw, -swayRoll * 0.32 - latVel * 0.06)
             pose.body = torso
 
             local headPitch = (if venting then 0.18 else 0) + (if fall > 0 then -0.45 else 0) + hit * 0.15
             pose.head = torso * F(0, 5.4, -0.25) * A(headPitch, (m.aim or 0) * 0.32, 0)
 
-            -- 6. Giải IK chân 2 đoạn + Piston cơ khí co giãn
+            -- 6. Giải IK chân 2 đoạn + góc bàn chân tự nhiên khi nhấc/đón đất + Piston cơ khí co giãn
             for _, i in ipairs(SIDES) do
                 local hipPos = V(i * 2.58, pelvisY, 0)
                 local footPos = V(footLocalX[i], footLocalY[i], footLocalZ[i])
@@ -434,19 +454,26 @@ local function rig(foe: boolean, id: number, tint: number?)
                 local kneePos = V(i * 2.58, ky, kz)
                 pose["hip" .. i] = F(hipPos) * A(hipPitch, 0, 0)
                 pose["shin" .. i] = F(kneePos) * A(shinPitch, 0, 0)
-                pose["foot" .. i] = F(footPos) * A(0, 0, 0)
+                local toePitch = if footLifted[i] > 0.08
+                    then -i * math.sin(step) * 0.24 * M.clamp(footLifted[i] / 1.5, 0, 1)
+                    else 0
+                pose["foot" .. i] = F(footPos) * A(toePitch, 0, 0)
 
                 -- Piston cơ khí trượt theo góc gập đầu gối (độ nén thực)
                 local bendRatio = M.clamp((hipPitch - shinPitch) * 0.7, -0.45, 0.85)
                 pose["piston" .. i] = pose["shin" .. i] * F(i * 1.94, -1.15 - bendRatio * 0.75, 0.52)
             end
 
-            -- 7. Hoạt ảnh vai & cánh tay phân biệt rõ mọi hành động (Đấm, Pháo, Đỡ, Ghìm, Kéo, Xả nhiệt, Lướt, Hỏng tay)
+            -- 7. Hoạt ảnh vai & cánh tay phân biệt rõ mọi hành động + phản lực va chạm & hấp thụ đỡ đòn
             local swingWalk = math.sin(step) * walk
             local guardAmt = if guarding then 1 else 0
             local ventAmt = if venting then 1 else 0
             local dashAmt = if dashing then 1 else 0
             local counterReady = if (m.counter or 0) > t then 1 else 0
+            local impactKick = if (m.impact or 0) > 0 and t - m.impact < 0.14
+                then (1 - (t - m.impact) / 0.14) * 0.22
+                else 0
+            local guardPush = if guarding and hit > 0 then hit * 0.28 else 0
 
             for _, i in ipairs(SIDES) do
                 local isStrikeArm = (i == lead) or act == "Pin" or act == "Pull" or act == "Burst" or act == "Finish"
@@ -459,8 +486,10 @@ local function rig(foe: boolean, id: number, tint: number?)
                 local shPitch = 0.10
                     + 0.28 * i * swingWalk
                     + 1.32 * armExt
+                    - (if isStrikeArm then impactKick else 0)
                     - 0.42 * recoilPull
                     + 0.88 * guardAmt
+                    - guardPush
                     - 0.52 * dashAmt
                     - 0.25 * ventAmt
                     + (if act == "Pin" then 0.25 elseif act == "Pull" then -0.20 * armExt else 0)
@@ -500,6 +529,26 @@ local function rig(foe: boolean, id: number, tint: number?)
             local limp = (m.limp or 0) > t
             local tailBroken = (m.tail or 0) > t
             local coreOpened = (m.opened or 0) > t
+
+            -- Báo loại đòn trực tiếp qua đèn sống lưng/mắt quái vật để đọc nhanh trên màn hình nhỏ
+            local foeCol = accent
+            local foeKey = "FoeBase"
+            if m.hp <= 0 then
+                foeCol = colDead
+                foeKey = "FoeDead"
+            elseif wind > 0 then
+                if m.attack == "Shock" then
+                    foeCol = colWarnShock
+                    foeKey = "FoeShock"
+                elseif m.attack == "Acid" then
+                    foeCol = colWarnAcid
+                    foeKey = "FoeAcid"
+                else
+                    foeCol = colWarnRush
+                    foeKey = "FoeRush"
+                end
+            end
+            applyLights(foeCol, foeKey)
 
             -- Phản ánh vỡ giáp từng bộ phận (plates[1..3]) trực tiếp lên mô hình 3D
             local plates = m.plates

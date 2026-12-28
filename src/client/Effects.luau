@@ -2,6 +2,7 @@
 -- Hệ thống hiệu ứng chiến đấu dùng Object Pooling cố định + BulkMoveTo 1 lần/frame.
 -- Hoàn toàn cục bộ phía client, không tạo/hủy Instance trong trận và không che tín hiệu chiến đấu.
 local W = require(script.Parent.Port)
+local M = require(script.Parent.AnimMath)
 
 local V, F, A = Vector3.new, CFrame.new, CFrame.Angles
 local rgb = Color3.fromHex
@@ -20,6 +21,8 @@ local colPlasma = rgb("6cfef2")
 local colShock = rgb("ffde9b")
 local colWake = rgb("86d3ec")
 local colDive = rgb("38b2d8")
+local colHeal = rgb("49f0a0")
+local colCrit = rgb("ff6d36")
 
 local HIDDEN = F(0, -120, 0)
 local PIN_POS = { { -62, -55 }, { 62, -55 }, { -62, 55 }, { 62, 55 } }
@@ -231,6 +234,10 @@ return function()
     local lastCounter = 0
     local lastBreaks = 0
     local lastDive = false
+    local lastDash = 0
+    local lastOd = 0
+    local lastCrit = false
+    local lastAid = 0
     local lastPins = { true, true, true, true }
     local lastVentEmit = -5
     local lastDmgEmit = -5
@@ -281,6 +288,10 @@ return function()
             lastCounter = 0
             lastBreaks = 0
             lastDive = false
+            lastDash = 0
+            lastOd = 0
+            lastCrit = false
+            lastAid = 0
             for i = 1, 4 do
                 lastPins[i] = true
             end
@@ -290,6 +301,7 @@ return function()
 
         local lightFx = lite or (reduceFx == true)
         local shakeImpulse = 0
+        local fX, fZ, rX, rZ = M.yawBasis(m.yaw or 0)
 
         -- 1. Bước chân nặng -> Vòng sóng + Bụi sàn khô hoặc Nước bắn vùng ngập (nhánh Rail)
         local beat = math.floor((m.step or 0) / math.pi)
@@ -297,13 +309,13 @@ return function()
             lastBeat = beat
             wakeStart = time
             local side = if beat % 2 == 0 then -3.2 else 3.2
-            local cosY, sinY = math.cos(m.yaw), math.sin(m.yaw)
-            local sx = m.x + cosY * side
-            local sz = m.z + sinY * side
+            local sx = m.x + rX * side
+            local sz = m.z + rZ * side
             wakePos = V(sx, 0.25, sz)
             wakeFlood = s ~= nil and s.branch == "Rail" and math.abs(sx) > 70
             wake.Color = if wakeFlood then colSplash else colWake
             if clang.Play then
+                clang.PlaybackSpeed = 0.54 + (beat % 3) * 0.04
                 clang:Play()
             end
             shakeImpulse = math.max(shakeImpulse, if wakeFlood then 0.08 else 0.11)
@@ -337,6 +349,7 @@ return function()
             shock.Color = if m.action == "Gun" or m.action == "Burst" then colPlasma else colShock
             shockOrigin = V(e.x, 9.5, e.z)
             if boom.Play then
+                boom.PlaybackSpeed = 0.45 + ((math.floor(time * 10) % 3) * 0.03)
                 boom:Play()
             end
             shakeImpulse = math.max(shakeImpulse, if m.action == "Burst" or m.action == "Finish" then 0.52 else 0.32)
@@ -424,6 +437,82 @@ return function()
             end
         end
 
+        -- 7b. Phản lực lướt (`Dash`), Bùng sáng `Overdrive` / `Critical`, Hạt hồi máu `Repair`
+        local simNow = if s then s.t else time
+        if (m.dash or 0) > lastDash and (m.dash or 0) > simNow then
+            lastDash = m.dash
+            local jetN = if lightFx then 2 else 4
+            for i = 1, jetN do
+                local spread = (i - (jetN + 1) * 0.5) * 2.4
+                emitSpark(
+                    time,
+                    m.x - fX * 4.5 + rX * spread,
+                    12.5 + (i % 2) * 2.2,
+                    m.z - fZ * 4.5 + rZ * spread,
+                    -fX * 26 + rX * spread * 1.5,
+                    2,
+                    -fZ * 26 + rZ * spread * 1.5,
+                    0.26,
+                    4,
+                    colParry,
+                    0.35,
+                    2.6
+                )
+            end
+        elseif (m.dash or 0) < lastDash then
+            lastDash = m.dash or 0
+        end
+
+        if (m.od or 0) > lastOd and (m.od or 0) > simNow then
+            lastOd = m.od
+            shockStart = time
+            shockDur = 0.52
+            shockMaxR = 38
+            shock.Color = colParry
+            shockOrigin = V(m.x, 12, m.z)
+            shakeImpulse = math.max(shakeImpulse, 0.40)
+            burstSparks(time, m.x, 13, m.z, if lightFx then 6 else 12, 30, colParry, 0.50, 0.32, 2.4)
+        elseif (m.od or 0) < lastOd then
+            lastOd = m.od or 0
+        end
+
+        local isCrit = m.mode == "Critical"
+        if isCrit and not lastCrit then
+            shockStart = time
+            shockDur = 0.56
+            shockMaxR = 42
+            shock.Color = colCrit
+            shockOrigin = V(m.x, 12, m.z)
+            shakeImpulse = math.max(shakeImpulse, 0.50)
+            burstSparks(time, m.x, 13, m.z, if lightFx then 6 else 14, 34, colCrit, 0.54, 0.38, 2.5)
+        end
+        lastCrit = isCrit
+
+        if (m.aid or 0) > lastAid and (m.aid or 0) > simNow then
+            lastAid = m.aid
+            local healN = if lightFx then 2 else 5
+            for i = 1, healN do
+                local ang = i * (math.pi * 2 / healN)
+                emitPuff(
+                    time,
+                    m.x + math.sin(ang) * 5.2,
+                    7 + (i % 3) * 2.5,
+                    m.z + math.cos(ang) * 5.2,
+                    0,
+                    9,
+                    0,
+                    0.75,
+                    -2,
+                    colHeal,
+                    1.2,
+                    1.0,
+                    0.46
+                )
+            end
+        elseif (m.aid or 0) < lastAid then
+            lastAid = m.aid or 0
+        end
+
         -- 8. Khói & hơi nước xả nhiệt (`Vent`) hoặc quá nhiệt (`Hot` / `Lock`)
         local isVent = m.mode == "Vent"
         local isHot = m.mode == "Hot" or m.mode == "Lock" or (m.heat or 0) >= 85
@@ -492,20 +581,18 @@ return function()
         -- =====================================================================
         local activeCount = 0
 
-        -- Lóe đầu nòng Plasma khi bắn `Gun` / `Burst`
+        -- Lóe đầu nòng Plasma khi bắn `Gun` / `Burst` (dùng yawBasis chuẩn trục)
         local firing = (m.action == "Gun" or m.action == "Burst")
-            and (s and s.t or time) >= (m.when or 0) - 0.04
-            and (s and s.t or time) < (m.when or 0) + 0.16
+            and simNow >= (m.when or 0) - 0.04
+            and simNow < (m.when or 0) + 0.16
         if firing then
-            local fx = -math.sin(m.yaw)
-            local fz = -math.cos(m.yaw)
-            local rx = math.cos(m.yaw)
-            local rz = -math.sin(m.yaw)
-            local mx = m.x + rx * 7 + fx * 8.5
-            local mz = m.z + rz * 7 + fz * 8.5
+            local mx = m.x + rX * 7 + fX * 8.5
+            local mz = m.z + rZ * 7 + fZ * 8.5
             local pulse = 1 + math.sin(time * 48) * 0.25
-            muzzle.Size = V(2.8 * pulse, 2.8 * pulse, 2.8 * pulse)
-            muzzle.Transparency = 0.15
+            local sz = if m.action == "Burst" then 4.2 * pulse else 2.8 * pulse
+            muzzle.Color = if m.action == "Burst" then colCrit else colPlasma
+            muzzle.Size = V(sz, sz, sz)
+            muzzle.Transparency = 0.12
             poolFrames[muzzleIdx] = F(mx, 14.5, mz)
             activeCount += 1
         else

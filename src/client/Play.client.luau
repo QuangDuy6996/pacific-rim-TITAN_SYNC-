@@ -285,17 +285,22 @@ local function ensure(old: any, foe: boolean, keyId: number, tint: number?): any
     return built
 end
 local beam = W.box(workspace, V(1, 1, 1), F(0, -20, 0), Color3.fromHex("5fffea"), Enum.Material.Neon)
+local beamColGun = Color3.fromHex("5fffea")
+local beamColBurst = Color3.fromHex("ffb84d")
 local flare = W.box(workspace, V(1, 1, 1), F(0, -20, 0), Color3.fromHex("ffc958"), Enum.Material.Neon, "Ball")
 local hitTime = 0
 local lastHit = -1
 local flash = 0
+local curFov = 61
 local trauma = AnimMath.traumaNew()
 local function view(pos: Vector3, focus: Vector3, fov: number, dt: number, fast: boolean?, roll: number?)
-    local cf = CFrame.lookAt(pos, focus) * A(0, 0, roll or 0)
+    local safePos = V(pos.X, math.max(4.5, pos.Y), pos.Z)
+    local cf = CFrame.lookAt(safePos, focus) * A(0, 0, roll or 0)
     cam.CameraType = Enum.CameraType.Scriptable
     cam.CFrame = cam.CFrame:Lerp(cf, if fast then 1 else 1 - math.exp(-dt * 8))
     cam.Focus = F(focus)
-    cam.FieldOfView = fov
+    curFov = if fast then fov else AnimMath.lerp(curFov, fov, 1 - math.exp(-dt * 9))
+    cam.FieldOfView = curFov
 end
 local prev = 0
 local lastClock = 0
@@ -441,9 +446,11 @@ local function update(dt: number)
             target = V(s.add.x, 9, s.add.z)
         end
         local start = center + right * 7 + facing * 8
-        beam.Size = V(1.3, 1.3, (target - start).Magnitude)
+        local thick = if m.action == "Burst" then 2.35 else 1.35
+        beam.Color = if m.action == "Burst" then beamColBurst else beamColGun
+        beam.Size = V(thick, thick, (target - start).Magnitude)
         beam.CFrame = CFrame.lookAt((start + target) * 0.5, target)
-        beam.Transparency = 0.12
+        beam.Transparency = 0.1
     else
         beam.Transparency = 1
     end
@@ -466,7 +473,12 @@ local function update(dt: number)
         if m.action == "Finish" and not state.lite then
             pos = center + right * 42 + V(0, 1, 0) + shakeVec * 0.5
         end
-        view(pos, focus + V(0, sy * 0.5, 0), if state.watch then 54 else 61, dt, false, sroll)
+        local targetFov = if state.watch
+            then 54
+            elseif not state.lite and not reduceFx and (m.dash or 0) > t then 64.5
+            elseif not state.lite and not reduceFx and ((m.od or 0) > t or m.mode == "Critical") then 63
+            else 61
+        view(pos, focus + V(0, sy * 0.5, 0), targetFov, dt, false, sroll)
     end
 end
 Run:BindToRenderStep("TSBridge", Enum.RenderPriority.Camera.Value + 1, update)

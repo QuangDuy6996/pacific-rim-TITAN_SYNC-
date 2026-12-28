@@ -81,6 +81,14 @@ function AnimMath.wrapAngle(rad: number): number
     return math.atan2(math.sin(rad), math.cos(rad))
 end
 
+-- Hệ cơ sở chuẩn khớp với CFrame.Angles(0, -yaw, 0) của Rig/Battle:
+-- Trả về (forwardX, forwardZ, rightX, rightZ) với yaw = 0 hướng về -Z và right hướng +X.
+function AnimMath.yawBasis(yaw: number): (number, number, number, number)
+    local s = math.sin(yaw)
+    local c = math.cos(yaw)
+    return s, -c, c, s
+end
+
 function AnimMath.smoothStep(t: number): number
     local u = AnimMath.clamp(t, 0, 1)
     return u * u * (3 - 2 * u)

@@ -98,4 +98,12 @@ assert(M.lodTier(140, false, false) == 1, "Mid distance is LOD 1")
 assert(M.lodTier(220, false, false) == 2, "Far distance is LOD 2")
 assert(M.lodTier(20, true, true) == 2, "Lite mode forces LOD 2")
 
-print("PASS anim_fx: AnimMath (IK2D, footLock, spring, 4-phase strike, trauma cap, LOD)")
+-- 8. Kiểm tra hệ cơ sở tọa độ yawBasis khớp CFrame.Angles(0, -yaw, 0)
+local fx0, fz0, rx0, rz0 = M.yawBasis(0)
+assert(math.abs(fx0) < 1e-5 and math.abs(fz0 + 1) < 1e-5, "yaw=0 forward is (0,-1)")
+assert(math.abs(rx0 - 1) < 1e-5 and math.abs(rz0) < 1e-5, "yaw=0 right is (1,0)")
+local fx90, fz90, rx90, rz90 = M.yawBasis(math.pi / 2)
+assert(math.abs(fx90 - 1) < 1e-5 and math.abs(fz90) < 1e-5, "yaw=+90 forward is (+1,0)")
+assert(math.abs(rx90) < 1e-5 and math.abs(rz90 - 1) < 1e-5, "yaw=+90 right is (0,+1)")
+
+print("PASS anim_fx: AnimMath (IK2D, footLock, spring, 4-phase strike, trauma cap, LOD, yawBasis)")

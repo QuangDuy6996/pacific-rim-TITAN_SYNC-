@@ -2259,6 +2259,14 @@ function AnimMath.wrapAngle(rad: number): number
     return math.atan2(math.sin(rad), math.cos(rad))
 end
 
+-- Hệ cơ sở chuẩn khớp với CFrame.Angles(0, -yaw, 0) của Rig/Battle:
+-- Trả về (forwardX, forwardZ, rightX, rightZ) với yaw = 0 hướng về -Z và right hướng +X.
+function AnimMath.yawBasis(yaw: number): (number, number, number, number)
+    local s = math.sin(yaw)
+    local c = math.cos(yaw)
+    return s, -c, c, s
+end
+
 function AnimMath.smoothStep(t: number): number
     local u = AnimMath.clamp(t, 0, 1)
     return u * u * (3 - 2 * u)
@@ -2577,6 +2585,7 @@ return AnimMath
 -- Hệ thống hiệu ứng chiến đấu dùng Object Pooling cố định + BulkMoveTo 1 lần/frame.
 -- Hoàn toàn cục bộ phía client, không tạo/hủy Instance trong trận và không che tín hiệu chiến đấu.
 local W = require(script.Parent.Port)
+local M = require(script.Parent.AnimMath)
 
 local V, F, A = Vector3.new, CFrame.new, CFrame.Angles
 local rgb = Color3.fromHex
@@ -2595,6 +2604,8 @@ local colPlasma = rgb("6cfef2")
 local colShock = rgb("ffde9b")
 local colWake = rgb("86d3ec")
 local colDive = rgb("38b2d8")
+local colHeal = rgb("49f0a0")
+local colCrit = rgb("ff6d36")
 
 local HIDDEN = F(0, -120, 0)
 local PIN_POS = { { -62, -55 }, { 62, -55 }, { -62, 55 }, { 62, 55 } }
@@ -2806,6 +2817,10 @@ return function()
     local lastCounter = 0
     local lastBreaks = 0
     local lastDive = false
+    local lastDash = 0
+    local lastOd = 0
+    local lastCrit = false
+    local lastAid = 0
     local lastPins = { true, true, true, true }
     local lastVentEmit = -5
     local lastDmgEmit = -5
@@ -2856,6 +2871,10 @@ return function()
             lastCounter = 0
             lastBreaks = 0
             lastDive = false
+            lastDash = 0
+            lastOd = 0
+            lastCrit = false
+            lastAid = 0
             for i = 1, 4 do
                 lastPins[i] = true
             end
@@ -2865,6 +2884,7 @@ return function()
 
         local lightFx = lite or (reduceFx == true)
         local shakeImpulse = 0
+        local fX, fZ, rX, rZ = M.yawBasis(m.yaw or 0)
 
         -- 1. Bước chân nặng -> Vòng sóng + Bụi sàn khô hoặc Nước bắn vùng ngập (nhánh Rail)
         local beat = math.floor((m.step or 0) / math.pi)
@@ -2872,13 +2892,13 @@ return function()
             lastBeat = beat
             wakeStart = time
             local side = if beat % 2 == 0 then -3.2 else 3.2
-            local cosY, sinY = math.cos(m.yaw), math.sin(m.yaw)
-            local sx = m.x + cosY * side
-            local sz = m.z + sinY * side
+            local sx = m.x + rX * side
+            local sz = m.z + rZ * side
             wakePos = V(sx, 0.25, sz)
             wakeFlood = s ~= nil and s.branch == "Rail" and math.abs(sx) > 70
             wake.Color = if wakeFlood then colSplash else colWake
             if clang.Play then
+                clang.PlaybackSpeed = 0.54 + (beat % 3) * 0.04
                 clang:Play()
             end
             shakeImpulse = math.max(shakeImpulse, if wakeFlood then 0.08 else 0.11)
@@ -2912,6 +2932,7 @@ return function()
             shock.Color = if m.action == "Gun" or m.action == "Burst" then colPlasma else colShock
             shockOrigin = V(e.x, 9.5, e.z)
             if boom.Play then
+                boom.PlaybackSpeed = 0.45 + ((math.floor(time * 10) % 3) * 0.03)
                 boom:Play()
             end
             shakeImpulse = math.max(shakeImpulse, if m.action == "Burst" or m.action == "Finish" then 0.52 else 0.32)
@@ -2999,6 +3020,82 @@ return function()
             end
         end
 
+        -- 7b. Phản lực lướt (`Dash`), Bùng sáng `Overdrive` / `Critical`, Hạt hồi máu `Repair`
+        local simNow = if s then s.t else time
+        if (m.dash or 0) > lastDash and (m.dash or 0) > simNow then
+            lastDash = m.dash
+            local jetN = if lightFx then 2 else 4
+            for i = 1, jetN do
+                local spread = (i - (jetN + 1) * 0.5) * 2.4
+                emitSpark(
+                    time,
+                    m.x - fX * 4.5 + rX * spread,
+                    12.5 + (i % 2) * 2.2,
+                    m.z - fZ * 4.5 + rZ * spread,
+                    -fX * 26 + rX * spread * 1.5,
+                    2,
+                    -fZ * 26 + rZ * spread * 1.5,
+                    0.26,
+                    4,
+                    colParry,
+                    0.35,
+                    2.6
+                )
+            end
+        elseif (m.dash or 0) < lastDash then
+            lastDash = m.dash or 0
+        end
+
+        if (m.od or 0) > lastOd and (m.od or 0) > simNow then
+            lastOd = m.od
+            shockStart = time
+            shockDur = 0.52
+            shockMaxR = 38
+            shock.Color = colParry
+            shockOrigin = V(m.x, 12, m.z)
+            shakeImpulse = math.max(shakeImpulse, 0.40)
+            burstSparks(time, m.x, 13, m.z, if lightFx then 6 else 12, 30, colParry, 0.50, 0.32, 2.4)
+        elseif (m.od or 0) < lastOd then
+            lastOd = m.od or 0
+        end
+
+        local isCrit = m.mode == "Critical"
+        if isCrit and not lastCrit then
+            shockStart = time
+            shockDur = 0.56
+            shockMaxR = 42
+            shock.Color = colCrit
+            shockOrigin = V(m.x, 12, m.z)
+            shakeImpulse = math.max(shakeImpulse, 0.50)
+            burstSparks(time, m.x, 13, m.z, if lightFx then 6 else 14, 34, colCrit, 0.54, 0.38, 2.5)
+        end
+        lastCrit = isCrit
+
+        if (m.aid or 0) > lastAid and (m.aid or 0) > simNow then
+            lastAid = m.aid
+            local healN = if lightFx then 2 else 5
+            for i = 1, healN do
+                local ang = i * (math.pi * 2 / healN)
+                emitPuff(
+                    time,
+                    m.x + math.sin(ang) * 5.2,
+                    7 + (i % 3) * 2.5,
+                    m.z + math.cos(ang) * 5.2,
+                    0,
+                    9,
+                    0,
+                    0.75,
+                    -2,
+                    colHeal,
+                    1.2,
+                    1.0,
+                    0.46
+                )
+            end
+        elseif (m.aid or 0) < lastAid then
+            lastAid = m.aid or 0
+        end
+
         -- 8. Khói & hơi nước xả nhiệt (`Vent`) hoặc quá nhiệt (`Hot` / `Lock`)
         local isVent = m.mode == "Vent"
         local isHot = m.mode == "Hot" or m.mode == "Lock" or (m.heat or 0) >= 85
@@ -3067,20 +3164,18 @@ return function()
         -- =====================================================================
         local activeCount = 0
 
-        -- Lóe đầu nòng Plasma khi bắn `Gun` / `Burst`
+        -- Lóe đầu nòng Plasma khi bắn `Gun` / `Burst` (dùng yawBasis chuẩn trục)
         local firing = (m.action == "Gun" or m.action == "Burst")
-            and (s and s.t or time) >= (m.when or 0) - 0.04
-            and (s and s.t or time) < (m.when or 0) + 0.16
+            and simNow >= (m.when or 0) - 0.04
+            and simNow < (m.when or 0) + 0.16
         if firing then
-            local fx = -math.sin(m.yaw)
-            local fz = -math.cos(m.yaw)
-            local rx = math.cos(m.yaw)
-            local rz = -math.sin(m.yaw)
-            local mx = m.x + rx * 7 + fx * 8.5
-            local mz = m.z + rz * 7 + fz * 8.5
+            local mx = m.x + rX * 7 + fX * 8.5
+            local mz = m.z + rZ * 7 + fZ * 8.5
             local pulse = 1 + math.sin(time * 48) * 0.25
-            muzzle.Size = V(2.8 * pulse, 2.8 * pulse, 2.8 * pulse)
-            muzzle.Transparency = 0.15
+            local sz = if m.action == "Burst" then 4.2 * pulse else 2.8 * pulse
+            muzzle.Color = if m.action == "Burst" then colCrit else colPlasma
+            muzzle.Size = V(sz, sz, sz)
+            muzzle.Transparency = 0.12
             poolFrames[muzzleIdx] = F(mx, 14.5, mz)
             activeCount += 1
         else
@@ -3285,8 +3380,20 @@ local function make(callback: any, beginHold: any)
         lite = true,
         active = false,
         watching = false,
+        hitFlash = 0,
+        lastMechHit = -1,
+        avgDt = 1 / 60,
+        fpsTimer = 0,
     }
     local tutProgress = Tutorial.new()
+    -- Cache chuỗi UI tránh gán lặp .Text mỗi khung mạng (tối ưu CPU Mobile/Intel UHD)
+    local textCache: { [any]: string } = {}
+    local function setText(obj: any, value: string)
+        if textCache[obj] ~= value then
+            textCache[obj] = value
+            obj.Text = value
+        end
+    end
 
     local function T(key: string): string
         return Locale.t(ui.lang, key)
@@ -3370,9 +3477,19 @@ local function make(callback: any, beginHold: any)
     local specBtn = button(lobby, 244, 178, 210, 44, "", "Role", 0, "secondary")
     local modeBtn = button(lobby, 22, 230, 432, 42, "", "Contract", 0, "secondary")
 
-    local infoBox = box(lobby, 22, 278, 432, 46, col.glass, 0.35, 6)
+    local infoBox = box(lobby, 22, 276, 432, 50, col.glass, 0.35, 6)
     Theme.stroke(infoBox, col.amber, 1, 0.72)
-    local info = label(infoBox, 10, 4, 412, 38, "", 13, col.amber)
+    local info = label(infoBox, 10, 2, 412, 28, "", 12, col.amber)
+    local specLabels: { TextLabel } = {}
+    local specBars: { Frame } = {}
+    local specKeys = { "statHull", "statSpd", "statPwr" }
+    local specColors = { col.emerald, col.cyan, col.amber }
+    for i = 1, 3 do
+        local sx = 10 + (i - 1) * 140
+        specLabels[i] = label(infoBox, sx, 31, 38, 16, T(specKeys[i]), 10, col.muted)
+        local track = box(infoBox, sx + 40, 36, 92, 6, col.panel, 0.25, 3)
+        specBars[i] = box(track, 0, 0, 46, 6, specColors[i], 0, 3)
+    end
 
     local slots: { TextButton } = {}
     local slotStrokes: { UIStroke } = {}
@@ -3422,7 +3539,9 @@ local function make(callback: any, beginHold: any)
 
     -- Panel Kho đồ (Giữa khi mở)
     local bag = panel(canvas, 528, 66, 418, 488, col.amber, 0.06, 10, "top")
-    local bagTitle = label(bag, 16, 12, 386, 22, "", 15, col.amber)
+    local bagTitle = label(bag, 16, 12, 344, 22, "", 15, col.amber)
+    local bagClose = button(bag, 368, 8, 34, 26, "✕", "Bag", 0, "ghost")
+    bagClose.TextSize = 13
     local bagGauge = gauge(bag, 16, 38, 386, 6, col.amber, nil)
     local bagCard = box(bag, 16, 52, 386, 66, col.glass, 0.25, 6)
     Theme.stroke(bagCard, col.cyan, 1, 0.6)
@@ -3513,10 +3632,11 @@ local function make(callback: any, beginHold: any)
         barValues[i] = label(readout, 240, y - 4, 48, 20, "", 13, col.light, "right")
     end
 
-    -- Tình trạng 3 bộ phận & hồi chiêu
-    local partFrame = box(readout, 14, 160, 272, 20, col.glass, 0.45, 4)
-    local parts = label(partFrame, 6, 1, 260, 18, "", 11, col.light, "center")
-    local cooldowns = label(readout, 14, 182, 272, 18, "", 11, col.muted, "center")
+    -- Tình trạng 3 bộ phận & hồi chiêu + chi phí pin
+    local partFrame = box(readout, 14, 158, 272, 19, col.glass, 0.45, 4)
+    local parts = label(partFrame, 6, 0, 260, 18, "", 11, col.light, "center")
+    local cooldowns = label(readout, 14, 178, 272, 13, "", 10, col.muted, "center")
+    local energyHint = label(readout, 14, 191, 272, 12, "", 10, col.cyan, "center")
 
     -- Thẻ Mục tiêu & Giáp (Top Right)
     local targetBox, targetStroke = panel(hud, 966, 62, 290, 82, col.cyan, 0.14, 8, "top")
@@ -3643,6 +3763,9 @@ local function make(callback: any, beginHold: any)
 
     -- Bảng Lệnh nhanh (TAB / D-Pad Up)
     local menu = panel(hud, 330, 198, 620, 326, col.cyan, 0.05, 10, "top")
+    local menuClose = button(menu, 582, 6, 30, 24, "✕", "Menu", 0, "ghost")
+    menuClose.TextSize = 12
+    menuClose.ZIndex = 4
     local actions = {
         { "Đấm trái", "Left" },
         { "Đấm phải", "Right" },
@@ -3686,6 +3809,9 @@ local function make(callback: any, beginHold: any)
 
     -- Bánh xe tín hiệu liên lạc nhanh (Z)
     local signals = panel(hud, 344, 260, 592, 132, col.cyan, 0.05, 10, "top")
+    local signalsClose = button(signals, 554, 6, 30, 24, "✕", "Ping", 0, "ghost")
+    signalsClose.TextSize = 12
+    signalsClose.ZIndex = 4
     for j, a in ipairs(C.pings :: { string }) do
         button(signals, 14 + (j - 1) % 3 * 190, 16 + math.floor((j - 1) / 3) * 52, 182, 44, a, "Signal", j, "secondary")
     end
@@ -3707,10 +3833,13 @@ local function make(callback: any, beginHold: any)
     local port = button(emergency, 18, 92, 232, 52, T("emgPort"), "Emergency", -1, "primary")
     local starboard = button(emergency, 262, 92, 232, 52, T("emgStarboard"), "Emergency", 1, "primary")
 
-    -- Các nút tiện ích trên cùng
+    -- Các nút tiện ích trên cùng + Đồng hồ FPS thực tế (hỗ trợ đo hiệu năng Studio)
     local menuKey = button(hud, 1116, 14, 140, 34, T("menuBtn"), "Menu", 0, "ghost")
     local options = button(canvas, 24, 14, 122, 34, T("liteLabel"), "Lite", 0, "ghost")
     local langBtn = button(canvas, 152, 14, 48, 34, T("langBtn"), "UiLang", 0, "ghost")
+    local fpsBox = box(canvas, 206, 14, 86, 34, col.panel, 0.25, 6)
+    Theme.stroke(fpsBox, col.cyan, 1, 0.72)
+    local fpsLabel = label(fpsBox, 4, 0, 78, 34, "-- FPS", 12, col.cyan, "center")
     local back = button(canvas, 1046, 646, 198, 48, T("backPhoto"), "Photo", 0, "primary")
 
     -- =========================================================================
@@ -3876,23 +4005,25 @@ local function make(callback: any, beginHold: any)
 
         options.Visible = not state.photo and not state.watch
         langBtn.Visible = options.Visible
-        options.Text = if state.lite then T("liteLabel") else T("cinemaLabel")
-        langBtn.Text = T("langBtn")
-        back.Text = T("backPhoto")
+        fpsBox.Visible = options.Visible
+        setText(options, if state.lite then T("liteLabel") else T("cinemaLabel"))
+        setText(langBtn, T("langBtn"))
+        setText(back, T("backPhoto"))
 
-        -- Cập nhật nhãn đa ngôn ngữ các nút tùy chọn
+        -- Cập nhật nhãn đa ngôn ngữ các nút tùy chọn (có dirty-check)
         local fxText = if ui.reduceFx then T("fxOff") else T("fxOn")
         local scaleText = TF("scaleLabel", math.floor(ui.hudScale * 100 + 0.5))
         local handText = if state.hand then T("handLeft") else T("handRight")
-        fxBtn.Text = fxText
-        scaleBtn.Text = scaleText
-        handBtn.Text = handText
-        mFxBtn.Text = fxText
-        mScaleBtn.Text = scaleText
-        mHandBtn.Text = handText
+        setText(fxBtn, fxText)
+        setText(scaleBtn, scaleText)
+        setText(handBtn, handText)
+        setText(mFxBtn, fxText)
+        setText(mScaleBtn, scaleText)
+        setText(mHandBtn, handText)
 
-        toast.Text = if state.confirm then T("confirmPrefix") .. state.confirm else d.msg
-        toast.Visible = toast.Text ~= "" and not state.watch
+        local toastStr = if state.confirm then T("confirmPrefix") .. state.confirm else d.msg
+        setText(toast, toastStr)
+        toast.Visible = toastStr ~= "" and not state.watch
 
         if home then
             lobbyHeader.Text = T("stationHeader")
@@ -3932,7 +4063,16 @@ local function make(callback: any, beginHold: any)
             seatBtn.Text = d.pref .. "  ›"
             specBtn.Text = C.roles[d.role] .. "  ›"
             modeBtn.Text = "0" .. d.contract .. "  /  " .. C.modes[d.contract] .. "   ›"
-            info.Text = C.info[d.contract] .. "\n" .. C.perk[d.frame]
+            setText(info, C.info[d.contract] .. " • " .. C.perk[d.frame])
+            local specRatios = {
+                math.clamp(f.hp / 670, 0.2, 1),
+                math.clamp(f.speed / 39, 0.2, 1),
+                math.clamp(f.power / 1.2, 0.2, 1),
+            }
+            for i = 1, 3 do
+                setText(specLabels[i], T(specKeys[i]))
+                specBars[i].Size = UDim2.fromOffset(math.floor(92 * specRatios[i] + 0.5), 6)
+            end
             credits.Text = TF(
                 "creditsLine",
                 d.credits,
@@ -4078,7 +4218,13 @@ local function make(callback: any, beginHold: any)
             ui.replayStart = 0
         end
 
-        -- Theo dõi sự kiện chiến đấu để bật Pop-up phản hồi tức thì (chỉ khi đang chơi)
+        -- Theo dõi sự kiện chiến đấu để bật Pop-up phản hồi tức thì & Hit-flash viền
+        if not state.watch and m.hit and m.hit > 0 and m.hit ~= ui.lastMechHit then
+            ui.lastMechHit = m.hit
+            if not ui.reduceFx then
+                ui.hitFlash = 0.24
+            end
+        end
         if not state.watch and d.stat then
             local st = d.stat
             if st.damage > ui.prevDamage then
@@ -4315,31 +4461,52 @@ local function make(callback: any, beginHold: any)
                 else col.light
         end
 
-        -- Bộ phận & Hồi chiêu
+        -- Bộ phận, Hồi chiêu & Cảnh báo chi phí PIN trước khi bấm
         local minPart = math.min(m.arm, m.leg, m.chest)
-        parts.Text = TF("partsLine", math.ceil(m.arm), math.ceil(m.leg), math.ceil(m.chest))
+        setText(parts, TF("partsLine", math.ceil(m.arm), math.ceil(m.leg), math.ceil(m.chest)))
         parts.TextColor3 = if minPart < 30 then col.amber else col.light
         local aidCd = math.max(0, math.ceil((m.aid or 0) - t))
         local skillCd = math.max(0, math.ceil((m.skill or 0) - t))
-        cooldowns.Text = TF(
-            "cdLine",
-            if aidCd == 0 then T("cdReady") else aidCd .. "s",
-            if skillCd == 0 then T("cdReady") else skillCd .. "s"
+        setText(
+            cooldowns,
+            TF("cdLine", if aidCd == 0 then T("cdReady") else aidCd .. "s", if skillCd == 0 then T("cdReady") else skillCd .. "s")
         )
+        local pinMsg = if m.energy < 20
+            then T("pinCostNone")
+            elseif m.energy < 30 then T("pinCostLow")
+            else T("pinCostOk")
+        setText(energyHint, pinMsg)
+        energyHint.TextColor3 = if m.energy < 20 then col.red elseif m.energy < 30 then col.amber else col.muted
 
-        -- Thẻ mục tiêu & giáp bộ phận
+        -- Thẻ mục tiêu, giáp bộ phận & trạng thái tầm đánh rõ ràng
         local plateHp = math.max(0, math.ceil(e.plates[m.target] or 0))
         local maxPlate = if e.kind == 3 and e.phase >= 2
             then (if m.target == 1 then 170 else 130)
             else (if m.target == 1 then 130 elseif m.target == 2 then 110 else 105)
         local foeDist = math.floor(math.sqrt((e.x - m.x) ^ 2 + (e.z - m.z) ^ 2))
-        targetName.Text = C.parts[m.target] .. "  •  " .. (if plateHp > 0 then TF("armorLeft", plateHp) else T("armorBroken"))
+        setText(
+            targetName,
+            C.parts[m.target] .. "  •  " .. (if plateHp > 0 then TF("armorLeft", plateHp) else T("armorBroken"))
+        )
         setGaugeTarget(armorGauge, plateHp / maxPlate, if e.opened > t then col.cyan else col.amber)
         targetStroke.Color = if e.opened > t then col.cyan else col.slateHi
-        targetMeta.Text = foeDist
-            .. " studs   •   "
-            .. (if e.opened > t then T("coreOpen") else T("lockPart"))
-        targetMeta.TextColor3 = if e.opened > t then col.cyan else col.muted
+        local rangeText = if foeDist <= 38
+            then T("rangeMelee")
+            elseif foeDist <= 78 then T("rangePull")
+            elseif foeDist <= 230 then T("rangeGun")
+            else T("rangeOut")
+        setText(
+            targetMeta,
+            foeDist
+                .. " studs  •  "
+                .. (if e.opened > t then T("coreOpen") else rangeText)
+        )
+        targetMeta.TextColor3 = if e.opened > t
+            then col.cyan
+            elseif foeDist <= 38 then col.emerald
+            elseif foeDist <= 78 then col.amber
+            elseif foeDist <= 230 then col.muted
+            else col.red
 
         -- Gợi ý phím PC / Gamepad & thẻ vai trò
         hint.Text = if UIS.GamepadEnabled then T("hintGamepad") else T("hintPc")
@@ -4437,6 +4604,17 @@ local function make(callback: any, beginHold: any)
     -- =========================================================================
     local function step(dt: number)
         ui.pulseClock += dt
+        -- Đo FPS trung bình trượt thực tế (cập nhật text mỗi 0.35s để tiết kiệm CPU)
+        if dt > 0.0005 and dt < 0.5 then
+            ui.avgDt += (dt - ui.avgDt) * 0.12
+        end
+        ui.fpsTimer += dt
+        if ui.fpsTimer >= 0.35 then
+            ui.fpsTimer = 0
+            local fps = math.clamp(math.floor(1 / math.max(0.004, ui.avgDt) + 0.5), 1, 240)
+            setText(fpsLabel, tostring(fps) .. " FPS")
+            fpsLabel.TextColor3 = if fps >= 50 then col.emerald elseif fps >= 28 then col.amber else col.red
+        end
 
         if ui.feedbackTimer > 0 then
             ui.feedbackTimer = math.max(0, ui.feedbackTimer - dt)
@@ -4466,8 +4644,14 @@ local function make(callback: any, beginHold: any)
             sweep.Rotation = ui.radarAngle
         end
 
-        -- Hiệu ứng viền buồng lái theo trạng thái Overdrive / Critical / Danger / LowHp
-        if ui.edgeMode ~= "" and not ui.watching then
+        -- Hiệu ứng viền buồng lái (Hit-flash ưu tiên ngắn -> Overdrive / Critical / Danger / LowHp)
+        if ui.hitFlash > 0 and not ui.watching then
+            ui.hitFlash = math.max(0, ui.hitFlash - dt)
+            setEdges(col.critical, 0.15 + (1 - ui.hitFlash / 0.24) * 0.75)
+            if ui.hitFlash == 0 and ui.edgeMode == "" then
+                setEdges(col.cyan, 1)
+            end
+        elseif ui.edgeMode ~= "" and not ui.watching then
             local wave = if ui.reduceFx then 0.5 else 0.5 + 0.5 * math.sin(ui.pulseClock * 6)
             if ui.edgeMode == "Overdrive" then
                 setEdges(col.overdrive, 0.12 + wave * 0.35)
@@ -4599,6 +4783,16 @@ local dict: { [string]: { [string]: string } } = {
         lockPart = "B: Đổi điểm ngắm",
         armorLeft = "%d giáp",
         armorBroken = "VỠ GIÁP",
+        rangeMelee = "CẬN CHIẾN",
+        rangePull = "TẦM KÉO/PHÁO",
+        rangeGun = "TẦM PHÁO",
+        rangeOut = "NGOÀI TẦM",
+        statHull = "GIÁP",
+        statSpd = "TỐC",
+        statPwr = "LỰC",
+        pinCostOk = "LƯỚT 20 • PHÁO 30",
+        pinCostLow = "THIẾU PIN PHÁO (30)",
+        pinCostNone = "THIẾU PIN LƯỚT (20)",
 
         -- Feedback Popups
         fbParry = "⛨ ĐỠ CHUẨN (PARRY) • PHẢN CÔNG [F / E]",
@@ -4757,6 +4951,16 @@ local dict: { [string]: { [string]: string } } = {
         lockPart = "B: Cycle Part",
         armorLeft = "%d armor",
         armorBroken = "BROKEN",
+        rangeMelee = "MELEE RANGE",
+        rangePull = "PULL/GUN",
+        rangeGun = "GUN RANGE",
+        rangeOut = "OUT OF RANGE",
+        statHull = "HULL",
+        statSpd = "SPD",
+        statPwr = "PWR",
+        pinCostOk = "DASH 20 • GUN 30",
+        pinCostLow = "LOW PWR FOR GUN (30)",
+        pinCostNone = "LOW PWR FOR DASH (20)",
 
         fbParry = "⛨ PERFECT PARRY • COUNTER [F / E]",
         fbBlock = "⛨ GUARDED",
@@ -5627,17 +5831,22 @@ local function ensure(old: any, foe: boolean, keyId: number, tint: number?): any
     return built
 end
 local beam = W.box(workspace, V(1, 1, 1), F(0, -20, 0), Color3.fromHex("5fffea"), Enum.Material.Neon)
+local beamColGun = Color3.fromHex("5fffea")
+local beamColBurst = Color3.fromHex("ffb84d")
 local flare = W.box(workspace, V(1, 1, 1), F(0, -20, 0), Color3.fromHex("ffc958"), Enum.Material.Neon, "Ball")
 local hitTime = 0
 local lastHit = -1
 local flash = 0
+local curFov = 61
 local trauma = AnimMath.traumaNew()
 local function view(pos: Vector3, focus: Vector3, fov: number, dt: number, fast: boolean?, roll: number?)
-    local cf = CFrame.lookAt(pos, focus) * A(0, 0, roll or 0)
+    local safePos = V(pos.X, math.max(4.5, pos.Y), pos.Z)
+    local cf = CFrame.lookAt(safePos, focus) * A(0, 0, roll or 0)
     cam.CameraType = Enum.CameraType.Scriptable
     cam.CFrame = cam.CFrame:Lerp(cf, if fast then 1 else 1 - math.exp(-dt * 8))
     cam.Focus = F(focus)
-    cam.FieldOfView = fov
+    curFov = if fast then fov else AnimMath.lerp(curFov, fov, 1 - math.exp(-dt * 9))
+    cam.FieldOfView = curFov
 end
 local prev = 0
 local lastClock = 0
@@ -5783,9 +5992,11 @@ local function update(dt: number)
             target = V(s.add.x, 9, s.add.z)
         end
         local start = center + right * 7 + facing * 8
-        beam.Size = V(1.3, 1.3, (target - start).Magnitude)
+        local thick = if m.action == "Burst" then 2.35 else 1.35
+        beam.Color = if m.action == "Burst" then beamColBurst else beamColGun
+        beam.Size = V(thick, thick, (target - start).Magnitude)
         beam.CFrame = CFrame.lookAt((start + target) * 0.5, target)
-        beam.Transparency = 0.12
+        beam.Transparency = 0.1
     else
         beam.Transparency = 1
     end
@@ -5808,7 +6019,12 @@ local function update(dt: number)
         if m.action == "Finish" and not state.lite then
             pos = center + right * 42 + V(0, 1, 0) + shakeVec * 0.5
         end
-        view(pos, focus + V(0, sy * 0.5, 0), if state.watch then 54 else 61, dt, false, sroll)
+        local targetFov = if state.watch
+            then 54
+            elseif not state.lite and not reduceFx and (m.dash or 0) > t then 64.5
+            elseif not state.lite and not reduceFx and ((m.od or 0) > t or m.mode == "Critical") then 63
+            else 61
+        view(pos, focus + V(0, sy * 0.5, 0), targetFov, dt, false, sroll)
     end
 end
 Run:BindToRenderStep("TSBridge", Enum.RenderPriority.Camera.Value + 1, update)
@@ -6082,6 +6298,9 @@ local colHot = Color3.fromHex("ff334b")
 local colVent = Color3.fromHex("a8f2ff")
 local colDead = Color3.fromHex("263440")
 local colCoreOpen = Color3.fromHex("ffef66")
+local colWarnRush = Color3.fromHex("ff6b3d")
+local colWarnShock = Color3.fromHex("e04dff")
+local colWarnAcid = Color3.fromHex("baff3b")
 local neon = Enum.Material.Neon
 local SIDES = { -1, 1 }
 
@@ -6324,6 +6543,7 @@ local function rig(foe: boolean, id: number, tint: number?)
     local footLocalX: { [number]: number } = { [-1] = -2.58, [1] = 2.58 }
     local footLocalY: { [number]: number } = { [-1] = 0, [1] = 0 }
     local footLocalZ: { [number]: number } = { [-1] = 0, [1] = 0 }
+    local footLifted: { [number]: number } = { [-1] = 0, [1] = 0 }
     local strikeBuf: M.StrikeSample = {
         phase = 0,
         extension = 0,
@@ -6428,40 +6648,55 @@ local function rig(foe: boolean, id: number, tint: number?)
 
             for _, i in ipairs(SIDES) do
                 local limpScale = if legDamaged and i == 1 then 0.55 else 1
-                local wx, wz, lift, _ = M.updateFootLock(
-                    feet[i],
-                    i,
-                    step,
-                    walk,
-                    basePos.X,
-                    basePos.Z,
-                    fX,
-                    fZ,
-                    rX,
-                    rZ,
-                    2.58 * S,
-                    profile.strideLen * S * limpScale,
-                    profile.liftHeight * limpScale,
-                    braced or fall > 0,
-                    safeDt
-                )
-                if doRay then
-                    feet[i].groundY = sampleGround(wx, wz)
-                elseif detail > 0 then
-                    feet[i].groundY = 0
+                if detail >= 2 then
+                    -- LOD 2: bỏ foot-lock & Raycast để tiết kiệm CPU nhưng giữ nhịp bước rõ ràng
+                    local swing = i * math.sin(step) * walk * limpScale
+                    local lift = math.max(0, i * math.cos(step)) * walk * profile.liftHeight * limpScale
+                    footLocalX[i] = i * 2.58
+                    footLocalZ[i] = M.clamp(swing * profile.strideLen, -5.2, 5.2)
+                    footLocalY[i] = lift
+                    footLifted[i] = lift
+                else
+                    local wx, wz, lift, _ = M.updateFootLock(
+                        feet[i],
+                        i,
+                        step,
+                        walk,
+                        basePos.X,
+                        basePos.Z,
+                        fX,
+                        fZ,
+                        rX,
+                        rZ,
+                        2.58 * S,
+                        profile.strideLen * S * limpScale,
+                        profile.liftHeight * limpScale,
+                        braced or fall > 0,
+                        safeDt
+                    )
+                    if doRay then
+                        feet[i].groundY = sampleGround(wx, wz)
+                    elseif detail > 0 then
+                        feet[i].groundY = 0
+                    end
+                    local gyLocal = feet[i].groundY / S
+                    if gyLocal < minGroundLocal then
+                        minGroundLocal = gyLocal
+                    end
+                    local dx = wx - basePos.X
+                    local dz = wz - basePos.Z
+                    footLocalX[i] = M.clamp((dx * rX + dz * rZ) / S, i * 2.58 - 1.2, i * 2.58 + 1.2)
+                    footLocalZ[i] = M.clamp(-(dx * fX + dz * fZ) / S, -5.2, 5.2)
+                    footLocalY[i] = gyLocal + lift
+                    footLifted[i] = lift
                 end
-                local gyLocal = feet[i].groundY / S
-                if gyLocal < minGroundLocal then
-                    minGroundLocal = gyLocal
-                end
-                local dx = wx - basePos.X
-                local dz = wz - basePos.Z
-                footLocalX[i] = M.clamp((dx * rX + dz * rZ) / S, i * 2.58 - 1.2, i * 2.58 + 1.2)
-                footLocalZ[i] = M.clamp(-(dx * fX + dz * fZ) / S, -5.2, 5.2)
-                footLocalY[i] = gyLocal + lift
             end
 
-            -- 5. Tính trọng tâm Hông (pelvis) & Thân trên (torso có độ trễ quán tính)
+            -- 5. Tính trọng tâm Hông (pelvis) & Thân trên (torso có độ trễ quán tính + nghiêng theo hướng vận tốc thực)
+            local vx, vz = m.vx or 0, m.vz or 0
+            local fwdVel = M.clamp((vx * fX + vz * fZ) / 30, -1, 1.4)
+            local latVel = M.clamp((vx * rX + vz * rZ) / 30, -1.2, 1.2)
+
             local targetDip = -strike.weightDrop
                 - (if venting then 1.05 elseif guarding then 0.65 elseif dashing then 0.85 else 0)
                 - (if legDamaged then 0.55 else 0)
@@ -6472,29 +6707,30 @@ local function rig(foe: boolean, id: number, tint: number?)
             local stepBob = -math.abs(math.cos(step)) * walk * profile.dipDepth
             local pelvisY = 12.1 + dynDip + idleBreath + stepBob
 
-            -- Hông xoay dẫn trước vai khi tung đòn; thân trên bám theo có độ trễ theo khối lượng
+            -- Hông xoay dẫn trước vai khi tung đòn; thân trên nghiêng đúng hướng tiến/lùi/lướt ngang
             local hipYaw = lead * strike.hipLead + (m.aim or 0) * 0.12
             local swayRoll = walk * (0.045 * profile.mass) * math.sin(step)
+                - latVel * (if dashing then 0.24 else 0.11)
                 + (if legDamaged then 0.11 else 0)
-            local pelvisPitch = -0.07 * walk - (if dashing then 0.24 else 0) + hit * 0.14 - fall * 0.42
+            local pelvisPitch = -0.09 * fwdVel - (if dashing then 0.16 else 0) + hit * 0.14 - fall * 0.42
             local pelvis = F(0, pelvisY, 0) * A(pelvisPitch, hipYaw, swayRoll)
             pose.pelvis = pelvis
 
             local targetTorsoYaw = lead * strike.torsoTwist + (m.aim or 0) * 0.34
             local torsoYaw = M.springStep(torsoYawSpring, targetTorsoYaw, profile.torsoLag * 9, profile.damping, safeDt)
-            local targetTorsoPitch = -0.08 * walk
-                - (if dashing then 0.22 elseif venting then 0.20 elseif act == "Pull" then -0.18 else 0)
+            local targetTorsoPitch = -0.10 * fwdVel
+                - (if dashing then 0.16 elseif venting then 0.20 elseif act == "Pull" then -0.18 else 0)
                 + hit * 0.22
                 + strike.recoil * 0.20
                 - fall * 0.35
             local torsoPitch = M.springStep(pitchSpring, targetTorsoPitch, profile.stiffness * 0.9, profile.damping, safeDt)
-            local torso = pelvis * F(0, 4.9, 0) * A(torsoPitch, torsoYaw - hipYaw, -swayRoll * 0.35)
+            local torso = pelvis * F(0, 4.9, 0) * A(torsoPitch, torsoYaw - hipYaw, -swayRoll * 0.32 - latVel * 0.06)
             pose.body = torso
 
             local headPitch = (if venting then 0.18 else 0) + (if fall > 0 then -0.45 else 0) + hit * 0.15
             pose.head = torso * F(0, 5.4, -0.25) * A(headPitch, (m.aim or 0) * 0.32, 0)
 
-            -- 6. Giải IK chân 2 đoạn + Piston cơ khí co giãn
+            -- 6. Giải IK chân 2 đoạn + góc bàn chân tự nhiên khi nhấc/đón đất + Piston cơ khí co giãn
             for _, i in ipairs(SIDES) do
                 local hipPos = V(i * 2.58, pelvisY, 0)
                 local footPos = V(footLocalX[i], footLocalY[i], footLocalZ[i])
@@ -6502,19 +6738,26 @@ local function rig(foe: boolean, id: number, tint: number?)
                 local kneePos = V(i * 2.58, ky, kz)
                 pose["hip" .. i] = F(hipPos) * A(hipPitch, 0, 0)
                 pose["shin" .. i] = F(kneePos) * A(shinPitch, 0, 0)
-                pose["foot" .. i] = F(footPos) * A(0, 0, 0)
+                local toePitch = if footLifted[i] > 0.08
+                    then -i * math.sin(step) * 0.24 * M.clamp(footLifted[i] / 1.5, 0, 1)
+                    else 0
+                pose["foot" .. i] = F(footPos) * A(toePitch, 0, 0)
 
                 -- Piston cơ khí trượt theo góc gập đầu gối (độ nén thực)
                 local bendRatio = M.clamp((hipPitch - shinPitch) * 0.7, -0.45, 0.85)
                 pose["piston" .. i] = pose["shin" .. i] * F(i * 1.94, -1.15 - bendRatio * 0.75, 0.52)
             end
 
-            -- 7. Hoạt ảnh vai & cánh tay phân biệt rõ mọi hành động (Đấm, Pháo, Đỡ, Ghìm, Kéo, Xả nhiệt, Lướt, Hỏng tay)
+            -- 7. Hoạt ảnh vai & cánh tay phân biệt rõ mọi hành động + phản lực va chạm & hấp thụ đỡ đòn
             local swingWalk = math.sin(step) * walk
             local guardAmt = if guarding then 1 else 0
             local ventAmt = if venting then 1 else 0
             local dashAmt = if dashing then 1 else 0
             local counterReady = if (m.counter or 0) > t then 1 else 0
+            local impactKick = if (m.impact or 0) > 0 and t - m.impact < 0.14
+                then (1 - (t - m.impact) / 0.14) * 0.22
+                else 0
+            local guardPush = if guarding and hit > 0 then hit * 0.28 else 0
 
             for _, i in ipairs(SIDES) do
                 local isStrikeArm = (i == lead) or act == "Pin" or act == "Pull" or act == "Burst" or act == "Finish"
@@ -6527,8 +6770,10 @@ local function rig(foe: boolean, id: number, tint: number?)
                 local shPitch = 0.10
                     + 0.28 * i * swingWalk
                     + 1.32 * armExt
+                    - (if isStrikeArm then impactKick else 0)
                     - 0.42 * recoilPull
                     + 0.88 * guardAmt
+                    - guardPush
                     - 0.52 * dashAmt
                     - 0.25 * ventAmt
                     + (if act == "Pin" then 0.25 elseif act == "Pull" then -0.20 * armExt else 0)
@@ -6568,6 +6813,26 @@ local function rig(foe: boolean, id: number, tint: number?)
             local limp = (m.limp or 0) > t
             local tailBroken = (m.tail or 0) > t
             local coreOpened = (m.opened or 0) > t
+
+            -- Báo loại đòn trực tiếp qua đèn sống lưng/mắt quái vật để đọc nhanh trên màn hình nhỏ
+            local foeCol = accent
+            local foeKey = "FoeBase"
+            if m.hp <= 0 then
+                foeCol = colDead
+                foeKey = "FoeDead"
+            elseif wind > 0 then
+                if m.attack == "Shock" then
+                    foeCol = colWarnShock
+                    foeKey = "FoeShock"
+                elseif m.attack == "Acid" then
+                    foeCol = colWarnAcid
+                    foeKey = "FoeAcid"
+                else
+                    foeCol = colWarnRush
+                    foeKey = "FoeRush"
+                end
+            end
+            applyLights(foeCol, foeKey)
 
             -- Phản ánh vỡ giáp từng bộ phận (plates[1..3]) trực tiếp lên mô hình 3D
             local plates = m.plates
@@ -26883,7 +27148,7 @@ return rig
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
           <bool name="CastShadow">false</bool>
-          <Color3uint8 name="Color3uint8">16745043</Color3uint8>
+          <Color3uint8 name="Color3uint8">16739133</Color3uint8>
           <token name="Material">288</token>
           <token name="shape">0</token>
           <Vector3 name="size">
@@ -26945,7 +27210,7 @@ return rig
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
           <bool name="CastShadow">false</bool>
-          <Color3uint8 name="Color3uint8">16745043</Color3uint8>
+          <Color3uint8 name="Color3uint8">16739133</Color3uint8>
           <token name="Material">288</token>
           <token name="shape">1</token>
           <Vector3 name="size">
@@ -27007,7 +27272,7 @@ return rig
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
           <bool name="CastShadow">false</bool>
-          <Color3uint8 name="Color3uint8">16745043</Color3uint8>
+          <Color3uint8 name="Color3uint8">16739133</Color3uint8>
           <token name="Material">288</token>
           <token name="shape">1</token>
           <Vector3 name="size">
@@ -27069,7 +27334,7 @@ return rig
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
           <bool name="CastShadow">false</bool>
-          <Color3uint8 name="Color3uint8">16745043</Color3uint8>
+          <Color3uint8 name="Color3uint8">16739133</Color3uint8>
           <token name="Material">288</token>
           <token name="shape">1</token>
           <Vector3 name="size">
@@ -27131,7 +27396,7 @@ return rig
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
           <bool name="CastShadow">false</bool>
-          <Color3uint8 name="Color3uint8">16745043</Color3uint8>
+          <Color3uint8 name="Color3uint8">16739133</Color3uint8>
           <token name="Material">288</token>
           <token name="shape">1</token>
           <Vector3 name="size">
@@ -27193,7 +27458,7 @@ return rig
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
           <bool name="CastShadow">false</bool>
-          <Color3uint8 name="Color3uint8">16745043</Color3uint8>
+          <Color3uint8 name="Color3uint8">16739133</Color3uint8>
           <token name="Material">288</token>
           <token name="shape">1</token>
           <Vector3 name="size">
@@ -27317,7 +27582,7 @@ return rig
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
           <bool name="CastShadow">false</bool>
-          <Color3uint8 name="Color3uint8">16745043</Color3uint8>
+          <Color3uint8 name="Color3uint8">16739133</Color3uint8>
           <token name="Material">288</token>
           <token name="shape">1</token>
           <Vector3 name="size">
@@ -27503,7 +27768,7 @@ return rig
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
           <bool name="CastShadow">false</bool>
-          <Color3uint8 name="Color3uint8">16745043</Color3uint8>
+          <Color3uint8 name="Color3uint8">16739133</Color3uint8>
           <token name="Material">288</token>
           <token name="shape">1</token>
           <Vector3 name="size">
@@ -27596,7 +27861,7 @@ return rig
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
           <bool name="CastShadow">false</bool>
-          <Color3uint8 name="Color3uint8">16745043</Color3uint8>
+          <Color3uint8 name="Color3uint8">16739133</Color3uint8>
           <token name="Material">288</token>
           <token name="shape">1</token>
           <Vector3 name="size">
@@ -27658,7 +27923,7 @@ return rig
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
           <bool name="CastShadow">false</bool>
-          <Color3uint8 name="Color3uint8">16745043</Color3uint8>
+          <Color3uint8 name="Color3uint8">16739133</Color3uint8>
           <token name="Material">288</token>
           <token name="shape">1</token>
           <Vector3 name="size">
@@ -27720,7 +27985,7 @@ return rig
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
           <bool name="CastShadow">false</bool>
-          <Color3uint8 name="Color3uint8">16745043</Color3uint8>
+          <Color3uint8 name="Color3uint8">16739133</Color3uint8>
           <token name="Material">288</token>
           <token name="shape">1</token>
           <Vector3 name="size">
@@ -27782,7 +28047,7 @@ return rig
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
           <bool name="CastShadow">false</bool>
-          <Color3uint8 name="Color3uint8">16745043</Color3uint8>
+          <Color3uint8 name="Color3uint8">16739133</Color3uint8>
           <token name="Material">288</token>
           <token name="shape">1</token>
           <Vector3 name="size">
@@ -27844,7 +28109,7 @@ return rig
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
           <bool name="CastShadow">false</bool>
-          <Color3uint8 name="Color3uint8">16745043</Color3uint8>
+          <Color3uint8 name="Color3uint8">16739133</Color3uint8>
           <token name="Material">288</token>
           <token name="shape">1</token>
           <Vector3 name="size">
@@ -28185,7 +28450,7 @@ return rig
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
           <bool name="CastShadow">false</bool>
-          <Color3uint8 name="Color3uint8">16745043</Color3uint8>
+          <Color3uint8 name="Color3uint8">16739133</Color3uint8>
           <token name="Material">288</token>
           <token name="shape">1</token>
           <Vector3 name="size">
@@ -28278,7 +28543,7 @@ return rig
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
           <bool name="CastShadow">false</bool>
-          <Color3uint8 name="Color3uint8">16745043</Color3uint8>
+          <Color3uint8 name="Color3uint8">16739133</Color3uint8>
           <token name="Material">288</token>
           <token name="shape">1</token>
           <Vector3 name="size">
@@ -28340,7 +28605,7 @@ return rig
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
           <bool name="CastShadow">false</bool>
-          <Color3uint8 name="Color3uint8">16745043</Color3uint8>
+          <Color3uint8 name="Color3uint8">16739133</Color3uint8>
           <token name="Material">288</token>
           <token name="shape">1</token>
           <Vector3 name="size">
@@ -28402,7 +28667,7 @@ return rig
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
           <bool name="CastShadow">false</bool>
-          <Color3uint8 name="Color3uint8">16745043</Color3uint8>
+          <Color3uint8 name="Color3uint8">16739133</Color3uint8>
           <token name="Material">288</token>
           <token name="shape">1</token>
           <Vector3 name="size">
@@ -28464,7 +28729,7 @@ return rig
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
           <bool name="CastShadow">false</bool>
-          <Color3uint8 name="Color3uint8">16745043</Color3uint8>
+          <Color3uint8 name="Color3uint8">16739133</Color3uint8>
           <token name="Material">288</token>
           <token name="shape">1</token>
           <Vector3 name="size">
@@ -28526,7 +28791,7 @@ return rig
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
           <bool name="CastShadow">false</bool>
-          <Color3uint8 name="Color3uint8">16745043</Color3uint8>
+          <Color3uint8 name="Color3uint8">16739133</Color3uint8>
           <token name="Material">288</token>
           <token name="shape">1</token>
           <Vector3 name="size">
@@ -28898,7 +29163,7 @@ return rig
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
           <bool name="CastShadow">false</bool>
-          <Color3uint8 name="Color3uint8">16745043</Color3uint8>
+          <Color3uint8 name="Color3uint8">16739133</Color3uint8>
           <token name="Material">288</token>
           <token name="shape">1</token>
           <Vector3 name="size">
@@ -28960,7 +29225,7 @@ return rig
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
           <bool name="CastShadow">false</bool>
-          <Color3uint8 name="Color3uint8">16745043</Color3uint8>
+          <Color3uint8 name="Color3uint8">16739133</Color3uint8>
           <token name="Material">288</token>
           <token name="shape">1</token>
           <Vector3 name="size">
@@ -29022,7 +29287,7 @@ return rig
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
           <bool name="CastShadow">false</bool>
-          <Color3uint8 name="Color3uint8">16745043</Color3uint8>
+          <Color3uint8 name="Color3uint8">16739133</Color3uint8>
           <token name="Material">288</token>
           <token name="shape">1</token>
           <Vector3 name="size">
@@ -29084,7 +29349,7 @@ return rig
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
           <bool name="CastShadow">false</bool>
-          <Color3uint8 name="Color3uint8">16745043</Color3uint8>
+          <Color3uint8 name="Color3uint8">16739133</Color3uint8>
           <token name="Material">288</token>
           <token name="shape">1</token>
           <Vector3 name="size">
@@ -29146,7 +29411,7 @@ return rig
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
           <bool name="CastShadow">false</bool>
-          <Color3uint8 name="Color3uint8">16745043</Color3uint8>
+          <Color3uint8 name="Color3uint8">16739133</Color3uint8>
           <token name="Material">288</token>
           <token name="shape">1</token>
           <Vector3 name="size">
@@ -29208,7 +29473,7 @@ return rig
           <bool name="CanCollide">false</bool>
           <bool name="CanTouch">false</bool>
           <bool name="CastShadow">false</bool>
-          <Color3uint8 name="Color3uint8">16745043</Color3uint8>
+          <Color3uint8 name="Color3uint8">16739133</Color3uint8>
           <token name="Material">288</token>
           <token name="shape">1</token>
           <Vector3 name="size">
