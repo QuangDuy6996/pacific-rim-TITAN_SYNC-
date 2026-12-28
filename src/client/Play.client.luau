@@ -282,6 +282,22 @@ UIS.InputBegan:Connect(function(o, used)
     if used and k ~= "Tab" then
         return
     end
+    -- Phím QA chuyển nhanh 3 chiến trường (F1 Thượng Hải, F2 New York, F3 Hạ Long, F4 đổi ánh sáng Thượng Hải)
+    if W.controller then
+        if k == "F1" then
+            W.controller.selectMap("Shanghai")
+            return
+        elseif k == "F2" then
+            W.controller.selectMap("NewYork")
+            return
+        elseif k == "F3" then
+            W.controller.selectMap("HaLong")
+            return
+        elseif k == "F4" then
+            W.controller.toggleShanghaiLight(state.lite)
+            return
+        end
+    end
     local mapped = fixedMap[k] or Keybinds.actionForKey(keyStore, k)
     if not latest.s then
         if k == "Return" then

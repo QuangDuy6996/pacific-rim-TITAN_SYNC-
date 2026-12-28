@@ -1,0 +1,52 @@
+{
+  "HaLong": {
+    "groups": {
+      "EvacConvoy": 15,
+      "HaLong_FloatingDock": 14,
+      "HaLong_Karst_Islands": 137,
+      "Leviathan_WaveReveal": 5,
+      "MooringPylon": 28,
+      "Part": 75,
+      "QA_RobotProxy_Dark": 18,
+      "WorldMarkers": 9
+    },
+    "rematchRuntimeNew": 0,
+    "shadowLights": 0,
+    "shadowParts": 0,
+    "totalParts": 301,
+    "visibleParts": 292
+  },
+  "NewYork": {
+    "groups": {
+      "EvacConvoy": 15,
+      "Manhattan_Building": 227,
+      "MooringPylon": 28,
+      "NYC_Landmarks": 46,
+      "Part": 107,
+      "QA_RobotProxy_Dark": 36,
+      "WorldMarkers": 9
+    },
+    "rematchRuntimeNew": 0,
+    "shadowLights": 0,
+    "shadowParts": 0,
+    "totalParts": 468,
+    "visibleParts": 457
+  },
+  "Shanghai_Night": {
+    "groups": {
+      "ConvoyExitGate": 8,
+      "Dock07_Hangar": 47,
+      "EvacConvoy": 15,
+      "Lujiazui_Skyline": 140,
+      "MooringPylon": 28,
+      "Part": 214,
+      "QA_RobotProxy_Dark": 36,
+      "WorldMarkers": 9
+    },
+    "rematchRuntimeNew": 0,
+    "shadowLights": 0,
+    "shadowParts": 0,
+    "totalParts": 497,
+    "visibleParts": 483
+  }
+}
