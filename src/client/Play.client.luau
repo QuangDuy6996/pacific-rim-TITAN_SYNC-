@@ -292,6 +292,9 @@ local lastClock = 0
 local simT = -1
 local function update(dt: number)
     clock += dt
+    if hud and hud.step then
+        hud.step(dt)
+    end
     if not latest then
         return
     end
