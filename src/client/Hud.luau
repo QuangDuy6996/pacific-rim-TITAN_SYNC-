@@ -910,13 +910,14 @@ local function make(callback: any, beginHold: any, keyStore: any?)
             frameBtn.Text = f.name .. "   ›"
             seatBtn.Text = d.pref .. "  ›"
             specBtn.Text = C.roles[d.role] .. "  ›"
+            local aim = C.missions[d.contract]
             modeBtn.Text = "0" .. d.contract .. "  /  " .. C.modes[d.contract] .. "   ›"
+                .. (if aim.side then "\n✦ " .. (if ui.lang == "en" then aim.en else aim.text) else "")
             local level = C.tiers[d.tier or 1]
             ui.tierBtn.Text = (if ui.lang == "en" then level.en else level.name) .. "  ›"
-            local goal = C.missions[d.contract]
             setText(
                 info,
-                C.info[d.contract] .. " • " .. (if goal.side then "✦ " .. (if ui.lang == "en" then goal.en else goal.text) else C.perk[d.frame])
+                C.info[d.contract] .. " • " .. C.perk[d.frame]
             )
             local specRatios = {
                 math.clamp(f.hp / 670, 0.2, 1),

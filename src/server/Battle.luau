@@ -97,6 +97,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
             leaks = 0,
             downs = 0,
             flood = mission.flood == true,
+            shots = {},
             seed = seed,
             mechs = {},
             wave = 1,
@@ -200,6 +201,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
                 brace = 0,
                 dodgeAt = 0,
                 feints = 0,
+                load = 0,
             }
             table.insert(s.mechs, m)
         end
@@ -306,6 +308,16 @@ return function(C: any, R: any, Enemy: any, Boss: any)
             note(s, "TỐC ĐỘ CHUẨN  /  Đỡ lại đòn " .. s.drill.attack)
         end
     end
+    -- Bastion: every heavy blow taken on the shield readies one more missile.
+    local function loadMissile(s: any, m: any, tell: boolean)
+        local arms = C.arms[m.frame]
+        if arms and arms.missiles and m.load < arms.load then
+            m.load += 1
+            if tell then
+                note(s, "NẠP TÊN LỬA  /  " .. m.load .. " • " .. arms.load)
+            end
+        end
+    end
     -- Result: "none", "dodge", "parry", "block", "cover" or "hit". Damage is decided here only.
     local function hurt(s: any, m: any, dmg: number, blockable: boolean, src: any?): string
         local t = s.t
@@ -335,6 +347,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
                 if stat then
                     stat.parry += 1
                 end
+                loadMissile(s, m, false)
                 note(s, "PARRY  •  F kéo ngược hoặc E phá giáp")
                 return "parry"
             end
@@ -343,6 +356,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
             if heavy then
                 answered(s, true)
                 push(m, e, FT.blockPush)
+                loadMissile(s, m, true)
             end
         elseif s.serial == 1 and not m.cover and blockable then
             m.cover = true
@@ -402,16 +416,69 @@ return function(C: any, R: any, Enemy: any, Boss: any)
         note(s, "NÉ HOÀN HẢO  •  F phản công")
     end
     B.dodged = dodged
-    local function strike(s: any, m: any)
-        local e, t, k = s.enemy, s.t, m.action
-        local st = s.stats[m.by]
+    -- Missiles keep the aim point from launch, so a dive or a fast sidestep beats them.
+    local function launch(s: any, m: any, arms: any)
+        local a = if s.add and dist(m, s.add) < 110 and not (X.locked(s.enemy) and s.enemy.exposed) then s.add else s.enemy
+        local d = dist(m, a)
+        table.insert(s.shots, {
+            x = m.x,
+            z = m.z,
+            tx = a.x,
+            tz = a.z,
+            start = s.t,
+            at = s.t + math.clamp(d / arms.speed, arms.least, arms.most),
+            n = 1 + m.load,
+            by = m.by,
+            i = table.find(s.mechs, m),
+            range = d,
+            add = a == s.add,
+            shove = m.shove > s.t,
+            serial = s.serial,
+        })
+        m.load = 0
+        m.shove = 0
+    end
+    -- Second cut of the twin blades. Raising the guard or leaving reach gives it up.
+    local function echo(s: any, m: any)
+        local cut, e, t = m.echo, s.enemy, s.t
+        m.echo = nil
+        local arms, st = C.arms[m.frame], s.stats[cut.by]
+        if e.hp <= 0 or cut.serial ~= s.serial or not st or m.guard > t or e.state == "Dive" or dist(m, e) > 38 then
+            return
+        end
+        local bare = e.plates[cut.part] <= 0
+        local dealt = math.min(e.hp, math.floor(cut.damage * (if bare then 1 else arms.glance)))
+        st.damage += dealt
+        e.hp -= dealt
+        e.hit = t
+        m.impact = t
+        s.fx += 1
+        X.phase(s, e, note)
+    end
+    local function strike(s: any, m: any, shot: any?)
+        local e, t, k = s.enemy, s.t, if shot then "Gun" else m.action
+        local st = s.stats[if shot then shot.by else m.by]
         if e.hp <= 0 or not st then
+            return
+        end
+        local arms = C.arms[m.frame]
+        if arms and arms.missiles and k == "Gun" and not shot then
+            if s.add or dist(m, e) <= 230 then
+                launch(s, m, arms)
+            end
+            return
+        end
+        if shot and not shot.add and (e.state == "Dive" or dist(e, { x = shot.tx, z = shot.tz }) > arms.radius) then
+            note(s, "TÊN LỬA TRƯỢT  /  Bắn khi quái lấy đà")
             return
         end
         local ranged = k == "Gun" or k == "Burst"
         local d = dist(m, e)
         -- An exposed core takes priority over reinforcements.
-        if k == "Gun" and s.add and dist(m, s.add) < 110 and not (X.locked(e) and e.exposed) then
+        if shot and shot.add and not s.add then
+            return
+        end
+        if k == "Gun" and s.add and (if shot then shot.add else dist(m, s.add) < 110 and not (X.locked(e) and e.exposed)) then
             s.add.hp -= 52
             s.add.hit = t
             m.impact = t
@@ -453,7 +520,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
             e.air = 0
         elseif k == "Burst" then
             combo = 5
-        elseif k == "Gun" and m.shove > t then
+        elseif k == "Gun" and (if shot then shot.shove else m.shove > t) then
             combo = 2
             m.shove = 0
         elseif m.pinned > t then
@@ -486,6 +553,12 @@ return function(C: any, R: any, Enemy: any, Boss: any)
         elseif k == "Pull" and C.alt(m.kit, 2) then
             damage += 15
         end
+        local blades = arms and arms.blades and PUNCH[k]
+        if blades then
+            damage *= arms.punch
+        elseif shot then
+            damage *= arms.base + arms.extra * (shot.n - 1)
+        end
         if m.pulse > t then
             damage *= C.skills[1].damage
         end
@@ -499,7 +572,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
             damage *= FT.finisher
         end
         if e.plates[i] > 0 then
-            e.plates[i] -= if combo == 1 then 1000 else damage * power
+            e.plates[i] -= if combo == 1 then 1000 else damage * power * (if blades then arms.plate else 1)
             if e.plates[i] <= 0 then
                 R.sync(m, 12)
                 s.breaks += 1
@@ -558,6 +631,9 @@ return function(C: any, R: any, Enemy: any, Boss: any)
         end
         local hit = (FT.poise[k] or 0) * (if finisher then 2.1 else 1) * (if combo > 0 then 1.5 else 1)
         poise(s, e, hit * math.min(power, 1.25))
+        if blades then
+            m.echo = { at = t + arms.delay, damage = damage * power * arms.echo, part = i, by = m.by, serial = s.serial }
+        end
         X.hit(s, e, k, note)
         X.phase(s, e, note)
     end
@@ -948,6 +1024,9 @@ return function(C: any, R: any, Enemy: any, Boss: any)
                 m.pending = false
                 strike(s, m)
             end
+            if m.echo and t >= m.echo.at then
+                echo(s, m)
+            end
             if m.bufGuard > 0 and not m.pending then
                 if m.bufGuard >= t and t >= m.shieldReady then
                     B.guard(s, m, m.bufGuardBy)
@@ -1008,6 +1087,15 @@ return function(C: any, R: any, Enemy: any, Boss: any)
             end
             if m.hp > 0 and (not nearest or dist(nearest, e) > d) then
                 nearest = m
+            end
+        end
+        for j = #s.shots, 1, -1 do
+            local shot = s.shots[j]
+            if t >= shot.at then
+                table.remove(s.shots, j)
+                if shot.serial == s.serial then
+                    strike(s, s.mechs[shot.i], shot)
+                end
             end
         end
         if escort or s.mode ~= 5 then

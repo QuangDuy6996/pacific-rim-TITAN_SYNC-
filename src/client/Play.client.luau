@@ -6,6 +6,7 @@ RS:WaitForChild("Titan"):WaitForChild("Config")
 RS:WaitForChild("Command")
 RS:WaitForChild("Frame")
 local W = require(script.Parent.Port)
+local C = require(RS.Titan.Config)
 local rig = require(script.Parent.Rig)
 local make = require(script.Parent.Hud)
 local AnimMath = require(script.Parent.AnimMath)
@@ -319,6 +320,10 @@ end
 local beam = W.box(workspace, V(1, 1, 1), F(0, -20, 0), Color3.fromHex("5fffea"), Enum.Material.Neon)
 local beamColGun = Color3.fromHex("5fffea")
 local beamColBurst = Color3.fromHex("ffb84d")
+local missiles: { BasePart } = {}
+for _ = 1, 8 do
+    table.insert(missiles, W.box(workspace, V(1.3, 1.3, 5), F(0, -20, 0), Color3.fromHex("ffbe4e"), Enum.Material.Neon))
+end
 local flare = W.box(workspace, V(1, 1, 1), F(0, -20, 0), Color3.fromHex("ffc958"), Enum.Material.Neon, "Ball")
 local hitTime = 0
 local lastHit = -1
@@ -491,7 +496,29 @@ local function update(dt: number)
             add.draw(s.add, t, if addLod == 0 then freeze else math.max(freeze, 1 / 30), addLod)
         end
     end
-    local fire = m.action == "Gun" or m.action == "Burst"
+    local arms = C.arms[m.frame]
+    -- Missiles fly in from the server's own launch and landing times.
+    local used = 0
+    for _, shot in ipairs(s.shots or {}) do
+        local u = math.clamp((t - shot.start) / math.max(0.05, shot.at - shot.start), 0, 1)
+        for j = 1, shot.n do
+            used += 1
+            local p = missiles[used]
+            if p then
+                local side = (j - (shot.n + 1) / 2) * 5 * math.sin(u * math.pi)
+                local from, to = V(shot.x, 20, shot.z), V(shot.tx, 10, shot.tz)
+                local dir = to - from
+                local flat = V(-dir.Z, 0, dir.X).Unit
+                local at = from:Lerp(to, u) + V(0, math.sin(u * math.pi) * 9, 0) + flat * side
+                p.CFrame = CFrame.lookAt(at, to + V(0, 0.01, 0))
+                p.Transparency = 0
+            end
+        end
+    end
+    for j = used + 1, #missiles do
+        missiles[j].Transparency = 1
+    end
+    local fire = (m.action == "Gun" and not (arms and arms.missiles)) or m.action == "Burst"
     if fire and t >= m.when - 0.03 and t < m.when + 0.19 then
         if m.action == "Gun" and s.add and (m.x - s.add.x) ^ 2 + (m.z - s.add.z) ^ 2 < 110 ^ 2 then
             target = V(s.add.x, 9, s.add.z)

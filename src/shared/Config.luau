@@ -65,12 +65,19 @@ C.frames = {
 C.serial = { 1, 3, 4, 5, 6, 7 }
 C.perk = {
     "Cân bằng • Plasma",
-    "Tốc chiến • Song đao",
-    "Chống chịu • Khiên tên lửa",
+    "Tốc chiến • Song đao chém đôi",
+    "Chống chịu • Đỡ để nạp tên lửa",
     "Pháo kích • Tầm xa +35%",
     "Hỗ trợ • Hồi phục lan",
     "Khống chế • Ghìm lâu hơn",
 }
+-- Signature weapons. Frames without an entry use fists and a beam.
+-- blades: every punch cuts twice, but only broken armour takes the second cut in full.
+-- missiles: the gun fires homing-free missiles that land late. Heavy blocks load extra ones.
+C.arms = {
+    [2] = { blades = true, punch = 0.76, plate = 0.85, echo = 0.4, glance = 0.4, delay = 0.14 },
+    [3] = { missiles = true, speed = 230, least = 0.2, most = 0.6, radius = 20, base = 0.88, extra = 0.32, load = 3 },
+} :: { [number]: any }
 C.roles = { "Assault", "Defensive", "Tactical", "Technical" }
 -- Every specialisation buys its active skill with a drawback (MASTER_PROMPT 06).
 C.skills = {
