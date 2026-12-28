@@ -284,7 +284,7 @@ local function writeCsv(path: string, camPos: any, camLook: any, fov: number, pa
             elseif p.Shape == rb.Enum.PartType.Cylinder then 2
             else 0
         table.insert(lines, comps(p.CFrame) .. "," .. table.concat({
-            s.X, s.Y, s.Z, c.R, c.G, c.B, neon, shape,
+            s.X, s.Y, s.Z, c.R, c.G, c.B, neon, shape, p.Transparency or 0,
         }, ","))
     end
     fs.writeFile(path, table.concat(lines, "\n"))

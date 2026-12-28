@@ -53,38 +53,38 @@ CAMERAS = {
         "desc": "Across Shanghai Boss freight dock arena toward Lujiazui skyline",
     },
     "shanghai_shoulder": {
-        "pos": (14, 24, 96), "look": (4, 18, -90), "fov": 62,
-        "desc": "Shanghai over-the-shoulder gameplay view (no HUD) showing Huangpu & Lujiazui",
+        "pos": (18, 22, 122), "look": (-4, 24, -120), "fov": 64,
+        "desc": "Shanghai over-the-shoulder gameplay view (no HUD) showing dark mech, convoy, Huangpu & full Lujiazui skyline",
     },
     # Map 2 New York: Lower Manhattan views & 3 mandatory spatial tests
     "newyork_shoulder": {
-        "pos": (12, 22, 108), "look": (-4, 26, -120), "fov": 64,
-        "desc": "New York over-the-shoulder along Lower Manhattan corridor toward One WTC (no HUD)",
+        "pos": (14, 22, 114), "look": (-12, 34, -220), "fov": 68,
+        "desc": "New York over-the-shoulder along Lower Manhattan corridor toward full One WTC (no HUD)",
     },
     "newyork_intersection": {
-        "pos": (-24, 26, 46), "look": (22, 18, -42), "fov": 66,
-        "desc": "New York exposed flank intersection: cross-street threat + convoy turning lane",
+        "pos": (-38, 24, 116), "look": (38, 20, 42), "fov": 68,
+        "desc": "New York exposed flank intersection: cross-street threat + convoy turning lane + traffic lights",
     },
     "newyork_turn90_test": {
-        "pos": (-42, 22, 14), "look": (36, 16, -26), "fov": 66,
-        "desc": "New York 90-degree corner turn & awning clearance test",
+        "pos": (-42, 22, 14), "look": (56, 22, -32), "fov": 66,
+        "desc": "New York 90-degree corner turn, Subway entrance & Brooklyn Bridge east check",
     },
     "newyork_waterfront": {
-        "pos": (-84, 32, -40), "look": (16, 26, -135), "fov": 64,
-        "desc": "New York Hudson waterfront Boss clearing with One WTC landmark",
+        "pos": (-78, 30, -35), "look": (-10, 38, -260), "fov": 66,
+        "desc": "New York Hudson waterfront Boss clearing with full One WTC skyline",
     },
     # Map 3 Ha Long Bay: karst islands, Hon Trong Mai, channel wave reveal & Boss bay
     "halong_shoulder": {
-        "pos": (14, 23, 104), "look": (-4, 16, -110), "fov": 64,
-        "desc": "Ha Long Bay over-the-shoulder from floating dock through karst gap toward Hon Trong Mai (no HUD)",
+        "pos": (14, 22, 104), "look": (8, 18, -140), "fov": 66,
+        "desc": "Ha Long Bay over-the-shoulder through karst gap showing dark mech, boat, Leviathan wake & Hon Trong Mai (no HUD)",
     },
     "halong_wave_reveal": {
-        "pos": (18, 18, 52), "look": (-8, 10, -86), "fov": 62,
-        "desc": "Ha Long channel reveal: Leviathan wake wave visible through island gap before full silhouette",
+        "pos": (14, 18, 52), "look": (10, 14, -120), "fov": 64,
+        "desc": "Ha Long channel reveal: Leviathan wake wave & Hon Trong Mai visible through island gap",
     },
     "halong_waterlevel": {
-        "pos": (-48, 8, 22), "look": (14, 16, -95), "fov": 64,
-        "desc": "Ha Long water-level camera checking undercut cliffs, buoys, dock return path & Boss bay",
+        "pos": (-48, 8, 22), "look": (24, 16, -125), "fov": 66,
+        "desc": "Ha Long water-level camera checking undercut cliffs, buoys, Hon Trong Mai & Boss bay",
     },
 }
 
@@ -159,7 +159,9 @@ def load_csv_into_blender(csv_path: Path, light_name: str):
         alpha = vals[20] if len(vals) >= 21 else (0.62 if shape == 2 else 0.0)
         if alpha >= 0.95:
             continue
-        key = (round(cr, 2), round(cg, 2), round(cb, 2), is_neon, round(alpha, 1))
+        # Detect water per-part before bucketing (below Y=0.15 in Roblox & marine/teal color -> smooth glossy water!)
+        is_water_part = (not is_neon) and (vals[1] <= 0.15) and (cb > cr + 0.08) and (cg > cr + 0.03) and (cb < 0.72) and (alpha <= 0.45)
+        key = (round(cr, 2), round(cg, 2), round(cb, 2), is_neon, round(alpha, 1), is_water_part)
         if key not in buckets:
             buckets[key] = bmesh.new()
         bm = buckets[key]
@@ -183,7 +185,7 @@ def load_csv_into_blender(csv_path: Path, light_name: str):
             scale_m = Matrix.Diagonal((sx, sz, sy, 1.0))
             bmesh.ops.create_cube(bm, size=1.0, matrix=mat_xform @ scale_m)
 
-    for idx, ((cr, cg, cb, is_neon, alpha), bm) in enumerate(buckets.items()):
+    for idx, ((cr, cg, cb, is_neon, alpha, is_water), bm) in enumerate(buckets.items()):
         mesh = bpy.data.meshes.new(f"Batch_{idx}")
         bm.to_mesh(mesh)
         bm.free()
@@ -193,8 +195,6 @@ def load_csv_into_blender(csv_path: Path, light_name: str):
         mat.use_nodes = True
         bsdf = mat.node_tree.nodes.get("Principled BSDF")
         bsdf.inputs["Base Color"].default_value = (cr, cg, cb, 1.0)
-        # Water detection: deep blue/teal large horizontal surfaces get smooth low roughness reflection
-        is_water = (not is_neon) and (cb > cr + 0.08) and (cg > cr) and (cb < 0.72) and (alpha <= 0.45)
         if is_neon:
             bsdf.inputs["Emission Color"].default_value = (cr, cg, cb, 1.0)
             bsdf.inputs["Emission Strength"].default_value = 3.8 if light_name != "blackout" else 4.5
@@ -235,7 +235,7 @@ def main():
     ap.add_argument("--csv", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--light", default="night_rain")
-    ap.add_argument("--cams", required=True, help="Comma-separated camera keys from CAMERAS")
+    ap.add_argument("--cams", default="", help="Comma-separated camera keys from CAMERAS")
     ap.add_argument("--width", type=int, default=1152)
     ap.add_argument("--height", type=int, default=648)
     ap.add_argument("--samples", type=int, default=8)
@@ -256,7 +256,7 @@ def main():
     scene.render.resolution_y = args.height
     scene.render.image_settings.file_format = "PNG"
 
-    for key in [k.strip() for k in args.cams.split(",") if k.strip()]:
+    for key in [k.strip() for k in args.cams.split(",") if k.strip() and k.strip() in CAMERAS]:
         spec = CAMERAS[key]
         aim_cam(co, cd, spec["pos"], spec["look"], spec["fov"])
         fname = f"{args.prefix}{key}.png"
@@ -265,25 +265,25 @@ def main():
         print(f"RENDERED_CAM: {fname}")
 
     if args.walkthrough:
-        # Continuous 4-second walkthrough (120f @ 30fps) from Dock 07 hangar -> convoy -> Boss dock
+        # Continuous 4-second walkthrough (60f @ 15fps) from Dock 07 hangar -> worker door -> convoy -> Boss dock
         wp_path = Path(args.walkthrough).resolve()
         wp_path.parent.mkdir(parents=True, exist_ok=True)
         waypoints = [
-            (1, (0, 15, 160), (0, 16, -60), 62),
-            (30, (4, 18, 126), (12, 14, 30), 64),
-            (62, (-20, 23, 108), (22, 12, 58), 64),
-            (92, (-38, 28, 36), (16, 18, -110), 64),
-            (120, (-82, 34, 12), (24, 22, -135), 64),
+            (1, (0, 14, 158), (0, 15, -60), 64),
+            (16, (2, 17, 130), (6, 15, -40), 64),
+            (32, (-22, 23, 114), (22, 12, 58), 64),
+            (46, (-36, 27, 40), (14, 18, -120), 64),
+            (60, (-86, 34, 18), (22, 22, -140), 64),
         ]
         scene.frame_start = 1
-        scene.frame_end = 120
-        scene.render.fps = 30
+        scene.frame_end = 60
+        scene.render.fps = 15
         for f, pos, look, fov in waypoints:
             aim_cam(co, cd, pos, look, fov)
             co.keyframe_insert("location", frame=f)
             co.keyframe_insert("rotation_euler", frame=f)
-        scene.render.resolution_x = 640
-        scene.render.resolution_y = 360
+        scene.render.resolution_x = 800
+        scene.render.resolution_y = 450
         if hasattr(scene.render.image_settings, "media_type"):
             scene.render.image_settings.media_type = "VIDEO"
         scene.render.image_settings.file_format = "FFMPEG"
@@ -292,6 +292,12 @@ def main():
         scene.render.ffmpeg.constant_rate_factor = "MEDIUM"
         scene.render.filepath = str(wp_path)
         scene.render.engine = "BLENDER_EEVEE"
+        if hasattr(scene.eevee, "taa_render_samples"):
+            scene.eevee.taa_render_samples = 4
+        if hasattr(scene.eevee, "use_raytracing"):
+            scene.eevee.use_raytracing = False
+        if hasattr(scene.eevee, "use_shadows"):
+            scene.eevee.use_shadows = False
         bpy.ops.render.render(animation=True)
         print(f"RENDERED_WALKTHROUGH: {wp_path.name} ({wp_path.stat().st_size} B)")
 
