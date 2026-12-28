@@ -60,9 +60,9 @@ function HudTutorial.skip(p: Progress)
     p.skipped = true
 end
 
-function HudTutorial.crush(en: boolean, seat: string, device: string, exposed: boolean?, struck: boolean?): string
-    local guard = if device == "touch" then (if en then "GUARD" else "ĐỠ") elseif device == "gamepad" then "LT" else "Q"
-    local gun = if device == "touch" then (if en then "GUN" else "PHÁO") elseif device == "gamepad" then "RB" else "E"
+function HudTutorial.crush(en: boolean, seat: string, device: string, exposed: boolean?, struck: boolean?, keyFor: ((string) -> string)?): string
+    local guard = if device == "touch" then (if en then "GUARD" else "ĐỠ") elseif device == "gamepad" then "LT" elseif keyFor then keyFor("Guard") else "Q"
+    local gun = if device == "touch" then (if en then "GUN" else "PHÁO") elseif device == "gamepad" then "RB" elseif keyFor then keyFor("Gun") else "E"
     local shield = (if en then "Hold " else "Giữ ") .. guard
     if seat == "Left" then return shield end
     if struck then return if seat == "Right" then (if en then "Core hit" else "Đã trúng lõi") else shield end
@@ -75,7 +75,8 @@ function HudTutorial.evaluate(
     lang: string,
     device: string,
     d: any,
-    watch: boolean
+    watch: boolean,
+    keyFor: ((string) -> string)?
 ): StepView
     local hidden: StepView = {
         visible = false,
@@ -139,23 +140,23 @@ function HudTutorial.evaluate(
     local guardKey = if device == "touch"
         then (if isEn then "GUARD button" else "nút ĐỠ")
         elseif device == "gamepad" then "LT"
-        else "Q"
+        elseif keyFor then keyFor("Guard") else "Q"
     local dashKey = if device == "touch"
         then (if isEn then "DASH" else "LƯỚT")
         elseif device == "gamepad" then "LB"
-        else "Shift"
+        elseif keyFor then keyFor("Dash") else "Shift"
     local gunKey = if device == "touch"
         then (if isEn then "CANNON" else "PHÁO")
         elseif device == "gamepad" then "RB"
-        else "E"
+        elseif keyFor then keyFor("Gun") else "E"
     local pinKey = if device == "touch"
         then (if isEn then "PIN / PULL" else "GHÌM / KÉO")
         elseif device == "gamepad" then "X"
-        else "F"
+        elseif keyFor then keyFor("Pin") else "F"
     local ventKey = if device == "touch"
         then (if isEn then "CMD → Vent" else "LỆNH → Tản nhiệt")
         elseif device == "gamepad" then "D-Pad ←"
-        else "X"
+        elseif keyFor then keyFor("Vent") else "X"
 
     local doneCount = (if p.moved then 1 else 0)
         + (if p.attacked then 1 else 0)
@@ -169,7 +170,7 @@ function HudTutorial.evaluate(
     if threat and e.attack == "Crush" then
         urgent = true
         phase = if isEn then "RIFT CRUSH" else "NGHIỀN"
-        title = HudTutorial.crush(isEn, seat, device, e.exposed, e.struck)
+        title = HudTutorial.crush(isEn, seat, device, e.exposed, e.struck, keyFor)
         body = if isEn then "Hit the exposed core and guard inside the ring, or dodge out." else "Bắn lõi khi mở và giữ khiên trong vòng, hoặc né ra ngoài."
     elseif m.counter > t and seat ~= "Left" then
         urgent = true

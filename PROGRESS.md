@@ -98,3 +98,4 @@ Studio 4e534cf Dual PASS Left and Right at t=13.07, heat=39.7. See reports/studi
 2. DataStore thật: các bước ở DATA_RECOVERY.md. Giữ persist và Trade.enabled tắt tới lúc đó.
 3. Đưa trần thưởng mới vào tools/economy.py.
 4. Ngoài phạm vi đợt này: ghép party theo mạng, hangar đi bộ, bang hội, xếp hạng, sự kiện mùa, boss nhiều máy chủ.
+Alpha 0.3.0 integration 6a9ccea. HUD key swap, reset, both seats, gamepad and touch regression PASS.

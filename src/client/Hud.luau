@@ -26,6 +26,9 @@ end
 
 local function make(callback: any, beginHold: any, keyStore: any?)
     local keysStore: Keybinds.Store = keyStore or Keybinds.new()
+    local function boundKey(action: string): string
+        return Keybinds.keyFor(keysStore, action)
+    end
     local screen = Instance.new("ScreenGui")
     screen.Enabled = false
     screen.ResetOnSpawn = false
@@ -1247,10 +1250,10 @@ local function make(callback: any, beginHold: any, keyStore: any?)
             local dur = math.max(0.5, e.duration or 1.65)
             local unblockable = e.attack == "Shock"
             alertMsg = if e.attack == "Crush"
-                then (if ui.lang == "en" then "CRUSH " else "NGHIỀN ") .. Tutorial.crush(ui.lang == "en", d.seat, device, e.exposed, e.struck) .. string.format(" %.1fs", rem)
+                then (if ui.lang == "en" then "CRUSH " else "NGHIỀN ") .. Tutorial.crush(ui.lang == "en", d.seat, device, e.exposed, e.struck, boundKey) .. string.format(" %.1fs", rem)
                 elseif unblockable
-                then TF("unblockableFmt", e.attack, rem)
-                else TF("blockableFmt", e.attack, rem)
+                then TF("unblockableFmt", e.attack, if device == "pc" then boundKey("Dash") elseif device == "gamepad" then "LB" else T("padDash"), rem)
+                else TF("blockableFmt", e.attack, if device == "pc" then boundKey("Guard") elseif device == "gamepad" then "LT" else T("padGuard"), rem)
             alertCol = if unblockable then col.critical else col.amber
             alertRatio = math.clamp(1 - rem / dur, 0, 1)
             ui.edgeMode = if unblockable then "Danger" else ""
@@ -1479,7 +1482,7 @@ local function make(callback: any, beginHold: any, keyStore: any?)
         end
 
         -- Hướng dẫn 90 giây đầu (tự động thích nghi tình huống & thiết bị, ẩn khi đang bỏ phiếu hoặc menu)
-        local tv = Tutorial.evaluate(tutProgress, ui.lang, device, d, state.watch)
+        local tv = Tutorial.evaluate(tutProgress, ui.lang, device, d, state.watch, boundKey)
         tutBox.Visible = tv.visible and not state.menu and not state.signals
         if tutBox.Visible then
             tutPhase.Text = tv.phase
