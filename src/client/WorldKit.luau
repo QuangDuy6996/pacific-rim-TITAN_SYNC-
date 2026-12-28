@@ -205,4 +205,138 @@ function WorldKit.buildDarkRobotProxy(parent: Instance, x: number, y: number, z:
     return m
 end
 
+-- Hệ thống Atmosphere / Bloom / ColorCorrection / SunRays / Clouds tương thích cả Studio & Lune headless
+function WorldKit.applyAtmosphereFX(cfg: {
+    density: number,
+    offset: number?,
+    color: Color3,
+    decay: Color3,
+    glare: number?,
+    haze: number?,
+    bloomIntensity: number?,
+    contrast: number?,
+    saturation: number?,
+    tint: Color3?,
+    sunRays: number?,
+    cloudCover: number?,
+    cloudColor: Color3?,
+    lite: boolean?,
+})
+    pcall(function()
+        local L = game:GetService("Lighting")
+        if not L or not L.FindFirstChild then return end
+        local function ensure(cls: string, name: string): any
+            local ex = L:FindFirstChild(name)
+            if ex then return ex end
+            local inst = Instance.new(cls)
+            inst.Name = name
+            inst.Parent = L
+            return inst
+        end
+        local atm = ensure("Atmosphere", "TS_WorldAtmosphere")
+        atm.Density = cfg.density
+        atm.Offset = cfg.offset or 0.15
+        atm.Color = cfg.color
+        atm.Decay = cfg.decay
+        atm.Glare = if cfg.lite then 0 else (cfg.glare or 0.15)
+        atm.Haze = cfg.haze or 1.4
+
+        local bloom = ensure("BloomEffect", "TS_WorldBloom")
+        bloom.Enabled = not cfg.lite
+        bloom.Intensity = math.min(0.32, cfg.bloomIntensity or 0.18)
+        bloom.Size = 18
+        bloom.Threshold = 1.15
+
+        local cc = ensure("ColorCorrectionEffect", "TS_WorldCC")
+        cc.Enabled = true
+        cc.Contrast = cfg.contrast or 0.08
+        cc.Saturation = cfg.saturation or 0.06
+        cc.TintColor = cfg.tint or Color3.new(1, 1, 1)
+
+        local rays = ensure("SunRaysEffect", "TS_WorldSunRays")
+        local rVal = if cfg.lite then 0 else (cfg.sunRays or 0)
+        rays.Enabled = rVal > 0.01
+        rays.Intensity = math.min(0.18, rVal)
+        rays.Spread = 0.65
+
+        if workspace and (workspace :: any).Terrain then
+            local terrain = (workspace :: any).Terrain
+            if terrain.FindFirstChild then
+                local cl = terrain:FindFirstChild("TS_WorldClouds") or Instance.new("Clouds")
+                cl.Name = "TS_WorldClouds"
+                cl.Enabled = not cfg.lite
+                cl.Cover = cfg.cloudCover or 0.52
+                cl.Density = 0.65
+                cl.Color = cfg.cloudColor or Color3.fromRGB(160, 175, 195)
+                cl.Parent = terrain
+            end
+        end
+    end)
+end
+
+-- Cụm cửa sổ đa tầng ngẫu nhiên (KHÔNG dùng thanh ngang phát sáng đồng đều!)
+function WorldKit.addVariedWindows(
+    parent: Instance,
+    cx: number,
+    yBase: number,
+    cz: number,
+    width: number,
+    height: number,
+    depth: number,
+    faceAxis: "Z" | "X",
+    faceSign: number,
+    seed: number,
+    warmCol: Color3,
+    coolCol: Color3,
+    outLights: { Part }?
+): { Part }
+    local created: { Part } = {}
+    local floors = math.min(12, math.max(3, math.floor(height / 8.5)))
+    local span = if faceAxis == "Z" then width else depth
+    local cols = math.min(5, math.max(2, math.floor(span / 8.0)))
+    local cellW = (span * 0.82) / cols
+    local cellH = (height * 0.84) / floors
+    local hash = seed * 131
+    for fl = 1, floors do
+        local fy = yBase + 3.0 + (fl - 0.5) * cellH
+        for col = 1, cols do
+            hash = (hash * 1103515245 + 12345) % 2147483647
+            local r = (hash % 1000) / 1000
+            if r < 0.44 then
+                local off = -span * 0.41 + (col - 0.5) * cellW
+                local winCol = if r < 0.28 then warmCol else coolCol
+                local pw = cellW * (0.52 + (r * 0.25))
+                local ph = math.min(2.6, cellH * 0.42)
+                local p: Part
+                if faceAxis == "Z" then
+                    p = WorldKit.box(parent, V(pw, ph, 0.45), F(cx + off, fy, cz + faceSign * (depth * 0.5 + 0.18)), winCol, glow)
+                else
+                    p = WorldKit.box(parent, V(0.45, ph, pw), F(cx + faceSign * (width * 0.5 + 0.18), fy, cz + off), winCol, glow)
+                end
+                table.insert(created, p)
+                if outLights then
+                    table.insert(outLights, p)
+                end
+            end
+        end
+    end
+    return created
+end
+
+-- Cây tán cụm hữu cơ 3D (nhiều tán cầu lệch tâm, KHÔNG phải tấm phẳng!)
+function WorldKit.addOrganicTree(parent: Instance, x: number, y: number, z: number, h: number, leafCol: Color3, leafAlt: Color3?)
+    local trunkCol = rgb("3d2d20")
+    WorldKit.box(parent, V(0.9, h * 0.48, 0.9), F(x, y + h * 0.24, z), trunkCol, Enum.Material.Wood, "Tube")
+    local alt = leafAlt or leafCol
+    local puffs = {
+        { 0, h * 0.72, 0, h * 0.48, leafCol },
+        { -h * 0.16, h * 0.58, h * 0.12, h * 0.36, alt },
+        { h * 0.17, h * 0.60, -h * 0.10, h * 0.35, leafCol },
+        { 0.05, h * 0.62, h * 0.16, h * 0.32, alt },
+    }
+    for _, pf in ipairs(puffs) do
+        WorldKit.box(parent, V(pf[4], pf[4] * 0.82, pf[4]), F(x + pf[1], y + pf[2], z + pf[3]), pf[5], grass, "Ball")
+    end
+end
+
 return WorldKit

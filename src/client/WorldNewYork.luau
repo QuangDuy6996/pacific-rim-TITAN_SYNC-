@@ -51,6 +51,21 @@ function WorldNewYork.applyLighting(blackout: boolean, lite: boolean, phase: Cit
         L.FogStart = 180
         L.FogEnd = if blackout then 480 elseif lite then 920 else 840
     end
+    Kit.applyAtmosphereFX({
+        density = if p == "post_battle" then 0.42 elseif p == "pre_alert" then 0.28 else 0.34,
+        offset = 0.18,
+        color = if p == "post_battle" then rgb("6b565c") elseif p == "pre_alert" then rgb("8490a6") else rgb("5e6f8c"),
+        decay = if p == "post_battle" then rgb("38292e") else rgb("27334a"),
+        glare = if p == "evacuation" then 0.24 else 0.15,
+        haze = if p == "post_battle" then 2.4 else 1.7,
+        bloomIntensity = 0.20,
+        contrast = 0.10,
+        saturation = 0.06,
+        sunRays = if p == "pre_alert" or p == "evacuation" then 0.10 else 0,
+        cloudCover = if p == "post_battle" then 0.78 else 0.54,
+        cloudColor = if p == "post_battle" then rgb("5c5259") else rgb("8c99ad"),
+        lite = lite,
+    })
 end
 
 function WorldNewYork.build(parent: Instance, qaMode: boolean?)
@@ -134,17 +149,32 @@ function WorldNewYork.build(parent: Instance, qaMode: boolean?)
         table.insert(bParts, Kit.box(m, V(w * 0.74, setH, d * 0.74), F(cx, h + setH * 0.5, cz), rgb("4c5664"), steel))
         table.insert(bParts, Kit.box(m, V(w * 0.42, setH * 0.6, d * 0.42), F(cx, h + setH + setH * 0.3, cz), darkSteel))
         if hasTank then
-            table.insert(bParts, Kit.box(m, V(3.8, 4.4, 3.8), F(cx + facingSign * 8, h + setH + 3.2, cz - 6), woodTank, Enum.Material.Wood, "Tube"))
+            -- Tháp nước gỗ đặc trưng mái nhà NYC trên khung chân thép + mái nón
+            local tx, ty, tz = cx + facingSign * 8, h + setH, cz - 6
+            table.insert(bParts, Kit.box(m, V(3.6, 3.0, 3.6), F(tx, ty + 1.5, tz), darkSteel, steel))
+            table.insert(bParts, Kit.box(m, V(4.8, 4.6, 4.6), F(tx, ty + 4.8, tz) * A(0, 0, math.pi / 2), woodTank, Enum.Material.Wood, "Tube"))
+            table.insert(bParts, Kit.box(m, V(5.2, 1.8, 5.2), F(tx, ty + 7.6, tz), darkSteel, steel, "Ball"))
         end
+        -- Dàn máy lạnh HVAC & hộp kỹ thuật thang máy trên mái
+        table.insert(bParts, Kit.box(m, V(6.5, 3.0, 5.0), F(cx - facingSign * 8, h + setH + 1.5, cz + 8), rgb("434e5c"), steel))
 
         local frontX = cx + facingSign * (w * 0.5 + 0.3)
-        local floors = math.min(16, math.floor((h - 8) / 5.4))
-        for fl = 1, floors do
-            local fy = 6.5 + fl * 5.0
-            local lit = (fl % 2 == 0)
-            local wp = Kit.box(m, V(0.5, 2.2, d * 0.84), F(frontX, fy, cz), if lit then warmWin else glass, if lit then glow else steel)
+        -- Cửa sổ văn phòng ngẫu nhiên nhiều ô (LOẠI BỎ hoàn toàn thanh ngang phát sáng đồng đều!)
+        local winSeed = math.abs(math.floor(cx * 3 + cz * 7))
+        local createdWins = Kit.addVariedWindows(m, cx, 6.5, cz, w, h - 8, d, "X", facingSign, winSeed, warmWin, glassBright, blackoutLamps)
+        for _, wp in ipairs(createdWins) do
             table.insert(bParts, wp)
-            if lit then table.insert(blackoutLamps, wp) end
+        end
+        -- Cầu thang thoát hiểm sắt zic-zac đặc trưng New York cho các tòa gạch đỏ!
+        if wallCol == brick then
+            local fex = frontX + facingSign * 0.95
+            for fl = 1, math.min(7, math.floor((h - 10) / 8)) do
+                local fy = 9.5 + fl * 7.8
+                table.insert(bParts, Kit.box(m, V(1.8, 0.32, 8.0), F(fex, fy, cz - d * 0.16), darkSteel, steel))
+                table.insert(bParts, Kit.box(m, V(0.22, 1.4, 8.0), F(fex + facingSign * 0.8, fy + 0.8, cz - d * 0.16), darkSteel, steel))
+                local dirS = if fl % 2 == 0 then 1 else -1
+                table.insert(bParts, Kit.box(m, V(0.32, 0.32, 9.8), F(fex + facingSign * 0.35, fy + 3.9, cz - d * 0.16) * A(dirS * 0.72, 0, 0), darkSteel, steel))
+            end
         end
         -- Mặt tiền trệt: cửa hàng + mái hiên gọn 2.4u + cửa giao hàng + bốt kỹ thuật vỉa hè
         Kit.box(m, V(0.8, 3.4, d * 0.88), F(frontX, 2.1, cz), darkSteel)
@@ -247,16 +277,22 @@ function WorldNewYork.build(parent: Instance, qaMode: boolean?)
     Kit.box(landmarks, V(2.4, 36, 2.4), F(owX, 184, owZ), white, glow)
     Kit.box(landmarks, V(3.6, 3.6, 3.6), F(owX, 203, owZ), red, glow, "Ball")
 
-    for _, ft in ipairs({
-        { -92, -372, 36, 112, 34, rgb("304963") },
-        { 46, -370, 38, 134, 36, rgb("3a5670") },
-        { 106, -356, 34, 108, 34, rgb("2b3e52") },
-        { 156, -342, 36, 92, 36, rgb("424b57") },
+    for idx, ft in ipairs({
+        { -168, -356, 38, 108, 36, rgb("2d4257") },
+        { -118, -372, 40, 128, 36, rgb("324d69") },
+        { -68,  -378, 36, 118, 34, rgb("3a5269") },
+        { 46,   -370, 38, 138, 36, rgb("3a5670") },
+        { 104,  -356, 36, 122, 34, rgb("2b3e52") },
+        { 156,  -342, 38, 104, 36, rgb("424b57") },
+        { -142, -432, 42, 146, 38, rgb("273a4d") },
+        { -78,  -440, 40, 136, 38, rgb("2f455c") },
+        { 24,   -438, 42, 152, 38, rgb("334c66") },
+        { 92,   -432, 40, 138, 38, rgb("2c4054") },
+        { 154,  -424, 42, 120, 38, rgb("344659") },
     }) do
         Kit.box(landmarks, V(ft[3], ft[4], ft[5]), F(ft[1], ft[4] * 0.5, ft[2]), ft[6], steel)
-        for r = 1, 7 do
-            Kit.box(landmarks, V(ft[3] * 0.84, 1.5, ft[5] + 0.8), F(ft[1], ft[4] * r / 8, ft[2]), warmWin, glow)
-        end
+        Kit.box(landmarks, V(ft[3] * 0.72, ft[4] * 0.16, ft[5] * 0.72), F(ft[1], ft[4] * 1.08, ft[2]), darkSteel, steel)
+        Kit.addVariedWindows(landmarks, ft[1], 8, ft[2], ft[3], ft[4] - 12, ft[5], "Z", 1, idx * 23 + 9, warmWin, glassBright)
     end
 
     -- Cầu Brooklyn bên bờ Đông (East River, X = +215..+390, Z = -75)

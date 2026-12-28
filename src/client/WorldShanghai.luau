@@ -50,6 +50,21 @@ function WorldShanghai.applyLighting(preset: LightPreset, blackout: boolean, lit
         L.FogStart = 165
         L.FogEnd = if blackout then 460 elseif lite then 880 else 800
     end
+    Kit.applyAtmosphereFX({
+        density = if blackout then 0.44 elseif preset == "overcast_day" then 0.28 elseif preset == "sunset" then 0.30 else 0.34,
+        offset = 0.18,
+        color = if preset == "sunset" then rgb("b58272") elseif preset == "overcast_day" then rgb("8ea1b5") else rgb("2b4363"),
+        decay = if preset == "sunset" then rgb("5c3d48") else rgb("142338"),
+        glare = if preset == "sunset" then 0.35 else 0.12,
+        haze = if preset == "night_rain" then 2.1 else 1.5,
+        bloomIntensity = if preset == "night_rain" then 0.24 else 0.16,
+        contrast = 0.10,
+        saturation = 0.08,
+        sunRays = if preset == "sunset" then 0.12 else 0,
+        cloudCover = if preset == "night_rain" then 0.72 else 0.56,
+        cloudColor = if preset == "sunset" then rgb("cc9684") elseif preset == "overcast_day" then rgb("b4c2cf") else rgb("3a516e"),
+        lite = lite,
+    })
 end
 
 function WorldShanghai.build(parent: Instance, qaMode: boolean?)
@@ -180,11 +195,14 @@ function WorldShanghai.build(parent: Instance, qaMode: boolean?)
         table.insert(hsbcParts, regLight("Residential", Kit.box(bundModel, V(0.5, 2.2, 42), F(-165.8, 4 + fl * 6.5, -12), warmWin, glow)))
     end
     table.insert(destructibles, { id = "SH_Bund_DomeHall", kind = "building", x = -182, y = 13, z = -12, sx = 32, sy = 36, sz = 52, parts = hsbcParts })
-    -- Cầu vượt công nghiệp & đường dẫn sơ tán cao dọc mép Tây-Nam (Z=72..124, X=-156) tạo chiều sâu đô thị
+    -- Cầu vượt công nghiệp & đường dẫn sơ tán cao dọc mép Tây-Nam (Z=72..124, X=-156) + hàng cây xanh Bến Thượng Hải
     Kit.box(bundModel, V(12, 1.8, 92), F(-156, 12.5, 92), slate, concrete)
     for _, pz in ipairs({ 54, 86, 118 }) do
         Kit.box(bundModel, V(3.0, 12.5, 3.0), F(-156, 6.2, pz), dark, concrete)
         regLight("Bridge", Kit.box(bundModel, V(1.6, 0.5, 1.6), F(-150.2, 14.5, pz), warmWin, glow))
+    end
+    for tz = -80, 72, 26 do
+        Kit.addOrganicTree(bundModel, -149, 0.8, tz, 10.5, rgb("1d4a2b"), rgb("2a613a"))
     end
 
     -- A08 TÀU HÀNG CONTAINER KHỔNG LỒ NEO SÁT BẾN ĐÔNG (X=+184, Z=-18) — Tạo mốc quy mô cảng biển cực rõ!
@@ -258,12 +276,19 @@ function WorldShanghai.build(parent: Instance, qaMode: boolean?)
         table.insert(floods, water)
         table.insert(bridge, box(sign * 108, -1, -205, 35, 4, 100, dark))
 
-        -- Cần cẩu giàn công nghiệp ngoài vùng chiến đấu (X=±178, Z=-104)
-        local cx = sign * 178
-        box(cx, 24, -104, 11, 52, 14, dark)
-        box(cx, 51, -104, 16, 8, 15, amber)
-        box(cx - sign * 22, 60, -104, 92, 5, 5, rgb("e47833"), false, A(0, 0, -sign * 0.18))
-        regLight("Docks", box(cx - sign * 14, 54, -104, 16, 1.2, 6, white, true))
+        -- Cần cẩu giàn công nghiệp khung chữ A đặt chuẩn trên ray bê tông mép bến (X=±138, Z=-104)
+        local cx = sign * 138
+        box(cx - 4, 22, -110, 2.6, 46, 2.6, dark)
+        box(cx + 4, 22, -110, 2.6, 46, 2.6, dark)
+        box(cx - 4, 22, -98, 2.6, 46, 2.6, dark)
+        box(cx + 4, 22, -98, 2.6, 46, 2.6, dark)
+        box(cx, 16, -104, 10, 1.8, 14, slate)
+        box(cx, 32, -104, 10, 1.8, 14, slate)
+        box(cx, 46, -104, 14, 7.5, 15, rgb("cf5c23"))
+        box(cx, 59, -104, 3.0, 22, 11, rgb("cf5c23"))
+        box(cx - sign * 18, 52, -104, 84, 3.4, 4.4, rgb("e47833"), false, A(0, 0, -sign * 0.14))
+        box(cx - sign * 24, 62, -104, 52, 0.7, 0.7, pale, false, A(0, 0, -sign * 0.34))
+        regLight("Docks", box(cx - sign * 12, 48, -104, 14, 1.1, 5.2, white, true))
         for _, lz in ipairs({ -125, -45, 35, 115 }) do
             box(sign * 156, 13, lz, 0.9, 26, 0.9, dark)
             regLight("Docks", box(sign * 154, 25.5, lz, 4.8, 0.7, 1.2, white, true))
@@ -358,23 +383,49 @@ function WorldShanghai.build(parent: Instance, qaMode: boolean?)
     end
     regLight("FinancialDistrict", Kit.box(pudong, V(17, 10, 17), F(stX, 196, stZ) * A(0, 1.35, 0), white, glow))
 
-    -- Cụm 9 cao ốc tài chính phụ trợ Lục Gia Chủy
+    -- Công viên cây xanh ven bờ Đông Lục Gia Chủy + Cụm 18 cao ốc tài chính đa kiểu dáng có cửa sổ ngẫu nhiên (KHÔNG sọc ngang đều!)
+    for tx = -340, 340, 34 do
+        Kit.addOrganicTree(pudong, tx, 4.2, -378, 9.5, rgb("1a4a2d"), rgb("26633d"))
+    end
+    local coolWin = rgb("bfe8ff")
     local fillers = {
-        { -310, -425, 44, 102, 38 },
-        { -235, -440, 40, 124, 40 },
-        { -190, -455, 34, 94, 34 },
-        { -82, -450, 34, 110, 36 },
-        { 8, -455, 30, 96, 34 },
-        { 86, -452, 34, 112, 36 },
-        { 195, -432, 42, 126, 40 },
-        { 262, -424, 46, 98, 42 },
-        { 325, -430, 42, 84, 38 },
+        { -345, -408, 38, 98,  34, 1, rgb("1c3046") },
+        { -292, -424, 42, 126, 36, 2, rgb("21384f") },
+        { -238, -412, 36, 114, 34, 0, rgb("1a2d40") },
+        { -192, -438, 34, 96,  34, 1, rgb("243b52") },
+        { -88,  -414, 34, 118, 34, 2, rgb("1e354c") },
+        { -64,  -458, 38, 134, 36, 0, rgb("192c40") },
+        { 8,    -416, 30, 102, 32, 1, rgb("223952") },
+        { 14,   -464, 38, 128, 36, 2, rgb("1b2f45") },
+        { 84,   -412, 34, 116, 34, 0, rgb("233b54") },
+        { 184,  -414, 38, 132, 36, 2, rgb("1d3247") },
+        { 238,  -426, 40, 110, 38, 1, rgb("263a4f") },
+        { 294,  -418, 42, 96,  36, 0, rgb("1e3145") },
+        { 346,  -425, 38, 86,  34, 1, rgb("223447") },
+        { -268, -472, 44, 142, 38, 0, rgb("18293b") },
+        { -154, -474, 40, 138, 36, 2, rgb("1a2c3f") },
+        { 118,  -476, 42, 146, 38, 1, rgb("192a3d") },
+        { 216,  -472, 42, 130, 38, 0, rgb("1b2e42") },
+        { 312,  -468, 40, 108, 36, 2, rgb("1d2f42") },
     }
     for idx, fb in ipairs(fillers) do
-        Kit.box(pudong, V(fb[3], fb[4], fb[5]), F(fb[1], fb[4] * 0.5, fb[2]), rgb("1d3147"))
-        for r = 1, 5 do
-            regLight("FinancialDistrict", Kit.box(pudong, V(fb[3] * 0.82, 1.3, fb[5] + 0.6), F(fb[1], fb[4] * r / 6, fb[2]), if (idx + r) % 3 == 0 then cyan else warmWin, glow))
+        local bx, bz, bw, bh, bd, style, col = fb[1], fb[2], fb[3], fb[4], fb[5], fb[6], fb[7]
+        if style == 2 then
+            -- Tháp trụ tròn kính tài chính + vòng đèn nóc
+            Kit.box(pudong, V(bw, bh, bw), F(bx, bh * 0.5, bz), col, steel, "Tube")
+            regLight("FinancialDistrict", Kit.box(pudong, V(bw * 0.92, 1.6, bw * 0.92), F(bx, bh + 0.8, bz), if idx % 2 == 0 then cyan else warmWin, glow, "Tube"))
+        elseif style == 1 then
+            -- Tháp giật cấp bậc thang + mái chóp ăng-ten
+            Kit.box(pudong, V(bw, bh * 0.72, bd), F(bx, bh * 0.36, bz), col, steel)
+            Kit.box(pudong, V(bw * 0.74, bh * 0.28, bd * 0.74), F(bx, bh * 0.86, bz), rgb("29435e"), steel)
+            regLight("FinancialDistrict", Kit.box(pudong, V(1.4, 14, 1.4), F(bx, bh + 7, bz), warmWin, glow))
+        else
+            -- Tháp hiện đại vát mái nghiêng + viền sáng đỉnh
+            Kit.box(pudong, V(bw, bh, bd), F(bx, bh * 0.5, bz), col, steel)
+            Kit.box(pudong, V(bw * 0.84, 9, bd * 0.84), F(bx, bh + 3.5, bz) * A(0, 0, 0.22), slate, steel)
+            regLight("FinancialDistrict", Kit.box(pudong, V(bw * 0.86, 1.2, 1.0), F(bx, bh - 1.2, bz + bd * 0.5 + 0.3), if idx % 3 == 0 then cyan else warmWin, glow))
         end
+        Kit.addVariedWindows(pudong, bx, 6, bz, bw, bh - 10, bd, "Z", 1, idx * 17 + 5, warmWin, coolWin, zoneLights.FinancialDistrict)
     end
 
     -- -------------------------------------------------------------------------

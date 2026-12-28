@@ -96,6 +96,21 @@ function WorldHaLong.applyLighting(mode: WeatherMode, blackout: boolean, lite: b
         L.FogStart = if lite then 190 else 155
         L.FogEnd = if blackout then 460 elseif lite then 860 else 740
     end
+    Kit.applyAtmosphereFX({
+        density = if mode == "sea_storm" then 0.48 elseif mode == "moonlight" then 0.34 elseif mode == "afternoon_sun" then 0.28 else 0.36,
+        offset = 0.20,
+        color = if mode == "afternoon_sun" then rgb("c4b49a") elseif mode == "moonlight" then rgb("254259") elseif mode == "sea_storm" then rgb("455e66") else rgb("8ab5b8"),
+        decay = if mode == "afternoon_sun" then rgb("8c7056") elseif mode == "moonlight" then rgb("122230") else rgb("4b7a80"),
+        glare = if mode == "dawn_mist" or mode == "afternoon_sun" then 0.32 else 0.08,
+        haze = if mode == "dawn_mist" then 2.2 elseif mode == "sea_storm" then 2.8 else 1.4,
+        bloomIntensity = 0.18,
+        contrast = 0.08,
+        saturation = 0.10,
+        sunRays = if mode == "dawn_mist" or mode == "afternoon_sun" then 0.16 else 0,
+        cloudCover = if mode == "sea_storm" then 0.88 elseif mode == "dawn_mist" then 0.48 else 0.38,
+        cloudColor = if mode == "sea_storm" then rgb("55666e") elseif mode == "dawn_mist" then rgb("f0e2ce") else rgb("dce6ed"),
+        lite = lite,
+    })
 end
 
 function WorldHaLong.build(parent: Instance, qaMode: boolean?)
@@ -218,67 +233,65 @@ function WorldHaLong.build(parent: Instance, qaMode: boolean?)
         yaw: number,
         collide: boolean
     )
+        -- V2 NATIVE ORGANIC KARST: KHÔNG DÙNG HỘP CHỮ NHẬT HAY TẤM CÂY PHẲNG!
+        -- Dùng cụm khối cầu/trụ đá vôi chồng lệch bất đối xứng, chân đá khoét sóng tối màu & tán cây cầu đa tầng bám đỉnh/hốc đá!
         local w, h, d = prof.w, prof.h, prof.d
         local cf = F(cx, 0, cz) * A(0, yaw, 0)
-        local baseCol = rgb("2d373a")
+        local baseCol = rgb("253236")
+        local leafAlt = rgb("2d663c")
         local tx, tz = prof.tiltX, prof.tiltZ
 
+        local function organicRock(ox: number, oy: number, oz: number, rw: number, rh: number, rd: number, rot: CFrame, col: Color3, colFlag: boolean?)
+            Kit.box(islands, V(rw, rh, rd), cf * F(ox, oy, oz) * rot, col, slate, "Ball", nil, colFlag)
+        end
+        local function foliageCluster(ox: number, oy: number, oz: number, rad: number)
+            Kit.box(islands, V(rad * 1.25, rad * 0.82, rad * 1.15), cf * F(ox, oy, oz), leafCol, grass, "Ball")
+            Kit.box(islands, V(rad * 0.90, rad * 0.72, rad * 0.95), cf * F(ox - rad * 0.36, oy - rad * 0.14, oz + rad * 0.24), leafAlt, grass, "Ball")
+            Kit.box(islands, V(rad * 0.86, rad * 0.70, rad * 0.92), cf * F(ox + rad * 0.34, oy - rad * 0.16, oz - rad * 0.22), leafCol, grass, "Ball")
+        end
+
         if prof.shape == "arch" then
-            -- Đảo có HANG VÒM XUYÊN THỦY: hai chân đá khoét sóng ở hai bên, vòm đá nối trên cao Y=20..h!
-            Kit.box(islands, V(w * 0.34, 22, d * 0.72), cf * F(-w * 0.26, 10, 0), baseCol, slate, nil, nil, collide)
-            Kit.box(islands, V(w * 0.34, 22, d * 0.72), cf * F(w * 0.26, 10, 0), baseCol, slate, nil, nil, collide)
-            Kit.box(islands, V(w * 1.02, h * 0.44, d * 0.88), cf * F(0, 20 + h * 0.22, 0) * A(tx, 0.16, tz), rockCol, slate, nil, nil, collide)
-            Kit.box(islands, V(w * 0.68, h * 0.28, d * 0.66), cf * F(-w * 0.08, 20 + h * 0.56, 0) * A(-tx, -0.24, -tz), rockCol, slate)
-            Kit.box(islands, V(w * 0.74, 5.8, d * 0.70), cf * F(-w * 0.08, 20 + h * 0.71, 0) * A(tx * 0.5, 0.12, tz * 0.5), leafCol, grass)
-        elseif prof.shape == "cleft" then
-            -- Đảo RÃNH ĐÁ XẺ SÂU (2 khối vách đứng tách rãnh ở giữa)
-            Kit.box(islands, V(w * 0.66, 9, d * 0.68), cf * F(0, 4.0, 0), baseCol, slate, nil, nil, collide)
-            Kit.box(islands, V(w * 0.46, h * 0.76, d * 0.86), cf * F(-w * 0.24, 8 + h * 0.36, 0) * A(tx, 0.14, -0.11), rockCol, slate, nil, nil, collide)
-            Kit.box(islands, V(w * 0.44, h * 0.64, d * 0.80), cf * F(w * 0.25, 8 + h * 0.30, d * 0.05) * A(-tx, -0.22, 0.12), rockCol, slate)
-            Kit.box(islands, V(w * 0.50, 5.5, d * 0.82), cf * F(-w * 0.24, 8 + h * 0.75, 0), leafCol, grass)
-            Kit.box(islands, V(w * 0.48, 5.0, d * 0.76), cf * F(w * 0.25, 8 + h * 0.63, d * 0.05), leafCol, grass)
-        elseif prof.shape == "overhang" then
-            -- Vách đá phình loe mạnh phía trên (wave-cut notch sâu!)
-            Kit.box(islands, V(w * 0.60, 11, d * 0.60), cf * F(0, 4.8, 0), baseCol, slate, nil, nil, collide)
-            Kit.box(islands, V(w * 1.06, h * 0.52, d * 0.94), cf * F(w * 0.06, 10 + h * 0.26, 0) * A(tx, 0.24, tz), rockCol, slate, nil, nil, collide)
-            Kit.box(islands, V(w * 0.72, h * 0.34, d * 0.70), cf * F(-w * 0.06, 10 + h * 0.64, 0) * A(-tx, -0.32, -tz), rockCol, slate)
-            Kit.box(islands, V(w * 0.76, 6.2, d * 0.72), cf * F(-w * 0.06, 10 + h * 0.82, 0), leafCol, grass)
+            -- Hang vòm xuyên thủy tự nhiên: 2 trụ đá khoét chân sóng + vòm đá nối hữu cơ trên cao + bụi cây bám vòm!
+            Kit.box(islands, V(22, w * 0.30, d * 0.56), cf * F(-w * 0.28, 9, 0) * A(0, 0, math.pi / 2), baseCol, slate, "Tube", nil, collide)
+            Kit.box(islands, V(22, w * 0.30, d * 0.56), cf * F(w * 0.28, 9, 0) * A(0, 0, math.pi / 2), baseCol, slate, "Tube", nil, collide)
+            organicRock(-w * 0.26, 22 + h * 0.22, 0, w * 0.46, h * 0.52, d * 0.78, A(tx, 0.2, -0.15), rockCol, collide)
+            organicRock(w * 0.26, 22 + h * 0.18, 0, w * 0.44, h * 0.48, d * 0.74, A(-tx, -0.2, 0.16), rockCol, collide)
+            organicRock(0, 22 + h * 0.38, 0, w * 0.96, h * 0.38, d * 0.78, A(tx, 0.12, tz), rockCol)
+            organicRock(-w * 0.10, 22 + h * 0.58, 0, w * 0.58, h * 0.36, d * 0.62, A(-tx, -0.24, -tz), rockCol)
+            foliageCluster(-w * 0.10, 22 + h * 0.74, 0, w * 0.28)
+            foliageCluster(w * 0.22, 22 + h * 0.50, d * 0.12, w * 0.22)
+        elseif prof.shape == "cleft" or prof.shape == "twin" then
+            -- Cụm song sinh / rãnh đá xẻ sâu 2 đỉnh nhọn hữu cơ trên chân khoét sóng thu hẹp!
+            Kit.box(islands, V(10, w * 0.58, d * 0.58), cf * F(0, 3.8, 0) * A(0, 0, math.pi / 2), baseCol, slate, "Tube", nil, collide)
+            organicRock(-w * 0.22, h * 0.38, 0, w * 0.56, h * 0.76, d * 0.80, A(tx, 0.24, -0.14), rockCol, collide)
+            organicRock(-w * 0.26, h * 0.72, -d * 0.05, w * 0.34, h * 0.46, d * 0.52, A(-tx, 0.4, -0.18), rockCol)
+            organicRock(w * 0.24, h * 0.32, d * 0.06, w * 0.50, h * 0.64, d * 0.74, A(-tx, -0.28, 0.14), rockCol)
+            organicRock(w * 0.28, h * 0.60, d * 0.04, w * 0.30, h * 0.38, d * 0.46, A(tx, -0.35, 0.16), rockCol)
+            foliageCluster(-w * 0.25, h * 0.90, -d * 0.04, w * 0.24)
+            foliageCluster(w * 0.26, h * 0.76, d * 0.05, w * 0.22)
         elseif prof.shape == "spire" or prof.shape == "pillar" then
-            -- Tháp/trụ đá nhọn vươn thẳng (độ dốc lớn -> cây chỉ bám đỉnh & gờ ngang hẹp!)
-            Kit.box(islands, V(w * 0.68, 9, d * 0.68), cf * F(0, 4.0, 0), baseCol, slate, nil, nil, collide)
-            Kit.box(islands, V(w * 0.90, h * 0.46, d * 0.86), cf * F(0, 8 + h * 0.23, 0) * A(tx, 0.35, tz), rockCol, slate, nil, nil, collide)
-            Kit.box(islands, V(w * 0.58, h * 0.36, d * 0.56), cf * F(0, 8 + h * 0.58, 0) * A(-tx, 0.65, -tz), rockCol, slate)
-            Kit.box(islands, V(w * 0.32, h * 0.24, d * 0.32), cf * F(w * 0.04, 8 + h * 0.82, 0) * A(tx, 0.95, tz), rockCol, slate)
-            Kit.box(islands, V(w * 0.42, 4.8, d * 0.40), cf * F(w * 0.04, 8 + h * 0.93, 0), leafCol, grass)
-        elseif prof.shape == "twin" then
-            -- Cụm song sinh 2 chóp lệch độ cao
-            Kit.box(islands, V(w * 0.74, 9, d * 0.70), cf * F(0, 4.0, 0), baseCol, slate, nil, nil, collide)
-            Kit.box(islands, V(w * 0.56, h * 0.72, d * 0.76), cf * F(-w * 0.18, 8 + h * 0.35, 0) * A(tx, 0.28, -0.10), rockCol, slate, nil, nil, collide)
-            Kit.box(islands, V(w * 0.48, h * 0.52, d * 0.68), cf * F(w * 0.24, 8 + h * 0.25, -d * 0.06) * A(-tx, -0.34, 0.12), rockCol, slate)
-            Kit.box(islands, V(w * 0.58, 5.4, d * 0.76), cf * F(-w * 0.18, 8 + h * 0.72, 0), leafCol, grass)
-            Kit.box(islands, V(w * 0.50, 4.6, d * 0.68), cf * F(w * 0.24, 8 + h * 0.52, -d * 0.06), leafCol, grass)
-        elseif prof.shape == "stepped" then
-            -- Đảo bậc thang nhiều tầng phẳng -> nhiều mảng cây xanh theo bậc cao độ
-            Kit.box(islands, V(w * 0.72, 9, d * 0.72), cf * F(0, 4.0, 0), baseCol, slate, nil, nil, collide)
-            Kit.box(islands, V(w * 0.96, h * 0.38, d * 0.90), cf * F(0, 8 + h * 0.19, 0) * A(0, 0.18, 0), rockCol, slate, nil, nil, collide)
-            Kit.box(islands, V(w * 0.72, h * 0.34, d * 0.72), cf * F(-w * 0.10, 8 + h * 0.50, 0) * A(tx, -0.22, tz), rockCol, slate)
-            Kit.box(islands, V(w * 0.44, h * 0.28, d * 0.46), cf * F(-w * 0.16, 8 + h * 0.74, 0) * A(-tx, 0.30, -tz), rockCol, slate)
-            Kit.box(islands, V(w * 0.46, 4.5, d * 0.62), cf * F(w * 0.24, 8 + h * 0.39, 0), leafCol, grass)
-            Kit.box(islands, V(w * 0.50, 5.2, d * 0.52), cf * F(-w * 0.16, 8 + h * 0.89, 0), leafCol, grass)
+            -- Tháp đá vôi mảnh cao vút (Fenglin) có chân khoét lõm + đỉnh đá sắc nhọn
+            Kit.box(islands, V(10, w * 0.52, d * 0.52), cf * F(0, 3.8, 0) * A(0, 0, math.pi / 2), baseCol, slate, "Tube", nil, collide)
+            organicRock(0, h * 0.34, 0, w * 0.88, h * 0.62, d * 0.82, A(tx, 0.35, tz), rockCol, collide)
+            organicRock(w * 0.06, h * 0.66, 0, w * 0.58, h * 0.54, d * 0.56, A(-tx, 0.70, -tz), rockCol)
+            organicRock(w * 0.08, h * 0.88, 0, w * 0.30, h * 0.36, d * 0.30, A(tx, 1.05, tz), rockCol)
+            foliageCluster(w * 0.06, h * 0.96, 0, w * 0.24)
         else
-            -- ridge: vách dài đỉnh răng cưa 3 chóp
-            Kit.box(islands, V(w * 0.74, 9.5, d * 0.70), cf * F(0, 4.2, 0), baseCol, slate, nil, nil, collide)
-            Kit.box(islands, V(w * 0.98, h * 0.46, d * 0.88), cf * F(0, 8 + h * 0.23, 0) * A(tx, 0.14, tz), rockCol, slate, nil, nil, collide)
-            Kit.box(islands, V(w * 0.44, h * 0.44, d * 0.64), cf * F(-w * 0.24, 8 + h * 0.62, 0) * A(tx, 0.22, -0.14), rockCol, slate)
-            Kit.box(islands, V(w * 0.40, h * 0.50, d * 0.58), cf * F(w * 0.04, 8 + h * 0.66, 0) * A(-tx, -0.26, 0.12), rockCol, slate)
-            Kit.box(islands, V(w * 0.34, h * 0.34, d * 0.52), cf * F(w * 0.28, 8 + h * 0.56, 0) * A(tx, 0.30, 0.16), rockCol, slate)
-            Kit.box(islands, V(w * 0.48, 5.8, d * 0.66), cf * F(-w * 0.24, 8 + h * 0.84, 0), leafCol, grass)
-            Kit.box(islands, V(w * 0.44, 6.2, d * 0.60), cf * F(w * 0.04, 8 + h * 0.91, 0), leafCol, grass)
+            -- Ridge / Overhang / Stepped: Dãy vách đá dài 3 chóp răng cưa bất đối xứng (Fengcong) + chân khoét sóng rõ rệt!
+            Kit.box(islands, V(10, w * 0.62, d * 0.56), cf * F(0, 3.8, 0) * A(0, 0, math.pi / 2), baseCol, slate, "Tube", nil, collide)
+            organicRock(-w * 0.26, h * 0.38, -d * 0.06, w * 0.54, h * 0.74, d * 0.78, A(tx, 0.18, -0.14), rockCol, collide)
+            organicRock(0.0, h * 0.48, d * 0.04, w * 0.56, h * 0.90, d * 0.82, A(-tx, -0.22, tz), rockCol, collide)
+            organicRock(w * 0.28, h * 0.34, -d * 0.04, w * 0.46, h * 0.64, d * 0.72, A(tx, 0.30, 0.16), rockCol)
+            organicRock(0.02, h * 0.78, 0, w * 0.34, h * 0.44, d * 0.48, A(-tx, 0.45, -tz), rockCol)
+            foliageCluster(-w * 0.25, h * 0.72, -d * 0.05, w * 0.22)
+            foliageCluster(0.0, h * 0.94, d * 0.02, w * 0.25)
+            foliageCluster(w * 0.28, h * 0.63, -d * 0.04, w * 0.20)
         end
         if prof.foliageDensity >= 0.75 then
-            Kit.box(islands, V(w * 0.38, 4.6, d * 0.30), cf * F(-w * 0.12, 10 + h * 0.36, d * 0.38) * A(0.16, 0.25, -0.18), leafCol, grass)
+            foliageCluster(-w * 0.12, h * 0.42, d * 0.34, w * 0.18)
         end
-        Kit.box(islands, V(w * 0.78, 0.22, d * 0.78), cf * F(0, 0.12, 0), white, glow, nil, 0.74)
+        -- Vòng bọt sóng mảnh ôm sát chân đảo (tròn hữu cơ thay vì hình vuông!)
+        Kit.box(islands, V(0.20, w * 0.74, d * 0.74), cf * F(0, 0.12, 0) * A(0, 0, math.pi / 2), white, glow, "Tube", 0.70)
     end
 
     -- Bố trí đủ 20 biến thể đảo karst khác nhau theo 3 lớp chiều sâu sương biển (Near / Mid / Far)
@@ -308,22 +321,22 @@ function WorldHaLong.build(parent: Instance, qaMode: boolean?)
         buildKarstVariant(WorldHaLong.KARST_VARIANTS[pl[1]], pl[2], pl[3], pl[4], pl[5], pl[6], pl[7])
     end
 
-    -- C02 MỐC ĐỊA DANH HÒN TRỐNG MÁI (X=+50, Z=-142) — Nâng cấp chi tiết 2 mỏ đá chọi nhau & rãnh sóng chân đá!
+    -- C02 MỐC ĐỊA DANH HÒN TRỐNG MÁI (X=+50, Z=-142) — Hình khối đá hữu cơ uốn cong, cổ thắt & tán bụi bonsai tròn!
     local htm = Instance.new("Model")
     htm.Name = "Landmark_HonTrongMai"
     htm.Parent = islands
     local hcf = F(50, 0, -142) * A(0, -0.32, 0)
-    Kit.box(htm, V(5.0, 8.6, 5.0), hcf * F(-10.5, 3.8, 0), rgb("2d373a"), slate)
-    Kit.box(htm, V(15.5, 18.0, 10.5), hcf * F(-11.0, 16.5, 0) * A(0, 0, -0.26), limestoneNear, slate)
-    Kit.box(htm, V(9.2, 8.0, 8.2), hcf * F(-5.2, 26.8, 0) * A(0, 0, -0.44), limestoneNear, slate)
-    Kit.box(htm, V(4.2, 3.2, 3.6), hcf * F(-1.4, 27.6, 0) * A(0, 0, -0.58), limestoneNear, slate) -- Mỏ Hòn Trống
-    Kit.box(htm, V(8.5, 3.2, 7.2), hcf * F(-9.2, 29.8, 0) * A(0, 0, -0.18), foliageNear, grass)
-    Kit.box(htm, V(4.6, 8.6, 4.6), hcf * F(10.5, 3.8, 0), rgb("2d373a"), slate)
-    Kit.box(htm, V(14.0, 16.5, 9.6), hcf * F(11.0, 15.8, 0) * A(0, 0, 0.28), limestoneNear, slate)
-    Kit.box(htm, V(8.2, 7.2, 7.6), hcf * F(5.4, 25.0, 0) * A(0, 0, 0.45), limestoneNear, slate)
-    Kit.box(htm, V(3.8, 2.8, 3.4), hcf * F(1.8, 25.8, 0) * A(0, 0, 0.56), limestoneNear, slate) -- Mỏ Hòn Mái
-    Kit.box(htm, V(7.6, 3.0, 6.6), hcf * F(9.0, 28.0, 0) * A(0, 0, 0.20), foliageNear, grass)
-    local htmTagPart = Kit.box(htm, V(30, 0.22, 16), hcf * F(0, 0.14, 0), white, glow, nil, 0.68)
+    Kit.box(htm, V(9.0, 5.2, 5.2), hcf * F(-11.2, 3.8, 0) * A(0, 0, math.pi / 2), rgb("253236"), slate, "Tube")
+    Kit.box(htm, V(17.5, 20.5, 13.0), hcf * F(-11.5, 16.5, 0) * A(0, 0, -0.26), limestoneNear, slate, "Ball")
+    Kit.box(htm, V(11.0, 10.5, 9.5), hcf * F(-5.6, 26.8, 0) * A(0, 0, -0.44), limestoneNear, slate, "Ball")
+    Kit.box(htm, V(6.2, 4.6, 4.8), hcf * F(-1.4, 27.6, 0) * A(0, 0, -0.58), limestoneNear, slate, "Ball")
+    Kit.box(htm, V(7.5, 5.2, 6.8), hcf * F(-9.2, 30.8, 0), foliageNear, grass, "Ball")
+    Kit.box(htm, V(8.6, 4.8, 4.8), hcf * F(11.2, 3.8, 0) * A(0, 0, math.pi / 2), rgb("253236"), slate, "Tube")
+    Kit.box(htm, V(16.0, 18.8, 12.0), hcf * F(11.4, 15.8, 0) * A(0, 0, 0.28), limestoneNear, slate, "Ball")
+    Kit.box(htm, V(9.8, 9.2, 8.6), hcf * F(5.6, 25.0, 0) * A(0, 0, 0.45), limestoneNear, slate, "Ball")
+    Kit.box(htm, V(5.4, 4.2, 4.4), hcf * F(1.8, 25.8, 0) * A(0, 0, 0.56), limestoneNear, slate, "Ball")
+    Kit.box(htm, V(6.8, 4.8, 6.2), hcf * F(9.0, 29.0, 0), foliageNear, grass, "Ball")
+    local htmTagPart = Kit.box(htm, V(0.22, 32, 18), hcf * F(0, 0.14, 0) * A(0, 0, math.pi / 2), white, glow, "Tube", 0.68)
     Kit.tag3d(htm, htmTagPart, "◈ HÒN TRỐNG MÁI", amber, 32, 300)
 
     -- -------------------------------------------------------------------------
