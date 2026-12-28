@@ -5592,6 +5592,9 @@ end
 
 local function make(callback: any, beginHold: any, keyStore: any?)
     local keysStore: Keybinds.Store = keyStore or Keybinds.new()
+    local function boundKey(action: string): string
+        return Keybinds.keyFor(keysStore, action)
+    end
     local screen = Instance.new("ScreenGui")
     screen.Enabled = false
     screen.ResetOnSpawn = false
@@ -6813,10 +6816,10 @@ local function make(callback: any, beginHold: any, keyStore: any?)
             local dur = math.max(0.5, e.duration or 1.65)
             local unblockable = e.attack == "Shock"
             alertMsg = if e.attack == "Crush"
-                then (if ui.lang == "en" then "CRUSH " else "NGHIỀN ") .. Tutorial.crush(ui.lang == "en", d.seat, device, e.exposed, e.struck) .. string.format(" %.1fs", rem)
+                then (if ui.lang == "en" then "CRUSH " else "NGHIỀN ") .. Tutorial.crush(ui.lang == "en", d.seat, device, e.exposed, e.struck, boundKey) .. string.format(" %.1fs", rem)
                 elseif unblockable
-                then TF("unblockableFmt", e.attack, rem)
-                else TF("blockableFmt", e.attack, rem)
+                then TF("unblockableFmt", e.attack, if device == "pc" then boundKey("Dash") elseif device == "gamepad" then "LB" else T("padDash"), rem)
+                else TF("blockableFmt", e.attack, if device == "pc" then boundKey("Guard") elseif device == "gamepad" then "LT" else T("padGuard"), rem)
             alertCol = if unblockable then col.critical else col.amber
             alertRatio = math.clamp(1 - rem / dur, 0, 1)
             ui.edgeMode = if unblockable then "Danger" else ""
@@ -7045,7 +7048,7 @@ local function make(callback: any, beginHold: any, keyStore: any?)
         end
 
         -- Hướng dẫn 90 giây đầu (tự động thích nghi tình huống & thiết bị, ẩn khi đang bỏ phiếu hoặc menu)
-        local tv = Tutorial.evaluate(tutProgress, ui.lang, device, d, state.watch)
+        local tv = Tutorial.evaluate(tutProgress, ui.lang, device, d, state.watch, boundKey)
         tutBox.Visible = tv.visible and not state.menu and not state.signals
         if tutBox.Visible then
             tutPhase.Text = tv.phase
@@ -7253,7 +7256,7 @@ export type Lang = "vi" | "en"
 
 local dict: { [string]: { [string]: string } } = {
     vi = {
-        stationHeader = "ĐÔNG HẢI  /  BẾN 07  •  ALPHA 0.2.0",
+        stationHeader = "ĐÔNG HẢI  /  BẾN 07  •  ALPHA 0.3.0",
         title = "TITAN SYNC",
         presetBtn = "ĐỔI PRESET",
         launchReady = "XUẤT KÍCH   →   ENTER",
@@ -7364,8 +7367,8 @@ local dict: { [string]: { [string]: string } } = {
         replayBadge = "● REC   ▶ REPLAY 1×",
         downedAlert = "MẤT ĐỘNG LỰC  •  CỨU HỘ TRONG %ds",
         unblockable = "⚠ NÉ NGAY • KHÔNG THỂ ĐỠ",
-        blockableFmt = "⛨ %s  •  ĐỠ [Q]  %.1fs",
-        unblockableFmt = "⚠ %s  •  LƯỚT NÉ [SHIFT]  %.1fs",
+        blockableFmt = "⛨ %s  •  ĐỠ [%s]  %.1fs",
+        unblockableFmt = "⚠ %s  •  LƯỚT NÉ [%s]  %.1fs",
         overdriveBanner = "⚡ OVERDRIVE  •  +15%% PHÁ THẾ  •  %.1fs",
         criticalBanner = "☢ EMERGENCY CRITICAL  •  +25%% PHÁ THẾ  •  %.1fs",
         lockBanner = "❄ KHÓA LÀM MÁT  •  CHỈ ĐỠ / BƯỚC / ĐẤM YẾU  •  %.1fs",
@@ -7420,7 +7423,7 @@ local dict: { [string]: { [string]: string } } = {
         -- Touch Pad labels
         padLeft = "ĐẤM TRÁI",
         padRight = "ĐẤM PHẢI",
-        padGuard = "ĐỠ [Q]",
+        padGuard = "ĐỠ",
         padDash = "LƯỚT",
         padPin = "GHÌM",
         padPull = "KÉO",
@@ -7463,7 +7466,7 @@ local dict: { [string]: { [string]: string } } = {
         tutSkip = "BỎ QUA ✕",
     },
     en = {
-        stationHeader = "DONG HAI  /  DOCK 07  •  ALPHA 0.2.0",
+        stationHeader = "DONG HAI  /  DOCK 07  •  ALPHA 0.3.0",
         title = "TITAN SYNC",
         presetBtn = "SWAP PRESET",
         launchReady = "DEPLOY   →   ENTER",
@@ -7572,8 +7575,8 @@ local dict: { [string]: { [string]: string } } = {
         replayBadge = "● REC   ▶ REPLAY 1×",
         downedAlert = "DISABLED  •  RESCUE IN %ds",
         unblockable = "⚠ DODGE • UNBLOCKABLE",
-        blockableFmt = "⛨ %s  •  GUARD [Q]  %.1fs",
-        unblockableFmt = "⚠ %s  •  DASH DODGE [SHIFT]  %.1fs",
+        blockableFmt = "⛨ %s  •  GUARD [%s]  %.1fs",
+        unblockableFmt = "⚠ %s  •  DASH DODGE [%s]  %.1fs",
         overdriveBanner = "⚡ OVERDRIVE  •  +15%% STAGGER  •  %.1fs",
         criticalBanner = "☢ EMERGENCY CRITICAL  •  +25%% STAGGER  •  %.1fs",
         lockBanner = "❄ THERMAL LOCK  •  GUARD / MOVE / LIGHT ONLY  •  %.1fs",
@@ -8151,9 +8154,9 @@ function HudTutorial.skip(p: Progress)
     p.skipped = true
 end
 
-function HudTutorial.crush(en: boolean, seat: string, device: string, exposed: boolean?, struck: boolean?): string
-    local guard = if device == "touch" then (if en then "GUARD" else "ĐỠ") elseif device == "gamepad" then "LT" else "Q"
-    local gun = if device == "touch" then (if en then "GUN" else "PHÁO") elseif device == "gamepad" then "RB" else "E"
+function HudTutorial.crush(en: boolean, seat: string, device: string, exposed: boolean?, struck: boolean?, keyFor: ((string) -> string)?): string
+    local guard = if device == "touch" then (if en then "GUARD" else "ĐỠ") elseif device == "gamepad" then "LT" elseif keyFor then keyFor("Guard") else "Q"
+    local gun = if device == "touch" then (if en then "GUN" else "PHÁO") elseif device == "gamepad" then "RB" elseif keyFor then keyFor("Gun") else "E"
     local shield = (if en then "Hold " else "Giữ ") .. guard
     if seat == "Left" then return shield end
     if struck then return if seat == "Right" then (if en then "Core hit" else "Đã trúng lõi") else shield end
@@ -8166,7 +8169,8 @@ function HudTutorial.evaluate(
     lang: string,
     device: string,
     d: any,
-    watch: boolean
+    watch: boolean,
+    keyFor: ((string) -> string)?
 ): StepView
     local hidden: StepView = {
         visible = false,
@@ -8230,23 +8234,23 @@ function HudTutorial.evaluate(
     local guardKey = if device == "touch"
         then (if isEn then "GUARD button" else "nút ĐỠ")
         elseif device == "gamepad" then "LT"
-        else "Q"
+        elseif keyFor then keyFor("Guard") else "Q"
     local dashKey = if device == "touch"
         then (if isEn then "DASH" else "LƯỚT")
         elseif device == "gamepad" then "LB"
-        else "Shift"
+        elseif keyFor then keyFor("Dash") else "Shift"
     local gunKey = if device == "touch"
         then (if isEn then "CANNON" else "PHÁO")
         elseif device == "gamepad" then "RB"
-        else "E"
+        elseif keyFor then keyFor("Gun") else "E"
     local pinKey = if device == "touch"
         then (if isEn then "PIN / PULL" else "GHÌM / KÉO")
         elseif device == "gamepad" then "X"
-        else "F"
+        elseif keyFor then keyFor("Pin") else "F"
     local ventKey = if device == "touch"
         then (if isEn then "CMD → Vent" else "LỆNH → Tản nhiệt")
         elseif device == "gamepad" then "D-Pad ←"
-        else "X"
+        elseif keyFor then keyFor("Vent") else "X"
 
     local doneCount = (if p.moved then 1 else 0)
         + (if p.attacked then 1 else 0)
@@ -8260,7 +8264,7 @@ function HudTutorial.evaluate(
     if threat and e.attack == "Crush" then
         urgent = true
         phase = if isEn then "RIFT CRUSH" else "NGHIỀN"
-        title = HudTutorial.crush(isEn, seat, device, e.exposed, e.struck)
+        title = HudTutorial.crush(isEn, seat, device, e.exposed, e.struck, keyFor)
         body = if isEn then "Hit the exposed core and guard inside the ring, or dodge out." else "Bắn lõi khi mở và giữ khiên trong vòng, hoặc né ra ngoài."
     elseif m.counter > t and seat ~= "Left" then
         urgent = true

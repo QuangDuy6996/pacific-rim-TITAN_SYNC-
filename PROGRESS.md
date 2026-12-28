@@ -99,3 +99,7 @@ Studio 4e534cf Dual PASS Left and Right at t=13.07, heat=39.7. See reports/studi
 3. Đưa trần thưởng mới vào tools/economy.py.
 4. Ngoài phạm vi đợt này: ghép party theo mạng, hangar đi bộ, bang hội, xếp hạng, sự kiện mùa, boss nhiều máy chủ.
 Alpha 0.3.0 integration 6a9ccea. HUD key swap, reset, both seats, gamepad and touch regression PASS.
+
+Alpha 0.3.0 • ai/codex • 6a9ccea gộp d7dda19 gồm 67cc9fd. b9362f3 sửa phím HUD.
+Đạt 18 bộ Luau, Lune trước và sau dựng cảnh, 28 script, kiểm tra 10 trận. Xem reports/tests.txt.
+StudioMCP chưa thấy phiên Studio. Chưa chạy Studio 0.3.0. Mở build/TitanSync.rbxlx, kiểm tra đổi Q/E, Nghiền, Dual và mất ghế trên các bản QA mới. Không dùng kết quả Studio 0.2.0 thay thế. Giữ persist và Trade tắt.
