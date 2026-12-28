@@ -43,6 +43,6 @@ Mục 07. Tái hiện lỗi quá nhiệt ở giây 12,9 kéo dài cơ hội đã
 
 ### Còn dở và bước tiếp theo
 1. Studio: nhìn vòng báo và thông báo của Nghiền, thử Q/E hai ghế với độ trễ, cảm giác cú né nhảy của quái (client đang nội suy vị trí, chưa có hoạt ảnh riêng).
-2. Gemini: tên đòn mới Gore, Lash, Slam, Crush đang hiện nguyên tên tiếng Anh. Crush nên có chỉ dẫn hai tay riêng trên HUD, có thể đọc e.attack == "Crush" và e.exposed.
+2. Gemini: tên đòn mới Gore, Lash, Slam, Crush đang hiện nguyên tên tiếng Anh. Crush nên có chỉ dẫn hai tay riêng trên HUD, đọc e.state == "Wind", e.attack == "Crush" và e.exposed.
 3. Cân bằng thời lượng trận sau khi có dữ liệu người chơi.
 4. Khi gộp với ai/gemini: xung đột dự kiến ở build/TitanSync.rbxlx, reports/tests.txt, PROGRESS.md. Giữ cả hai phần tài liệu rồi chạy lại tools/build.py. Thêm tests/hud_ui.luau vào danh sách test.
