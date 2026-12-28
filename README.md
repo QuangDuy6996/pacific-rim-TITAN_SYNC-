@@ -1,5 +1,5 @@
 # TITAN SYNC  •  CẢNG ĐÊM
-**Bản thử 0.1.3 · Đặc tả V4.0 · Tiếng Việt · Ưu tiên máy Intel UHD**
+**Bản thử 0.1.4 · Đặc tả V4.0 · Tiếng Việt · Ưu tiên máy Intel UHD**
 
 ## Chơi trên Windows
 
@@ -41,7 +41,7 @@ Khi vừa chạm 100 nhiệt hoặc HP còn tối đa 20% và máy còn sống, 
 
 - Ghế trái giữ G ít nhất 0,5 giây. Tiếp tục giữ đến khi ghế phải nhả.
 - Ghế phải giữ G, chọn A (chân) hoặc D (đuôi), giữ phím hướng và nhả G khi HUD báo sẵn sàng. Trên màn hình cảm ứng, giữ rồi nhả một trong hai nút hướng. Tay cầm dùng Y và cần phải.
-- Solo giữ G 0,5 giây rồi nhả. Khi đồng lái rời trận, người còn lại tiếp tục trong thời gian còn lại.
+- Solo giữ G 0,5 giây rồi nhả. Nếu đồng lái mất kết nối, tiếp tục giữ G cho đến khi HUD hiện NHẢ NGAY. Không cần nhấn lại. Thời gian giữ đã tích lũy được giữ nguyên trong cửa sổ 3 giây ban đầu. Nếu đồng lái quay lại trong lúc bạn giữ, máy chủ chờ bạn nhả hoặc hết hạn mới trả quyền điều khiển theo ghế.
 - Thành công cộng tối đa 30 pin, tăng lực phá thế trong 6 giây rồi khóa làm mát 3 giây về 40 nhiệt. Nhả sớm có thể thử lại trong cùng cửa sổ. Hết hạn cần chờ 20 giây và vượt ngưỡng mới.
 
 ## Dành cho phát triển
@@ -51,6 +51,6 @@ Mã gốc ở src/shared, src/server và src/client. Phiên bản thử đã dù
 - Tạo nhanh tệp có thể Play bằng `rojo build -o build/Quick.rbxlx`. Cảnh chỉ xuất hiện khi Play.
 - Tạo bản đủ cảnh Edit và chạy các bài kiểm tra bằng `python tools/build.py`. Cần rojo, luau, luau-analyze, luau-compile và lune trong PATH. Chạy từ gốc repo.
 - Chạy `python tools/economy.py` sau khi cài NumPy. Sau khi build đủ, có thể dựng hai góc kiểm tra với `blender -b -P tools/preview.py`. Ảnh Blender mô phỏng camera, khác ánh sáng, giao diện và cách render của Studio.
-- Bản ZIP có mã, tài liệu, báo cáo và tệp lịch sử Git. Để khôi phục lịch sử ở một thư mục mới, tại thư mục chứa PROJECT.bundle gốc (0.1.0), dùng bản mới bằng lệnh `git clone ../../Alpha-0.1.3.bundle ../TITAN_SYNC_DEV`. Không cần bước này để chơi.
+- Bản ZIP có mã, tài liệu, báo cáo và tệp lịch sử Git. Để khôi phục lịch sử ở một thư mục mới, tại thư mục chứa PROJECT.bundle gốc (0.1.0), dùng bản mới bằng lệnh `git clone ../../Alpha-0.1.4.bundle ../TITAN_SYNC_DEV`. Không cần bước này để chơi.
 
 Đọc PROJECT_STATUS.md, REQUIREMENTS.md và NEXT_SESSION.md trước khi sửa. Master Prompt là đặc tả, không phải biên bản hoàn thành.

@@ -34,3 +34,18 @@ Máy Windows, Studio Server & Clients, 2 client cục bộ trên cùng máy. Xem
 Lần đầu máy chủ lỗi cú pháp do mã xuống dòng của bộ tạo QA. Đã sửa và thêm kiểm tra biên dịch. Lần chạy tiếp theo ghép Left và Right cùng máy số 1. Bản QA đặt 100 nhiệt và 30 pin, trì hoãn quái, rồi hai client gọi beginHold và endHold qua RemoteEvent thật. Ghế phải chọn hướng chân. Server ghi Hot ở 3,067s, Critical ở 3,867s, Lock ở 9,867s và Normal ở 12,900s, nhiệt 40. Cả hai client báo TS_DUAL_PASS.
 
 Chưa thử hai người bấm phím đồng thời, thiết bị cảm ứng thật, mạng ngoài hoặc rớt mạng thật. Kiểm thử Luau/Lune bổ sung cho mất focus, hủy giữ, lệch hướng, tiếp quản, chết và khóa làm mát. Sau lượt Studio chỉ thay đổi test và tài liệu, không thay đổi mã runtime.
+
+## Alpha 0.1.4 • Mất đồng lái trong lúc giữ G
+
+Lune tái hiện mất lệnh nhả G của Left khi Right rời trước nhịp Heartbeat kế tiếp. Sau sửa, tests/check.luau xác nhận chuyển quyền tức thời, giữ nguyên hạn, chặn lệnh Hold từ người vừa trở lại khi Solo còn giữ và trả ghế khi hủy giữ. Cả hai lần chạy trong tools/build.py đều đạt.
+
+Tạo bản thử riêng bằng python tools/drop_studio.py sau khi build. Mở build/DropQA.rbxlx cục bộ trong Studio, chọn Server & Clients với 4 client. Bản QA dùng callback bàn phím G với dữ liệu giả, đặt nhiệt lên 100 và dùng Player:Kick trên một client mỗi cặp khi server đã nhận cả hai Hold. Chỉ chạy trong Studio. Không phát hành bản QA.
+
+Lượt đầu chưa đủ bốn client sẵn sàng. Sau khi thêm bước chờ riêng trong QA, hai cặp cùng qua kiểm thử. Mốc giây lấy theo thời gian mô phỏng của máy chủ trong reports/drop-studio.txt.
+
+| Máy | Ghế ngắt | Ghế còn lại | Critical | Lock | Normal |
+|---|---|---|---|---|---|
+| 1 | Left | Right → Solo | 4,667 | 10,667 | 13,700 |
+| 2 | Right | Left → Solo | 4,467 | 10,467 | 13,500 |
+
+Hạn chung ban đầu 6,067 giây. Cả hai giữ nguyên mã lần 1, nhả thành công trước hạn và trở về 40 nhiệt trên máy chủ. Không thử mất sóng Wi-Fi, timeout đường truyền, thao tác người thật hay kết nối lại trong Studio. Claude Code báo phiên hết hạn, chưa có đánh giá độc lập.
