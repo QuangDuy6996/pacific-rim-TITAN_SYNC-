@@ -55,6 +55,18 @@ do
     -- Bài thử 3: Vung tay hết tầm 24 studs (bán kính 24) tại giao lộ không vướng cao ốc & thấy rõ rủi ro từ 2 sườn!
     local okSwing, h5 = Meta.hasClearance("NewYork", 0, 82, Meta.ROBOT_DIMS.armReach)
     assert(okSwing, "NY Bài thử 3 (vung tay tại giao lộ) bị vướng: " .. tostring(h5))
+    -- Bài thử 4 (B10): Robot quay 180 độ tại lòng phố chính (0, 20) & giao lộ (0, 82) + camera sau vai không kẹt giữa tòa nhà!
+    local okTurn180A, h5b = Meta.hasClearance("NewYork", 0, 20, Meta.ROBOT_DIMS.turnRadius + 6)
+    local okTurn180B, h5c = Meta.hasClearance("NewYork", 0, 82, Meta.ROBOT_DIMS.turnRadius + 6)
+    assert(okTurn180A and okTurn180B, "NY Bài thử quay 180° bị vướng: " .. tostring(h5b or h5c))
+    -- Bài thử 5 (B10): Đoàn xe không bị kẹt trên toàn tuyến Z=90 từ X=-86 đến X=+90
+    for cx = -86, 90, 16 do
+        local okCart, hc = Meta.hasClearance("NewYork", cx, 90, 6)
+        assert(okCart, "NY đoàn xe bị vướng tại X=" .. tostring(cx) .. ": " .. tostring(hc))
+    end
+    -- Bài thử 6 (B10): Khả năng nhìn thấy Boss (0, -111) ngay từ hẻm phố hẹp (0, 120)
+    local okBossSight, hbs = Meta.hasLineOfSight("NewYork", 0, 120, 0, -111)
+    assert(okBossSight, "NY không nhìn thấy Boss từ đường hẹp: " .. tostring(hbs))
     local okFlankW, h6 = Meta.hasLineOfSight("NewYork", 0, 82, -118, 82)
     local okFlankE, h7 = Meta.hasLineOfSight("NewYork", 0, 82, 118, 82)
     assert(okFlankW and okFlankE, "NY giao lộ không nhìn thấy sườn Đông/Tây: " .. tostring(h6 or h7))

@@ -1,12 +1,15 @@
 --!strict
--- Bộ điều phối 3 chiến trường (Thượng Hải • New York • Vịnh Hạ Long) không phá vỡ giao thức Port.luau.
--- Quản lý 1 cặp hậu kỳ (Bloom + ColorCorrection) duy nhất trong Lighting, hỗ trợ chuyển map & rematch sạch (zero leak).
+-- Bộ điều phối 3 chiến trường chính (Thượng Hải • New York • Vịnh Hạ Long) + hỗ trợ chuyển chế độ ánh sáng/thời tiết/trạng thái thành phố.
 local Meta = require(script.Parent.WorldMeta)
 local Shanghai = require(script.Parent.WorldShanghai)
 local NewYork = require(script.Parent.WorldNewYork)
 local HaLong = require(script.Parent.WorldHaLong)
 
 local WorldSwitch = {}
+
+local SHANGHAI_LIGHTS: { Shanghai.LightPreset } = { "night_rain", "sunset", "overcast_day" }
+local HALONG_MODES: { HaLong.WeatherMode } = { "dawn_mist", "afternoon_sun", "moonlight", "sea_storm" }
+local NY_PHASES: { NewYork.CityPhase } = { "pre_alert", "evacuation", "post_battle" }
 
 function WorldSwitch.create(initialMap: Meta.MapId?, qaMode: boolean?)
     local L = game:GetService("Lighting")
@@ -25,7 +28,9 @@ function WorldSwitch.create(initialMap: Meta.MapId?, qaMode: boolean?)
 
     local currentId: Meta.MapId = initialMap or "Shanghai"
     local active: any = nil
-    local shanghaiLight: Shanghai.LightPreset = "night_rain"
+    local shIdx = 1
+    local hlIdx = 1
+    local nyIdx = 2 -- mặc định evacuation
 
     local function syncPostFX(id: Meta.MapId, lite: boolean)
         cc.Enabled = not lite
@@ -34,10 +39,12 @@ function WorldSwitch.create(initialMap: Meta.MapId?, qaMode: boolean?)
             cc.TintColor = Color3.fromHex("fff2e6")
             cc.Saturation = 0.08
         elseif id == "HaLong" then
-            cc.TintColor = Color3.fromHex("e6faf8")
+            local m = HALONG_MODES[hlIdx]
+            cc.TintColor = if m == "afternoon_sun" then Color3.fromHex("fff3dc") elseif m == "moonlight" then Color3.fromHex("d8ebff") else Color3.fromHex("e6faf8")
             cc.Saturation = 0.05
         else
-            cc.TintColor = if shanghaiLight == "overcast_day" then Color3.fromHex("eef2f6") else Color3.fromHex("e8f4ff")
+            local sh = SHANGHAI_LIGHTS[shIdx]
+            cc.TintColor = if sh == "sunset" then Color3.fromHex("ffe8d4") elseif sh == "overcast_day" then Color3.fromHex("eef2f6") else Color3.fromHex("e8f4ff")
             cc.Saturation = 0.06
         end
     end
@@ -50,13 +57,13 @@ function WorldSwitch.create(initialMap: Meta.MapId?, qaMode: boolean?)
         currentId = id
         if id == "NewYork" then
             active = NewYork.build(workspace, qaMode)
+            if active.setCityPhase then active.setCityPhase(NY_PHASES[nyIdx], false) end
         elseif id == "HaLong" then
             active = HaLong.build(workspace, qaMode)
+            if active.setWeather then active.setWeather(HALONG_MODES[hlIdx], false) end
         else
             active = Shanghai.build(workspace, qaMode)
-            if active.setLighting then
-                active.setLighting(shanghaiLight, false)
-            end
+            if active.setLighting then active.setLighting(SHANGHAI_LIGHTS[shIdx], false) end
         end
         syncPostFX(id, false)
     end
@@ -64,9 +71,8 @@ function WorldSwitch.create(initialMap: Meta.MapId?, qaMode: boolean?)
     mount(currentId)
 
     return {
-        current = function(): Meta.MapId
-            return currentId
-        end,
+        current = function(): Meta.MapId return currentId end,
+        activeHandle = function(): any return active end,
         selectMap = function(id: Meta.MapId)
             if id ~= currentId then
                 mount(id)
@@ -74,31 +80,41 @@ function WorldSwitch.create(initialMap: Meta.MapId?, qaMode: boolean?)
                 active.reset()
             end
         end,
-        toggleShanghaiLight = function(lite: boolean): Shanghai.LightPreset
-            shanghaiLight = if shanghaiLight == "night_rain" then "overcast_day" else "night_rain"
-            if currentId == "Shanghai" and active and active.setLighting then
-                active.setLighting(shanghaiLight, lite)
+        toggleShanghaiLight = function(lite: boolean): string
+            if currentId == "Shanghai" then
+                shIdx = (shIdx % #SHANGHAI_LIGHTS) + 1
+                if active and active.setLighting then active.setLighting(SHANGHAI_LIGHTS[shIdx], lite) end
+                syncPostFX(currentId, lite)
+                return SHANGHAI_LIGHTS[shIdx]
+            elseif currentId == "HaLong" then
+                hlIdx = (hlIdx % #HALONG_MODES) + 1
+                if active and active.setWeather then active.setWeather(HALONG_MODES[hlIdx], lite) end
+                syncPostFX(currentId, lite)
+                return HALONG_MODES[hlIdx]
+            else
+                nyIdx = (nyIdx % #NY_PHASES) + 1
+                if active and active.setCityPhase then active.setCityPhase(NY_PHASES[nyIdx], lite) end
+                syncPostFX(currentId, lite)
+                return NY_PHASES[nyIdx]
             end
-            syncPostFX(currentId, lite)
-            return shanghaiLight
         end,
         setShanghaiLight = function(preset: Shanghai.LightPreset, lite: boolean)
-            shanghaiLight = preset
+            for i, p in ipairs(SHANGHAI_LIGHTS) do
+                if p == preset then shIdx = i end
+            end
             if currentId == "Shanghai" and active and active.setLighting then
                 active.setLighting(preset, lite)
             end
             syncPostFX(currentId, lite)
         end,
         reset = function()
-            if active and active.reset then
-                active.reset()
-            end
+            if active and active.reset then active.reset() end
         end,
         update = function(s: any?, lite: boolean)
             syncPostFX(currentId, lite)
             if active and active.update then
                 if currentId == "Shanghai" then
-                    active.update(s, lite, shanghaiLight)
+                    active.update(s, lite, SHANGHAI_LIGHTS[shIdx])
                 else
                     active.update(s, lite)
                 end

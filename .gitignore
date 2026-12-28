@@ -9,3 +9,5 @@ build/DualQA.rbxlx
 build/DropQA.rbxlx
 build/BossQA.rbxlx
 build/DropWarmQA.rbxlx
+backups/
+reports/world050_*.csv

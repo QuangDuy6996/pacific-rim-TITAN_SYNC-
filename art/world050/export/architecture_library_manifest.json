@@ -1,0 +1,2074 @@
+{
+  "textures": [
+    {
+      "name": "ts_concrete_albedo",
+      "file": "art/world050/textures/ts_concrete_albedo.png",
+      "res": "256x256"
+    },
+    {
+      "name": "ts_concrete_rough",
+      "file": "art/world050/textures/ts_concrete_rough.png",
+      "res": "256x256"
+    },
+    {
+      "name": "ts_glass_tower_albedo",
+      "file": "art/world050/textures/ts_glass_tower_albedo.png",
+      "res": "256x256"
+    },
+    {
+      "name": "ts_glass_tower_emissive",
+      "file": "art/world050/textures/ts_glass_tower_emissive.png",
+      "res": "256x256"
+    },
+    {
+      "name": "ts_steel_panel_albedo",
+      "file": "art/world050/textures/ts_steel_panel_albedo.png",
+      "res": "256x256"
+    },
+    {
+      "name": "ts_steel_panel_rough",
+      "file": "art/world050/textures/ts_steel_panel_rough.png",
+      "res": "256x256"
+    },
+    {
+      "name": "ts_karst_limestone_albedo",
+      "file": "art/world050/textures/ts_karst_limestone_albedo.png",
+      "res": "256x256"
+    },
+    {
+      "name": "ts_asphalt_road",
+      "file": "art/world050/textures/ts_asphalt_road.png",
+      "res": "256x256"
+    },
+    {
+      "name": "ts_water_foam_mask",
+      "file": "art/world050/textures/ts_water_foam_mask.png",
+      "res": "256x256"
+    },
+    {
+      "name": "ts_warning_stripes",
+      "file": "art/world050/textures/ts_warning_stripes.png",
+      "res": "256x256"
+    }
+  ],
+  "categories": {
+    "E01": {
+      "title": "GlassTowers",
+      "count": 20,
+      "modules": [
+        {
+          "name": "E01_GlassTower_01",
+          "tris": 60,
+          "lod1_tris": 20,
+          "roblox_studs": [
+            18,
+            46,
+            22
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E01_GlassTower_02",
+          "tris": 48,
+          "lod1_tris": 16,
+          "roblox_studs": [
+            21,
+            60,
+            25
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E01_GlassTower_03",
+          "tris": 72,
+          "lod1_tris": 24,
+          "roblox_studs": [
+            24,
+            74,
+            16
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E01_GlassTower_04",
+          "tris": 48,
+          "lod1_tris": 16,
+          "roblox_studs": [
+            27,
+            88,
+            19
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E01_GlassTower_05",
+          "tris": 36,
+          "lod1_tris": 12,
+          "roblox_studs": [
+            30,
+            102,
+            22
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E01_GlassTower_06",
+          "tris": 60,
+          "lod1_tris": 20,
+          "roblox_studs": [
+            18,
+            116,
+            25
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E01_GlassTower_07",
+          "tris": 48,
+          "lod1_tris": 16,
+          "roblox_studs": [
+            21,
+            130,
+            16
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E01_GlassTower_08",
+          "tris": 72,
+          "lod1_tris": 24,
+          "roblox_studs": [
+            24,
+            46,
+            19
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E01_GlassTower_09",
+          "tris": 48,
+          "lod1_tris": 16,
+          "roblox_studs": [
+            27,
+            60,
+            22
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E01_GlassTower_10",
+          "tris": 36,
+          "lod1_tris": 12,
+          "roblox_studs": [
+            30,
+            74,
+            25
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E01_GlassTower_11",
+          "tris": 60,
+          "lod1_tris": 20,
+          "roblox_studs": [
+            18,
+            88,
+            16
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E01_GlassTower_12",
+          "tris": 48,
+          "lod1_tris": 16,
+          "roblox_studs": [
+            21,
+            102,
+            19
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E01_GlassTower_13",
+          "tris": 72,
+          "lod1_tris": 24,
+          "roblox_studs": [
+            24,
+            116,
+            22
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E01_GlassTower_14",
+          "tris": 48,
+          "lod1_tris": 16,
+          "roblox_studs": [
+            27,
+            130,
+            25
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E01_GlassTower_15",
+          "tris": 36,
+          "lod1_tris": 12,
+          "roblox_studs": [
+            30,
+            46,
+            16
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E01_GlassTower_16",
+          "tris": 60,
+          "lod1_tris": 20,
+          "roblox_studs": [
+            18,
+            60,
+            19
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E01_GlassTower_17",
+          "tris": 48,
+          "lod1_tris": 16,
+          "roblox_studs": [
+            21,
+            74,
+            22
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E01_GlassTower_18",
+          "tris": 72,
+          "lod1_tris": 24,
+          "roblox_studs": [
+            24,
+            88,
+            25
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E01_GlassTower_19",
+          "tris": 48,
+          "lod1_tris": 16,
+          "roblox_studs": [
+            27,
+            102,
+            16
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E01_GlassTower_20",
+          "tris": 36,
+          "lod1_tris": 12,
+          "roblox_studs": [
+            30,
+            116,
+            19
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        }
+      ]
+    },
+    "E02": {
+      "title": "ConcreteBuildings",
+      "count": 15,
+      "modules": [
+        {
+          "name": "E02_ConcreteBlock_01",
+          "tris": 60,
+          "lod1_tris": 20,
+          "roblox_studs": [
+            18,
+            28,
+            20
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E02_ConcreteBlock_02",
+          "tris": 60,
+          "lod1_tris": 20,
+          "roblox_studs": [
+            22,
+            39,
+            24
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E02_ConcreteBlock_03",
+          "tris": 36,
+          "lod1_tris": 12,
+          "roblox_studs": [
+            26,
+            50,
+            16
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E02_ConcreteBlock_04",
+          "tris": 60,
+          "lod1_tris": 20,
+          "roblox_studs": [
+            30,
+            61,
+            20
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E02_ConcreteBlock_05",
+          "tris": 60,
+          "lod1_tris": 20,
+          "roblox_studs": [
+            18,
+            72,
+            24
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E02_ConcreteBlock_06",
+          "tris": 36,
+          "lod1_tris": 12,
+          "roblox_studs": [
+            22,
+            28,
+            16
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E02_ConcreteBlock_07",
+          "tris": 60,
+          "lod1_tris": 20,
+          "roblox_studs": [
+            26,
+            39,
+            20
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E02_ConcreteBlock_08",
+          "tris": 60,
+          "lod1_tris": 20,
+          "roblox_studs": [
+            30,
+            50,
+            24
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E02_ConcreteBlock_09",
+          "tris": 36,
+          "lod1_tris": 12,
+          "roblox_studs": [
+            18,
+            61,
+            16
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E02_ConcreteBlock_10",
+          "tris": 60,
+          "lod1_tris": 20,
+          "roblox_studs": [
+            22,
+            72,
+            20
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E02_ConcreteBlock_11",
+          "tris": 60,
+          "lod1_tris": 20,
+          "roblox_studs": [
+            26,
+            28,
+            24
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E02_ConcreteBlock_12",
+          "tris": 36,
+          "lod1_tris": 12,
+          "roblox_studs": [
+            30,
+            39,
+            16
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E02_ConcreteBlock_13",
+          "tris": 60,
+          "lod1_tris": 20,
+          "roblox_studs": [
+            18,
+            50,
+            20
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E02_ConcreteBlock_14",
+          "tris": 60,
+          "lod1_tris": 20,
+          "roblox_studs": [
+            22,
+            61,
+            24
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E02_ConcreteBlock_15",
+          "tris": 36,
+          "lod1_tris": 12,
+          "roblox_studs": [
+            26,
+            72,
+            16
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        }
+      ]
+    },
+    "E03": {
+      "title": "Industrial",
+      "count": 10,
+      "modules": [
+        {
+          "name": "E03_Industrial_01",
+          "tris": 72,
+          "lod1_tris": 24,
+          "roblox_studs": [
+            20,
+            28,
+            16
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E03_Industrial_02",
+          "tris": 84,
+          "lod1_tris": 28,
+          "roblox_studs": [
+            20,
+            28,
+            16
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E03_Industrial_03",
+          "tris": 120,
+          "lod1_tris": 40,
+          "roblox_studs": [
+            20,
+            28,
+            16
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E03_Industrial_04",
+          "tris": 60,
+          "lod1_tris": 20,
+          "roblox_studs": [
+            20,
+            28,
+            16
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E03_Industrial_05",
+          "tris": 108,
+          "lod1_tris": 36,
+          "roblox_studs": [
+            20,
+            28,
+            16
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E03_Industrial_06",
+          "tris": 72,
+          "lod1_tris": 24,
+          "roblox_studs": [
+            20,
+            28,
+            16
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E03_Industrial_07",
+          "tris": 84,
+          "lod1_tris": 28,
+          "roblox_studs": [
+            20,
+            28,
+            16
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E03_Industrial_08",
+          "tris": 120,
+          "lod1_tris": 40,
+          "roblox_studs": [
+            20,
+            28,
+            16
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E03_Industrial_09",
+          "tris": 60,
+          "lod1_tris": 20,
+          "roblox_studs": [
+            20,
+            28,
+            16
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E03_Industrial_10",
+          "tris": 108,
+          "lod1_tris": 36,
+          "roblox_studs": [
+            20,
+            28,
+            16
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        }
+      ]
+    },
+    "E04": {
+      "title": "Warehouses",
+      "count": 10,
+      "modules": [
+        {
+          "name": "E04_Warehouse_01",
+          "tris": 48,
+          "lod1_tris": 16,
+          "roblox_studs": [
+            22,
+            16,
+            18
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E04_Warehouse_02",
+          "tris": 48,
+          "lod1_tris": 16,
+          "roblox_studs": [
+            26,
+            19,
+            24
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E04_Warehouse_03",
+          "tris": 48,
+          "lod1_tris": 16,
+          "roblox_studs": [
+            30,
+            22,
+            18
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E04_Warehouse_04",
+          "tris": 48,
+          "lod1_tris": 16,
+          "roblox_studs": [
+            22,
+            25,
+            24
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E04_Warehouse_05",
+          "tris": 48,
+          "lod1_tris": 16,
+          "roblox_studs": [
+            26,
+            16,
+            18
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E04_Warehouse_06",
+          "tris": 48,
+          "lod1_tris": 16,
+          "roblox_studs": [
+            30,
+            19,
+            24
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E04_Warehouse_07",
+          "tris": 48,
+          "lod1_tris": 16,
+          "roblox_studs": [
+            22,
+            22,
+            18
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E04_Warehouse_08",
+          "tris": 48,
+          "lod1_tris": 16,
+          "roblox_studs": [
+            26,
+            25,
+            24
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E04_Warehouse_09",
+          "tris": 48,
+          "lod1_tris": 16,
+          "roblox_studs": [
+            30,
+            16,
+            18
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E04_Warehouse_10",
+          "tris": 48,
+          "lod1_tris": 16,
+          "roblox_studs": [
+            22,
+            19,
+            24
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        }
+      ]
+    },
+    "E05": {
+      "title": "Cranes",
+      "count": 8,
+      "modules": [
+        {
+          "name": "E05_Crane_01",
+          "tris": 60,
+          "lod1_tris": 20,
+          "roblox_studs": [
+            34,
+            30,
+            8
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "pillars_only"
+        },
+        {
+          "name": "E05_Crane_02",
+          "tris": 36,
+          "lod1_tris": 12,
+          "roblox_studs": [
+            34,
+            34,
+            8
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "pillars_only"
+        },
+        {
+          "name": "E05_Crane_03",
+          "tris": 60,
+          "lod1_tris": 20,
+          "roblox_studs": [
+            34,
+            38,
+            8
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "pillars_only"
+        },
+        {
+          "name": "E05_Crane_04",
+          "tris": 36,
+          "lod1_tris": 12,
+          "roblox_studs": [
+            34,
+            42,
+            8
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "pillars_only"
+        },
+        {
+          "name": "E05_Crane_05",
+          "tris": 60,
+          "lod1_tris": 20,
+          "roblox_studs": [
+            34,
+            46,
+            8
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "pillars_only"
+        },
+        {
+          "name": "E05_Crane_06",
+          "tris": 36,
+          "lod1_tris": 12,
+          "roblox_studs": [
+            34,
+            50,
+            8
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "pillars_only"
+        },
+        {
+          "name": "E05_Crane_07",
+          "tris": 60,
+          "lod1_tris": 20,
+          "roblox_studs": [
+            34,
+            54,
+            8
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "pillars_only"
+        },
+        {
+          "name": "E05_Crane_08",
+          "tris": 36,
+          "lod1_tris": 12,
+          "roblox_studs": [
+            34,
+            58,
+            8
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "pillars_only"
+        }
+      ]
+    },
+    "E06": {
+      "title": "Roads",
+      "count": 12,
+      "modules": [
+        {
+          "name": "E06_RoadModule_01",
+          "tris": 36,
+          "lod1_tris": 12,
+          "roblox_studs": [
+            24,
+            2,
+            24
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "flat_surface"
+        },
+        {
+          "name": "E06_RoadModule_02",
+          "tris": 72,
+          "lod1_tris": 24,
+          "roblox_studs": [
+            24,
+            2,
+            24
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "flat_surface"
+        },
+        {
+          "name": "E06_RoadModule_03",
+          "tris": 36,
+          "lod1_tris": 12,
+          "roblox_studs": [
+            24,
+            2,
+            24
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "flat_surface"
+        },
+        {
+          "name": "E06_RoadModule_04",
+          "tris": 24,
+          "lod1_tris": 12,
+          "roblox_studs": [
+            24,
+            2,
+            24
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "flat_surface"
+        },
+        {
+          "name": "E06_RoadModule_05",
+          "tris": 36,
+          "lod1_tris": 12,
+          "roblox_studs": [
+            24,
+            2,
+            24
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "flat_surface"
+        },
+        {
+          "name": "E06_RoadModule_06",
+          "tris": 72,
+          "lod1_tris": 24,
+          "roblox_studs": [
+            24,
+            2,
+            24
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "flat_surface"
+        },
+        {
+          "name": "E06_RoadModule_07",
+          "tris": 36,
+          "lod1_tris": 12,
+          "roblox_studs": [
+            24,
+            2,
+            24
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "flat_surface"
+        },
+        {
+          "name": "E06_RoadModule_08",
+          "tris": 24,
+          "lod1_tris": 12,
+          "roblox_studs": [
+            24,
+            2,
+            24
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "flat_surface"
+        },
+        {
+          "name": "E06_RoadModule_09",
+          "tris": 36,
+          "lod1_tris": 12,
+          "roblox_studs": [
+            24,
+            2,
+            24
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "flat_surface"
+        },
+        {
+          "name": "E06_RoadModule_10",
+          "tris": 72,
+          "lod1_tris": 24,
+          "roblox_studs": [
+            24,
+            2,
+            24
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "flat_surface"
+        },
+        {
+          "name": "E06_RoadModule_11",
+          "tris": 36,
+          "lod1_tris": 12,
+          "roblox_studs": [
+            24,
+            2,
+            24
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "flat_surface"
+        },
+        {
+          "name": "E06_RoadModule_12",
+          "tris": 24,
+          "lod1_tris": 12,
+          "roblox_studs": [
+            24,
+            2,
+            24
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "flat_surface"
+        }
+      ]
+    },
+    "E07": {
+      "title": "Bridges",
+      "count": 10,
+      "modules": [
+        {
+          "name": "E07_Bridge_01",
+          "tris": 72,
+          "lod1_tris": 24,
+          "roblox_studs": [
+            26,
+            24,
+            10
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "deck_surface"
+        },
+        {
+          "name": "E07_Bridge_02",
+          "tris": 108,
+          "lod1_tris": 36,
+          "roblox_studs": [
+            30,
+            24,
+            10
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "deck_surface"
+        },
+        {
+          "name": "E07_Bridge_03",
+          "tris": 24,
+          "lod1_tris": 12,
+          "roblox_studs": [
+            34,
+            24,
+            10
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "deck_surface"
+        },
+        {
+          "name": "E07_Bridge_04",
+          "tris": 72,
+          "lod1_tris": 24,
+          "roblox_studs": [
+            26,
+            24,
+            10
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "deck_surface"
+        },
+        {
+          "name": "E07_Bridge_05",
+          "tris": 108,
+          "lod1_tris": 36,
+          "roblox_studs": [
+            30,
+            24,
+            10
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "deck_surface"
+        },
+        {
+          "name": "E07_Bridge_06",
+          "tris": 24,
+          "lod1_tris": 12,
+          "roblox_studs": [
+            34,
+            24,
+            10
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "deck_surface"
+        },
+        {
+          "name": "E07_Bridge_07",
+          "tris": 72,
+          "lod1_tris": 24,
+          "roblox_studs": [
+            26,
+            24,
+            10
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "deck_surface"
+        },
+        {
+          "name": "E07_Bridge_08",
+          "tris": 108,
+          "lod1_tris": 36,
+          "roblox_studs": [
+            30,
+            24,
+            10
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "deck_surface"
+        },
+        {
+          "name": "E07_Bridge_09",
+          "tris": 24,
+          "lod1_tris": 12,
+          "roblox_studs": [
+            34,
+            24,
+            10
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "deck_surface"
+        },
+        {
+          "name": "E07_Bridge_10",
+          "tris": 72,
+          "lod1_tris": 24,
+          "roblox_studs": [
+            26,
+            24,
+            10
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "deck_surface"
+        }
+      ]
+    },
+    "E08": {
+      "title": "Storefronts",
+      "count": 20,
+      "modules": [
+        {
+          "name": "E08_Storefront_01",
+          "tris": 36,
+          "lod1_tris": 12,
+          "roblox_studs": [
+            12,
+            6,
+            6
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E08_Storefront_02",
+          "tris": 60,
+          "lod1_tris": 20,
+          "roblox_studs": [
+            12,
+            6,
+            6
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E08_Storefront_03",
+          "tris": 60,
+          "lod1_tris": 20,
+          "roblox_studs": [
+            12,
+            6,
+            6
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E08_Storefront_04",
+          "tris": 36,
+          "lod1_tris": 12,
+          "roblox_studs": [
+            12,
+            6,
+            6
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E08_Storefront_05",
+          "tris": 36,
+          "lod1_tris": 12,
+          "roblox_studs": [
+            12,
+            6,
+            6
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E08_Storefront_06",
+          "tris": 60,
+          "lod1_tris": 20,
+          "roblox_studs": [
+            12,
+            6,
+            6
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E08_Storefront_07",
+          "tris": 60,
+          "lod1_tris": 20,
+          "roblox_studs": [
+            12,
+            6,
+            6
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E08_Storefront_08",
+          "tris": 36,
+          "lod1_tris": 12,
+          "roblox_studs": [
+            12,
+            6,
+            6
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E08_Storefront_09",
+          "tris": 36,
+          "lod1_tris": 12,
+          "roblox_studs": [
+            12,
+            6,
+            6
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E08_Storefront_10",
+          "tris": 60,
+          "lod1_tris": 20,
+          "roblox_studs": [
+            12,
+            6,
+            6
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E08_Storefront_11",
+          "tris": 60,
+          "lod1_tris": 20,
+          "roblox_studs": [
+            12,
+            6,
+            6
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E08_Storefront_12",
+          "tris": 36,
+          "lod1_tris": 12,
+          "roblox_studs": [
+            12,
+            6,
+            6
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E08_Storefront_13",
+          "tris": 36,
+          "lod1_tris": 12,
+          "roblox_studs": [
+            12,
+            6,
+            6
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E08_Storefront_14",
+          "tris": 60,
+          "lod1_tris": 20,
+          "roblox_studs": [
+            12,
+            6,
+            6
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E08_Storefront_15",
+          "tris": 60,
+          "lod1_tris": 20,
+          "roblox_studs": [
+            12,
+            6,
+            6
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E08_Storefront_16",
+          "tris": 36,
+          "lod1_tris": 12,
+          "roblox_studs": [
+            12,
+            6,
+            6
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E08_Storefront_17",
+          "tris": 36,
+          "lod1_tris": 12,
+          "roblox_studs": [
+            12,
+            6,
+            6
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E08_Storefront_18",
+          "tris": 60,
+          "lod1_tris": 20,
+          "roblox_studs": [
+            12,
+            6,
+            6
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E08_Storefront_19",
+          "tris": 60,
+          "lod1_tris": 20,
+          "roblox_studs": [
+            12,
+            6,
+            6
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E08_Storefront_20",
+          "tris": 36,
+          "lod1_tris": 12,
+          "roblox_studs": [
+            12,
+            6,
+            6
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        }
+      ]
+    },
+    "E09": {
+      "title": "StreetProps",
+      "count": 30,
+      "modules": [
+        {
+          "name": "E09_StreetProp_01",
+          "tris": 60,
+          "lod1_tris": 20,
+          "roblox_studs": [
+            5,
+            8,
+            5
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "non_blocking_prop"
+        },
+        {
+          "name": "E09_StreetProp_02",
+          "tris": 48,
+          "lod1_tris": 16,
+          "roblox_studs": [
+            5,
+            8,
+            5
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "non_blocking_prop"
+        },
+        {
+          "name": "E09_StreetProp_03",
+          "tris": 24,
+          "lod1_tris": 12,
+          "roblox_studs": [
+            5,
+            8,
+            5
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "non_blocking_prop"
+        },
+        {
+          "name": "E09_StreetProp_04",
+          "tris": 24,
+          "lod1_tris": 12,
+          "roblox_studs": [
+            5,
+            8,
+            5
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "non_blocking_prop"
+        },
+        {
+          "name": "E09_StreetProp_05",
+          "tris": 24,
+          "lod1_tris": 12,
+          "roblox_studs": [
+            5,
+            8,
+            5
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "non_blocking_prop"
+        },
+        {
+          "name": "E09_StreetProp_06",
+          "tris": 24,
+          "lod1_tris": 12,
+          "roblox_studs": [
+            5,
+            8,
+            5
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "non_blocking_prop"
+        },
+        {
+          "name": "E09_StreetProp_07",
+          "tris": 60,
+          "lod1_tris": 20,
+          "roblox_studs": [
+            5,
+            8,
+            5
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "non_blocking_prop"
+        },
+        {
+          "name": "E09_StreetProp_08",
+          "tris": 48,
+          "lod1_tris": 16,
+          "roblox_studs": [
+            5,
+            8,
+            5
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "non_blocking_prop"
+        },
+        {
+          "name": "E09_StreetProp_09",
+          "tris": 24,
+          "lod1_tris": 12,
+          "roblox_studs": [
+            5,
+            8,
+            5
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "non_blocking_prop"
+        },
+        {
+          "name": "E09_StreetProp_10",
+          "tris": 24,
+          "lod1_tris": 12,
+          "roblox_studs": [
+            5,
+            8,
+            5
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "non_blocking_prop"
+        },
+        {
+          "name": "E09_StreetProp_11",
+          "tris": 24,
+          "lod1_tris": 12,
+          "roblox_studs": [
+            5,
+            8,
+            5
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "non_blocking_prop"
+        },
+        {
+          "name": "E09_StreetProp_12",
+          "tris": 24,
+          "lod1_tris": 12,
+          "roblox_studs": [
+            5,
+            8,
+            5
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "non_blocking_prop"
+        },
+        {
+          "name": "E09_StreetProp_13",
+          "tris": 60,
+          "lod1_tris": 20,
+          "roblox_studs": [
+            5,
+            8,
+            5
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "non_blocking_prop"
+        },
+        {
+          "name": "E09_StreetProp_14",
+          "tris": 48,
+          "lod1_tris": 16,
+          "roblox_studs": [
+            5,
+            8,
+            5
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "non_blocking_prop"
+        },
+        {
+          "name": "E09_StreetProp_15",
+          "tris": 24,
+          "lod1_tris": 12,
+          "roblox_studs": [
+            5,
+            8,
+            5
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "non_blocking_prop"
+        },
+        {
+          "name": "E09_StreetProp_16",
+          "tris": 24,
+          "lod1_tris": 12,
+          "roblox_studs": [
+            5,
+            8,
+            5
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "non_blocking_prop"
+        },
+        {
+          "name": "E09_StreetProp_17",
+          "tris": 24,
+          "lod1_tris": 12,
+          "roblox_studs": [
+            5,
+            8,
+            5
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "non_blocking_prop"
+        },
+        {
+          "name": "E09_StreetProp_18",
+          "tris": 24,
+          "lod1_tris": 12,
+          "roblox_studs": [
+            5,
+            8,
+            5
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "non_blocking_prop"
+        },
+        {
+          "name": "E09_StreetProp_19",
+          "tris": 60,
+          "lod1_tris": 20,
+          "roblox_studs": [
+            5,
+            8,
+            5
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "non_blocking_prop"
+        },
+        {
+          "name": "E09_StreetProp_20",
+          "tris": 48,
+          "lod1_tris": 16,
+          "roblox_studs": [
+            5,
+            8,
+            5
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "non_blocking_prop"
+        },
+        {
+          "name": "E09_StreetProp_21",
+          "tris": 24,
+          "lod1_tris": 12,
+          "roblox_studs": [
+            5,
+            8,
+            5
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "non_blocking_prop"
+        },
+        {
+          "name": "E09_StreetProp_22",
+          "tris": 24,
+          "lod1_tris": 12,
+          "roblox_studs": [
+            5,
+            8,
+            5
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "non_blocking_prop"
+        },
+        {
+          "name": "E09_StreetProp_23",
+          "tris": 24,
+          "lod1_tris": 12,
+          "roblox_studs": [
+            5,
+            8,
+            5
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "non_blocking_prop"
+        },
+        {
+          "name": "E09_StreetProp_24",
+          "tris": 24,
+          "lod1_tris": 12,
+          "roblox_studs": [
+            5,
+            8,
+            5
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "non_blocking_prop"
+        },
+        {
+          "name": "E09_StreetProp_25",
+          "tris": 60,
+          "lod1_tris": 20,
+          "roblox_studs": [
+            5,
+            8,
+            5
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "non_blocking_prop"
+        },
+        {
+          "name": "E09_StreetProp_26",
+          "tris": 48,
+          "lod1_tris": 16,
+          "roblox_studs": [
+            5,
+            8,
+            5
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "non_blocking_prop"
+        },
+        {
+          "name": "E09_StreetProp_27",
+          "tris": 24,
+          "lod1_tris": 12,
+          "roblox_studs": [
+            5,
+            8,
+            5
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "non_blocking_prop"
+        },
+        {
+          "name": "E09_StreetProp_28",
+          "tris": 24,
+          "lod1_tris": 12,
+          "roblox_studs": [
+            5,
+            8,
+            5
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "non_blocking_prop"
+        },
+        {
+          "name": "E09_StreetProp_29",
+          "tris": 24,
+          "lod1_tris": 12,
+          "roblox_studs": [
+            5,
+            8,
+            5
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "non_blocking_prop"
+        },
+        {
+          "name": "E09_StreetProp_30",
+          "tris": 24,
+          "lod1_tris": 12,
+          "roblox_studs": [
+            5,
+            8,
+            5
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "non_blocking_prop"
+        }
+      ]
+    },
+    "E10": {
+      "title": "CoastalPort",
+      "count": 15,
+      "modules": [
+        {
+          "name": "E10_CoastalPort_01",
+          "tris": 48,
+          "lod1_tris": 16,
+          "roblox_studs": [
+            16,
+            12,
+            10
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E10_CoastalPort_02",
+          "tris": 108,
+          "lod1_tris": 36,
+          "roblox_studs": [
+            16,
+            12,
+            10
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E10_CoastalPort_03",
+          "tris": 84,
+          "lod1_tris": 28,
+          "roblox_studs": [
+            16,
+            12,
+            10
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E10_CoastalPort_04",
+          "tris": 24,
+          "lod1_tris": 12,
+          "roblox_studs": [
+            16,
+            12,
+            10
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E10_CoastalPort_05",
+          "tris": 72,
+          "lod1_tris": 24,
+          "roblox_studs": [
+            16,
+            12,
+            10
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E10_CoastalPort_06",
+          "tris": 48,
+          "lod1_tris": 16,
+          "roblox_studs": [
+            16,
+            12,
+            10
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E10_CoastalPort_07",
+          "tris": 108,
+          "lod1_tris": 36,
+          "roblox_studs": [
+            16,
+            12,
+            10
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E10_CoastalPort_08",
+          "tris": 84,
+          "lod1_tris": 28,
+          "roblox_studs": [
+            16,
+            12,
+            10
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E10_CoastalPort_09",
+          "tris": 24,
+          "lod1_tris": 12,
+          "roblox_studs": [
+            16,
+            12,
+            10
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E10_CoastalPort_10",
+          "tris": 72,
+          "lod1_tris": 24,
+          "roblox_studs": [
+            16,
+            12,
+            10
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E10_CoastalPort_11",
+          "tris": 48,
+          "lod1_tris": 16,
+          "roblox_studs": [
+            16,
+            12,
+            10
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E10_CoastalPort_12",
+          "tris": 108,
+          "lod1_tris": 36,
+          "roblox_studs": [
+            16,
+            12,
+            10
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E10_CoastalPort_13",
+          "tris": 84,
+          "lod1_tris": 28,
+          "roblox_studs": [
+            16,
+            12,
+            10
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E10_CoastalPort_14",
+          "tris": 24,
+          "lod1_tris": 12,
+          "roblox_studs": [
+            16,
+            12,
+            10
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        },
+        {
+          "name": "E10_CoastalPort_15",
+          "tris": 72,
+          "lod1_tris": 24,
+          "roblox_studs": [
+            16,
+            12,
+            10
+          ],
+          "pivot": "bottom_center_(0,0,0)",
+          "uv": "cubic_projected",
+          "collision": "box_hull"
+        }
+      ]
+    }
+  },
+  "total_modules": 150,
+  "hero_blend_scenes": [
+    "art\\world050\\Shanghai_Architecture.blend",
+    "art\\world050\\NewYork_Architecture.blend",
+    "art\\world050\\HaLong_Environment.blend",
+    "art\\world050\\Hangar_Industrial.blend"
+  ],
+  "modular_kit_blend": "art\\world050\\World050_ModularKit.blend"
+}

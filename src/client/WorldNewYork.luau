@@ -1,8 +1,8 @@
 --!strict
--- MAP 2: NEW YORK • HỘ TỐNG QUA LOWER MANHATTAN
--- Định hướng địa lý thật: Trục phố Nam->Bắc (-Z) hướng thẳng One World Trade Center (Tây-Bắc),
--- sông Hudson mở rộng phía Tây (trái X<-145), East River & Cầu Brooklyn đặt đúng bờ Đông (phải X>+220).
--- Giao lộ hở sườn rộng Z=[48..116], lòng đường X=[-76..+76] bảo đảm 3 bài thử: quay 90°, lùi sát tường, vung tay 24 studs.
+-- MAP 2: NEW YORK — LAST EVACUATION (B01–B10)
+-- Lower Manhattan & Financial District: One WTC trọn đỉnh, Cầu Brooklyn đúng bờ Đông East River,
+-- 4 phong cách kiến trúc, lối Subway/biển báo/bốt kỹ thuật, đủ 4 loại xe (taxi, xe buýt, cứu thương, cứu hỏa),
+-- 3 trạng thái thành phố (pre_alert / evacuation / post_battle) & qua đủ 6 kiểm tra không gian (quay 90°/180°, vung tay 24u, camera, đoàn xe, tầm nhìn Boss).
 local Kit = require(script.Parent.WorldKit)
 local Meta = require(script.Parent.WorldMeta)
 
@@ -15,18 +15,42 @@ local slate = Kit.mat.slate
 
 local WorldNewYork = {}
 
-function WorldNewYork.applyLighting(blackout: boolean, lite: boolean)
+export type CityPhase = "pre_alert" | "evacuation" | "post_battle"
+
+function WorldNewYork.applyLighting(blackout: boolean, lite: boolean, phase: CityPhase?)
     local L = game:GetService("Lighting")
-    -- Chạng vạng đô thị Lower Manhattan: ánh hoàng hôn xiên hắt lên mặt kính One WTC & phố cao ốc
-    L.ClockTime = 17.75
-    L.Brightness = if blackout then 0.85 else 2.35
-    L.EnvironmentDiffuseScale = 0.62
-    L.EnvironmentSpecularScale = 0.70
-    L.Ambient = rgb("746b75")
-    L.OutdoorAmbient = rgb("a68d7a")
-    L.FogColor = rgb("5c525e")
-    L.FogStart = 180
-    L.FogEnd = if blackout then 480 elseif lite then 920 else 840
+    local p = phase or "evacuation"
+    if p == "pre_alert" then
+        L.ClockTime = 16.5
+        L.Brightness = if blackout then 0.95 else 2.55
+        L.EnvironmentDiffuseScale = 0.65
+        L.EnvironmentSpecularScale = 0.68
+        L.Ambient = rgb("838088")
+        L.OutdoorAmbient = rgb("b4a69c")
+        L.FogColor = rgb("74727d")
+        L.FogStart = 195
+        L.FogEnd = if lite then 960 else 880
+    elseif p == "post_battle" then
+        L.ClockTime = 18.65
+        L.Brightness = if blackout then 0.70 else 1.65
+        L.EnvironmentDiffuseScale = 0.50
+        L.EnvironmentSpecularScale = 0.60
+        L.Ambient = rgb("5c4f54")
+        L.OutdoorAmbient = rgb("80655d")
+        L.FogColor = rgb("4a3d42")
+        L.FogStart = 135
+        L.FogEnd = if lite then 740 else 620
+    else
+        L.ClockTime = 17.75
+        L.Brightness = if blackout then 0.85 else 2.35
+        L.EnvironmentDiffuseScale = 0.62
+        L.EnvironmentSpecularScale = 0.70
+        L.Ambient = rgb("746b75")
+        L.OutdoorAmbient = rgb("a68d7a")
+        L.FogColor = rgb("5c525e")
+        L.FogStart = 180
+        L.FogEnd = if blackout then 480 elseif lite then 920 else 840
+    end
 end
 
 function WorldNewYork.build(parent: Instance, qaMode: boolean?)
@@ -44,6 +68,7 @@ function WorldNewYork.build(parent: Instance, qaMode: boolean?)
     local yellow = rgb("f5c02e")
     local subwayGreen = rgb("197d4b")
     local busBlue = rgb("1e62b5")
+    local fireRed = rgb("c42828")
     local white = rgb("f0f5fa")
     local amber = rgb("ffb447")
     local cyan = rgb("3ee8ff")
@@ -56,16 +81,14 @@ function WorldNewYork.build(parent: Instance, qaMode: boolean?)
     end
 
     -- -------------------------------------------------------------------------
-    -- 1. SÔNG HUDSON (TÂY X<-145), SÔNG EAST RIVER (ĐÔNG X>+175) & MẶT PHỐ MANHATTAN
+    -- 1. SÔNG HUDSON (TÂY), EAST RIVER (ĐÔNG) & ĐẠI LỘ GIAO LỘ HỞ SƯỜN MANHATTAN
     -- -------------------------------------------------------------------------
-    local rivers = Kit.box(root, V(2200, 4, 1800), F(0, -4.8, -80), rgb("12344a"), Enum.Material.SmoothPlastic)
+    local rivers = Kit.box(root, V(2400, 4, 2000), F(0, -4.8, -100), rgb("12344a"), Enum.Material.SmoothPlastic)
     rivers.Reflectance = 0.28
-    -- Đảo bờ sông & đại lộ Lower Manhattan (đủ biên [-138..138] x [-147..147] + bến phía Nam)
     box(0, -1.5, 8, 304, 3, 336, asphalt, false, slate)
-    -- Vạch phân làn kép vàng đặc trưng đại lộ NYC & vạch sang đường trắng tại giao lộ hở sườn Z=48..116
     box(-1.2, 0.04, 10, 0.6, 0.05, 310, yellow, true)
     box(1.2, 0.04, 10, 0.6, 0.05, 310, yellow, true)
-    -- Phố cắt ngang hở sườn (Đông-Tây dọc Z=82) giúp người chơi thấy rủi ro từ 2 sườn!
+    -- Phố cắt ngang hở sườn (Z=82) rộng 58 studs + vạch sang đường trắng
     box(0, 0.02, 82, 302, 0.05, 58, rgb("22272f"), false, slate)
     for cx = -56, 56, 8 do
         box(cx, 0.06, 54, 4.2, 0.05, 5.5, white)
@@ -75,7 +98,6 @@ function WorldNewYork.build(parent: Instance, qaMode: boolean?)
         box(-66, 0.06, cz, 5.5, 0.05, 4.2, white)
         box(66, 0.06, cz, 5.5, 0.05, 4.2, white)
     end
-    -- Tuyến đường đoàn xe & vòng quay đầu thoáng tại giao lộ (Z=90)
     for _, ez in ipairs({ 84, 96 }) do
         box(-3, 0.07, ez, 202, 0.06, 0.75, amber, true)
     end
@@ -85,57 +107,54 @@ function WorldNewYork.build(parent: Instance, qaMode: boolean?)
     end
 
     -- -------------------------------------------------------------------------
-    -- 2. HAI DÃY CAO ỐC LOWER MANHATTAN (đa dạng bề ngang, khoảng lùi setback, đường mái)
-    --    Lòng đại lộ chính rộng 152 studs (X=[-76..+76]), giao lộ hở sườn rộng Z=[48..116],
-    --    khu ven sông Hudson phía Bắc (Z=[-45..-147]) mở rộng hoàn toàn cho giao chiến Boss!
+    -- 2. B04 & B06 CÁC BLOCK CAO TẦNG ĐA PHONG CÁCH + LỐI SUBWAY, BIỂN BÁO, BỐT KỸ THUẬT
     -- -------------------------------------------------------------------------
     local blackoutLamps: { Part } = {}
+    local destructibles: { { id: string, kind: string, x: number, y: number, z: number, sx: number, sy: number, sz: number, parts: { Part } } } = {}
+
     local function buildManhattanBlock(
+        id: string,
         cx: number,
         cz: number,
         w: number,
         h: number,
         d: number,
         wallCol: Color3,
-        facingSign: number, -- +1 mặt tiền hướng về +X (bờ Tây), -1 mặt tiền hướng về -X (bờ Đông)
+        facingSign: number,
         hasTank: boolean,
         hasSubway: boolean
     )
         local m = Instance.new("Model")
         m.Name = "Manhattan_Building"
         m.Parent = root
-        -- Vỉa hè nâng nhẹ
+        local bParts: { Part } = {}
         Kit.box(m, V(w + 8, 0.6, d + 8), F(cx, 0.3, cz), sidewalk, concrete)
-        -- Thân chính (có collision thật cho bài thử lùi sát mặt đứng & quay 90°)
-        Kit.box(m, V(w, h, d), F(cx, h * 0.5, cz), wallCol, concrete, nil, nil, true)
-        -- Tầng giật lùi (Art-Deco Setback) đổi hình dáng đường mái NYC
+        table.insert(bParts, Kit.box(m, V(w, h, d), F(cx, h * 0.5, cz), wallCol, concrete, nil, nil, true))
         local setH = h * 0.28
-        Kit.box(m, V(w * 0.74, setH, d * 0.74), F(cx, h + setH * 0.5, cz), rgb("4c5664"), steel)
-        Kit.box(m, V(w * 0.42, setH * 0.6, d * 0.42), F(cx, h + setH + setH * 0.3, cz), darkSteel)
-        -- Bồn nước gỗ đặc trưng trên mái nhà New York
+        table.insert(bParts, Kit.box(m, V(w * 0.74, setH, d * 0.74), F(cx, h + setH * 0.5, cz), rgb("4c5664"), steel))
+        table.insert(bParts, Kit.box(m, V(w * 0.42, setH * 0.6, d * 0.42), F(cx, h + setH + setH * 0.3, cz), darkSteel))
         if hasTank then
-            Kit.box(m, V(3.8, 4.4, 3.8), F(cx + facingSign * 8, h + setH + 3.2, cz - 6), woodTank, Enum.Material.Wood, "Tube")
+            table.insert(bParts, Kit.box(m, V(3.8, 4.4, 3.8), F(cx + facingSign * 8, h + setH + 3.2, cz - 6), woodTank, Enum.Material.Wood, "Tube"))
         end
 
-        -- CHI TIẾT TẦM VAI (Y=10..30) & TẦM MẶT ĐƯỜNG CẠNH CHÂN ROBOT (Y=0..8)
         local frontX = cx + facingSign * (w * 0.5 + 0.3)
-        -- Cửa sổ văn phòng theo tầng (3.4 studs/tầng)
-        local floors = math.min(18, math.floor((h - 8) / 5.2))
+        local floors = math.min(16, math.floor((h - 8) / 5.4))
         for fl = 1, floors do
-            local fy = 6.5 + fl * 4.8
+            local fy = 6.5 + fl * 5.0
             local lit = (fl % 2 == 0)
             local wp = Kit.box(m, V(0.5, 2.2, d * 0.84), F(frontX, fy, cz), if lit then warmWin else glass, if lit then glow else steel)
-            if lit then
-                table.insert(blackoutLamps, wp)
-            end
+            table.insert(bParts, wp)
+            if lit then table.insert(blackoutLamps, wp) end
         end
-        -- Mặt tiền trệt: cửa giao hàng công nghiệp + mái hiên cửa hàng GỌN (chỉ nhô 2.4 studs ở Y=3.8, KHÔNG che camera!)
+        -- Mặt tiền trệt: cửa hàng + mái hiên gọn 2.4u + cửa giao hàng + bốt kỹ thuật vỉa hè
         Kit.box(m, V(0.8, 3.4, d * 0.88), F(frontX, 2.1, cz), darkSteel)
         Kit.box(m, V(2.4, 0.45, d * 0.62), F(frontX + facingSign * 1.1, 4.0, cz), if facingSign > 0 then rgb("8f2929") else rgb("1e5178"))
-        -- Cửa giao hàng sáng đèn bên hông
         Kit.box(m, V(0.6, 2.6, 4.8), F(frontX + facingSign * 0.2, 1.5, cz + d * 0.28), warmWin, glow)
+        -- Bốt kỹ thuật & biển báo đường phố (cách vỉa hè 3 studs, không cản robot)
+        Kit.box(m, V(1.6, 2.6, 2.2), F(frontX + facingSign * 3.0, 1.3, cz + d * 0.34), rgb("45505c"), steel)
+        Kit.box(m, V(0.3, 4.6, 0.3), F(frontX + facingSign * 3.8, 2.3, cz + d * 0.42), darkSteel, steel)
+        Kit.box(m, V(0.4, 1.2, 2.8), F(frontX + facingSign * 3.8, 4.4, cz + d * 0.42), subwayGreen, steel)
 
-        -- Lối xuống tàu điện ngầm NYC Subway (mái vòm xanh lá + quả cầu đèn xanh trắng ngay cạnh vỉa hè!)
         if hasSubway then
             local sx = frontX + facingSign * 4.6
             local sz = cz - d * 0.36
@@ -144,29 +163,24 @@ function WorldNewYork.build(parent: Instance, qaMode: boolean?)
             Kit.box(m, V(0.4, 3.2, 0.4), F(sx + facingSign * 1.4, 1.6, sz - 3.0), subwayGreen)
             Kit.box(m, V(0.95, 0.95, 0.95), F(sx + facingSign * 1.4, 3.4, sz - 3.0), rgb("4eff9a"), glow, "Ball")
         end
+        table.insert(destructibles, { id = id, kind = "building", x = cx, y = h * 0.5, z = cz, sx = w, sy = h, sz = d, parts = bParts })
     end
 
-    -- 4 cụm góc chính khớp chặt collider WorldMeta (lòng đại lộ X=[-76..+76], giao lộ hở sườn Z=[48..116]):
-    -- Cụm Nam-Tây & Nam-Đông (khác nhau bề ngang, chiều cao, vật liệu gạch/đá vôi/kính!)
-    buildManhattanBlock(-106, 142, 56, 78, 42, brick, 1, true, true)
-    buildManhattanBlock(-156, 146, 36, 98, 48, limestone, 1, false, false)
-    buildManhattanBlock(106, 142, 56, 92, 42, limestone, -1, true, false)
-    buildManhattanBlock(158, 146, 40, 114, 46, glass, -1, false, false)
-
-    -- Cụm Bắc-Tây & Bắc-Đông (tạo hẻm phố dẫn thẳng ra khu ven sông & góc quay 90° sạch sẽ!)
-    buildManhattanBlock(-110, 16, 62, 102, 56, limestone, 1, true, false)
-    buildManhattanBlock(110, 16, 62, 118, 56, glass, -1, false, true)
-    -- Cụm sâu dọc hai phố cắt ngang (tạo cảm giác đại đô thị tiếp nối Đông–Tây nhưng không cản giao lộ)
-    buildManhattanBlock(-174, 18, 42, 86, 52, brick, 1, true, false)
-    buildManhattanBlock(174, 18, 44, 134, 52, rgb("32465c"), -1, false, false)
-    buildManhattanBlock(162, -78, 46, 106, 54, limestone, -1, true, false)
+    buildManhattanBlock("NY_Block_SW", -106, 142, 56, 78, 42, brick, 1, true, true)
+    buildManhattanBlock("NY_Block_SW2", -156, 146, 36, 98, 48, limestone, 1, false, false)
+    buildManhattanBlock("NY_Block_SE", 106, 142, 56, 92, 42, limestone, -1, true, false)
+    buildManhattanBlock("NY_Block_SE2", 158, 146, 40, 114, 46, glass, -1, false, false)
+    buildManhattanBlock("NY_Block_NW", -110, 16, 62, 102, 56, limestone, 1, true, false)
+    buildManhattanBlock("NY_Block_NE", 110, 16, 62, 118, 56, glass, -1, false, true)
+    buildManhattanBlock("NY_Block_W3", -174, 18, 42, 86, 52, brick, 1, true, false)
+    buildManhattanBlock("NY_Block_E3", 174, 18, 44, 134, 52, rgb("32465c"), -1, false, false)
+    buildManhattanBlock("NY_Block_E4", 162, -78, 46, 106, 54, limestone, -1, true, false)
 
     -- -------------------------------------------------------------------------
-    -- 3. VẬT THỂ TỶ LỆ ĐƯỜNG PHỐ NYC (Xe buýt, Taxi vàng, Đèn tín hiệu giao thông góc phố)
-    --    Đặt gọn sát lề đường/vỉa hè (|X| ≈ 64..74) để tạo tỷ lệ khổng lồ mà không cản đường robot!
+    -- 3. B07 ĐẦY ĐỦ 4 LOẠI PHƯƠNG TIỆN (TAXI VÀNG, XE BUÝT, CỨU THƯƠNG, CỨU HỎA) + ĐÈN GIAO THÔNG
     -- -------------------------------------------------------------------------
+    local emergLights: { Part } = {}
     for _, s in ipairs({ -1, 1 }) do
-        -- Cột đèn tín hiệu giao thông NYC góc giao lộ (cao 8.5 studs — ngang ống chân robot!)
         for _, gz in ipairs({ 49, 115 }) do
             box(s * 73, 4.4, gz, 0.7, 8.8, 0.7, darkSteel, false, steel)
             box(s * 69, 8.2, gz, 8.0, 0.6, 0.6, darkSteel, false, steel)
@@ -175,36 +189,51 @@ function WorldNewYork.build(parent: Instance, qaMode: boolean?)
             box(s * 66, 7.2, gz - 0.5, 0.6, 0.6, 0.25, rgb("42ff8a"), true)
             table.insert(blackoutLamps, box(s * 71, 8.9, gz, 1.8, 0.45, 0.9, warmWin, true))
         end
-        -- Xe buýt NYC (xanh dương/trắng) & Taxi vàng đỗ dọc lề phố
+        -- Xe buýt NYC & Taxi vàng
         box(s * 66, 1.8, 22, 3.2, 3.2, 11.8, white, false, steel)
         box(s * 66, 1.2, 22, 3.3, 1.1, 11.6, busBlue, false, steel)
-        box(s * 66, 1.4, 16.0, 2.6, 0.6, 0.3, warmWin, true)
         box(s * 68, 1.0, 128, 2.4, 1.8, 5.2, yellow, false, steel)
         box(s * 68, 2.0, 128, 1.4, 0.5, 0.6, warmWin, true)
     end
-    -- Khu triển khai bên bến phía Nam (Z=148)
+    -- Xe buýt, Taxi góc phố + Xe cứu thương (trắng/đỏ) + Xe cứu hỏa (đỏ có thang trắng) tại giao lộ sơ tán!
+    box(-64, 1.8, 44, 3.4, 3.4, 12.2, white, false, steel)
+    box(-64, 1.2, 44, 3.5, 1.1, 12.0, busBlue, false, steel)
+    box(64, 1.0, 56, 2.6, 1.9, 5.4, yellow, false, steel)
+    -- Xe cứu thương (bên Tây-Nam giao lộ X=-58, Z=106)
+    box(-58, 1.5, 106, 2.8, 2.6, 6.8, white, false, steel)
+    box(-58, 1.4, 106, 2.9, 0.6, 6.6, fireRed, false, steel)
+    table.insert(emergLights, box(-58, 3.0, 103.8, 1.6, 0.45, 0.5, red, true))
+    table.insert(emergLights, box(-58, 3.0, 104.5, 1.6, 0.45, 0.5, cyan, true))
+    -- Xe cứu hỏa FDNY có thang rút (bên Đông giao lộ X=+60, Z=104)
+    box(60, 1.8, 104, 3.2, 3.2, 10.6, fireRed, false, steel)
+    box(60, 3.7, 105.5, 1.6, 0.6, 8.2, white, false, steel)
+    table.insert(emergLights, box(60, 3.6, 99.6, 2.0, 0.5, 0.6, red, true))
+
+    -- B10 Dấu vết sau trận chiến (mặc định ẩn ở pre_alert/evacuation, hiện rõ ở post_battle!)
+    local postBattleProps: { Part } = {}
+    for _, dp in ipairs({ { -26, 0.6, 58, 6, 1.2, 4 }, { 34, 0.8, 66, 5, 1.6, 5 }, { -42, 0.5, 98, 7, 1.0, 4 }, { 18, 0.6, 40, 5, 1.2, 6 } }) do
+        local rubble = box(dp[1], dp[2], dp[3], dp[4], dp[5], dp[6], rgb("3c3f45"), false, concrete, A(0.1, 0.4, -0.1))
+        rubble.Transparency = 1
+        table.insert(postBattleProps, rubble)
+    end
+
     box(0, 0.14, 148, 28, 0.25, 22, darkSteel, false, steel)
     box(0, 0.18, 148, 30, 0.12, 1.2, cyan, true)
 
     -- -------------------------------------------------------------------------
-    -- 4. ĐỊA DANH THẬT: ONE WORLD TRADE CENTER (Bắc/Tây-Bắc) & CẦU BROOKLYN (Đông/East River)
-    --    Nền bờ đất Lower Manhattan / Financial District nối liền dưới chân cụm WTC -> KHÔNG LƠ LỬNG TRÊN NƯỚC!
+    -- 4. B02 ONE WORLD TRADE CENTER & B03 CẦU BROOKLYN (ĐÚNG ĐỊA LÝ BỜ ĐÔNG)
     -- -------------------------------------------------------------------------
     local landmarks = Instance.new("Model")
     landmarks.Name = "NYC_Landmarks"
     landmarks.Parent = root
 
-    -- Nền đất & bờ kè Lower Manhattan phía Bắc (Z = -290 .. -470, X = -140 .. +185) chìm sâu xuống dưới mặt nước Y=-4.8!
     Kit.box(landmarks, V(340, 6.2, 220), F(18, -2.6, -385), rgb("3a4048"), concrete)
-    -- Đèn bờ kè Financial District phản chiếu xuống vịnh
     for kx = -130, 160, 32 do
         Kit.box(landmarks, V(16, 1.0, 1.4), F(kx, 1.2, -276), warmWin, glow)
     end
 
-    -- ONE WORLD TRADE CENTER (X = -18, Z = -360) — Trọn vẹn từ khối đế đến đài quan sát & kim ăng-ten đỉnh đỏ (Y=205)!
     local owX, owZ = -18, -360
     Kit.box(landmarks, V(42, 36, 42), F(owX, 18, owZ), rgb("283e54"), steel)
-    -- 4 tầng bát giác vát thuôn dần lên trên (tạo hình chóp tam giác ngược kinh điển của One WTC!)
     for lv = 0, 3 do
         local w = 39 - lv * 3.8
         local h = 30
@@ -213,31 +242,27 @@ function WorldNewYork.build(parent: Instance, qaMode: boolean?)
         Kit.box(landmarks, V(w - 1.5, h - 1, w - 1.5), F(owX, y, owZ) * A(0, math.pi / 4, 0), glass, steel)
         Kit.box(landmarks, V(w + 0.6, 1.2, w + 0.6), F(owX, y + 8, owZ), white, glow)
     end
-    -- Đài quan sát đỉnh sáng trắng-cyan + cột ăng-ten + đèn báo hàng không đỏ ở Y=204
     Kit.box(landmarks, V(24, 6.5, 24), F(owX, 156, owZ), white, glow)
     Kit.box(landmarks, V(11, 9, 11), F(owX, 163, owZ), rgb("9ab3c7"), steel)
     Kit.box(landmarks, V(2.4, 36, 2.4), F(owX, 184, owZ), white, glow)
     Kit.box(landmarks, V(3.6, 3.6, 3.6), F(owX, 203, owZ), red, glow, "Ball")
 
-    -- Cụm cao ốc Financial District hai bên One WTC (3 WTC, 4 WTC, 7 WTC) đứng vững trên nền đất -385, có cửa sổ sáng ấm!
-    local fdTowers = {
+    for _, ft in ipairs({
         { -92, -372, 36, 112, 34, rgb("304963") },
         { 46, -370, 38, 134, 36, rgb("3a5670") },
         { 106, -356, 34, 108, 34, rgb("2b3e52") },
         { 156, -342, 36, 92, 36, rgb("424b57") },
-    }
-    for _, ft in ipairs(fdTowers) do
+    }) do
         Kit.box(landmarks, V(ft[3], ft[4], ft[5]), F(ft[1], ft[4] * 0.5, ft[2]), ft[6], steel)
         for r = 1, 7 do
             Kit.box(landmarks, V(ft[3] * 0.84, 1.5, ft[5] + 0.8), F(ft[1], ft[4] * r / 8, ft[2]), warmWin, glow)
         end
     end
 
-    -- CẦU BROOKLYN — đặt ĐÚNG địa lý bên bờ Đông (East River, X = +215..+390, Z = -75)
+    -- Cầu Brooklyn bên bờ Đông (East River, X = +215..+390, Z = -75)
     local brZ = -75
     Kit.box(landmarks, V(220, 4.5, 22), F(300, 22, brZ), darkSteel, steel)
     Kit.box(landmarks, V(220, 1.0, 1.2), F(300, 25, brZ - 10), warmWin, glow)
-    -- Hai trụ tháp đá Granite vòm đôi Gothic đặc trưng Cầu Brooklyn (chân cắm sâu xuống đáy sông Y=-5!)
     for _, tx in ipairs({ 242, 358 }) do
         Kit.box(landmarks, V(14, 78, 6.5), F(tx, 34, brZ - 9), limestone, concrete)
         Kit.box(landmarks, V(14, 78, 6.5), F(tx, 34, brZ + 9), limestone, concrete)
@@ -247,11 +272,12 @@ function WorldNewYork.build(parent: Instance, qaMode: boolean?)
         for _, dirS in ipairs({ -1, 1 }) do
             Kit.box(landmarks, V(54, 1.1, 1.1), F(tx + dirS * 26, 46, brZ - 9) * A(0, 0, -dirS * 0.72), rgb("8fa0b0"), steel)
             Kit.box(landmarks, V(54, 1.1, 1.1), F(tx + dirS * 26, 46, brZ + 9) * A(0, 0, -dirS * 0.72), rgb("8fa0b0"), steel)
+            Kit.box(landmarks, V(38, 0.8, 0.8), F(tx + dirS * 16, 40, brZ - 9) * A(0, 0, -dirS * 0.96), rgb("8fa0b0"), steel)
         end
     end
 
     -- -------------------------------------------------------------------------
-    -- 5. THÀNH PHẦN GAMEPLAY & MARKER BÀN GIAO CHO CLAUDE
+    -- 5. THÀNH PHẦN GAMEPLAY & MARKER CHO CLAUDE
     -- -------------------------------------------------------------------------
     local pins = Kit.buildPylons(root, amber, "■ TRỤ CẢN / PYLON +75")
     local cart = Kit.buildConvoy(root, "▰ ĐOÀN XE / CONVOY →")
@@ -275,27 +301,32 @@ function WorldNewYork.build(parent: Instance, qaMode: boolean?)
         Kit.addMarker(markerFolder, mk.name, mk.x, mk.y, mk.z, mk.dirX, mk.dirY, mk.dirZ)
     end
 
-    -- Thêm xe buýt & taxi vàng gần góc giao lộ Z=66 và Z=44 để tăng mốc tỷ lệ ngay dưới chân robot!
-    box(-64, 1.8, 44, 3.4, 3.4, 12.2, white, false, steel)
-    box(-64, 1.2, 44, 3.5, 1.1, 12.0, busBlue, false, steel)
-    box(64, 1.0, 56, 2.6, 1.9, 5.4, yellow, false, steel)
-    box(-56, 1.0, 108, 2.6, 1.9, 5.4, yellow, false, steel)
-
     if qaMode then
-        -- Đặt duy nhất 1 robot màu tối gọn lệch trái tại giao lộ hở sườn (X=-10, Z=74)
-        -- để góc sau vai thấy trọn: vai robot + 2 dãy cao ốc Manhattan + đèn giao thông/Subway + đoàn xe + One WTC không cắt đỉnh!
         Kit.buildDarkRobotProxy(root, -10, 0, 74, -0.06)
         cart.setPos(26, 2.0, 90)
     end
 
+    local phase: CityPhase = "evacuation"
     local last = -1
+
+    local function setCityPhase(newPhase: CityPhase, lite: boolean)
+        phase = newPhase
+        for _, rp in ipairs(postBattleProps) do
+            rp.Transparency = if newPhase == "post_battle" then 0 else 1
+        end
+        for _, el in ipairs(emergLights) do
+            el.Transparency = if newPhase == "pre_alert" then 0.85 else 0
+        end
+        WorldNewYork.applyLighting(false, lite, newPhase)
+    end
+
     local function resetForRematch()
         last = -1
         for _, p in ipairs(pins) do p.Parent = root end
         for _, p in ipairs(floods) do p.Transparency = 1 end
         for _, p in ipairs(blackoutLamps) do p.Transparency = 0 end
         cart.setPos(-40, 2.0, 90)
-        WorldNewYork.applyLighting(false, false)
+        setCityPhase("evacuation", false)
     end
 
     local function update(s: any?, lite: boolean)
@@ -323,7 +354,7 @@ function WorldNewYork.build(parent: Instance, qaMode: boolean?)
         for i, p in ipairs(pins) do p.Parent = if not s.pins or s.pins[i] then root else nil end
         for _, p in ipairs(floods) do p.Transparency = if flooded then 0.34 else 1 end
         for _, p in ipairs(blackoutLamps) do p.Transparency = if darkNow then 0.85 else 0 end
-        WorldNewYork.applyLighting(darkNow, lite)
+        WorldNewYork.applyLighting(darkNow, lite, phase)
         cart.setPos(s.cart or -40, 2.0, 90)
         Kit.placeRing(evac, s.rescue and s.rescue.x or 0, s.rescue and s.rescue.z or 0, if (s.saved or 0) < 3 then 2.1 else -40)
         Kit.placeRing(pump, -87, 95, if s.branch == "Pump" then 0.22 else -30)
@@ -332,8 +363,14 @@ function WorldNewYork.build(parent: Instance, qaMode: boolean?)
         Kit.placeRing(acid, if h then h.x else 0, if h then h.z else 0, if h and (h.expire or 0) > t then 2.13 else -30)
     end
 
-    WorldNewYork.applyLighting(false, false)
-    return { root = root, update = update, reset = resetForRematch }
+    WorldNewYork.applyLighting(false, false, phase)
+    return {
+        root = root,
+        update = update,
+        reset = resetForRematch,
+        setCityPhase = setCityPhase,
+        destructibles = destructibles,
+    }
 end
 
 return WorldNewYork
