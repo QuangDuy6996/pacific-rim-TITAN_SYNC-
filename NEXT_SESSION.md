@@ -1,3 +1,4 @@
-﻿# TITAN SYNC Alpha 0.3.0 • ai/codex • 6a9ccea gộp d7dda19 gồm 67cc9fd. b9362f3 sửa phím HUD.
-Đạt 18 bộ Luau, Lune trước và sau dựng cảnh, 28 script, kiểm tra 10 trận. Xem reports/tests.txt.
-MCP Solo BossQA đạt. Dual và Drop đã đạt trong Studio 0.3.0. Xem reports/studio030.txt. Mở build/TitanSync.rbxlx, kiểm tra đổi Q/E, Nghiền và kết nối lại sau mất mạng thật. Không dùng kết quả Studio 0.2.0 thay thế. Giữ persist và Trade tắt.
+# Alpha 0.4.0 • ai/codex • máy chủ Claude a82b97f và HUD Gemini 4161ddb, sửa báo cáo đoàn xe 46eb40f.
+Đạt build và 20 bộ Luau, Lune, 10 trận kiểm tra cấp phát. Xem reports/tests.txt. Chạy từ TITAN_CODEX với kit trong PATH, ../kit/python.exe -X utf8 tools/build.py.
+MCP Edit đo riêng Battle.step bằng bot trên module tạm 1/2/4 máy, mỗi tuyến một seed. Xem reports/perf040-integrated.txt. Không phải FPS hay QA nhiều client.
+Cần xem git log HEAD..ai/gemini trước khi lấy mốc Port. Thử Play trên bản mới, mạng thật, độ trễ, HUD hai ghế và đo thiết bị. Không dùng kết quả Studio 0.3.0 thay thế. Giữ persist và Trade tắt.

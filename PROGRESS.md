@@ -113,3 +113,13 @@ QA 2: tools/economy.py uses mission/tier caps. Uniform 8 modes x 3 tiers x bonus
 QA 3: Gemini M1 cfc5e83, Lune rejoin now replaces Player instance, injects stale command, obsolete epoch and delayed leave. Full build PASS.
 QA 4: Harbor votes, endings, economy, full build PASS. Studio MCP Edit ephemeral modules from integrated source, 6/6 bot wins. reports/perf040-integrated.txt.
 QA 5: Gemini M2 4161ddb + convoy outcome VI/EN instead of cart distance after Hit. HUD and build PASS.
+
+## Claude • Alpha 0.4.0 • Cảng Đêm phía máy chủ
+- Nền 8cceb9f. bdac2e8: lựa chọn cứu đoàn xe giây 45, trụ neo đúng 75 cho mọi khung (Striker từng nhận 103). a82b97f: bài thử bỏ phiếu, Rail, thưởng, thua, tái đấu, mất ghế.
+- tools/build.py đạt; harbor040, pacing, stories, squad, combat, boss, missions đạt. Mô phỏng, chưa thử Studio.
+- Còn dở: Codex thêm harbor040 vào build, build lại place, thử Studio theo danh sách trong reports/CLAUDE_040.md. Gemini hiển thị s.convoy. Hunt + Rail không cộng s.breaks, chưa sửa vì ngoài phạm vi.
+
+Alpha 0.4.0 • ai/codex • máy chủ Claude a82b97f và HUD Gemini 4161ddb, sửa báo cáo đoàn xe 46eb40f.
+Đạt build và 20 bộ Luau, Lune, 10 trận kiểm tra cấp phát. Xem reports/tests.txt. Chạy từ TITAN_CODEX với kit trong PATH, ../kit/python.exe -X utf8 tools/build.py.
+MCP Edit đo riêng Battle.step bằng bot trên module tạm 1/2/4 máy, mỗi tuyến một seed. Xem reports/perf040-integrated.txt. Không phải FPS hay QA nhiều client.
+Cần xem git log HEAD..ai/gemini trước khi lấy mốc Port. Thử Play trên bản mới, mạng thật, độ trễ, HUD hai ghế và đo thiết bị. Không dùng kết quả Studio 0.3.0 thay thế. Giữ persist và Trade tắt.
