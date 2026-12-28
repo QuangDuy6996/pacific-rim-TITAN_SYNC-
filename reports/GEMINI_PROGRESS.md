@@ -142,6 +142,32 @@
   - **Camera & Vũ khí (`Play.client.luau`):** Phân biệt chùm `Gun` (cyan, dày 1,35) với `Reactor Burst` (cam-vàng, dày 2,35); thêm Dynamic FOV tinh tế (`64,5°` khi Dash, `63°` khi Overdrive/Critical, khóa cứng `61°` ở Lite/Giảm hiệu ứng); kẹp độ cao camera `Y >= 4,5` chống tụt xuống sàn.
 - **Kiểm thử xác nhận lại:** `luau-analyze` (0 lỗi), `tests/anim_fx.luau` (PASS + `yawBasis`), `tests/hud_ui.luau` (PASS), `tools/build.py` (PASS, 6 KLOC → 222 KB, 19/19 script khớp nguồn), `lune run tests/perf_leak` (PASS 10 trận liên tiếp, `0 runtime Instance.new`, `parts=702/779`, `connections=88`).
 
+## 2.6. Mở rộng tính năng Client theo MASTER_PROMPT V4.0 (Mục 03, 04, 06.03, 06.07, 08)
+- **Commits:**
+  - `9135c94` — `Add Keybinds, CodexData, Cinematic, HudModals modules and client_systems unit tests`
+  - `6be2c84` — `Integrate Keybinds remapping, Accessibility, Codex, Loadout Advisor, Subtitles, Parry Meter and Safe Cinematics`
+- **Hạng mục mới đã xây dựng & tích hợp hoàn chỉnh phía Client (0 thay đổi server/Config/Port/RemoteEvent):**
+  1. **Đổi phím PC & Trợ năng đầy đủ (`src/client/Keybinds.luau`, `src/client/HudModals.luau` — Mục 04):**
+     - Đổi trực tiếp 15 phím chiến đấu PC với hoán đổi xung đột tự động (conflict-safe swap), bảo vệ phím hệ thống (`WASD/G/C/Tab/Enter/Esc`), nút `MẶC ĐỊNH`, và thanh gợi ý phím đáy màn hình tự cập nhật động theo phím mới.
+     - Bảng ánh xạ tham chiếu đa thiết bị (PC / Gamepad / Mobile) cùng 5 cờ trợ năng cục bộ: `Phụ đề âm thanh`, `Giữ để đấm (Hold-to-Repeat)` (an toàn tuyệt đối, không chạm Emergency hold `G`), `Giảm hiệu ứng/rung`, `Cỡ HUD (90/100/108%)`, `Thuận tay trái Mobile`, và `VI/EN`.
+  2. **Hồ sơ Codex đầy đủ & Cố vấn Loadout (`src/client/CodexData.luau`, `src/client/HudModals.luau` — Mục 06.03 & 08):**
+     - Cửa sổ Codex song ngữ VI/EN ngay tại Hangar với 4 mục (`Bến 07 • Đông Hải` luôn mở + mở khóa dần `Razorback`, `Venomjaw`, `Leviathan 3 pha` theo `d.codex` 1..3), hiển thị rõ điểm yếu Ngực/Chân/Đuôi và chiến thuật khắc chế.
+     - Dải Cố vấn Loadout chiến thuật tự đề xuất bộ trang bị phù hợp theo nhiệm vụ (1..9) và khung máy đang chọn.
+  3. **Khoảnh khắc điện ảnh an toàn (`src/client/Cinematic.luau`, `Play.client.luau`, `Hud.luau` — Mục 03 & 06.07):**
+     - 4 cảnh ngắn cục bộ (`Intro` xuất kích Bến 07, `FirstBreak` lần đầu phá giáp, `Finish` kết liễu, `Victory` chiến thắng) kèm dải letterbox + nút `BỎ QUA ✕`.
+     - Quy tắc an toàn tuyệt đối: tự hủy ngay lập tức nếu quái vào `Wind`/`Dive`, đang bỏ phiếu hoặc khẩn cấp, hoặc người chơi bấm phím bất kỳ; ở `Lite`/`Giảm hiệu ứng` chỉ hiện tiêu đề ngắn, không giật góc camera.
+  4. **Phụ đề âm thanh & biến cố (`Effects.luau`, `Hud.luau` — Mục 04 & 06.02):**
+     - Hiển thị thanh phụ đề gọn cho còi báo động Bến 07, đòn `Rush`/`Shock`/`Acid`/`Dive`, Parry, phá giáp, mất điện, ngập nhánh Pháo Ray, bỏ phiếu Đợt 3, xả nhiệt, quá nhiệt và kích hoạt Khẩn cấp (kèm âm báo `warnSfx`).
+  5. **Phòng tập & Máy đo độ lệch nhịp Parry (`Hud.luau`, `Play.client.luau` — Mục 08):**
+     - Đo chính xác độ lệch thời gian khi bấm Đỡ trong lúc quái `Wind` (`✓ CHUẨN NHỊP PARRY` kèm ms / `◀ HƠI SỚM +ms`), kèm hộp Phòng tập riêng ở `mode == 9` hiển thị tốc độ `0,5× / 1,0× [T]` và chuỗi kỷ lục Parry.
+  6. **Tách `HudModals.luau` & gom nhóm UI:** Giải quyết giới hạn 200 upvalue register của Luau VM, giữ `Hud.luau` gọn sạch dễ mở rộng.
+- **Kiểm thử xác nhận toàn bộ (mô phỏng ngoại tuyến — chưa chạy Roblox Studio):**
+  - `luau-analyze` trên cả 6 module thuần Luau (`AnimMath`, `HudLocale`, `HudTutorial`, `Keybinds`, `CodexData`, `Cinematic`): **ĐẠT** (0 lỗi).
+  - `luau tests/hud_ui.luau tests/anim_fx.luau tests/client_systems.luau`: **ĐẠT** cả 3 bộ unit test.
+  - `../kit/python.exe -X utf8 tools/build.py`: **ĐẠT** (7 KLOC → 254 KB bytecode; **23/23 script nhúng** khớp nguồn trong `build/TitanSync.rbxlx`; `edit view 727 parts`; cả 2 lượt `lune run tests/check` đạt).
+  - `lune run tests/perf_leak`: **ĐẠT** (`10 rounds Lite/Cinema, 0 runtime Instance.new in 300f combat, parts=702/779, connections=119`).
+- **Lưu ý cập nhật cho Codex khi tích hợp:** Tổng số script nhúng trong `build/TitanSync.rbxlx` hiện là **23** (thêm `Keybinds.luau`, `CodexData.luau`, `Cinematic.luau`, `HudModals.luau`); `tests/client_systems.luau` kiểm thử độc lập các module này. Các tùy chọn đổi phím & trợ năng hiện lưu theo phiên client, chờ tích hợp vào `Profiles` phía server ở giai đoạn sau.
+
 ---
 
 ## Tổng hợp kết quả kiểm thử Giai đoạn 2 (Mô phỏng ngoại tuyến)
