@@ -8,14 +8,14 @@ Mọi kết quả dưới đây là mô phỏng trên máy (Luau, Lune, Blender)
 | 1. Tích hợp | Xong | 0635f10 (Claude 7236a13), e63f107 (Gemini 8c3354a) |
 | 2. Rig, camera, nước, cinematic | Xong | 48eb9aa |
 | 3. Hero RC, Blender, loader | Xong | dcd5711 (mã), cac5d92 (mesh, video) |
-| 4. Gameplay, mạng, Survival | Xong | commit "Bad connections" và "Survival length" |
-| 5. Kiểm thử tổng | Chưa | |
+| 4. Gameplay, mạng, Survival | Xong | b4757c7 (mã, bộ thử), bb19734 (Survival, báo cáo) |
+| 5. Kiểm thử tổng | Xong | commit "Studio fixture" |
 | 6. Bàn giao | Chưa | |
 
 ## Mục 1
 - PROGRESS.md giữ đủ cả ba bên. Danh sách QA của Gemini đánh số lại 5–7 vì trùng số 4.
 - Rig.luau chỉ xung đột một dòng vung tay. Giữ gaitSample: dấu của nó đã đúng (tay ngược chân), trùng ý sửa của Codex. LOD xa giữ bước chân âm theo Z của 312809e.
-- build/TitanSync.rbxlx và reports/tests.txt tạo lại từ nguồn. tools/build.py đạt 148 PASS, 30 script nhúng khớp nguồn.
+- build/TitanSync.rbxlx và reports/tests.txt tạo lại từ nguồn. tools/build.py đạt 149 PASS, 30 script nhúng khớp nguồn.
 
 ## Mục 2
 | Hạng mục (đo bằng mô phỏng) | Trước | Sau |
@@ -31,7 +31,7 @@ Mọi kết quả dưới đây là mô phỏng trên máy (Luau, Lune, Blender)
 
 - src/client/Gait.luau (mới, thuần toán): bàn chân trụ khóa cứng trong thế giới, hông và chân xoay theo hướng đi, thân vẫn nhìn quái, tay vung ngược chân. Dừng hẳn sau 0,98 giây. Dùng chung cho mọi LOD nên đổi LOD không giật chân.
 - AnimMath: đồng hồ trận chạy đều giữa các gói mạng, robot của mình ngoại suy theo vận tốc máy chủ, quái nội suy trễ 0,09 giây nên không vẽ quá đà khi bị đẩy hoặc lặn.
-- Đèn pha tắt khi hỏng, hết điện, buồng lái, hangar và Lite xa. Trước đây đèn vẫn sáng trên xác robot.
+- Đèn pha tắt khi hỏng, hết điện, ở hangar và Lite xa. Trong buồng lái chùm sáng ẩn đi, đèn vẫn rọi sàn. Trước đây đèn vẫn sáng trên xác robot.
 - Nước chỉ xuất hiện quá mép ngập X = ±70 và đúng chỗ đế chân chạm. Nền khô ra bụi.
 - Gói cũ đến muộn bị bỏ. Trận mới và tái đấu luôn bắt đầu ngoài buồng lái, không phát lại cinematic cũ.
 - dt bằng NaN, âm hoặc rất lớn không còn làm hỏng camera.
@@ -133,3 +133,38 @@ Bảng đo trước khi sửa. Người lái thử ở bảng nhả G theo đồ
 - Khi cả hai ghế rớt mà trên máy chủ còn người khác, trận kết thúc sau 1 giây thay vì 90 giây. Đây là thiết kế có sẵn, tôi giữ nguyên.
 - Player:GetNetworkPing() trả về 0 khi Studio giả lập trễ bằng Incoming Replication Lag. Vì vậy thử đỡ đòn có trễ trong Studio sẽ khó hơn thật.
 - Bấm G trước khi khung chứa cửa sổ khẩn cấp tới máy người chơi thì client bỏ qua. Thiết kế có sẵn.
+
+## Mục 5
+| Lệnh | Kết quả |
+|---|---|
+| python -X utf8 tools/build.py | Đạt, 187 PASS, 34 script nhúng khớp nguồn từng ký tự, khoảng 1 phút |
+| lune run tests/claude_dual040 | Đạt |
+| lune run tests/perf_stress30 | Đạt, 30 trận, 0 Instance.new khi đang đánh, 883/960 part, 121 kết nối |
+| luau tests/claude_stress040.luau -a 100 1 | Đạt, 100 trận ngẫu nhiên, 0 trận hỏng luật |
+| lune run tests/rc_soak040 | Đạt cả 9 chế độ và Dual |
+
+Không bộ thử nào có sẵn bị sửa hay hạ mức. git diff e63f107 HEAD -- tests chỉ có tệp rc_* mới. claude_pilots chỉ dùng làm thư viện bot.
+
+### So với mốc cũ
+| | Codex 312809e | Vừa gộp e63f107 | RC |
+|---|---|---|---|
+| PASS | 149 | 149 | 187 |
+| Script trong place | 28 | 30 | 34 |
+| Part tối đa (perf_stress30) | chưa đo riêng | 863/940 | 883/960, thêm 20 part khóa bến |
+| Vẽ một robot một lần, chỉ tính Luau | | 0,26 ms | 0,26 ms |
+| Luau mỗi khung khi chạy 60 khung/giây, Lite / Cinema | | 0,25 / 0,43 ms | 0,61 / 0,58 ms |
+
+- Thời gian trên đo bằng Lune với engine giả trên máy này, chỉ để so hai bản. Không phải FPS.
+- RC tốn hơn vì vẽ robot của mình và quái ở mọi khung, bản cũ chỉ khoảng 23 lần mỗi giây nên hình giật. Ở 30 khung/giây hai bản vẽ như nhau.
+
+### Bộ thử Studio cho Codex
+Không có MCP Studio trong phiên này nên tôi chưa chạy Studio. Đã chuẩn bị ba place QA riêng, tạo từ place RC, git bỏ qua, không được publish:
+
+| Lệnh tạo | Place | Cách chạy |
+|---|---|---|
+| python -X utf8 tools/studio_rc040.py | build/RC040QA.rbxlx | Play một người, không chạm phím khoảng 110 giây. Robot tự qua 9 cảnh ở Cinema rồi Lite, nhãn trên cùng nói cần nhìn gì |
+| python -X utf8 tools/dual_studio.py | build/DualQA.rbxlx | 2 client |
+| python -X utf8 tools/drop_studio.py | build/DropWarmQA.rbxlx | 4 client, tự ngắt từng ghế khi đang giữ G |
+
+- Cửa sổ Output in TS_RC_FRAME (thời gian khung thật của từng cảnh), TS_RC_OK hoặc TS_RC_BAD, cuối cùng TS_RC_RESULT PASS hoặc FAIL.
+- Cả ba đã chạy khô trên engine giả của bộ thử và đạt: RC040QA cả hai lượt, Dual 2 client, Drop 4 client.

@@ -105,6 +105,14 @@ function Stage.new(options: any?)
     end
     meta.__newindex = function(self, k, v)
         if k == "Parent" then
+            local old = rawget(self, "_parent")
+            if old == v then
+                return -- as in the engine
+            end
+            local list = old and rawget(old, "children")
+            if list then
+                table.remove(list, table.find(list, self))
+            end
             rawset(self, "_parent", v)
             if v and rawget(v, "children") then
                 table.insert(rawget(v, "children"), self)
@@ -124,7 +132,10 @@ function Stage.new(options: any?)
         end
     end)
     W.workspace = ws
-    local run = { Heartbeat = signal() }
+    local run = { Heartbeat = signal(), RenderStepped = signal() }
+    function run:IsStudio()
+        return true
+    end
     function run:BindToRenderStep(_, _, cb)
         self.render = cb
     end
@@ -186,6 +197,7 @@ function Stage.new(options: any?)
     for k, v in (options and options.env) or {} do
         env[k] = v
     end
+    W.env = env
     local loaded = {}
     function W.load(name)
         if loaded[name] == nil then
@@ -277,14 +289,17 @@ function Stage.server()
         return { name = k }
     end })
     local services: any = {
-        Players = players, ReplicatedStorage = { Command = remote, Frame = frames, Titan = ref }, RunService = { Heartbeat = beat },
+        Players = players, ReplicatedStorage = { Command = remote, Frame = frames, Titan = ref },
+        RunService = { Heartbeat = beat, IsStudio = function()
+            return true
+        end },
         HttpService = { GenerateGUID = function()
             S.uuid += 1
             return "id" .. S.uuid
         end },
     }
     local env: any = {
-        game = { GetService = function(_, k)
+        game = { PlaceId = 0, GetService = function(_, k)
             return services[k]
         end },
         workspace = { FindFirstChild = function() end },

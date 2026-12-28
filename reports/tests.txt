@@ -47,15 +47,15 @@ PASS hero lamps: energy lines, headlights and navigation lights follow the react
 PASS hero in a match: same fight to the last digit, no parts made, cockpit window loses at most 0.0% of the attack rings, punches included
 
 $ lune run tests/rc_soak040 dual
-     Elimination in Dual: won in 347 s, 40 s of work
+     Elimination in Dual: won in 347 s
 PASS whole matches through the real client: dual
 
 $ lune run tests/rc_soak040 1
-     Cảng Đêm: won in 510 s, 32 s of work
+     Cảng Đêm: won in 510 s
 PASS whole matches through the real client: 1
 
 $ lune run tests/rc_soak040 4
-     Rescue: won in 579 s, 30 s of work
+     Rescue: won in 579 s
 PASS whole matches through the real client: 4
 
 $ lune run tests/rc_legs040
@@ -326,7 +326,7 @@ PASS stays inside the arena and slides off walls
 PASS one short retreat when badly hurt
 PASS delayed, limited, deterministic evasion	63/200
 PASS guard breaker is marked unblockable and rate limited
-PASS step cost 12.1 us per foe (CLI, not Studio)
+PASS step cost 11.0 us per foe (CLI, not Studio)
 PASS Razorback skids only after a missed charge
 PASS practice drill repeats the missed blow, slow then full speed
 

@@ -49,7 +49,6 @@ end
 
 local function match(mode, pair)
     math.randomseed(mode)
-    local clock = os.clock()
     local fancy = mode % 2 == 1 -- odd modes: Cinema and the imported hero, even ones: Lite and the built-in chassis
     local server = Stage.server()
     local C, crew = server.C, { client(server, 1, fancy) }
@@ -237,7 +236,7 @@ local function match(mode, pair)
     local name = C.modes[mode]
     if mode == 9 then
         assert(seen.Wind and seen.Normal, "the training foe never attacks")
-        print(("     %s: %.0f s, %.0f s of work"):format(name, s.t, os.clock() - clock))
+        print(("     %s: %.0f s"):format(name, s.t))
         return
     end
     assert(s.status == "Win", ("%s ends in %s after %.0f s: %s"):format(name, s.status, s.t, s.tip))
@@ -274,7 +273,7 @@ local function match(mode, pair)
     for _, P in crew do
         inspect(P, name .. " rematch")
     end
-    print(("     %s%s: won in %.0f s, %.0f s of work"):format(name, if pair then " in Dual" else "", s.t, os.clock() - clock))
+    print(("     %s%s: won in %.0f s"):format(name, if pair then " in Dual" else "", s.t))
 end
 
 local list = require("@lune/process").args
