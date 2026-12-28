@@ -134,4 +134,38 @@ do
     assert(k2 == "Intro" and u2 > 0, "Rematch epoch 2 must reset and run Intro")
     round.status = "Loss"
     assert(Cinematic.step(shot, 0.05, 2, round, pilot, e, false) == "None", "Loss must abort active cinematic")
+
+    -- Kiểm tra kịch bản 7-shot xuất kích Dock 07
+    assert(Cinematic.shotCount() == 7, "Dock 07 intro must define 7 shots")
+    assert(Cinematic.shotAt(0.02).name == "DarkHangar")
+    assert(Cinematic.shotAt(0.20).name == "ReactorIgnition")
+    assert(Cinematic.shotAt(0.35).name == "PilotSync")
+    assert(Cinematic.shotAt(0.50).name == "Release")
+    assert(Cinematic.shotAt(0.65).name == "Awakening")
+    assert(Cinematic.shotAt(0.80).name == "FirstStep")
+    assert(Cinematic.shotAt(0.95).name == "Deployment")
+end
+
+-- 4. CameraRig: kiểm tra 5 chế độ camera, chuyển vòng, khóa roll buồng lái <= 0.008 rad và tắt rung khi noMotion
+do
+    local CameraRig = require("../src/client/CameraRig")
+    assert(#CameraRig.modes() == 5, "Must support 5 camera modes")
+    local mode: any = "Standard"
+    local seen = {}
+    for _ = 1, 5 do
+        seen[mode] = true
+        mode = CameraRig.nextMode(mode)
+    end
+    assert(mode == "Standard" and seen.Heavy and seen.Wide and seen.Combat and seen.Cockpit, "Camera cycle must visit all 5 modes")
+
+    local pStd = CameraRig.compute("Standard", 0, 14, 0, 0, -1, 1, 0, 0, 10, -50, 50, "Solo", 0, 1.2, 0.8, false, false, 0.5, 0.4, 0.02, false, false)
+    local pHeavy = CameraRig.compute("Heavy", 0, 14, 0, 0, -1, 1, 0, 0, 10, -50, 50, "Solo", 0, 1.2, 0.8, false, false, 0.5, 0.4, 0.02, false, false)
+    local pWide = CameraRig.compute("Wide", 0, 14, 0, 0, -1, 1, 0, 0, 10, -50, 50, "Solo", 0, 1.2, 0.8, false, false, 0.5, 0.4, 0.02, false, false)
+    local pCockpit = CameraRig.compute("Cockpit", 0, 14, 0, 0, -1, 1, 0, 0, 10, -50, 50, "Solo", 0, 1.2, 0.8, false, false, 1.0, 1.0, 0.5, false, false)
+    local pNoMot = CameraRig.compute("Heavy", 0, 14, 0, 0, -1, 1, 0, 0, 10, -50, 50, "Solo", 0, 1.2, 0.8, true, true, 1.0, 1.0, 0.02, false, true)
+
+    assert(pHeavy.pos[2] < pStd.pos[2], "Heavy mode must sit lower to emphasize giant scale")
+    assert(pWide.pos[3] > pStd.pos[3], "Wide mode must pull further back for world scale")
+    assert(math.abs(pCockpit.roll) <= 0.0081 and pCockpit.fov == 76, "Cockpit must cap roll <= 0.008 rad (anti-nausea)")
+    assert(pNoMot.roll == 0 and pNoMot.fov == 58, "Reduce Motion/Lite must disable roll, bob and dynamic FOV")
 end

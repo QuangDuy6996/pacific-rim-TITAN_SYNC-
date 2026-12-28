@@ -74,6 +74,9 @@ local function rig(foe: boolean, id: number, tint: number?)
     local frames: { CFrame } = {}
     local lit: { BasePart } = {}
     local chestCoreLit: { BasePart } = {}
+    local headlightBeams: { BasePart } = {}
+    local emergencyLamps: { BasePart } = {}
+    local headlightSpot: any = nil
     local foePlateParts: { { BasePart } } = { {}, {}, {} }
 
     local function add(
@@ -129,6 +132,27 @@ local function rig(foe: boolean, id: number, tint: number?)
         add("body", 0, 0, 3.1, 4, 6, 2, dark)
         for i = -1, 1 do
             add("body", 0, i * 1.4, 4.2, 3.2, 0.46, 0.26, accent, nil, true)
+        end
+        -- Đèn pha ngực (Headlights) + SpotLight chính không đổ bóng + chùm sáng xuyên mưa sương (tắt ở Lite/LOD 2)
+        local headLampHost = add("body", 0, 2.3, -3.5, 4.8, 0.65, 0.55, white, nil, true)
+        pcall(function()
+            local spot = Instance.new("SpotLight")
+            spot.Face = Enum.NormalId.Front
+            spot.Color = Color3.fromHex("dff6ff")
+            spot.Brightness = 2.6
+            spot.Range = 60
+            spot.Angle = 54
+            spot.Shadows = false
+            spot.Parent = headLampHost
+            headlightSpot = spot
+        end)
+        for _, side in ipairs({ -1, 1 }) do
+            add("body", side * 4.4, 2.7, -3.3, 1.35, 0.55, 0.45, white, nil, true)
+            local beam = add("body", side * 2.4, 1.1, -13.5, 2.4, 2.0, 20.0, Color3.fromHex("bceeff"), A(-0.22, side * 0.08, 0), true)
+            beam.Transparency = 0.88
+            table.insert(headlightBeams, beam)
+            add("body", side * 4.6, 5.1, 2.6, 0.48, 0.48, 0.48, if side < 0 then colHot else Color3.fromHex("46ff96"), nil, true)
+            table.insert(emergencyLamps, add("body", side * 2.5, 3.3, 3.6, 0.9, 0.38, 0.35, amber, nil, true))
         end
 
         -- Đầu buồng lái
@@ -249,6 +273,8 @@ local function rig(foe: boolean, id: number, tint: number?)
     local dipSpring = M.springNew(0)
     local torsoYawSpring = M.springNew(0)
     local pitchSpring = M.springNew(0)
+    local decelSpring = M.springNew(0)
+    local prevWalk = 0
     local lastBeat = -1
     local lastLightKey = ""
     local lastPlateState = 0
@@ -422,13 +448,36 @@ local function rig(foe: boolean, id: number, tint: number?)
                 end
             end
 
-            -- 5. Tính trọng tâm Hông (pelvis) & Thân trên (torso có độ trễ quán tính + nghiêng theo hướng vận tốc thực)
+            -- Cập nhật hệ thống đèn pha, chùm sáng trong mưa & đèn khẩn cấp (tự tắt/giảm trên Lite/LOD 2)
+            local beamsOn = detail < 2 and not dead and (m.energy or 100) >= 8
+            if headlightSpot then
+                headlightSpot.Enabled = detail == 0 and not dead and (m.energy or 100) >= 8
+            end
+            for _, bp in ipairs(headlightBeams) do
+                bp.Transparency = if beamsOn then (if detail == 0 then 0.87 else 0.92) else 1
+            end
+            local warnMode = critical or overheated or locked or (m.arm or 100) < 30 or (m.leg or 100) < 30 or (m.chest or 100) < 30
+            local emgColor = if warnMode
+                then (if math.sin(t * 7) > 0 then colCritical else colHot)
+                else accent
+            for _, ep in ipairs(emergencyLamps) do
+                ep.Color = emgColor
+            end
+
+            -- 5. Tính trọng tâm Hông (pelvis) & Thân trên (torso trễ quán tính + giảm tốc mượt không dừng đột ngột)
             local vx, vz = m.vx or 0, m.vz or 0
             local fwdVel = M.clamp((vx * fX + vz * fZ) / 30, -1, 1.4)
             local latVel = M.clamp((vx * rX + vz * rZ) / 30, -1.2, 1.2)
+            local heelLift, gaitToe, gaitHipRoll, gaitArmSwing = M.gaitSample(step, walk, profile.mass)
+            local decelImpulse = if prevWalk > 0.25 and walk < 0.08 then prevWalk * 0.28 * profile.mass else 0
+            if decelImpulse > 0 then
+                decelSpring.velocity += decelImpulse * 12
+            end
+            prevWalk = walk
+            local decelLean = M.springStep(decelSpring, 0, profile.stiffness * 0.75, profile.damping * 0.95, safeDt)
 
             local targetDip = -strike.weightDrop
-                - (if venting then 1.05 elseif guarding then 0.65 elseif dashing then 0.85 else 0)
+                - (if venting then 1.05 elseif guarding then 0.78 elseif dashing then 0.92 else 0)
                 - (if legDamaged then 0.55 else 0)
                 - fall * 6.2
                 + minGroundLocal
@@ -437,20 +486,20 @@ local function rig(foe: boolean, id: number, tint: number?)
             local stepBob = -math.abs(math.cos(step)) * walk * profile.dipDepth
             local pelvisY = 12.1 + dynDip + idleBreath + stepBob
 
-            -- Hông xoay dẫn trước vai khi tung đòn; thân trên nghiêng đúng hướng tiến/lùi/lướt ngang
-            local hipYaw = lead * strike.hipLead + (m.aim or 0) * 0.12
-            local swayRoll = walk * (0.045 * profile.mass) * math.sin(step)
+            local hipYaw = lead * strike.hipLead + (m.aim or 0) * 0.12 + walk * math.sin(step) * 0.06
+            local swayRoll = gaitHipRoll
                 - latVel * (if dashing then 0.24 else 0.11)
                 + (if legDamaged then 0.11 else 0)
-            local pelvisPitch = -0.09 * fwdVel - (if dashing then 0.16 else 0) + hit * 0.14 - fall * 0.42
+            local pelvisPitch = -0.09 * fwdVel - decelLean - (if dashing then 0.18 else 0) + hit * 0.14 - fall * 0.42
             local pelvis = F(0, pelvisY, 0) * A(pelvisPitch, hipYaw, swayRoll)
             pose.pelvis = pelvis
 
-            local targetTorsoYaw = lead * (strike.torsoTwist * finisherMult - bladeEcho * 0.52) + (m.aim or 0) * 0.34
+            local targetTorsoYaw = lead * (strike.torsoTwist * finisherMult - bladeEcho * 0.52) + (m.aim or 0) * 0.34 - walk * math.sin(step) * 0.04
             local torsoYaw = M.springStep(torsoYawSpring, targetTorsoYaw, profile.torsoLag * 9, profile.damping, safeDt)
             local targetTorsoPitch = -0.10 * fwdVel
-                - (if dashing then 0.16 elseif venting then 0.20 elseif act == "Pull" then -0.18 else 0)
-                + hit * 0.22
+                - decelLean * 1.25
+                - (if dashing then 0.18 elseif venting then 0.20 elseif act == "Pull" then -0.18 else 0)
+                + hit * (if guarding then 0.16 else 0.24)
                 + reelAmt * 0.28
                 + strike.recoil * 0.20
                 - fall * 0.35
@@ -461,34 +510,33 @@ local function rig(foe: boolean, id: number, tint: number?)
             local headPitch = (if venting then 0.18 else 0) + (if fall > 0 then -0.45 else 0) + hit * 0.15 + reelAmt * 0.18
             pose.head = torso * F(0, 5.4, -0.25) * A(headPitch, (m.aim or 0) * 0.32 + reelAmt * math.sin(t * 28) * 0.12, 0)
 
-            -- 6. Giải IK chân 2 đoạn + góc bàn chân tự nhiên khi nhấc/đón đất + Piston cơ khí co giãn
+            -- 6. Giải IK chân 2 đoạn + nhấc gót/miết mũi chân + stance trụ rộng khi Guard + Piston cơ khí co giãn
             for _, i in ipairs(SIDES) do
+                local guardSpread = if guarding then i * 0.45 else 0
                 local hipPos = V(i * 2.58, pelvisY, 0)
-                local footPos = V(footLocalX[i], footLocalY[i], footLocalZ[i])
+                local footPos = V(footLocalX[i] + guardSpread, footLocalY[i], footLocalZ[i])
                 local ky, kz, hipPitch, shinPitch = M.solveLeg2D(hipPos.Y, hipPos.Z, footPos.Y, footPos.Z, 6.4, 6.4)
                 local kneePos = V(i * 2.58, ky, kz)
                 pose["hip" .. i] = F(hipPos) * A(hipPitch, 0, 0)
                 pose["shin" .. i] = F(kneePos) * A(shinPitch, 0, 0)
                 local toePitch = if footLifted[i] > 0.08
-                    then -i * math.sin(step) * 0.24 * M.clamp(footLifted[i] / 1.5, 0, 1)
-                    else 0
+                    then (-i * gaitToe - heelLift) * M.clamp(footLifted[i] / 1.4, 0.25, 1)
+                    else heelLift * 0.4
                 pose["foot" .. i] = F(footPos) * A(toePitch, 0, 0)
 
-                -- Piston cơ khí trượt theo góc gập đầu gối (độ nén thực)
                 local bendRatio = M.clamp((hipPitch - shinPitch) * 0.7, -0.45, 0.85)
                 pose["piston" .. i] = pose["shin" .. i] * F(i * 1.94, -1.15 - bendRatio * 0.75, 0.52)
             end
 
-            -- 7. Hoạt ảnh vai & cánh tay phân biệt rõ mọi hành động + phản lực va chạm & hấp thụ đỡ đòn
-            local swingWalk = math.sin(step) * walk
+            -- 7. Hoạt ảnh vai & cánh tay: vung ngược chân có độ trễ vai, phản lực va chạm & hấp thụ lực Guard
             local guardAmt = if guarding then 1 else 0
             local ventAmt = if venting then 1 else 0
             local dashAmt = if dashing then 1 else 0
             local counterReady = if (m.counter or 0) > t then 1 else 0
             local impactKick = if (m.impact or 0) > 0 and t - m.impact < 0.14
-                then (1 - (t - m.impact) / 0.14) * 0.22
+                then (1 - (t - m.impact) / 0.14) * 0.28
                 else 0
-            local guardPush = if guarding and hit > 0 then hit * 0.28 else 0
+            local guardPush = if guarding and hit > 0 then hit * 0.34 else 0
 
             for _, i in ipairs(SIDES) do
                 local isStrikeArm = (i == lead) or act == "Pin" or act == "Pull" or act == "Burst" or act == "Finish"
@@ -503,7 +551,7 @@ local function rig(foe: boolean, id: number, tint: number?)
                     else 0
 
                 local shPitch = 0.10
-                    - 0.28 * i * swingWalk
+                    + i * gaitArmSwing
                     + 1.32 * armExt
                     - (if isStrikeArm then impactKick else 0)
                     - 0.42 * recoilPull

@@ -214,6 +214,15 @@ local a = pilot(1)
 players.LocalPlayer = a
 execute(client.Play)
 
+-- Kiểm tra chính xác quy tắc độ sâu mặt nước WaterFx (tuyệt đối không bắn nước trên nền khô!)
+local WaterFx = execute(client.WaterFx)
+assert(WaterFx.waterDepthAt(nil, 100, 0) == 0, "Nil state has zero water depth")
+assert(WaterFx.waterDepthAt({ flood = false, branch = "Pump" }, 0, 0) == 0, "Dry center road has zero water")
+assert(WaterFx.waterDepthAt({ flood = false, branch = "Pump" }, 90, 0) == 0, "Dry flank when not flooded has zero water")
+assert(WaterFx.waterDepthAt({ flood = true, branch = "" }, 85, 0) == 2.0, "Flooded flank |x|>=68 has depth 2.0")
+assert(WaterFx.waterDepthAt({ flood = false, branch = "Rail" }, -75, 0) == 2.0, "Rail branch flooded flank has depth 2.0")
+assert(WaterFx.waterDepthAt({ flood = false, branch = "Pump" }, 160, 0) == 4.5, "Open harbor water outside dock has depth 4.5")
+
 local function loop(n)
     for _ = 1, n do
         runner.Heartbeat.fire(1 / 30)

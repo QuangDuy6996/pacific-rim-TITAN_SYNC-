@@ -12,9 +12,13 @@ local make = require(script.Parent.Hud)
 local AnimMath = require(script.Parent.AnimMath)
 local Keybinds = require(script.Parent.Keybinds)
 local Cinematic = require(script.Parent.Cinematic)
+local WaterFx = require(script.Parent.WaterFx)
+local CameraRig = require(script.Parent.CameraRig)
 local V, F, A = Vector3.new, CFrame.new, CFrame.Angles
 local port = W.build()
 local effects = require(script.Parent.Effects)()
+local waterFx = WaterFx.new()
+local cockpitOverlay = CameraRig.makeCockpitOverlay()
 local cam = workspace.CurrentCamera :: Camera
 cam.CameraType = Enum.CameraType.Scriptable
 local state: any = {
@@ -25,6 +29,7 @@ local state: any = {
     watch = false,
     signals = false,
     cockpit = false,
+    camMode = "Standard",
     pads = {},
     use = "",
 }
@@ -161,7 +166,8 @@ local function act(k: string, v: number?)
         if not s then
             state.photo = not state.photo
         else
-            state.cockpit = not state.cockpit
+            state.camMode = CameraRig.nextMode(state.camMode)
+            state.cockpit = state.camMode == "Cockpit"
         end
         state.menu = false
     elseif k == "CinSkip" then
@@ -445,6 +451,8 @@ local function update(dt: number)
         beam.Transparency = 1
         flare.Transparency = 1
         effects(nil, nil, clock, state.lite)
+        waterFx(nil, nil, clock, state.lite, false)
+        cockpitOverlay(false, cam.CFrame, nil, nil, 0)
         team[1] = ensure(team[1], false, d.frame, d.tint)
         team[1].draw(
             { x = 0, z = 0, yaw = 0, hp = 100, step = 0, walk = 0, hit = 0, action = "", aim = 0, guard = 0 },
@@ -465,6 +473,7 @@ local function update(dt: number)
     local t = s.t + math.min(0.1, clock - lastClock)
     local reduceFx = hud ~= nil and hud.reduceFx ~= nil and hud.reduceFx()
     local impulse, subKey = effects(m, e, clock, state.lite, s, reduceFx)
+    waterFx(s, m, clock, state.lite, reduceFx)
     if subKey and hud and hud.pushSubtitle then
         hud.pushSubtitle(subKey)
     end
@@ -483,10 +492,15 @@ local function update(dt: number)
         end
     end
 
-    -- Khoảnh khắc điện ảnh cục bộ (an toàn, tự hủy khi có đòn sắp tới)
+    -- Khoảnh khắc điện ảnh cục bộ (kịch bản 7-shot rút gọn 2.8s, tự hủy tức thì khi có đòn báo trước / khẩn cấp)
     local cinKind, cinU = Cinematic.step(cin, safeDt, d.epoch, s, m, e, state.watch)
     if hud and hud.setCinematic then
-        hud.setCinematic(cinKind ~= "None", cin.titleVi, cin.titleEn, cin.subVi, cin.subEn)
+        if cinKind == "Intro" then
+            local shot = Cinematic.shotAt(cinU)
+            hud.setCinematic(true, shot.titleVi, shot.titleEn, shot.subVi, shot.subEn)
+        else
+            hud.setCinematic(cinKind ~= "None", cin.titleVi, cin.titleEn, cin.subVi, cin.subEn)
+        end
     end
     local center = V(m.x, 14, m.z)
     local target = V(e.x, if e.kind == 3 then 16 else 9, e.z)
@@ -600,13 +614,39 @@ local function update(dt: number)
         flare.Transparency = 1
     end
     local shakeVec = right * sx + V(0, sy, 0)
-    local combatRadius = math.clamp(dir.Magnitude * 0.36, 16, 39)
-    local combatFocus = center + facing * combatRadius + right * (4 + (if d.seat == "Right" then 5 * m.aim else 0))
-    local combatSide = if state.watch then -41 else math.clamp(41 - dir.Magnitude * 0.2, 16, 39)
-    local combatPos = center - facing * 29 + right * combatSide + V(0, if state.watch then 12 else 24, 0)
+    local noMotion = state.lite or reduceFx or state.watch
+    local camMode: CameraRig.Mode = if state.cockpit then "Cockpit" else (state.camMode or "Standard")
+    local camPose = CameraRig.compute(
+        camMode,
+        center.X,
+        center.Y,
+        center.Z,
+        facing.X,
+        facing.Z,
+        right.X,
+        right.Z,
+        target.X,
+        target.Y,
+        target.Z,
+        dir.Magnitude,
+        d.seat,
+        m.aim or 0,
+        m.step or 0,
+        m.walk or 0,
+        (m.dash or 0) > t,
+        (m.od or 0) > t or m.mode == "Critical",
+        sx,
+        sy,
+        sroll,
+        state.watch,
+        noMotion
+    )
+    local combatPos = V(camPose.pos[1], camPose.pos[2], camPose.pos[3])
+    local combatFocus = V(camPose.look[1], camPose.look[2], camPose.look[3])
+    local showCockpit3D = false
     if cinKind ~= "None" and not state.lite and not reduceFx and not state.cockpit and not state.watch then
         if cinKind == "Intro" then
-            -- Dock 07: mở thấp rõ bàn chân & bệ nhả khóa, nâng mượt về vai hướng thẳng mục tiêu (không cắt cỡ cảnh đột ngột).
+            -- Dock 07 (rút gọn 7-shot trong 2.8s): mở thấp thấy chân & khóa bệ, nâng mượt về vai hướng thẳng mục tiêu.
             local lift = math.min(1, cinU / 0.66)
             lift = lift * lift * (3 - 2 * lift)
             local blend = math.clamp((cinU - 0.38) / 0.62, 0, 1)
@@ -614,13 +654,12 @@ local function update(dt: number)
             local angle = 1.44 - lift * 0.62
             local deck = center + right * (36 * math.sin(angle)) - facing * (36 * math.cos(angle)) + V(0, -9 + 18 * lift, 0)
             local lowLook = center + V(0, -4 + 6 * lift, 0)
-            view(deck:Lerp(combatPos, blend), lowLook:Lerp(combatFocus, blend), 55 + 6 * blend, safeDt, true, 0)
+            view(deck:Lerp(combatPos, blend), lowLook:Lerp(combatFocus, blend), 55 + (camPose.fov - 55) * blend, safeDt, true, 0)
         elseif cinKind == "FirstBreak" then
-            -- Hòa vào/ra mềm từ góc vai chuẩn sang góc cận phá giáp (tránh đổi cỡ cảnh gắt)
             local ease = math.sin(cinU * math.pi)
             local breakPos = center + right * 32 - facing * 14 + V(0, 11, 0)
             local breakLook = (center + target) * 0.5 + V(0, 2, 0)
-            view(combatPos:Lerp(breakPos, ease * 0.65) + shakeVec * 0.4, combatFocus:Lerp(breakLook, ease * 0.7), 61 - 5 * ease, safeDt, false, sroll * 0.35)
+            view(combatPos:Lerp(breakPos, ease * 0.65) + shakeVec * 0.4, combatFocus:Lerp(breakLook, ease * 0.7), camPose.fov - 5 * ease, safeDt, false, sroll * 0.35)
         elseif cinKind == "Victory" then
             local ang = cinU * 2.1
             local cPos = center + V(math.sin(ang) * 44, 14, math.cos(ang) * 44)
@@ -629,22 +668,12 @@ local function update(dt: number)
             local ease = math.sin(cinU * math.pi)
             local finPos = center + right * 38 - facing * 10 + V(0, 12, 0)
             local finLook = (center + target) * 0.5
-            view(combatPos:Lerp(finPos, ease * 0.55) + shakeVec * 0.35, combatFocus:Lerp(finLook, ease * 0.65), 61 - 4 * ease, safeDt, false, sroll * 0.3)
+            view(combatPos:Lerp(finPos, ease * 0.55) + shakeVec * 0.35, combatFocus:Lerp(finLook, ease * 0.65), camPose.fov - 4 * ease, safeDt, false, sroll * 0.3)
         end
-    elseif state.cockpit and not state.watch then
-        -- Camera buồng lái ổn định: giảm nghiêng chống chóng mặt & bám rõ mục tiêu phía trước
-        local eye = center + V(0, 8, 0) + facing * 6 + shakeVec * 0.26
-        local cockRoll = math.clamp(sroll * 0.28, -0.008, 0.008)
-        local cockLook = (eye + facing * 42 + V(0, -3.5, 0)):Lerp(target + V(0, 2, 0), 0.35)
-        view(eye, cockLook, 76, safeDt, true, cockRoll)
     else
-        local pos = combatPos + shakeVec
-        local targetFov = if state.watch
-            then 54
-            elseif not state.lite and not reduceFx and (m.dash or 0) > t then 64.5
-            elseif not state.lite and not reduceFx and ((m.od or 0) > t or m.mode == "Critical") then 63
-            else 61
-        view(pos, combatFocus + V(0, sy * 0.5, 0), targetFov, safeDt, false, sroll)
+        view(combatPos, combatFocus, camPose.fov, safeDt, camPose.snap, camPose.roll)
+        showCockpit3D = camMode == "Cockpit" and not state.watch and not state.lite
     end
+    cockpitOverlay(showCockpit3D, cam.CFrame, m, d, t)
 end
 Run:BindToRenderStep("TSBridge", Enum.RenderPriority.Camera.Value + 1, update)

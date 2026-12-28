@@ -1,0 +1,285 @@
+{
+  "blender_version": "5.3.1",
+  "hero_parts": 28,
+  "hero_total_triangles": 15044,
+  "pbr_materials_count": 10,
+  "textures_generated": [
+    "ts01_albedo.png",
+    "ts01_decal_plate.png",
+    "ts01_metallic.png",
+    "ts01_normal.png",
+    "ts01_roughness.png"
+  ],
+  "actions": [
+    "TS01_Idle",
+    "TS01_Walk",
+    "TS01_PunchGuard",
+    "TS01_Launch"
+  ],
+  "scale_failures": 0,
+  "pivot_failures": 0,
+  "normal_failures": 0,
+  "walk_min_clearance_m": {
+    "thigh_pair": 3.07,
+    "forearm_torso": 4.627
+  },
+  "combat_min_clearance_m": {
+    "thigh_pair": 3.293,
+    "forearm_torso": 4.504
+  },
+  "roblox_budget_ok": true,
+  "parts": [
+    {
+      "name": "TS01_Pelvis",
+      "bone": "Pelvis",
+      "triangles": 840,
+      "scale_ok": true,
+      "pivot_err_m": 0.0,
+      "pivot_ok": true,
+      "normals_outward": true
+    },
+    {
+      "name": "TS01_Spine",
+      "bone": "Spine",
+      "triangles": 1540,
+      "scale_ok": true,
+      "pivot_err_m": 0.0,
+      "pivot_ok": true,
+      "normals_outward": true
+    },
+    {
+      "name": "TS01_Torso",
+      "bone": "Torso",
+      "triangles": 2656,
+      "scale_ok": true,
+      "pivot_err_m": 0.0,
+      "pivot_ok": true,
+      "normals_outward": true
+    },
+    {
+      "name": "TS01_ReactorCore",
+      "bone": "Torso",
+      "triangles": 1016,
+      "scale_ok": true,
+      "pivot_err_m": 0.0,
+      "pivot_ok": true,
+      "normals_outward": true
+    },
+    {
+      "name": "TS01_Neck",
+      "bone": "Neck_Lower",
+      "triangles": 636,
+      "scale_ok": true,
+      "pivot_err_m": 0.0,
+      "pivot_ok": true,
+      "normals_outward": true
+    },
+    {
+      "name": "TS01_Head",
+      "bone": "Head",
+      "triangles": 352,
+      "scale_ok": true,
+      "pivot_err_m": 0.0,
+      "pivot_ok": true,
+      "normals_outward": true
+    },
+    {
+      "name": "TS01_Shoulder_L",
+      "bone": "Shoulder_L",
+      "triangles": 564,
+      "scale_ok": true,
+      "pivot_err_m": 0.0,
+      "pivot_ok": true,
+      "normals_outward": true
+    },
+    {
+      "name": "TS01_UpperArm_L",
+      "bone": "UpperArm_L",
+      "triangles": 364,
+      "scale_ok": true,
+      "pivot_err_m": 0.0,
+      "pivot_ok": true,
+      "normals_outward": true
+    },
+    {
+      "name": "TS01_Forearm_L",
+      "bone": "Forearm_L",
+      "triangles": 308,
+      "scale_ok": true,
+      "pivot_err_m": 0.0,
+      "pivot_ok": true,
+      "normals_outward": true
+    },
+    {
+      "name": "TS01_Hand_L",
+      "bone": "Hand_L",
+      "triangles": 636,
+      "scale_ok": true,
+      "pivot_err_m": 0.0,
+      "pivot_ok": true,
+      "normals_outward": true
+    },
+    {
+      "name": "TS01_Thigh_L",
+      "bone": "Thigh_L",
+      "triangles": 408,
+      "scale_ok": true,
+      "pivot_err_m": 0.0,
+      "pivot_ok": true,
+      "normals_outward": true
+    },
+    {
+      "name": "TS01_Shin_L",
+      "bone": "Shin_L",
+      "triangles": 608,
+      "scale_ok": true,
+      "pivot_err_m": 0.0,
+      "pivot_ok": true,
+      "normals_outward": true
+    },
+    {
+      "name": "TS01_Foot_L",
+      "bone": "Foot_L",
+      "triangles": 344,
+      "scale_ok": true,
+      "pivot_err_m": 0.0,
+      "pivot_ok": true,
+      "normals_outward": true
+    },
+    {
+      "name": "TS01_Toe_L",
+      "bone": "Toe_L",
+      "triangles": 132,
+      "scale_ok": true,
+      "pivot_err_m": 0.0,
+      "pivot_ok": true,
+      "normals_outward": true
+    },
+    {
+      "name": "TS01_KneePis_L",
+      "bone": "KneePis_L",
+      "triangles": 184,
+      "scale_ok": true,
+      "pivot_err_m": 0.0,
+      "pivot_ok": true,
+      "normals_outward": true
+    },
+    {
+      "name": "TS01_AnklePis_L",
+      "bone": "AnklePis_L",
+      "triangles": 184,
+      "scale_ok": true,
+      "pivot_err_m": 0.0,
+      "pivot_ok": true,
+      "normals_outward": true
+    },
+    {
+      "name": "TS01_ElbowPis_L",
+      "bone": "ElbowPis_L",
+      "triangles": 184,
+      "scale_ok": true,
+      "pivot_err_m": 0.0,
+      "pivot_ok": true,
+      "normals_outward": true
+    },
+    {
+      "name": "TS01_Shoulder_R",
+      "bone": "Shoulder_R",
+      "triangles": 564,
+      "scale_ok": true,
+      "pivot_err_m": 0.0,
+      "pivot_ok": true,
+      "normals_outward": true
+    },
+    {
+      "name": "TS01_UpperArm_R",
+      "bone": "UpperArm_R",
+      "triangles": 364,
+      "scale_ok": true,
+      "pivot_err_m": 0.0,
+      "pivot_ok": true,
+      "normals_outward": true
+    },
+    {
+      "name": "TS01_Forearm_R",
+      "bone": "Forearm_R",
+      "triangles": 480,
+      "scale_ok": true,
+      "pivot_err_m": 0.0,
+      "pivot_ok": true,
+      "normals_outward": true
+    },
+    {
+      "name": "TS01_Hand_R",
+      "bone": "Hand_R",
+      "triangles": 636,
+      "scale_ok": true,
+      "pivot_err_m": 0.0,
+      "pivot_ok": true,
+      "normals_outward": true
+    },
+    {
+      "name": "TS01_Thigh_R",
+      "bone": "Thigh_R",
+      "triangles": 408,
+      "scale_ok": true,
+      "pivot_err_m": 0.0,
+      "pivot_ok": true,
+      "normals_outward": true
+    },
+    {
+      "name": "TS01_Shin_R",
+      "bone": "Shin_R",
+      "triangles": 608,
+      "scale_ok": true,
+      "pivot_err_m": 0.0,
+      "pivot_ok": true,
+      "normals_outward": true
+    },
+    {
+      "name": "TS01_Foot_R",
+      "bone": "Foot_R",
+      "triangles": 344,
+      "scale_ok": true,
+      "pivot_err_m": 0.0,
+      "pivot_ok": true,
+      "normals_outward": true
+    },
+    {
+      "name": "TS01_Toe_R",
+      "bone": "Toe_R",
+      "triangles": 132,
+      "scale_ok": true,
+      "pivot_err_m": 0.0,
+      "pivot_ok": true,
+      "normals_outward": true
+    },
+    {
+      "name": "TS01_KneePis_R",
+      "bone": "KneePis_R",
+      "triangles": 184,
+      "scale_ok": true,
+      "pivot_err_m": 0.0,
+      "pivot_ok": true,
+      "normals_outward": true
+    },
+    {
+      "name": "TS01_AnklePis_R",
+      "bone": "AnklePis_R",
+      "triangles": 184,
+      "scale_ok": true,
+      "pivot_err_m": 0.0,
+      "pivot_ok": true,
+      "normals_outward": true
+    },
+    {
+      "name": "TS01_ElbowPis_R",
+      "bone": "ElbowPis_R",
+      "triangles": 184,
+      "scale_ok": true,
+      "pivot_err_m": 0.0,
+      "pivot_ok": true,
+      "normals_outward": true
+    }
+  ]
+}
