@@ -169,4 +169,6 @@ QA d153531 + Claude 123aa00. Sửa hướng vung tay và chân LOD, build PASS, 
 - Theo dõi từng mục trong reports/CLAUDE_RC040.md.
 - Mục 1 xong: gộp 7236a13 và 8c3354a.
 - Mục 2 xong: dáng đi khóa chân, chuyển động mượt giữa các gói mạng, đèn, nước, buồng lái, vòng báo đòn. tools/build.py 171 PASS, perf_stress30 đạt. Tất cả là mô phỏng, chưa thử Studio.
-- Đang làm: mục 3 (Hero RC trong Blender, preview, loader).
+- Mục 3 xong: Hero RC 61 bộ phận, loader tùy chọn có fallback, cảnh nhả khóa, video art/renders_rc040/HeroRC_preview.mp4. tools/build.py 179 PASS.
+- Mục 4 xong: sửa khựng khi rớt gói ở 250 ms, phiên cũ không còn giữ G, chơi trọn 9 chế độ và Dual qua client thật, so sánh Survival 330/450/600 giây (chưa đổi mặc định). tools/build.py 187 PASS.
+- Đang làm: mục 5 (kiểm thử tổng, fixture Studio cho Codex).

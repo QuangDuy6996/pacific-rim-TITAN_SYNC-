@@ -7,8 +7,8 @@ Mọi kết quả dưới đây là mô phỏng trên máy (Luau, Lune, Blender)
 |---|---|---|
 | 1. Tích hợp | Xong | 0635f10 (Claude 7236a13), e63f107 (Gemini 8c3354a) |
 | 2. Rig, camera, nước, cinematic | Xong | 48eb9aa |
-| 3. Hero RC, Blender, loader | Xong | dcd5711 (mã), commit kế tiếp (mesh, video) |
-| 4. Gameplay, mạng, Survival | Chưa | |
+| 3. Hero RC, Blender, loader | Xong | dcd5711 (mã), cac5d92 (mesh, video) |
+| 4. Gameplay, mạng, Survival | Xong | commit "Bad connections" và "Survival length" |
 | 5. Kiểm thử tổng | Chưa | |
 | 6. Bàn giao | Chưa | |
 
@@ -36,7 +36,7 @@ Mọi kết quả dưới đây là mô phỏng trên máy (Luau, Lune, Blender)
 - Gói cũ đến muộn bị bỏ. Trận mới và tái đấu luôn bắt đầu ngoài buồng lái, không phát lại cinematic cũ.
 - dt bằng NaN, âm hoặc rất lớn không còn làm hỏng camera.
 - Giữ nguyên: abort cinematic khi có báo đòn, giảm chuyển động, bỏ qua, vào lại, xem lại, giữ G.
-- Giới hạn: đường truyền 250 ms mất 3% gói vẫn khựng khoảng 0,4 giây khi một gói phải gửi lại.
+- Khựng khi mất gói ở 250 ms: đã sửa ở mục 4.
 - Thử: rc_gait040, rc_legs040, rc_motion040, rc_client040 (đã nối vào tools/build.py). Chạy đúng các bộ này trên mã cũ thì cả 15 khối đều hỏng.
 - tools/build.py: 171 PASS. perf_stress30: 30 trận, 0 Instance.new khi đang đánh, 863/940 part, 121 kết nối, bằng mốc trước.
 
@@ -82,3 +82,54 @@ Mọi kết quả dưới đây là mô phỏng trên máy (Luau, Lune, Blender)
 - Thử: rc_hero040, rc_launch040 và phần thêm trong rc_gait040, rc_legs040, rc_client040. Tôi cố ý phá mã 15 chỗ, chỗ nào cũng có ít nhất một bộ báo hỏng.
 - Dựng lại mesh: tools/hero_rc040.py, cách dùng ở đầu file. Cần Blender 5.3.
 - Còn lại: Hero lún nhiều nhất 0,15 studs (khoảng 6 cm) khi đi khập khiễng hoặc gục. Chưa xem trong Studio.
+
+## Mục 4
+### Mạng, qua client thật và Host thật, đường truyền giả lập
+| Độ trễ khứ hồi | Mất lệnh đi | Bấm đấm → ra đòn | Bấm đỡ → đỡ hoàn hảo | Bấm → máy chủ / → thấy trên hình | Giữ G |
+|---|---|---|---|---|---|
+| 0 ms | 0% | 81 → 81 | 36 → 36 | 17 / 17 ms | 8/8 |
+| 50 ±10 ms | 0% | 81 → 81 | 36 → 36 | 39 / 69 ms | 8/8 |
+| 150 ±30 ms | 0% | 81 → 81 | 37 → 37 | 100 / 228 ms | 8/8 |
+| 250 ±50 ms | 0% | 81 → 81 | 42 → 42 | 159 / 322 ms | 8/8 |
+| 150 ms, mất 3% | 0% | 81 → 81 | 37 → 32 | 115 / 262 ms | 8/8 |
+| 250 ms, mất 3% | 2,2% | 81 → 81 | 41 → 35 | 176 / 390 ms | 7/8 |
+| 150 ms, mất 3%, đảo thứ tự | 0% | 81 → 79 | 36 → 33 | 99 / 231 ms | 5/8 |
+| 250 ms, mất 3%, đảo thứ tự | 0% | 81 → 81 | 42 → 41 | 158 / 325 ms | 6/8 |
+
+Bảng đo trước khi sửa. Người lái thử ở bảng nhả G theo đồng hồ, không nhìn vòng trên HUD; bộ thử mới nhìn HUD và đạt mọi ca. RemoteEvent luôn giữ thứ tự nên hai dòng cuối chỉ để kiểm độ an toàn.
+
+Đã sửa, đo ở 250 ms mất 3%:
+| Lỗi | Trước | Sau |
+|---|---|---|
+| Giữ phím đi nhưng máy chủ dừng robot vì một gói trễ (Host, 0,4 → 0,6 giây) | 24 lần khựng trong 80 giây | 0 |
+| Đồng hồ vòng báo đòn đứng yên | 14,3% số khung | 0,7% |
+| Robot của mình đứng hình khi đang đi | 9,1% | 3,4% |
+| Phiên mới vào khi phiên cũ chưa báo thoát: G của phiên cũ vẫn giữ lò | có | nhả ngay |
+
+- Đánh đổi: người chơi mất tín hiệu hẳn sẽ đi thêm 0,2 giây rồi mới dừng.
+- Còn lại: mỗi gói rớt ở 250 ms vẫn có thể làm hỏng một lần đỡ hoàn hảo.
+
+### Rà lỗi
+| Phần | Cách thử | Kết quả |
+|---|---|---|
+| Trọn trận cả 9 chế độ, Lite và Cinema, có và không Hero | rc_soak040, bot bấm phím như người chơi | 8/8 thắng, có báo cáo, xem lại, tái đấu, không lỗi client, không nhãn nào hiện nil hoặc nan |
+| Dual hai client đánh trọn trận | rc_soak040 dual | Thắng, tái đấu đúng ghế |
+| Boss, xe tải, bỏ phiếu, trạm điện, pháo ray trong Hunt | rc_soak040, claude_regression040, harbor040, boss | Đạt |
+| Cả hai ghế rớt khi cùng giữ G rồi vào lại | rc_play040 | Lò nhả ngay, giữ lại được, không kẹt gì |
+| Lệnh cũ, gói hỏng, gói đến hai lần, thưởng trùng | claude_dual040, rc_net040 | Không đánh hai lần, thưởng một lần |
+| Quái kẹt hoặc đứng yên, 11 kiểu né, 3 loại quái, 198 trận | rc_play040 | Lâu nhất 5 giây giữa hai đòn, không kẹt |
+
+### Survival 330, 450 và 600 giây (tools/survival040.luau, 96 trận mỗi ô, 4 kiểu bot, Solo và Dual)
+| Thời gian | CR mỗi giờ, mức 1 / 2 / 3 | Lượt rút lõi mỗi giờ | Quái hạ (người mới, mức 1) | Tỷ lệ thắng |
+|---|---|---|---|---|
+| 330 giây (đang dùng) | 1646 / 1755 / 1755 | 10,3 | 4,2 | 100% |
+| 450 giây | 1226 / 1375 / 1384 | 7,7 | 5,7 | 100% |
+| 600 giây | 929 / 1045 / 1152 | 5,8 | 6,9 | 100%, riêng bot trung bình mức 3 là 98% |
+
+- So sánh: Cảng Đêm cho 541 / 743 / 1049 CR mỗi giờ với người mới / trung bình / giỏi.
+- Đề xuất: 600 giây đưa Survival về ngang các chế độ khác. Tôi chưa đổi gì, chờ chủ dự án chọn.
+
+### Ghi chú cho Codex
+- Khi cả hai ghế rớt mà trên máy chủ còn người khác, trận kết thúc sau 1 giây thay vì 90 giây. Đây là thiết kế có sẵn, tôi giữ nguyên.
+- Player:GetNetworkPing() trả về 0 khi Studio giả lập trễ bằng Incoming Replication Lag. Vì vậy thử đỡ đòn có trễ trong Studio sẽ khó hơn thật.
+- Bấm G trước khi khung chứa cửa sổ khẩn cấp tới máy người chơi thì client bỏ qua. Thiết kế có sẵn.
