@@ -129,6 +129,90 @@ do
             end
         end
     end
-    assert(deepest > -1, ("a part sinks %.2f studs in %s"):format(-deepest, what))
+    assert(deepest > -0.6, ("a part sinks %.2f studs in %s"):format(-deepest, what))
     print(("PASS no part sinks more than %.2f studs in strafe, guard, vent, limp, dash, turn or wreck"):format(-deepest))
+end
+
+-- A pilot can go down at any moment of a step, with a foot in the air or far behind.
+do
+    local deepest, what = 0, ""
+    for id = 1, 6 do
+        for _, way in { 0, 90 } do
+            for die = 1, 1.62, 0.125 do
+                local W = Stage.new()
+                local r, parts = W.rig(false, id)
+                local dx, dz = math.sin(deg(way)), -math.cos(deg(way))
+                local m, stamp, x, z = Stage.mech(), 0, 0, 0
+                for f = 1, math.floor(die * 60) + 40 do
+                    local t = f / 60
+                    local alive = t < die
+                    if alive then
+                        x += dx / 2
+                        z += dz / 2
+                    end
+                    if f % 5 == 1 then
+                        m.x, m.z, stamp, m.hp = x, z, t, if alive then 100 else 0
+                        m.vx, m.vz = if alive then dx * 30 else 0, if alive then dz * 30 else 0
+                    end
+                    r.draw(m, t, 1 / 60, 0, stamp)
+                    if not alive then
+                        for _, p in parts do
+                            if (p.Transparency or 0) < 0.8 and p.Size.Y <= 9 then
+                                local c, h = p.CFrame, p.Size / 2
+                                local y = c.Position.Y - math.abs(c.RightVector.Y) * h.X - math.abs(c.UpVector.Y) * h.Y - math.abs(c.LookVector.Y) * h.Z
+                                if y < deepest then
+                                    deepest, what = y, ("frame %d down after %.2f s, travel %d"):format(id, die, way)
+                                end
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end
+    assert(deepest > -1.1, ("a wreck sinks %.2f studs: %s"):format(-deepest, what))
+    print(("PASS a wreck kneels on the ground whenever it goes down, at most %.2f studs under"):format(-deepest))
+end
+
+-- The first steps from a standstill: the hips stay up and the weight never hangs on a foot far behind.
+do
+    local low, fast, what, lowAt = 99, 0, "", ""
+    for id = 1, 6 do
+        for _, way in { 0, 45, 90, 180, 225 } do
+            for _, share in { 1, 0.6, 0.34 } do -- full speed, on guard, on guard in the flood
+                local W = Stage.new()
+                local r, parts = W.rig(false, id)
+                local size = ({ 1, 0.92, 1.07, 1.02, 0.95, 1.04 })[id]
+                local hips = W.find(parts, 8.2, 3.1, 5.2)[1]
+                local speed = W.load("Config").frames[id].speed * share
+                local dx, dz = math.sin(deg(way)), -math.cos(deg(way))
+                local m, stamp, x, z, v, was = Stage.mech(), 0, 0, 0, 0, nil
+                for f = 1, 90 do
+                    local t = f / 60
+                    if t > 0.2 then
+                        v += (speed - v) * 8 / 60 -- how the server speeds a chassis up
+                    end
+                    x += dx * v / 60
+                    z += dz * v / 60
+                    if f % 5 == 1 then
+                        m.x, m.z, m.vx, m.vz, stamp = x, z, dx * v, dz * v, t
+                    end
+                    r.draw(m, t, 1 / 60, 0, stamp)
+                    local y = hips.CFrame.Position.Y / size
+                    if was then
+                        if y < low then
+                            low, lowAt = y, ("frame %d travel %d at %.0f studs/s"):format(id, way, speed)
+                        end
+                        if math.abs(y - was) * 60 > fast then
+                            fast, what = math.abs(y - was) * 60, ("frame %d travel %d at %.0f studs/s"):format(id, way, speed)
+                        end
+                    end
+                    was = y
+                end
+            end
+        end
+    end
+    assert(low > 9, ("hips drop to %.1f: %s"):format(low, lowAt))
+    assert(fast < 30, ("hips jerk at %.0f studs/s: %s"):format(fast, what))
+    print(("PASS first steps: hips never below %.1f, moving at most %.0f studs/s"):format(low, fast))
 end

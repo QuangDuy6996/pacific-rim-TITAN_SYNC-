@@ -171,6 +171,35 @@ do
 end
 
 do
+    -- A foot that carries the weight must not be left far behind while the chassis gathers speed, at any pace.
+    local worst, what = 0, ""
+    for id = 1, 6 do
+        for way = 0, 315, 45 do
+            for case = 0, 7 do
+                local share, wide = ({ 1, 0.6, 0.34, 0.2 })[case % 4 + 1], if case > 3 then 0.45 else 0 -- wide on guard
+                local speed, v, last = C.frames[id].speed * share, 0, 0
+                local dx, dz = math.sin(deg(way)), -math.cos(deg(way))
+                walk(id, 2.5, steady, function(t)
+                    v += (speed - v) * 8 / 60 -- how the server speeds a chassis up
+                    last = t
+                    return dx * v, dz * v, 0, wide
+                end, function(g, set, x, z)
+                    for _, side in { -1, 1 } do
+                        local f = g.feet[side]
+                        local behind = ((x - f.x) * dx + (z - f.z) * dz) / set.stride
+                        if f.planted and behind > worst then
+                            worst, what = behind, ("frame %d travel %d at %.0f studs/s after %.2f s"):format(id, way, speed, last)
+                        end
+                    end
+                end)
+            end
+        end
+    end
+    assert(worst < 1.25, ("a foot is left %.2f strides behind: %s"):format(worst, what))
+    print(("PASS gathering speed: the standing foot is never left more than %.2f strides behind"):format(worst))
+end
+
+do
     -- Frame times no engine should send, a stall, a teleport and a value that is not a number.
     local speed = C.frames[1].speed
     local odd = { 0, -1, 0 / 0, 1e-9, 1 / 240, 1 / 15, 0.1, 5, math.huge, 1 / 60 }

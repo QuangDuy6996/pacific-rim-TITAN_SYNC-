@@ -19,6 +19,8 @@ local port = W.build()
 local effects = require(script.Parent.Effects)()
 local waterFx = WaterFx.new()
 local cockpitOverlay = CameraRig.makeCockpitOverlay()
+local dock = require(script.Parent.Dock).new()
+local berthX, berthZ, berthYaw = 0, 0, 0 -- where the launch shot found the chassis
 local cam = workspace.CurrentCamera :: Camera
 cam.CameraType = Enum.CameraType.Scriptable
 local state: any = {
@@ -546,16 +548,25 @@ local function update(dt: number)
         end
     end
 
-    -- Khoảnh khắc điện ảnh cục bộ (kịch bản 7-shot rút gọn 2.8s, tự hủy tức thì khi có đòn báo trước / khẩn cấp)
+    -- Khoảnh khắc điện ảnh cục bộ (tự hủy tức thì khi có đòn báo trước / khẩn cấp, trận không bao giờ chờ)
+    local before = cin.kind
     local cinKind, cinU = Cinematic.step(cin, safeDt, d.epoch, s, m, e, state.watch)
     -- Title bars belong to the camera shots, so they stay away whenever the shots do.
     local shots = not state.lite and not reduceFx and camMode ~= "Cockpit" and not state.watch
+    if cinKind == "Intro" then
+        if before ~= "Intro" then
+            berthX, berthZ, berthYaw = me.x, me.z, math.atan2(beast.x - me.x, me.z - beast.z)
+        elseif (me.x - berthX) ^ 2 + (me.z - berthZ) ^ 2 > 1.5 then
+            Cinematic.skip(cin) -- already walking, by stick or touch: hand the camera over
+            cinKind = "None"
+        end
+    end
+    dock(if cinKind == "Intro" and shots then cinU else nil, berthX, berthZ, berthYaw, me.size)
     if hud and hud.setCinematic then
         if not shots then
             hud.setCinematic(false, "", "", "", "")
         elseif cinKind == "Intro" then
-            local shot = Cinematic.shotAt(cinU)
-            hud.setCinematic(true, shot.titleVi, shot.titleEn, shot.subVi, shot.subEn)
+            hud.setCinematic(true, Cinematic.caption(cinU))
         else
             hud.setCinematic(cinKind ~= "None", cin.titleVi, cin.titleEn, cin.subVi, cin.subEn)
         end
@@ -665,15 +676,13 @@ local function update(dt: number)
     local showCockpit3D = false
     if cinKind ~= "None" and shots then
         if cinKind == "Intro" then
-            -- Dock 07 (rút gọn 7-shot trong 2.8s): mở thấp thấy chân & khóa bệ, nâng mượt về vai hướng thẳng mục tiêu.
-            local lift = math.min(1, cinU / 0.66)
-            lift = lift * lift * (3 - 2 * lift)
-            local blend = math.clamp((cinU - 0.38) / 0.62, 0, 1)
-            blend = blend * blend * (3 - 2 * blend)
-            local angle = 1.44 - lift * 0.62
-            local deck = center + right * (36 * math.sin(angle)) - facing * (36 * math.cos(angle)) + V(0, -9 + 18 * lift, 0)
-            local lowLook = center + V(0, -4 + 6 * lift, 0)
-            view(deck:Lerp(combatPos, blend), lowLook:Lerp(combatFocus, blend), 55 + (camPose.fov - 55) * blend, safeDt, true, 0)
+            -- Low behind the heels while the locks open, the foe framed ahead, then up to the shoulder on one short path.
+            local rise = math.clamp((cinU - 0.42) / 0.58, 0, 1)
+            rise = rise * rise * (3 - 2 * rise)
+            local size = me.size
+            local low = V(me.x, 5.2, me.z) + right * (20 - 2 * cinU) * size - facing * (25 - 3 * cinU) * size
+            local lowLook = V(me.x, 10.5 * size, me.z) + facing * 5
+            view(low:Lerp(combatPos, rise), lowLook:Lerp(combatFocus, rise), 62 + (camPose.fov - 62) * rise, safeDt, true, 0)
         elseif cinKind == "FirstBreak" then
             local ease = math.sin(cinU * math.pi)
             local breakPos = center + right * 32 - facing * 14 + V(0, 11, 0)

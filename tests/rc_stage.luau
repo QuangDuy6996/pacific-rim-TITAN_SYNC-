@@ -30,6 +30,9 @@ function Stage.new(options: any?)
         for _, k in { "Activated", "InputBegan", "InputEnded" } do
             x[k] = signal()
         end
+        if kind == "Part" or kind == "MeshPart" then
+            x.Transparency = 0 -- as a new part has in the engine
+        end
         setmetatable(x, meta)
         table.insert(W.nodes, x)
         if kind == "Part" or kind == "MeshPart" then
@@ -81,6 +84,15 @@ function Stage.new(options: any?)
             end
         end
         return nil
+    end
+    function methods.Clone(self)
+        local copy = node(self.ClassName)
+        for k, v in self do
+            if type(k) == "string" and k ~= "children" and k ~= "_parent" and type(v) ~= "table" then
+                rawset(copy, k, v)
+            end
+        end
+        return copy
     end
     function methods.IsA(self, kind)
         return self.ClassName == kind or (kind == "BasePart" and (self.ClassName == "Part" or self.ClassName == "MeshPart"))
@@ -211,6 +223,26 @@ function Stage.new(options: any?)
         return r, own
     end
     return W
+end
+
+-- Puts a stand-in for the imported hero meshes into the place: right names, places and boxes, no shapes.
+-- at and size say where and how large the importer left it. Returns the model and its parts by name.
+function Stage.hero(W, at, size)
+    local grow, put = size or 1, at or rb.CFrame.new()
+    local model, list = W.node("Model"), {}
+    model.Name = "HeroMech_TS01_RC"
+    for _, row in W.load("HeroParts").parts do
+        local p = W.node("MeshPart")
+        p.Name, p.MeshId = row[1], "stand-in"
+        p.Size = rb.Vector3.new(row[7], row[8], row[9]) * grow
+        p.CFrame = put * rb.CFrame.new(rb.Vector3.new(row[4], row[5], row[6]) * grow)
+        p.Parent = model
+        list[row[1]] = p
+    end
+    function W.rep:FindFirstChild(name)
+        return if name == model.Name then model else nil
+    end
+    return model, list
 end
 
 -- Smallest set of match fields a chassis rig reads.
@@ -359,13 +391,16 @@ function Stage.play(server, id, deliver, before)
     return W
 end
 
--- One pilot in a running match on the real server. Options: cinema, link (see Stage.link), id, server.
+-- One pilot in a running match on the real server. Options: cinema, hero, link (see Stage.link), id, server.
 -- The foe stands still and no crisis starts unless a test changes that. G.act presses a HUD button by its action,
 -- G.bars holds the last call to the cinematic title bars, G.keys the pilot's settings.
 function Stage.game(o)
     o = o or {}
     local G: any = { server = o.server or Stage.server(), subs = {} }
     local W = Stage.play(G.server, o.id or 1, o.link and o.link.deliver, function(w)
+        if o.hero then
+            Stage.hero(w)
+        end
         local make = w.load("Hud")
         w.loaded.Hud = function(act, hold, keys)
             local hud = make(act, hold, keys)

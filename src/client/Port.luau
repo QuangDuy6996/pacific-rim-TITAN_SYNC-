@@ -75,6 +75,21 @@ function W.box(
     p.Parent = parent
     return p
 end
+-- The one real light of a chassis, without shadows. Nil where the engine has no lights.
+function W.spot(host: Part): any
+    local ok, spot = pcall(function()
+        local s = Instance.new("SpotLight")
+        s.Face = Enum.NormalId.Front
+        s.Color = rgb("dff6ff")
+        s.Brightness = 2.6
+        s.Range = 60
+        s.Angle = 54
+        s.Shadows = false
+        s.Parent = host
+        return s
+    end)
+    return if ok then spot else nil
+end
 function W.ring(parent: Instance, color: Color3, r: number)
     local p = W.box(parent, V(0.16, r * 2, r * 2), F(0, -80, 0), color, glow, "Tube")
     p.Transparency = 0.67

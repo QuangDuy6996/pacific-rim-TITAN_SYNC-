@@ -3,6 +3,7 @@ local W = require(script.Parent.Port)
 local C = require(game.ReplicatedStorage.Titan.Config)
 local M = require(script.Parent.AnimMath)
 local Gait = require(script.Parent.Gait)(M)
+local Hero = require(script.Parent.HeroRig)
 
 local V, F, A = Vector3.new, CFrame.new, CFrame.Angles
 local dark = Color3.fromHex("142135")
@@ -34,6 +35,18 @@ local colBeam = Color3.fromHex("bceeff")
 local colPort = Color3.fromHex("ff334b")
 local colStar = Color3.fromHex("46ff96")
 
+-- Height of the lowest corner of a shin when the hip is hipY high. Same numbers as the blocks themselves: the shin is
+-- 3.8 x 4.1 x 3.5 with its middle 2.75 below the knee, the guard reaches 2.95 out in front of the knee.
+local function shinLow(hipY: number, side: number, footY: number, footZ: number): number
+    local down = hipY - footY
+    local drop = math.sqrt(side * side + down * down)
+    local kneeY, _, _, pitch = M.solveLeg2D(drop, 0, 0, footZ, 6.4, 6.4)
+    local c, s = math.cos(pitch), math.abs(math.sin(pitch))
+    local corner = math.min(math.min(-4.8 * c, -0.7 * c) - 1.8 * s, -1.6 * c - 2.95 * s)
+    local roll = math.atan2(side, down)
+    return hipY + (kneeY - drop + corner) * math.cos(roll) - 1.9 * math.abs(math.sin(roll))
+end
+
 local function rig(foe: boolean, id: number, tint: number?)
     local root = Instance.new("Model")
     root.Name = if foe then C.foes[id].name else C.frames[id].name
@@ -54,6 +67,7 @@ local function rig(foe: boolean, id: number, tint: number?)
     local headLamps: { BasePart } = {}
     local navLamps: { BasePart } = {}
     local emergencyLamps: { BasePart } = {}
+    local sleeves: { any } = {} -- the pilot's own arms, with how clear they normally are
     local headlightSpot: any = nil
     local foePlateParts: { { BasePart } } = { {}, {}, {} }
 
@@ -107,7 +121,34 @@ local function rig(foe: boolean, id: number, tint: number?)
     local S = if foe then ({ 1, 1.15, 1.75 })[id] else ({ 1, 0.92, 1.07, 1.02, 0.95, 1.04 })[id]
     local profile = M.profile(id)
 
-    if not foe then
+    local fit = if foe then nil else Hero.find(id)
+    if fit then
+        -- Imported meshes on the same joints. Their lamps join the same lists, so they dim and blink alike.
+        Hero.dress(fit, root, function(p: any, offset: CFrame, joint: string, role: string)
+            table.insert(parts, p)
+            table.insert(offsets, offset)
+            table.insert(joints, joint)
+            table.insert(frames, F(0, -100, 0))
+            if role == "Energy" then
+                table.insert(lit, p)
+            elseif role == "Lamp" then
+                table.insert(headLamps, p)
+            elseif role == "Port" then
+                table.insert(navLamps, 1, p)
+            elseif role == "Starboard" then
+                table.insert(navLamps, p)
+            elseif role == "Warning" then
+                table.insert(emergencyLamps, p)
+            end
+        end)
+        local host = add("Torso", 0, 4.5, -4.8, 4.8, 0.65, 0.55, colLamp)
+        host.Transparency = 1
+        headlightSpot = W.spot(host)
+        for _, side in ipairs(SIDES) do
+            local beam = lamp(headlightBeams, "Torso", side * 3.6, 2.3, -14.5, 2.4, 2.0, 20.0, colBeam, A(-0.22, side * 0.08, 0))
+            beam.Transparency = 1
+        end
+    elseif not foe then
         local armor = if id == 1
             then white
             elseif id == 2 then Color3.fromHex("a73329")
@@ -131,18 +172,7 @@ local function rig(foe: boolean, id: number, tint: number?)
             add("body", 0, i * 1.4, 4.2, 3.2, 0.46, 0.26, accent, nil, true)
         end
         -- Đèn pha ngực (Headlights) + SpotLight chính không đổ bóng + chùm sáng xuyên mưa sương (tắt ở Lite/LOD 2)
-        local headLampHost = lamp(headLamps, "body", 0, 2.3, -3.5, 4.8, 0.65, 0.55, colLamp)
-        pcall(function()
-            local spot = Instance.new("SpotLight")
-            spot.Face = Enum.NormalId.Front
-            spot.Color = Color3.fromHex("dff6ff")
-            spot.Brightness = 2.6
-            spot.Range = 60
-            spot.Angle = 54
-            spot.Shadows = false
-            spot.Parent = headLampHost
-            headlightSpot = spot
-        end)
+        headlightSpot = W.spot(lamp(headLamps, "body", 0, 2.3, -3.5, 4.8, 0.65, 0.55, colLamp))
         for _, side in ipairs({ -1, 1 }) do
             lamp(headLamps, "body", side * 4.4, 2.7, -3.3, 1.35, 0.55, 0.45, colLamp)
             local beam = lamp(headlightBeams, "body", side * 2.4, 1.1, -13.5, 2.4, 2.0, 20.0, colBeam, A(-0.22, side * 0.08, 0))
@@ -268,7 +298,13 @@ local function rig(foe: boolean, id: number, tint: number?)
     local track = M.trackNew()
     local trail = M.trailNew()
     local gait = Gait.new()
-    local plan = if foe then nil else Gait.setup(profile, C.frames[id].speed, S)
+    local plan: any = if foe then nil else Gait.setup(profile, C.frames[id].speed, S)
+    local shoes: any = nil -- footprints as the hero meshes need them
+    if fit then
+        plan.spread += Hero.spread * S
+        plan.lift *= 0.6 -- shorter shins fold too far at the height the built-in legs step
+        shoes = { [-1] = {}, [1] = {} }
+    end
     local dipSpring = M.springNew(0)
     local torsoYawSpring = M.springNew(0)
     local pitchSpring = M.springNew(0)
@@ -285,7 +321,7 @@ local function rig(foe: boolean, id: number, tint: number?)
     local ankleY: { [number]: number } = { [-1] = 0, [1] = 0 }
     local ankleZ: { [number]: number } = { [-1] = 0, [1] = 0 }
     -- Read by Play: where the chassis is drawn, its footfalls, and whether the camera sits inside it.
-    local self: any = { root = root, key = id, lights = lit, gait = gait, x = 0, z = 0, yaw = 0, inside = false }
+    local self: any = { root = root, key = id, lights = lit, gait = gait, x = 0, z = 0, yaw = 0, inside = false, hero = fit ~= nil, size = S }
     local strikeBuf: M.StrikeSample = {
         phase = 0,
         extension = 0,
@@ -423,6 +459,10 @@ local function rig(foe: boolean, id: number, tint: number?)
                 for _, p in ipairs(emergencyLamps) do
                     p.Color = if fall > 0 then colDead elseif blink then colCritical elseif warnMode then colHot else accent
                 end
+                -- From the cockpit a fist can cover a third of an attack ring, so the arms turn half clear there.
+                for _, a in ipairs(sleeves) do
+                    a.part.Transparency = if self.inside then math.max(0.5, a.clear) else a.clear
+                end
             end
 
             -- 5. Hông theo chân, thân trên theo sau với quán tính và luôn hướng về đối thủ
@@ -469,16 +509,14 @@ local function rig(foe: boolean, id: number, tint: number?)
             if fall > 0 then
                 -- A wreck comes to rest on its knees, not in the ground.
                 for _, i in ipairs(SIDES) do
-                    local flat = math.sqrt((ankleX[i] - i * 2.58) ^ 2 + ankleZ[i] ^ 2)
-                    for _ = 1, 12 do
-                        local high = pelvisY + i * tilt
-                        local span = math.min(12.7, math.sqrt(high * high + flat * flat))
-                        if high / 2 - math.sqrt(6.4 * 6.4 - span * span / 4) * flat / span >= 2.4 then
+                    for _ = 1, 20 do
+                        if shinLow(pelvisY + i * tilt, ankleX[i] - i * 2.58, ankleY[i], ankleZ[i]) >= -0.35 then
                             break
                         end
-                        pelvisY += 0.4
+                        pelvisY += 0.3
                     end
                 end
+                pelvisY = math.min(pelvisY, reach)
             end
 
             local hipYaw = lead * strike.hipLead + (m.aim or 0) * 0.12 + walk * math.sin(step) * 0.06
@@ -582,6 +620,17 @@ local function rig(foe: boolean, id: number, tint: number?)
 
                 local elRoll = -i * (0.35 * guardAmt + (if act == "Pin" then 0.25 else 0))
                 pose[HAND[i]] = armCf * F(0, -5.1, 0) * A(elPitch, 0, elRoll)
+            end
+
+            if fit then
+                for _, i in ipairs(SIDES) do
+                    local f, at = gait.feet[i], shoes[i]
+                    local dx, dz = (f.x - track.x) / S, (f.z - track.z) / S
+                    at.x, at.z = dx * rX + dz * rZ, -(dx * fX + dz * fZ)
+                    at.lift, at.turn, at.pitch = f.lift / S, track.yaw - f.yaw, f.pitch
+                    at.down = if f.planted then 1 else M.clamp(1 - f.lift / (0.8 * S), 0, 1)
+                end
+                Hero.solve(pose, shoes)
             end
         else
             local step = trail.step
@@ -731,8 +780,12 @@ local function rig(foe: boolean, id: number, tint: number?)
         workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
     end
 
-    for _, p in ipairs(parts) do
+    for i, p in ipairs(parts) do
         p.Size *= S
+        local j = joints[i]
+        if not foe and (j:find("^[Aa]rm") or j:find("^[Hh]and") or j:find("^UpperArm") or j:find("^Forearm") or j:find("^Elbow")) then
+            table.insert(sleeves, { part = p, clear = p.Transparency })
+        end
     end
 
     local function destroy()
@@ -747,6 +800,7 @@ local function rig(foe: boolean, id: number, tint: number?)
         table.clear(headlightBeams)
         table.clear(navLamps)
         table.clear(emergencyLamps)
+        table.clear(sleeves)
         table.clear(pose)
         for g = 1, 3 do
             table.clear(foePlateParts[g])

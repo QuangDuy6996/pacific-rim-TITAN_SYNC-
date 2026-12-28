@@ -4,6 +4,10 @@
 -- Luôn có thể bỏ qua tức thì và tự hủy ngay khi quái báo đòn để không bao giờ che dấu báo đòn.
 local Cinematic = {}
 
+-- The foe winds up for the first time 2.0 s into a match and that ends any shot, so the launch is over by then.
+Cinematic.INTRO = 1.8
+local FIRST_BLOW = 1.95
+
 export type Kind = "None" | "Intro" | "FirstBreak" | "Finish" | "Victory"
 
 export type State = {
@@ -45,7 +49,7 @@ local SHOTS: { { name: ShotName, w: number, tVi: string, tEn: string, sVi: strin
     { name = "Deployment", w = 0.14, tVi = "TRIỂN KHAI CẢNG ĐÊM", tEn = "NIGHT HARBOR DEPLOY", sVi = "Cửa cảng mở — Bước vào tuyến phòng thủ Đông Hải", sEn = "Bay doors open — Entering Dong Hai defense line" },
 }
 
--- Ánh xạ tiến trình u ∈ [0..1] sang đúng shot trong kịch bản 7-shot (dùng cho cả bản rút gọn 2.8s và bản đầy đủ 9.6s)
+-- Ánh xạ tiến trình u ∈ [0..1] sang đúng shot trong kịch bản 7-shot (bản đầy đủ 9.6s để dựng phim, trong trận dùng caption)
 function Cinematic.shotAt(u: number): ShotInfo
     local clamped = math.clamp(u, 0, 0.9999)
     local acc = 0
@@ -67,6 +71,14 @@ function Cinematic.shotAt(u: number): ShotInfo
     end
     local last = SHOTS[#SHOTS]
     return { index = #SHOTS, name = last.name, localU = 1, titleVi = last.tVi, titleEn = last.tEn, subVi = last.sVi, subEn = last.sEn }
+end
+
+-- The launch in a match is short: two captions, each on screen long enough to read. Halfway the locks are open.
+function Cinematic.caption(u: number): (string, string, string, string)
+    if u < 0.46 then
+        return "BẾN 07 • NHẢ KHÓA", "DOCK 07 • CLAMP RELEASE", "Khóa chân và giàn vai đang mở", "Ankle jaws and shoulder arms opening"
+    end
+    return "XUẤT KÍCH • ĐÔNG HẢI", "LAUNCH • DONG HAI", "Quái vật đang tiến qua màn mưa", "Hostile coming through the storm"
 end
 
 function Cinematic.shotCount(): number
@@ -179,16 +191,16 @@ function Cinematic.step(
             "Rift repelled • All units hold formation"
         )
     elseif s.status == "Play" then
-        if not st.introDone and s.t < 1.2 and s.mode ~= 9 and not threat then
+        local room = math.min(Cinematic.INTRO, FIRST_BLOW - s.t)
+        if not st.introDone and s.t < 1.2 and room < 0.9 then
+            st.introDone = true -- joined too late for a whole shot
+        elseif not st.introDone and s.t < 1.2 and s.mode ~= 9 and not threat then
             st.introDone = true
             startScene(
                 st,
                 "Intro",
-                2.8,
-                "BẾN 07 • ĐÔNG HẢI",
-                "DOCK 07 • DONG HAI",
-                "Còi báo động vang lên — Quái vật xuất hiện qua màn mưa!",
-                "Harbor sirens blaring — Hostile emerging through the storm!"
+                room,
+                Cinematic.caption(0)
             )
         elseif not st.breakDone and (s.breaks or 0) > st.lastBreaks and not threat and not urgentUi then
             st.breakDone = true

@@ -282,6 +282,27 @@ do
             assert(not (q.Z < -1 and math.abs(q.X / q.Z) < 0.35 and math.abs(q.Y / q.Z) < 0.35), "own chassis fills the window")
         end
     end
+    -- A punch swings the pilot's own arm across the window. The rings must show through it.
+    for _, fist in { "Right", "Left" } do
+        G.place(0, 15, 0, -15)
+        G.act(fist)
+        local swung = false
+        G.run(1, function(i)
+            swung = swung or G.m.action == fist
+            if i % 4 == 0 then
+                local eye = G.cam.CFrame.Position
+                for a = 0, 350, 10 do
+                    local p = V(G.m.x + math.cos(math.rad(a)) * 30, 2.4, G.m.z + math.sin(math.rad(a)) * 30)
+                    if inView(p) then
+                        for _, q in G.chassis() do
+                            assert(not hides(q, eye, p), "the arm covers the attack ring during " .. fist)
+                        end
+                    end
+                end
+            end
+        end)
+        assert(swung, "no punch to look at")
+    end
     -- A rematch starts outside again.
     local old = G.s
     assert(G.cam.FieldOfView == 76, "the check below needs the cockpit to be on")

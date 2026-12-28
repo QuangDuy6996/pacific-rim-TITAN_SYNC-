@@ -100,6 +100,12 @@ return function(M: any)
         return false, M.clamp((q - half) / (2 * PI - 2 * half), 0, 1)
     end
 
+    -- The phase at which a foot that carries the weight stands `ahead` of its hip, along the travel.
+    local function stancePhase(side: number, ahead: number, stride: number, duty: number): number
+        local done = M.clamp((stride - ahead) / (2 * stride), 0, 1)
+        return PI * (1 - duty) + 2 * PI * duty * done + (if side > 0 then 0 else PI)
+    end
+
     local function leave(f: Foot, late: number)
         f.planted = false
         f.fromX, f.fromZ, f.fromYaw, f.fromLift = f.x, f.z, f.yaw, f.lift
@@ -206,16 +212,20 @@ return function(M: any)
         local duty = M.lerp(0.56, set.duty, g.pace)
         local spread = set.spread + wide
         local left, right = g.feet[-1], g.feet[1]
+        -- A foot already in the air comes down in good time even while the chassis slows to a stop.
+        local flow = if left.planted and right.planted then speed else math.max(speed, set.top * 0.3)
+        -- How far the chassis travels while a foot is down. In the air it travels (1 - duty) / duty times as far.
+        local travel = 2 * stride * (if flow > 0 then speed / flow else 0)
 
         if g.moving and not g.air then
             if not was or flew then
-                -- The foot further behind goes first, at once.
+                -- The foot further behind goes first, at once. The other one already carries the weight, so the
+                -- cycle starts as far into its stance as it stands behind the best spot for landing.
                 local bl = (left.x - x) * g.dirX + (left.z - z) * g.dirZ
                 local br = (right.x - x) * g.dirX + (right.z - z) * g.dirZ
-                g.phase = -PI * (1 - duty) + (if br <= bl then 0 else PI)
+                local side = if br <= bl then -1 else 1
+                g.phase = stancePhase(side, math.max(0, bl, br), set.stride, set.duty) - 0.02
             else
-                -- A foot already in the air comes down in good time even while the chassis slows to a stop.
-                local flow = if left.planted and right.planted then speed else math.max(speed, set.top * 0.3)
                 g.phase = (g.phase + PI * flow * duty / stride * step) % (2 * PI)
             end
         end
@@ -249,13 +259,20 @@ return function(M: any)
                 local swinging, u = Gait.cycle(side, g.phase, duty)
                 if f.timer > 0 then
                     -- A step of its own: settling after a stop, turning on the spot, catching up.
-                    f.timer = math.min(1, f.timer + step / f.span)
-                    local lead = if g.moving then own * 0.7 else side * wide * 1.4
+                    local due = f.timer + step / f.span
+                    f.timer = math.min(1, due)
+                    local lead = if g.moving then own * 0.7 + speed * f.span * (1 - due) else side * wide * 1.4
                     local ax = if g.moving then g.dirX else fx
                     local az = if g.moving then g.dirZ else fz
                     carry(f, hipX + ax * lead, hipZ + az * lead, heading, f.timer, set.lift * (if g.moving then 0.7 else 0.42))
                     if f.timer >= 1 then
                         land(g, f, math.max(0.3, g.pace))
+                        if g.moving and other.planted then
+                            -- The cycle goes on from this landing. Otherwise the foot could miss its turn to lift
+                            -- and trail far behind.
+                            local ahead = (f.x - hipX) * g.dirX + (f.z - hipZ) * g.dirZ
+                            g.phase = stancePhase(side, ahead, stride, duty) % (2 * PI)
+                        end
                     end
                 elseif g.moving then
                     if f.planted then
@@ -271,7 +288,10 @@ return function(M: any)
                     end
                     if not f.planted and f.timer <= 0 then
                         local k = if swinging then M.clamp((u - f.late) / math.max(0.05, 1 - f.late), 0, 1) else 1
-                        carry(f, hipX + g.dirX * own, hipZ + g.dirZ * own, heading, k, set.lift * M.lerp(0.5, 1, g.pace) * (if side > 0 then limp else 1))
+                        -- Aim at where the hip will be, or was a part of a frame ago, when the foot comes down:
+                        -- it is at rest over its spot by then.
+                        local lead = own + travel * (if swinging then (1 - u) * (1 - duty) / duty else -u)
+                        carry(f, hipX + g.dirX * lead, hipZ + g.dirZ * lead, heading, k, set.lift * M.lerp(0.5, 1, g.pace) * (if side > 0 then limp else 1))
                         tilt = if k < 0.45 then -0.34 * (1 - M.smoothStep(k / 0.45)) else 0.12 * M.smoothStep((k - 0.45) / 0.55)
                         if k >= 1 then
                             land(g, f, g.pace)
