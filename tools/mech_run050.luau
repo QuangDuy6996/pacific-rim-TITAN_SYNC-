@@ -1,0 +1,138 @@
+-- Runs the real motion code without the engine, records it for tools/mech_reel050.py and measures it.
+-- lune run tools/mech_run050 <model> <script> <out.json|-> [frames a second]
+local rb, fs, process, serde, luau = require("@lune/roblox"), require("@lune/fs"), require("@lune/process"), require("@lune/serde"), require("@lune/luau")
+local Lib = {}
+function Lib.load(name, requires)
+    local env = { Vector3 = rb.Vector3, CFrame = rb.CFrame, script = { Parent = setmetatable({}, { __index = function(_, k) return k end }) } }
+    env.require = function(k) return requires and requires[k] or Lib.load(k, requires) end
+    return luau.load(fs.readFile(`src/client/{name}.luau`), { environment = env, debugName = name, codegenEnabled = true })()
+end
+Lib.scale = 27 / 79.299
+function Lib.spec(name)
+    return serde.decode("json", fs.readFile(`assets_local/game/{name}/mech.json`))
+end
+-- The pilot: a target speed and heading with limits, as a server would move a mech.
+function Lib.pilot()
+    local p = { x = 0, z = 0, yaw = 0, speed = 0, want = 0, rate = 0, turn = 0, accel = 7, side = 0 }
+    function p.step(h)
+        p.speed += math.clamp(p.want - p.speed, -p.accel * 1.3 * h, p.accel * h)
+        p.rate += math.clamp(p.turn - p.rate, -3 * h, 3 * h)
+        p.yaw += p.rate * h
+        p.x -= math.sin(p.yaw) * p.speed * h
+        p.z -= math.cos(p.yaw) * p.speed * h
+    end
+    return p
+end
+-- { {at, function(p, L, moves)} ... }, seconds
+Lib.scripts = {
+    show = { long = 17.6, { 1.0, function(p) p.want = 7.4 end }, { 7.0, function(p) p.want = 0 end }, { 9.0, function(p) p.turn = -0.95 end }, { 10.34, function(p) p.turn = 0 end },
+        { 11.6, function(p) p.guard = true end }, { 13.0, function(p) p.guard = false end }, { 13.2, function(_, L, M) L:play(M.Heavy) end } },
+    walk = { long = 9, { 0.6, function(p) p.want = 7.4 end }, { 7.6, function(p) p.want = 0 end } },
+    fast = { long = 9, { 0.6, function(p) p.want = 14 end }, { 6.6, function(p) p.want = 0 end } },
+    turns = { long = 12, { 0.5, function(p) p.turn = 1.1 end }, { 1.95, function(p) p.turn = 0 end }, { 3.2, function(p) p.turn = -1.1 end }, { 6.1, function(p) p.turn = 0 end }, { 7.2, function(p) p.want = 7 p.turn = 0.5 end }, { 10, function(p) p.want = 0 p.turn = 0 end } },
+}
+function Lib.run(name, script, rate, each, style)
+    local Loco = Lib.load("HeavyLocomotion")
+    local Moves, Styles = Lib.load("MechMoves"), Lib.load("MechStyles")
+    local L = Loco.new(Lib.spec(name), style or Styles[name], Lib.scale, 0, 0, 0)
+    local p, at, plan = Lib.pilot(), 1, Lib.scripts[script]
+    local t = 0
+    while t < plan.long - 1e-6 do
+        local dt = if type(rate) == "function" then rate(t) else 1 / rate
+        while plan[at] and t >= plan[at][1] do
+            plan[at][2](p, L, Moves)
+            at += 1
+        end
+        local parts = math.ceil(dt * 240)
+        for _ = 1, parts do p.step(dt / parts) end
+        local pose = L:step(dt, { x = p.x, z = p.z, yaw = p.yaw, guard = p.guard })
+        t += dt
+        each(t, L, pose, p)
+        table.clear(L.events)
+    end
+    return L
+end
+function Lib.measure(name, script, rate, style)
+    local r = { slide = 0, under = 0, jump = 0, knee = 0, stretch = 0, steps = 0, nan = false, peak = 0 }
+    local held, last = {}, {}
+    local lastT = 0
+    Lib.run(name, script, rate, function(t, L, pose, _)
+        for i, q in L.limbs do
+            -- the point that carries: heel while the toe is up, ball while the heel is up
+            local foot = pose[q.foot]
+            local pivot = if q.shown < -1e-4 then rb.Vector3.new(0, 0, q.ball.Z) else q.heel
+            local p = foot * (pivot - q.ankle)
+            local sole = math.min((foot * (rb.Vector3.new(0, 0, q.ball.Z) - q.ankle)).Y, (foot * (q.heel - q.ankle)).Y)
+            r.under = math.max(r.under, -sole)
+            if not q.swing then
+                local kind = q.shown < -1e-4
+                local h = held[i]
+                if h and h.kind == kind and h.steps == q.pos then
+                    r.slide = math.max(r.slide, ((p - h.p) * rb.Vector3.new(1, 0, 1)).Magnitude)
+                else
+                    held[i] = { p = p, kind = kind, steps = q.pos }
+                end
+            else
+                held[i] = nil
+            end
+            local a, b = pose[q.root].Position, pose[q.knee].Position
+            local c = foot.Position
+            r.stretch = math.max(r.stretch, math.abs((c - b).Magnitude - q.b), math.abs((b - a).Magnitude - q.a))
+            local mid = (a + c) / 2
+            local fwd = (pose.Pelvis.LookVector + foot.LookVector)
+            r.knee = math.min(r.knee, (b - mid):Dot(fwd) * -q.pole)
+        end
+        for _, e in L.events do
+            if e.kind == "step" then r.steps += 1 end
+        end
+        for joint, cf in pose do
+            local p = cf.Position
+            if p.X ~= p.X or math.abs(p.X) > 1e4 then r.nan = true end
+            local was = last[joint]
+            if was then
+                local v = (p - was).Magnitude / (t - lastT)
+                r.peak = math.max(r.peak, v)
+            end
+        end
+        for joint, cf in pose do last[joint] = cf.Position end
+        lastT = t
+    end, style)
+    return r
+end
+if process.args[1] and process.args[1] ~= "lib" then
+    local name, script, out = process.args[1], process.args[2], process.args[3]
+    local rate = tonumber(process.args[4]) or 30
+    if out ~= "-" then
+        local frames, order = {}, nil
+        Lib.run(name, script, rate * 2, function(_, L, pose, p)
+            Lib.odd = not Lib.odd
+            for _, e in L.events do
+                Lib.note = Lib.note or {}
+                table.insert(Lib.note, { e.kind, e.at and { e.at.X, e.at.Y, e.at.Z } or {}, e.force or 0, e.side })
+            end
+            if Lib.odd then return end
+            if not order then
+                order = {}
+                for j in pose do table.insert(order, j) end
+                table.sort(order)
+            end
+            local row = {}
+            for i, j in order do
+                local c = { pose[j]:GetComponents() }
+                for k = 1, 12 do c[k] = math.round(c[k] * 1e4) / 1e4 end
+                row[i] = c
+            end
+            local feet = {}
+            for i, q in L.limbs do
+                feet[i] = { q.pos.X, q.pos.Y, q.pos.Z, if q.swing then 1 else 0, math.round(q.load * 100) / 100 }
+            end
+            table.insert(frames, { j = row, feet = feet, at = { p.x, p.z, p.yaw }, events = Lib.note })
+            Lib.note = nil
+        end)
+        fs.writeFile(out, serde.encode("json", { model = name, script = script, scale = Lib.scale, rate = rate, joints = order, frames = frames }))
+        print("frames", #frames)
+    end
+    local r = Lib.measure(name, script, 60)
+    print(string.format("%s %s: steps %d, slide %.4f, under ground %.4f, knee back %.4f, stretch %.4f, fastest joint %.1f, nan %s", name, script, r.steps, r.slide, r.under, r.knee, r.stretch, r.peak, tostring(r.nan)))
+end
+return Lib

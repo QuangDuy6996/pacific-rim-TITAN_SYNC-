@@ -28,6 +28,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from mech_defs050 import MECHS  # noqa: E402
 SET = MECHS[NAME]
 SOFT = SET.get("soft", False)
+APART = ("Sword", "Blade")
 TABLE = SET["bones"]
 
 bpy.context.preferences.filepaths.save_version = 0
@@ -451,7 +452,12 @@ for level, meshes in enumerate(lods):
                 u[:, :, 1] = 1 - y - size + u[:, :, 1] * size
             else:
                 look_ = mat
-            bins.setdefault(look_, []).append((co[lv[pick.ravel()]], nor[pick.ravel()], u.reshape(-1, 2), w[lv[pick.ravel()]], wi[lv[pick.ravel()]]))
+            held = wi[lv[pick.ravel()]].reshape(-1, 3, 4)[:, 0, 0]
+            for tag in ("",) + APART:  # a weapon is a mesh of its own, so the game can hide it
+                own = np.isin(held, [i for j, i in joints.items() if j[:-2] == tag]) if tag else ~np.isin(held, [i for j, i in joints.items() if j[:-2] in APART])
+                if own.any():
+                    c = np.repeat(own, 3)
+                    bins.setdefault(look_ + (f"@{tag}" if tag else ""), []).append((co[lv[pick.ravel()]][c], nor[pick.ravel()][c], u.reshape(-1, 2)[c], w[lv[pick.ravel()]][c], wi[lv[pick.ravel()]][c]))
     blob, rows = bytearray(), []
     col = bpy.data.collections.new(f"{NAME}_LOD{level}")
     scene.collection.children.link(col)
@@ -489,7 +495,7 @@ for level, meshes in enumerate(lods):
             me.uv_layers.new(name="UV").uv.foreach_set("vector", U[c].astype(np.float32).ravel())
             me.shade_smooth()
             me.normals_split_custom_set(N[c].tolist())
-            me.materials.append(looks[look_])
+            me.materials.append(looks[look_.split("@")[0]])
             o = bpy.data.objects.new(me.name, me)
             col.objects.link(o)
             for j in order:

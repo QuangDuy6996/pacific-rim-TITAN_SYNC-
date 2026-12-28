@@ -1,0 +1,184 @@
+--!strict
+-- Builds one of the converted models on this client and lets a pose from HeavyLocomotion move it.
+-- One skinned MeshPart per material, so a whole mech costs a handful of draws. Nothing is uploaded: mesh and pictures come
+-- from data in the place (Studio copies only). A released game would put imported MeshParts with the same bones here instead.
+local Assets, Codec, Http = game:GetService("AssetService"), game:GetService("EncodingService"), game:GetService("HttpService")
+local V, F = Vector3.new, CFrame.new
+local Body = {}
+Body.__index = Body
+
+local function read(folder: Instance): buffer
+    local n = folder:GetAttribute("Count") :: number
+    local text = table.create(n)
+    for i = 1, n do
+        text[i] = (folder:WaitForChild(tostring(i)) :: StringValue).Value
+    end
+    local packed = Codec:Base64Decode(buffer.fromstring(table.concat(text)))
+    return Codec:DecompressBuffer(packed, Enum.CompressionAlgorithm.Zstd)
+end
+
+function Body.spec(data: Instance): any
+    return Http:JSONDecode((data:WaitForChild("Spec") :: StringValue).Value)
+end
+
+-- data: the model's folder. level: 0..2. Yields; gives up quietly when stop() turns true.
+function Body.build(data: Instance, scale: number, level: number, stop: () -> boolean): any
+    local spec = Body.spec(data)
+    local self: any = setmetatable({ spec = spec, scale = scale, parts = {}, loose = {}, made = {}, skins = {}, model = Instance.new("Model"), triangles = 0, bones = 0, level = level }, Body)
+    self.model.Name = spec.name
+    local raw = read(data:WaitForChild(`lod{level}`))
+    for _, row in spec.lods[level + 1] do
+        local at = row.at
+        local low, high = V(1e9, 1e9, 1e9), V(-1e9, -1e9, -1e9)
+        local points = table.create(row.verts)
+        for i = 1, row.verts do
+            local p = V(buffer.readf32(raw, at), buffer.readf32(raw, at + 4), buffer.readf32(raw, at + 8)) * scale
+            points[i] = p
+            low, high = low:Min(p), high:Max(p)
+            at += 12
+        end
+        local middle = (low + high) / 2
+        local mesh = Assets:CreateEditableMesh() -- charged for the largest size there is until the fixed copy replaces it
+        if not mesh then
+            error(`mesh budget reached at {row.look}`)
+        end
+        local index, weight = at, at + row.verts * 4
+        at += row.verts * 8
+        local ids: { [number]: number }, names = {}, {}
+        local vs = table.create(row.verts)
+        for i = 1, row.verts do
+            local v = mesh:AddVertex(points[i] - middle)
+            vs[i] = v
+            local b, w = {}, {}
+            for k = 0, 3 do
+                local x = buffer.readu8(raw, weight + (i - 1) * 4 + k)
+                if x > 0 then
+                    local j = buffer.readu8(raw, index + (i - 1) * 4 + k)
+                    if not ids[j] then
+                        local name = spec.order[j + 1]
+                        local r = spec.joints[name]
+                        ids[j] = mesh:AddBone({ Name = name, Virtual = false, CFrame = F(V(r[1], r[2], r[3]) * scale - middle) })
+                        table.insert(names, name)
+                    end
+                    table.insert(b, ids[j])
+                    table.insert(w, x / 255)
+                end
+            end
+            mesh:SetVertexBones(v, b)
+            mesh:SetVertexBoneWeights(v, w)
+        end
+        local ns = table.create(row.normals)
+        for i = 1, row.normals do
+            ns[i] = mesh:AddNormal(V(buffer.readi8(raw, at), buffer.readi8(raw, at + 1), buffer.readi8(raw, at + 2)).Unit)
+            at += 3
+        end
+        at = math.ceil(at / 4) * 4
+        local us = table.create(row.uvs)
+        for i = 1, row.uvs do
+            us[i] = mesh:AddUV(Vector2.new(buffer.readf32(raw, at), buffer.readf32(raw, at + 4)))
+            at += 8
+        end
+        local many = row.tris * 12
+        for i = 0, row.tris - 1 do
+            local function pick(from: { number }, base: number): (number, number, number)
+                return from[buffer.readu32(raw, base) + 1], from[buffer.readu32(raw, base + 4) + 1], from[buffer.readu32(raw, base + 8) + 1]
+            end
+            local face = mesh:AddTriangle(pick(vs, at + i * 12))
+            mesh:SetFaceNormals(face, { pick(ns, at + many + i * 12) })
+            mesh:SetFaceUVs(face, { pick(us, at + many * 2 + i * 12) })
+            if i % 4000 == 3999 then
+                task.wait()
+                if stop() then mesh:Destroy() self:Destroy() return nil end
+            end
+        end
+        local fixed = Assets:CreateEditableMeshAsync(Content.fromObject(mesh), { FixedSize = true })
+        mesh:Destroy()
+        table.insert(self.made, fixed)
+        local part = Assets:CreateMeshPartAsync(Content.fromObject(fixed))
+        part.Name, part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch = row.look, true, false, false, false
+        local look, apart = string.match(row.look, "^([^@]+)@?(.*)$")
+        local glow = spec.glow[look]
+        if glow then
+            part.Material, part.Color = Enum.Material.Neon, Color3.new(glow[1], glow[2], glow[3])
+        end
+        local bones = {}
+        for _, name in names do
+            local r = spec.joints[name]
+            local bone = Instance.new("Bone")
+            bone.Name, bone.CFrame = name, F(V(r[1], r[2], r[3]) * scale - middle)
+            bone.Parent = part
+            table.insert(bones, { bone, name, bone.CFrame:Inverse() })
+        end
+        part.Parent = self.model
+        local entry = { part = part, bones = bones, middle = middle }
+        table.insert(self.parts, entry)
+        if apart ~= "" then
+            part.Transparency = 1
+            table.insert(self.loose, part)
+        end
+        self.triangles += row.tris
+        self.bones += #bones
+        task.wait()
+        if stop() then self:Destroy() return nil end
+    end
+    for _, sheet in spec.sheets do
+        local maps: any = {}
+        for kind, slot in { color = "ColorMap", normal = "NormalMap", metal = "MetalnessMap", rough = "RoughnessMap", glow = "EmissiveMask" } do
+            local folder = data:FindFirstChild(`{sheet}_{kind}`)
+            if folder then
+                local pixels = read(folder)
+                local size = Vector2.one * math.sqrt(buffer.len(pixels) / 4)
+                local image = Assets:CreateEditableImage({ Size = size })
+                if not image then
+                    error(`picture budget reached at {folder.Name}`)
+                end
+                image:WritePixelsBuffer(Vector2.zero, size, pixels)
+                maps[slot] = Content.fromObject(image)
+                table.insert(self.made, image)
+                task.wait()
+                if stop() then self:Destroy() return nil end
+            end
+        end
+        local skin = Assets:CreateSurfaceAppearanceAsync(maps)
+        if maps.EmissiveMask then
+            skin.EmissiveStrength = 3
+        end
+        self.skins[tostring(sheet)] = skin
+    end
+    for _, e in self.parts do
+        local skin = self.skins[string.match(e.part.Name, "^[^@]+") :: string]
+        if skin then
+            skin:Clone().Parent = e.part
+        end
+    end
+    return self
+end
+
+-- Lays a pose on every mesh. at: where the body stands, so that the engine culls by the right box.
+function Body:show(pose: any, at: Vector3)
+    for _, e in self.parts do
+        local home = F(at + e.middle)
+        e.part.CFrame = home
+        local back = home:Inverse()
+        for _, b in e.bones do
+            local cf = pose[b[2]]
+            if cf then
+                b[1].Transform = b[3] * (back * cf)
+            end
+        end
+    end
+end
+function Body:weapon(out: number)
+    for _, p in self.loose do
+        p.Transparency = if out > 0.02 then 0 else 1
+    end
+end
+function Body:Destroy()
+    self.model:Destroy()
+    for _, x in self.made do
+        x:Destroy()
+    end
+    table.clear(self.made)
+    table.clear(self.parts)
+end
+return Body

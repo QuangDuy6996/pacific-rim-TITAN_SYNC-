@@ -1,0 +1,119 @@
+--!strict
+-- Dust, spray, sparks and sound that belong to a body. Everything is taken from a fixed pool, so a long fight makes nothing new.
+local Fx = {}
+Fx.__index = Fx
+local V, F, C3 = Vector3.new, CFrame.new, Color3.fromRGB
+local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
+local SPARK = "rbxasset://textures/particles/sparkles_main.dds"
+
+local function emitter(up: Instance, texture: string, color: Color3, size: { number }, life: number, speed: NumberRange, spread: number, fall: number, light: number): ParticleEmitter
+    local e = Instance.new("ParticleEmitter")
+    e.Texture, e.Color, e.Enabled, e.LightEmission = texture, ColorSequence.new(color), false, light
+    e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, size[1]), NumberSequenceKeypoint.new(1, size[2]) })
+    e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.45), NumberSequenceKeypoint.new(1, 1) })
+    e.Lifetime, e.Speed, e.SpreadAngle, e.Acceleration, e.Drag = NumberRange.new(life * 0.6, life), speed, Vector2.new(spread, spread), V(0, fall, 0), 2
+    e.Rotation, e.RotSpeed = NumberRange.new(0, 360), NumberRange.new(-30, 30)
+    e.Parent = up
+    return e
+end
+
+function Fx.new(parent: Instance, less: boolean?): any
+    local self: any = setmetatable({ spots = {}, rings = {}, at = 0, ring = 0, less = less }, Fx)
+    local folder = Instance.new("Folder")
+    folder.Name, folder.Parent = "MechFx", parent
+    self.folder = folder
+    for i = 1, 6 do
+        local p = Instance.new("Part")
+        p.Size, p.Transparency, p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CFrame = V(3, 0.2, 3), 1, true, false, false, false, F(0, -90, 0)
+        p.Parent = folder
+        local sound = Instance.new("Sound")
+        sound.SoundId, sound.RollOffMaxDistance, sound.Volume = "rbxasset://sounds/impact_explosion_03.mp3", 400, 0.5
+        sound.Parent = p
+        self.spots[i] = {
+            part = p, sound = sound,
+            dust = emitter(p, SMOKE, C3(150, 146, 138), { 2.2, 8 }, 1.3, NumberRange.new(5, 14), 80, 2, 0),
+            spray = emitter(p, SMOKE, C3(215, 235, 240), { 1.4, 5 }, 1.0, NumberRange.new(16, 30), 38, -50, 0.2),
+            spark = emitter(p, SPARK, C3(255, 190, 90), { 0.7, 0.1 }, 0.5, NumberRange.new(24, 46), 60, -60, 1),
+        }
+    end
+    for i = 1, 10 do
+        local r = Instance.new("Part")
+        r.Shape, r.Material, r.Anchored, r.CanCollide, r.CanQuery, r.CanTouch, r.Transparency, r.CFrame = Enum.PartType.Cylinder, Enum.Material.SmoothPlastic, true, false, false, false, 1, F(0, -90, 0)
+        r.Color, r.CastShadow = C3(225, 240, 245), false
+        r.Parent = folder
+        self.rings[i] = { part = r, t = 9, long = 1, far = 1, at = V(0, 0, 0) }
+    end
+    return self
+end
+
+local function inside(p: Vector3, box: BasePart?): boolean
+    if not box then
+        return false
+    end
+    local d = box.CFrame:PointToObjectSpace(p)
+    return math.abs(d.X) < box.Size.X / 2 and math.abs(d.Z) < box.Size.Z / 2 and p.Y < box.Position.Y + box.Size.Y / 2
+end
+
+-- Shows what happened and returns how hard the ground shook. water: a box of water, or nil.
+function Fx:events(list: { any }, actor: any, water: BasePart?): number
+    local shake = 0
+    for _, e in list do
+        if e.kind == "step" then
+            self.at = self.at % #self.spots + 1
+            local s = self.spots[self.at]
+            local wet = inside(e.at, water)
+            local y = if wet then (water :: BasePart).Position.Y + (water :: BasePart).Size.Y / 2 else e.at.Y
+            s.part.CFrame = F(e.at.X, y + 0.2, e.at.Z)
+            local many = if self.less then 0.4 else 1
+            if wet then
+                s.spray:Emit(math.floor(26 * e.force * many))
+                for k = 0, 1 do
+                    self.ring = self.ring % #self.rings + 1
+                    local r = self.rings[self.ring]
+                    r.t, r.long, r.far, r.at = -k * 0.22, 1.6, 26 * e.force, V(e.at.X, y + 0.05, e.at.Z)
+                end
+            else
+                s.dust:Emit(math.floor(16 * e.force * many))
+            end
+            s.sound.PlaybackSpeed = (if wet then 0.85 else 0.5) + math.random() * 0.1 - 0.06 * e.force
+            s.sound.Volume = 0.22 + 0.3 * e.force
+            s.sound:Play()
+            shake = math.max(shake, e.force)
+        elseif e.kind == "contact" then
+            local pose, k = actor.loco.pose, if e.side == "L" then "_L" else "_R"
+            local hand = pose["Hand" .. k]
+            if hand then
+                self.at = self.at % #self.spots + 1
+                local s = self.spots[self.at]
+                s.part.CFrame = F(hand.Position)
+                s.spark:Emit(if self.less then 8 else 26)
+                s.dust:Emit(5)
+                s.sound.PlaybackSpeed, s.sound.Volume = 0.8 + math.random() * 0.1, 0.6
+                s.sound:Play()
+            end
+            shake = math.max(shake, 1.6)
+        end
+    end
+    return shake
+end
+
+function Fx:step(dt: number)
+    for _, r in self.rings do
+        if r.t < r.long then
+            r.t += dt
+            local k = math.clamp(r.t / r.long, 0, 1)
+            if r.t >= r.long then
+                r.part.CFrame, r.part.Transparency = F(0, -90, 0), 1
+            elseif r.t > 0 then
+                local d = 3 + r.far * (1 - (1 - k) ^ 2)
+                r.part.Size = V(0.06, d, d)
+                r.part.CFrame = F(r.at) * CFrame.Angles(0, 0, math.pi / 2)
+                r.part.Transparency = 0.72 + 0.28 * k
+            end
+        end
+    end
+end
+function Fx:Destroy()
+    self.folder:Destroy()
+end
+return Fx

@@ -1,0 +1,350 @@
+--!strict
+-- MechLab: a room to look at the six models and how they move. QA only; it is not part of the game's own scripts.
+local Run, Input, Players, Stats = game:GetService("RunService"), game:GetService("UserInputService"), game:GetService("Players"), game:GetService("Stats")
+assert(Run:IsStudio(), "MechLab is a Studio copy")
+local Store = game:GetService("ReplicatedStorage"):WaitForChild("MechLab")
+local Body, Loco, Styles, Moves, Fx = require(Store.MechBody) :: any, require(Store.HeavyLocomotion) :: any, require(Store.MechStyles) :: any, require(Store.MechMoves) :: any, require(Store.MechFx) :: any
+local V, F, C3 = Vector3.new, CFrame.new, Color3.fromRGB
+local SCALE = 27 / 79.299
+local NAMES = { "Gipsy", "Striker", "Atlas", "Hunter", "Leatherback", "Otachi" }
+local TITLES = { "Gipsy Danger", "Striker Eureka", "Atlas Destroyer", "Hunter Vertigo", "Leatherback", "Otachi" }
+local BLOWS: { [string]: { string } } = {
+    mech = { "Heavy", "Jab", "Hook", "Uppercut", "Smash", "Shoulder", "Plasma", "Slash", "Missiles", "Dash", "Land", "Vent", "Overdrive", "Shutdown" },
+    Leatherback = { "Slam", "Swipe", "Charge", "Throw", "Roar", "Pulse", "Collapse" },
+    Otachi = { "Bite", "TailStrike", "TailGrab", "Acid", "WingBeat", "Roar", "Collapse" },
+}
+
+-- ---- the room --------------------------------------------------------------------------------------------------------------
+local room, ground = Instance.new("Folder"), Instance.new("Folder")
+room.Name, ground.Name = "Room", "Ground"
+room.Parent, ground.Parent = workspace, workspace
+local function block(size: Vector3, cf: CFrame, color: Color3, mat: Enum.Material, up: Instance?, shape: string?): BasePart
+    local p = Instance.new(shape or "Part") :: BasePart
+    p.Size, p.CFrame, p.Color, p.Material, p.Anchored = size, cf, color, mat, true
+    p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+    p.Parent = up or room
+    return p
+end
+block(V(500, 4, 700), F(0, -2, -100), C3(112, 116, 120), Enum.Material.Concrete, ground)
+for i = -25, 25 do
+    block(V(0.18, 0.06, 700), F(i * 10, 0.01, -100), if i % 5 == 0 then C3(225, 190, 90) else C3(160, 164, 168), Enum.Material.SmoothPlastic)
+end
+for i = -45, 25 do
+    block(V(500, 0.06, 0.18), F(0, 0.01, i * 10), if i % 5 == 0 then C3(225, 190, 90) else C3(160, 164, 168), Enum.Material.SmoothPlastic)
+end
+-- a slope up, a deck and a slope down on the right; three low steps on the left; a basin behind
+block(V(50, 9, 60), F(90, 4.5, -70) * CFrame.Angles(0, 0, 0), C3(126, 122, 112), Enum.Material.Slate, ground, "WedgePart")
+block(V(50, 9, 60), F(90, 4.5, -10 - 120), C3(126, 122, 112), Enum.Material.Slate, ground)
+block(V(50, 9, 60), F(90, 4.5, -190) * CFrame.Angles(0, math.pi, 0), C3(126, 122, 112), Enum.Material.Slate, ground, "WedgePart")
+for i = 1, 3 do
+    block(V(50, 1.3 * i, 24), F(-90, 0.65 * i, -40 - i * 24), C3(118, 124, 130), Enum.Material.Metal, ground)
+end
+local water = block(V(110, 3.6, 110), F(0, 1.8, 130), C3(38, 92, 108), Enum.Material.Glass)
+water.Transparency, water.CanCollide, water.CanQuery = 0.45, false, false
+for i = 0, 7 do -- houses and boxes whose size the eye knows; 1 stud is about 0.41 m of a mech 65 m tall shown at 1:6 for the lab
+    local h = 14 + (i * 37 % 23)
+    local b = block(V(16, h, 16), F(-150 + (i % 2) * 24, h / 2, -240 + i * 34), C3(150 - i * 6, 146, 140), Enum.Material.Concrete)
+    for f = 1, math.floor(h / 4) do
+        block(V(16.2, 1.4, 14), b.CFrame * F(0, f * 4 - h / 2 - 1, 0), C3(60, 74, 86), Enum.Material.Glass)
+    end
+end
+for i = 0, 5 do
+    block(V(3, 3, 7), F(34 + (i % 2) * 3.2, 1.5 + (i // 4) * 3, -30 - i * 11), if i % 2 == 0 then C3(150, 62, 40) else C3(40, 92, 124), Enum.Material.Metal)
+end
+local dummy = block(V(5, 22, 5), F(0, 11, -160), C3(70, 74, 80), Enum.Material.DiamondPlate)
+local lamp = block(V(5.2, 1, 5.2), F(0, 18, -160), C3(255, 120, 60), Enum.Material.Neon)
+local params = RaycastParams.new()
+params.FilterType, params.FilterDescendantsInstances = Enum.RaycastFilterType.Include, { ground }
+local rays = 0
+local function floor(x: number, z: number): (number, Vector3)
+    rays += 1
+    local hit = workspace:Raycast(V(x, 60, z), V(0, -120, 0), params)
+    if hit then
+        return hit.Position.Y, hit.Normal
+    end
+    return 0, V(0, 1, 0)
+end
+
+-- ---- state -----------------------------------------------------------------------------------------------------------------
+local actor: any, foe: any = nil, nil
+local pilot = { x = 0, z = 0, yaw = 0, speed = 0, rate = 0, side = 0 }
+local speedScale, paused, camera, marks, blowAt, level, demo, busy, info = 1, false, 1, false, 1, 0, nil :: any, false, true
+local CAMERAS = { "Sau vai", "Ngang", "Trước", "Góc thấp", "Tự do" }
+local free = { yaw = 0.6, pitch = -0.2, far = 70 }
+local wanted, serial = 1, 0
+local fx = Fx.new(workspace)
+local sideAt: any = nil
+
+local function make(index: number, x: number, z: number, yaw: number, lod: number, stop: () -> boolean): any
+    local name = NAMES[index]
+    local data = Store.Data:FindFirstChild(name)
+    if not data or not Styles[name] then
+        return nil
+    end
+    local began = os.clock()
+    local body = Body.build(data, SCALE, lod, stop)
+    if not body then
+        return nil
+    end
+    local loco = Loco.new(body.spec, Styles[name], SCALE, x, z, yaw)
+    loco.ground = floor
+    loco:place(x, z, yaw)
+    body:show(loco:step(0, { x = x, z = z, yaw = yaw }), V(x, 0, z))
+    body.model.Parent = workspace
+    print(string.format("MECHLAB built %s lod %d in %.2f s, %d triangles, %d meshes, %d bones", name, lod, os.clock() - began, body.triangles, #body.parts, body.bones))
+    return { body = body, loco = loco, name = name, index = index, blows = BLOWS[name] or BLOWS.mech }
+end
+local function choose(index: number)
+    wanted = index
+    serial += 1
+    local mine = serial
+    busy = true
+    task.spawn(function()
+        local ok, new = pcall(make, index, pilot.x, pilot.z, pilot.yaw, level, function() return mine ~= serial end)
+        if mine ~= serial then
+            return
+        end
+        busy = false
+        if not ok then
+            warn("MECHLAB", new)
+        elseif new then
+            if actor then
+                actor.body:Destroy()
+            end
+            actor, blowAt = new, 1
+        end
+    end)
+end
+local function reset()
+    pilot.x, pilot.z, pilot.yaw, pilot.speed, pilot.rate, pilot.side = 0, 0, 0, 0, 0, 0
+    demo = nil
+    if actor then
+        actor.loco:stop()
+        actor.loco:place(0, 0, 0)
+    end
+end
+
+-- ---- words on the screen -------------------------------------------------------------------------------------------------------
+local gui = Instance.new("ScreenGui")
+gui.Name, gui.IgnoreGuiInset, gui.ResetOnSpawn = "MechLab", true, false
+gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+local text = Instance.new("TextLabel")
+text.Size, text.Position, text.BackgroundColor3, text.BackgroundTransparency = UDim2.fromOffset(330, 236), UDim2.fromOffset(10, 44), C3(8, 14, 20), 0.35
+text.TextColor3, text.TextSize, text.Font, text.TextXAlignment, text.TextYAlignment = C3(220, 235, 240), 13, Enum.Font.RobotoMono, Enum.TextXAlignment.Left, Enum.TextYAlignment.Top
+text.Parent = gui
+local pad = Instance.new("UIPadding")
+pad.PaddingLeft, pad.PaddingTop, pad.Parent = UDim.new(0, 8), UDim.new(0, 6), text
+
+-- ---- markers -----------------------------------------------------------------------------------------------------------------
+local dots: { BasePart } = {}
+for i = 1, 5 do
+    local d = block(V(1.4, 0.25, 1.4), F(0, -50, 0), if i == 5 then C3(80, 200, 255) else C3(255, 70, 50), Enum.Material.Neon)
+    d.CanQuery = false
+    dots[i] = d
+end
+
+-- ---- keys ----------------------------------------------------------------------------------------------------------------------
+local down: { [Enum.KeyCode]: boolean } = {}
+local function blow(name: string, side: string?)
+    if actor and Moves[name] then
+        actor.loco:play(Moves[name], nil, side)
+    end
+end
+local DEMO = {
+    { 0.6, "go", 7.4 }, { 7.0, "go", 0 }, { 8.8, "turn", -0.95 }, { 10.45, "turn", 0 }, { 11.6, "guard", true }, { 13, "guard", false }, { 13.2, "blow", 1 }, { 16, "blow", 2 }, { 17.5, "blow", 3 }, { 20.5, "end" },
+}
+Input.InputBegan:Connect(function(key: InputObject, taken: boolean)
+    if taken then return end
+    local k = key.KeyCode
+    down[k] = true
+    local n = k.Value - Enum.KeyCode.One.Value + 1
+    if n >= 1 and n <= 6 then
+        choose(n)
+    elseif k == Enum.KeyCode.F then
+        if actor then blow(actor.blows[blowAt], if down[Enum.KeyCode.LeftAlt] then "L" else "R") end
+    elseif k == Enum.KeyCode.G then
+        if actor then blowAt = blowAt % #actor.blows + 1 end
+    elseif k == Enum.KeyCode.P then
+        paused = not paused
+    elseif k == Enum.KeyCode.T then
+        speedScale = if speedScale == 1 then 0.5 elseif speedScale == 0.5 then 0.25 else 1
+    elseif k == Enum.KeyCode.C then
+        camera = camera % #CAMERAS + 1
+        sideAt = nil
+    elseif k == Enum.KeyCode.B then
+        marks = not marks
+    elseif k == Enum.KeyCode.L then
+        level = (level + 1) % 3
+        choose(wanted)
+    elseif k == Enum.KeyCode.R then
+        reset()
+    elseif k == Enum.KeyCode.X then
+        if actor then
+            local y = pilot.yaw
+            actor.loco:hit(V(math.sin(y) * 0.8 + math.cos(y) * 0.5, 0, math.cos(y) * 0.8 - math.sin(y) * 0.5), 1)
+        end
+    elseif k == Enum.KeyCode.V then
+        reset()
+        demo = { t = 0, at = 1, go = 0, turn = 0, guard = false }
+    elseif k == Enum.KeyCode.H then
+        info = not info
+        gui.Enabled = info
+    elseif k == Enum.KeyCode.J then -- a second body, to measure two at once
+        if foe then
+            foe.body:Destroy()
+            foe = nil
+        else
+            task.spawn(function()
+                foe = make(5, pilot.x, pilot.z - 60, pilot.yaw + math.pi, level, function() return false end)
+            end)
+        end
+    end
+end)
+Input.InputEnded:Connect(function(key: InputObject)
+    down[key.KeyCode] = nil
+end)
+Input.InputChanged:Connect(function(key: InputObject)
+    if key.UserInputType == Enum.UserInputType.MouseWheel then
+        free.far = math.clamp(free.far - key.Position.Z * 6, 14, 220)
+    elseif key.UserInputType == Enum.UserInputType.MouseMovement and Input:IsMouseButtonPressed(Enum.UserInputType.MouseButton2) then
+        free.yaw -= key.Delta.X * 0.006
+        free.pitch = math.clamp(free.pitch - key.Delta.Y * 0.005, -1.3, 0.35)
+    end
+end)
+
+-- ---- every frame ------------------------------------------------------------------------------------------------------------------
+local cam = workspace.CurrentCamera
+cam.CameraType, cam.FieldOfView = Enum.CameraType.Scriptable, 50
+local focus = V(0, 12, 0)
+local shake, clock, frames, slow, fps, spent = 0, 0, {} :: { number }, 0, 0, 0
+local lastText, kept = 0, 0
+workspace:SetAttribute("Ready", true)
+
+local function drive(dt: number): any
+    local go, turn, guard, blade = 0, 0, false, false
+    if demo then
+        demo.t += dt
+        while DEMO[demo.at] and demo.t >= DEMO[demo.at][1] :: number do
+            local what, value = DEMO[demo.at][2], DEMO[demo.at][3]
+            if what == "blow" then
+                blow(actor.blows[value :: number])
+            elseif what == "end" then
+                demo = nil
+                break
+            else
+                demo[what :: string] = value
+            end
+            demo.at += 1
+        end
+        if demo then
+            go, turn, guard = demo.go, demo.turn, demo.guard
+        end
+    else
+        local fast = if down[Enum.KeyCode.LeftShift] then 14 else 7.4
+        go = (if down[Enum.KeyCode.W] then fast else 0) - (if down[Enum.KeyCode.S] then 5 else 0)
+        turn = (if down[Enum.KeyCode.A] then 1 else 0) - (if down[Enum.KeyCode.D] then 1 else 0)
+        guard = down[Enum.KeyCode.Q] == true
+        blade = down[Enum.KeyCode.E] == true
+    end
+    local act = actor and actor.loco.action
+    if act then
+        go = 0
+        blade = blade or act.move.blade == true
+    end
+    local a = if math.abs(go) > math.abs(pilot.speed) then 7 else 9
+    pilot.speed += math.clamp(go - pilot.speed, -a * dt, a * dt)
+    pilot.rate += math.clamp(turn - pilot.rate, -3 * dt, 3 * dt)
+    pilot.yaw += pilot.rate * dt
+    pilot.x -= math.sin(pilot.yaw) * pilot.speed * dt
+    pilot.z -= math.cos(pilot.yaw) * pilot.speed * dt
+    return { x = pilot.x, z = pilot.z, yaw = pilot.yaw, guard = guard, blade = blade }
+end
+
+Run.RenderStepped:Connect(function(real: number)
+    table.insert(frames, real)
+    if #frames > 240 then
+        table.remove(frames, 1)
+    end
+    local dt = if paused then 0 else math.min(real, 0.1) * speedScale
+    clock += dt
+    rays = 0
+    local began = os.clock()
+    if actor then
+        local loco = actor.loco
+        local pose = loco:step(dt, drive(dt))
+        actor.body:show(pose, V(pilot.x, 0, pilot.z))
+        actor.body:weapon(math.max(loco.deploy.L, loco.deploy.R))
+        shake = math.max(shake, fx:events(loco.events, actor, water))
+        table.clear(loco.events)
+        for i = 1, 5 do
+            local q = loco.limbs[i]
+            local dot = dots[i]
+            if marks and i == 5 then
+                local x, z, w = 0, 0, 0
+                for _, l in loco.limbs do x += l.pos.X * l.load z += l.pos.Z * l.load w += l.load end
+                dot.CFrame = F(x / w, floor(x / w, z / w) + 0.3, z / w)
+            elseif marks and q then
+                dot.CFrame = F(q.pos + V(0, 0.2, 0))
+                dot.Color = if q.swing then C3(90, 90, 90) else C3(255, 70, 50)
+            else
+                dot.CFrame = F(0, -50, 0)
+            end
+        end
+    end
+    if foe then
+        local loco = foe.loco
+        local z = pilot.z - 60
+        foe.at = foe.at or V(pilot.x, 0, z)
+        foe.body:show(loco:step(dt, { x = foe.at.X, z = foe.at.Z, yaw = math.pi }), foe.at)
+        fx:events(loco.events, foe, water)
+        table.clear(loco.events)
+    end
+    spent += (os.clock() - began - spent) * 0.05
+    fx:step(dt)
+
+    local tall = if actor then actor.body.spec.high[2] * SCALE else 27
+    local wide = if actor and actor.name == "Otachi" then 1.5 else 1
+    local base = V(pilot.x, floor(pilot.x, pilot.z), pilot.z)
+    focus = focus:Lerp(base + V(0, tall * 0.5, 0), 1 - math.exp(-6 * math.max(dt, real * 0.2)))
+    local turn = CFrame.Angles(0, pilot.yaw, 0)
+    if camera == 1 then
+        local at = focus + turn * V(9 * wide, tall * 0.42, 36 * wide)
+        cam.CFrame = CFrame.lookAt(at, focus + turn * V(3, 1, -24))
+    elseif camera == 2 then
+        sideAt = sideAt or { at = V(pilot.x + 74 * wide, 13, pilot.z - 24), to = V(pilot.x, 12.5, pilot.z - 24) }
+        if (V(sideAt.to.X, 0, sideAt.to.Z) - V(pilot.x, 0, pilot.z)).Magnitude > 40 then
+            sideAt = nil
+        else
+            cam.CFrame = CFrame.lookAt(sideAt.at, sideAt.to)
+        end
+    elseif camera == 3 then
+        cam.CFrame = CFrame.lookAt(focus + turn * V(-20 * wide, 0, -44 * wide), focus)
+    elseif camera == 4 then
+        cam.CFrame = CFrame.lookAt(base + turn * V(-14 * wide, 2.2, -26 * wide), focus + V(0, 4, 0))
+    else
+        cam.CFrame = F(focus) * CFrame.Angles(0, free.yaw, 0) * CFrame.Angles(free.pitch, 0, 0) * F(0, 0, free.far)
+    end
+    shake *= math.exp(-7 * dt)
+    if camera ~= 2 and shake > 0.01 then
+        cam.CFrame *= CFrame.Angles(math.sin(clock * 41) * shake * 0.004, math.sin(clock * 33) * shake * 0.003, 0)
+    end
+    if os.clock() - lastText > 0.25 then
+        lastText = os.clock()
+        local sorted = table.clone(frames)
+        table.sort(sorted)
+        local sum = 0
+        for _, t in sorted do sum += t end
+        local n = #sorted
+        fps = n / sum
+        local p95, p99 = sorted[math.max(1, math.floor(n * 0.95))] * 1000, sorted[math.max(1, math.floor(n * 0.99))] * 1000
+        local stat = string.format("FPS %.0f   p95 %.1f ms   p99 %.1f ms\nchuyển động + xương %.2f ms   tia %d   bộ nhớ %.0f MB", fps, p95, p99, spent * 1000, rays, Stats:GetTotalMemoryUsageMb())
+        workspace:SetAttribute("Stat", stat)
+        local l = actor and actor.loco
+        text.Text = `{if actor then TITLES[actor.index] else "..."}{if busy then "  (đang dựng)" else ""}\n{stat}\n`
+            .. (if actor then string.format("LOD%d   %d tam giác   %d mesh   %d xương\ntốc độ %.1f   nhịp %.2f s   bước %.1f stud\nđòn (F, đổi G): %s%s", actor.body.level, actor.body.triangles, #actor.body.parts, actor.body.bones, math.abs(pilot.speed), l.T or 0, l.stepLen or 0, actor.blows[blowAt], if l.action then string.format("  %.2f s", l.action.t) else "") else "")
+            .. `\n\n1-6 chọn model   WASD đi   Shift nhanh\nQ đỡ   E vũ khí   X trúng đòn   V tự diễn\nC camera: {CAMERAS[camera]}   T tốc độ {speedScale}x\nP dừng   B chân trụ/trọng tâm   L LOD\nJ thêm Leatherback   R đặt lại   H ẩn bảng`
+    end
+end)
+lamp.CanQuery = false
+dummy.CanQuery = false
+choose(1)
