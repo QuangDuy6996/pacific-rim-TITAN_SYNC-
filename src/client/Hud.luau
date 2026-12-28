@@ -541,8 +541,8 @@ local function make(callback: any, beginHold: any, keyStore: any?)
     local hintBar = panel(hud, 24, 664, 1232, 38, col.cyan, 0.16, 6)
     local hint = label(hintBar, 12, 2, 1208, 34, "", 13, col.light, "center")
 
-    -- Bỏ phiếu Đợt 3
-    local vote = panel(hud, 350, 326, 580, 174, col.amber, 0.05, 10, "top")
+    -- Bỏ phiếu Đợt 3 (y=286..460, tách biệt hoàn toàn khỏi emergency y=488..644)
+    local vote = panel(hud, 350, 286, 580, 174, col.amber, 0.05, 10, "top")
     local vtitle = label(vote, 16, 10, 548, 28, "", 17, col.amber, "center")
     local vtrack = box(vote, 24, 42, 532, 6, col.glass, 0.4, 3)
     local vfill = box(vtrack, 0, 0, 532, 6, col.amber, 0, 3)
@@ -1326,7 +1326,7 @@ local function make(callback: any, beginHold: any, keyStore: any?)
 
         -- Bỏ phiếu Đợt 3
         local wasVoting = vote.Visible
-        vote.Visible = s.voting > t and not state.watch
+        vote.Visible = s.voting > t and not state.watch and not state.menu and not state.signals and not ui.settingsOpen
         if vote.Visible then
             local left = math.max(0, s.voting - t)
             vtitle.Text = TF("voteTitle", math.ceil(left))

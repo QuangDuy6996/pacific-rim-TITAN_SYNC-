@@ -61,14 +61,14 @@ function AnimMath.profile(frameId: number): FrameProfile
 end
 
 function AnimMath.clamp(x: number, lo: number, hi: number): number
-    if x ~= x or x == math.huge or x == -math.huge then
+    if x ~= x then
         return lo
     end
-    if x < lo then
-        return lo
-    end
-    if x > hi then
+    if x == math.huge or x > hi then
         return hi
+    end
+    if x == -math.huge or x < lo then
+        return lo
     end
     return x
 end
@@ -399,10 +399,10 @@ end
 -- Phân bậc LOD theo khoảng cách & chế độ đồ họa:
 -- 0 = Cao (Cinema gần), 1 = Trung bình (xa vừa hoặc đồng đội xa), 2 = Thấp (Lite hoặc rất xa)
 function AnimMath.lodTier(distance: number, lite: boolean, isLocalPlayer: boolean): number
-    if lite then
+    if lite or distance ~= distance or distance == math.huge then
         return 2
     end
-    local d = if distance ~= distance or distance < 0 then 0 else distance
+    local d = if distance < 0 then 0 else distance
     if isLocalPlayer and d < 110 then
         return 0
     end
@@ -416,13 +416,13 @@ end
 
 -- LOD có vùng trễ (hysteresis ±12 studs) tránh nhấp nháy chuyển bậc liên tục tại ranh giới khoảng cách.
 function AnimMath.lodTierHysteresis(distance: number, prevLod: number?, lite: boolean, isLocalPlayer: boolean): number
-    if lite then
+    if lite or distance ~= distance or distance == math.huge then
         return 2
     end
     if prevLod == nil then
         return AnimMath.lodTier(distance, false, isLocalPlayer)
     end
-    local d = if distance ~= distance or distance < 0 then 0 else distance
+    local d = if distance < 0 then 0 else distance
     local band01 = if isLocalPlayer then 110 else 95
     local band12 = 185
     local margin = 12
