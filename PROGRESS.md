@@ -29,3 +29,9 @@ Mục 07. Tái hiện lỗi quá nhiệt ở giây 12,9 kéo dài cơ hội đã
 - Commit 032504e. Tệp: src/server/Battle.luau, src/shared/Config.luau, tests/combat.luau (mới), tools/build.py (thêm combat.luau), BALANCE.md.
 - Đã sửa khi kiểm thử: poise của parry không bao giờ được cộng; né hoàn hảo gần như không kịp Counter Launch; lệnh bấm đầu hitstun bị bỏ.
 - tools/build.py đạt (mô phỏng Luau/Lune, chưa thử Studio). Không đổi giao thức mạng, Reactor hoặc client.
+
+## Claude • Phần B AI quái • 28/12/2026
+- Tệp: src/server/Enemy.luau (mới), Battle.luau, tests/enemy.luau (mới), tools/build.py.
+- Cần Codex lưu ý: Battle nhận thêm tham số Enemy; một dòng trong Host.server.luau và phần require của tests/sim, squad, combat đổi theo. Giao thức Command/Frame và client không đổi.
+- Đã sửa khi kiểm thử: quái sát tường đổi hướng mỗi tick nên rung tại chỗ.
+- tools/build.py đạt. Chi phí bước mô phỏng đo bằng CLI khoảng 5 µs mỗi trận 4 máy, chưa đo trong Studio. Mỗi trận hiện chỉ có một quái chính và một viện binh.

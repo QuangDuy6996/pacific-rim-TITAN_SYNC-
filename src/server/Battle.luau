@@ -1,7 +1,8 @@
 --!strict
 -- Deterministic simulation. Coordinates are X,Z in studs, angles use forward = -Z.
-return function(C: any, R: any)
+return function(C: any, R: any, Enemy: any)
     local B: any = {}
+    local AI = Enemy(C)
     local T = C.tune
     local FT = T.fight
     local PUNCH: { [string]: boolean } = { Left = true, Right = true }
@@ -76,6 +77,7 @@ return function(C: any, R: any)
             poiseAt = 0,
             unblockable = false,
         }
+        AI.init(s, s.enemy)
         s.hazard = nil
         s.respawn = 0
         s.add = nil
@@ -720,90 +722,54 @@ return function(C: any, R: any)
         return ""
     end
     B.hurt = hurt
-    local function enemyStep(s: any, dt: number, a: any)
+    local function enemyStep(s: any, dt: number)
         local e, t = s.enemy, s.t
         local f = C.foes[e.kind]
-        local d = dist(e, a)
         if e.stun > t then
+            e.hopUntil = 0
             return
         end
         if e.state == "Stun" then
             e.state = "Chase"
         end
-        if e.state == "Chase" then
-            local x, z = unit(a.x - e.x, a.z - e.z)
-            e.yaw = math.atan2(x, -z)
-            local r = if e.kind == 2 then 72 elseif e.kind == 3 then 54 else 58
-            if d > 24 and (d > r or t < e.ready) then
-                local step = f.speed * dt * (if e.limp > t then 0.52 else 1)
-                move(e, x * step, z * step)
-                e.step += step / 6
+        if e.state == "Chase" or e.state == "Recover" then
+            local name, a = AI.drive(s, e, dt, rng)
+            if name then
+                AI.wind(s, e, name, a)
             end
-            if (d <= r or (e.kind == 3 and e.phase >= 2)) and t >= e.ready then
-                e.state = "Wind"
-                e.turn += 1
-                e.attack = if e.blocks >= 2
-                    then "Shock"
-                    elseif e.kind == 2 then "Acid"
-                    elseif e.kind == 3 and e.phase >= 2 and e.turn % 2 == 0 then "Dive"
-                    elseif e.kind == 3 and e.tail <= t and e.turn % 3 == 1 then "Tail"
-                    else "Rush"
-                if e.attack == "Shock" then
-                    e.blocks = 0
-                end
-                e.ax = e.x
-                e.az = e.z
-                e.tx = a.x
-                e.tz = a.z
-                if e.attack == "Tail" or e.attack == "Shock" then
-                    e.tx = e.x
-                    e.tz = e.z
-                end
-                e.radius = ({ Shock = 34, Acid = 23, Dive = 29, Tail = 54, Rush = 23 })[e.attack]
-                e.duration = if e.attack == "Dive" or e.attack == "Shock" then 2.3 else 1.65
-                if s.mode == 9 then
-                    e.duration = 2
-                end
-                e.untilAt = t + e.duration
-                if e.attack == "Dive" then
-                    e.state = "Dive"
+            return
+        end
+        if e.attack == "Rush" then
+            local fwd = math.clamp(1 - (e.untilAt - t) / 0.38, 0, 1)
+            e.x = e.ax + (e.tx - e.ax) * fwd * 0.78
+            e.z = e.az + (e.tz - e.az) * fwd * 0.78
+        end
+        if t < e.untilAt then
+            return
+        end
+        if e.attack == "Dive" then
+            e.x = e.tx
+            e.z = e.tz
+        end
+        if e.attack == "Acid" then
+            s.hazard = { x = e.tx, z = e.tz, expire = t + 5 }
+        end
+        local spec = C.attacks[e.attack]
+        for _, m in ipairs(s.mechs :: { any }) do
+            if (m.x - e.tx) ^ 2 + (m.z - e.tz) ^ 2 <= e.radius ^ 2 then
+                if hurt(s, m, f.damage * spec.power, not spec.unblockable) == "dodge" then
+                    dodged(s, m)
                 end
             end
-        elseif e.state == "Recover" then
-            if t >= e.untilAt then
-                e.state = "Chase"
-            end
-        else
-            if e.attack == "Rush" then
-                local fwd = math.clamp(1 - (e.untilAt - t) / 0.38, 0, 1)
-                e.x = e.ax + (e.tx - e.ax) * fwd * 0.78
-                e.z = e.az + (e.tz - e.az) * fwd * 0.78
-            end
-            if t < e.untilAt then
-                return
-            end
-            if e.attack == "Dive" then
-                e.x = e.tx
-                e.z = e.tz
-            end
-            if e.attack == "Acid" then
-                s.hazard = { x = e.tx, z = e.tz, expire = t + 5 }
-            end
-            for _, m in ipairs(s.mechs :: { any }) do
-                if (m.x - e.tx) ^ 2 + (m.z - e.tz) ^ 2 <= e.radius ^ 2 then
-                    if hurt(s, m, f.damage, e.attack ~= "Shock") == "dodge" then
-                        dodged(s, m)
-                    end
-                end
-            end
-            if e.state ~= "Stun" then
-                e.state = "Recover"
-                e.untilAt = t + 1.35
-            end
-            e.ready = t + 3.7 - e.phase * 0.33
-            if e.phase == 3 then
-                e.opened = t + 2.8
-            end
+        end
+        e.unblockable = false
+        if e.state ~= "Stun" then
+            e.state = "Recover"
+            e.untilAt = t + 1.35
+        end
+        e.ready = t + 3.7 - e.phase * 0.33
+        if e.phase == 3 then
+            e.opened = t + 2.8
         end
     end
     local function wave(s: any)
@@ -1035,7 +1001,7 @@ return function(C: any, R: any)
         if e.hp <= 0 then
             wave(s)
         else
-            enemyStep(s, dt, nearest)
+            enemyStep(s, dt)
         end
     end
     function B.rail(s: any)

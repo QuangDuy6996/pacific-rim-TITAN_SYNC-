@@ -1,0 +1,243 @@
+--!strict
+-- Foe decisions only: who to face, where to walk, when to hop away and which blow to
+-- telegraph. Damage stays in Battle. Numbers live in Config.tune.ai, C.foes and C.attacks.
+return function(C: any)
+    local E: any = {}
+    local A = C.tune.ai
+    -- Only swings slow enough to be seen can be hopped; Pin lands before a foe reacts.
+    local SEEN: { [string]: boolean } = { Left = true, Right = true, Finish = true }
+
+    local function dist(a: any, b: any): number
+        return math.sqrt((a.x - b.x) ^ 2 + (a.z - b.z) ^ 2)
+    end
+    local function unit(x: number, z: number): (number, number)
+        local d = math.max(0.001, math.sqrt(x * x + z * z))
+        return x / d, z / d
+    end
+    local function move(e: any, x: number, z: number)
+        e.x = math.clamp(e.x + x, -138, 138)
+        e.z = math.clamp(e.z + z, -147, 147)
+    end
+
+    -- The first foe teaches guarding and the practice room drills it, so both stay predictable.
+    local function drill(s: any): boolean
+        return s.mode == 9 or s.serial == 1
+    end
+
+    function E.init(s: any, e: any)
+        e.target = 0
+        e.think = 0
+        e.plan = "Approach"
+        e.planUntil = 0
+        e.side = if s.serial % 2 == 0 then 1 else -1
+        e.repeats = 0
+        e.habit = 0
+        e.evadeAt = 0
+        e.hopUntil = 0
+        e.hx, e.hz = 0, 0
+        e.far = 0
+        e.retreated = false
+        e.shockAt = 0
+        e.lastAttack = s.t
+    end
+
+    -- Re-scored a few times a second: threat drawn by damage, distance and wounded chassis.
+    function E.target(s: any, e: any): any
+        local t = s.t
+        local current = s.mechs[e.target]
+        if current and current.hp > 0 and t < e.think then
+            return current
+        end
+        e.think = t + A.retarget
+        local best: any, at, score = nil, 0, -math.huge
+        for i, m in ipairs(s.mechs :: { any }) do
+            if m.hp > 0 then
+                local v = m.threat * A.threat
+                    - dist(e, m)
+                    + (if m.hp < m.max * 0.35 then A.weak else 0)
+                    + (if i == e.target then A.sticky else 0)
+                if v > score then
+                    best, at, score = m, i, v
+                end
+            end
+        end
+        e.target = at
+        return best
+    end
+
+    -- A foe reads a wind-up only after it has been visible for A.react seconds.
+    local function evade(s: any, e: any, rng: (any) -> number)
+        local t = s.t
+        if drill(s) or t < e.evadeAt or e.state ~= "Chase" then
+            return
+        end
+        for _, m in ipairs(s.mechs :: { any }) do
+            if m.pending and SEEN[m.action] and m.read ~= m.start and t - m.start >= A.react and dist(e, m) < 40 then
+                m.read = m.start
+                local chance = C.foes[e.kind].evade + math.min(e.habit, A.habitCap) * A.adapt
+                e.habit += 1
+                if rng(s) < chance then
+                    local ax, az = unit(e.x - m.x, e.z - m.z)
+                    -- Turn the hop inward when the preferred side runs into the arena wall.
+                    if math.abs(e.x - az * e.side * A.hop) > 138 or math.abs(e.z + ax * e.side * A.hop) > 147 then
+                        e.side = -e.side
+                    end
+                    local hx, hz = unit(ax * 0.8 - az * e.side * 0.6, az * 0.8 + ax * e.side * 0.6)
+                    local speed = A.hop / A.hopTime * (if e.limp > t then 0.52 else 1)
+                    e.hx, e.hz = hx * speed, hz * speed
+                    e.hopUntil = t + A.hopTime
+                    e.evadeAt = t + A.evadeCd
+                    return
+                end
+            end
+        end
+    end
+
+    -- Picks a blow that can plausibly connect, avoiding the same one over and over.
+    function E.choose(s: any, e: any, d: number, rng: (any) -> number): string?
+        local t = s.t
+        local f = C.foes[e.kind]
+        local near = d <= f.reach or (e.kind == 3 and e.phase >= 2)
+        if not near then
+            -- Kited for too long: commit to the gap closer from any range.
+            return if t - e.lastAttack > A.stuckReset then f.moves[1] else nil
+        end
+        if e.blocks >= 2 and t >= e.shockAt and d <= C.attacks.Shock.radius + 24 then
+            return "Shock"
+        end
+        if e.kind == 3 and e.phase >= 2 and e.turn % 2 == 1 then
+            return "Dive"
+        end
+        if drill(s) then
+            return f.moves[1]
+        end
+        local names: { string }, weights: { number }, total = {}, {}, 0
+        for _, name in ipairs(f.moves :: { string }) do
+            local spec = C.attacks[name]
+            local usable = (not spec.self or d <= spec.radius + 4) and (name ~= "Tail" or e.tail <= t)
+            if usable then
+                local w = 1
+                if name == e.attack then
+                    w = if e.repeats >= A.repeatCap then 0 else A.repeatPenalty
+                end
+                table.insert(names, name)
+                table.insert(weights, w)
+                total += w
+            end
+        end
+        if total <= 0 then
+            return names[1] or f.moves[1]
+        end
+        local pick = rng(s) * total
+        for i, name in ipairs(names) do
+            pick -= weights[i]
+            if pick <= 0 and weights[i] > 0 then
+                return name
+            end
+        end
+        return names[#names]
+    end
+
+    -- Commits to a wind-up. The telegraph the client draws comes from these fields.
+    function E.wind(s: any, e: any, name: string, a: any)
+        local t = s.t
+        local spec = C.attacks[name]
+        e.repeats = if name == e.attack then e.repeats + 1 else 1
+        e.attack = name
+        e.turn += 1
+        e.lastAttack = t
+        e.far = 0
+        if name == "Shock" then
+            e.blocks = 0
+            e.shockAt = t + A.shockCd
+        end
+        e.unblockable = spec.unblockable == true
+        e.ax, e.az = e.x, e.z
+        e.tx = if spec.self then e.x else a.x
+        e.tz = if spec.self then e.z else a.z
+        e.radius = spec.radius
+        e.duration = if s.mode == 9 then 2 else spec.wind
+        e.untilAt = t + e.duration
+        e.state = if name == "Dive" then "Dive" else "Wind"
+    end
+
+    -- Movement for the Chase and Recover states. Returns a move name once one should start.
+    function E.drive(s: any, e: any, dt: number, rng: (any) -> number): (string?, any)
+        local t = s.t
+        local f = C.foes[e.kind]
+        local a = E.target(s, e)
+        if not a then
+            return nil, nil
+        end
+        e.habit = math.max(0, e.habit - A.habitDecay * dt)
+        if t < e.hopUntil then
+            move(e, e.hx * dt, e.hz * dt)
+            return nil, a
+        end
+        evade(s, e, rng)
+        local d = dist(e, a)
+        local x, z = unit(a.x - e.x, a.z - e.z)
+        e.yaw = math.atan2(x, -z)
+        local speed = f.speed * (if e.limp > t then 0.52 else 1)
+        local function walk(dx: number, dz: number, mult: number)
+            -- A wall turns the blocked part of the step into a slide; only a corner flips sides.
+            local bx = math.abs(e.x) >= 137 and e.x * dx > 0
+            local bz = math.abs(e.z) >= 146 and e.z * dz > 0
+            if bx and bz then
+                e.side = -e.side
+                dx, dz = -dx, -dz
+            elseif bx then
+                dx, dz = 0, if dz < 0 then -1 else 1
+            elseif bz then
+                dx, dz = if dx < 0 then -1 else 1, 0
+            end
+            local step = speed * mult * dt
+            move(e, dx * step, dz * step)
+            e.step += math.sqrt(dx * dx + dz * dz) * step / 6
+        end
+        if e.state == "Recover" then
+            -- Circle at its preferred range: open to punishment, but not standing still.
+            local radial = math.clamp((d - f.orbit) / 10, -1, 1)
+            walk(x * radial - z * e.side * A.strafe, z * radial + x * e.side * A.strafe, 0.8)
+            if t >= e.untilAt then
+                e.state = "Chase"
+            end
+            return nil, a
+        end
+        if not e.retreated and e.kind ~= 3 and not drill(s) and e.hp <= e.max * A.retreatHp then
+            e.retreated = true
+            e.plan = "Retreat"
+            e.planUntil = t + A.retreatTime
+        end
+        if e.plan == "Retreat" then
+            if t >= e.planUntil or d >= A.retreatRange then
+                e.plan = "Approach"
+                e.ready = math.max(e.ready, t + 0.4)
+            else
+                -- Back off sideways; never drift toward the harbour core at the south end.
+                local bx, bz = -x - z * e.side * A.strafe, -z + x * e.side * A.strafe
+                walk(bx, if e.z > 70 then math.min(0, bz) else bz, 1)
+                return nil, a
+            end
+        end
+        if t >= e.ready then
+            local name = E.choose(s, e, d, rng)
+            if name then
+                return name, a
+            end
+        end
+        if d > f.reach then
+            e.far += dt
+        else
+            e.far = 0
+        end
+        if d > 24 and (d > f.orbit or t < e.ready) then
+            walk(x, z, if e.far > A.patience then A.slip else 1)
+        elseif d > 24 then
+            walk(-z * e.side, x * e.side, A.strafe)
+        end
+        return nil, a
+    end
+
+    return E
+end

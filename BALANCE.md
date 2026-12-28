@@ -18,3 +18,10 @@ Với 10.000 DAU, seed 17, điều kiện thường ngày 90, kịch bản tiêu
 - Đòn nặng không đỡ đẩy lùi 6 studs và khựng 0,3 giây. Đỡ thường chỉ bị đẩy 3 studs.
 - Parry hồi 10 pin, giảm 8 nhiệt, +35 poise. Né hoàn hảo hồi 10 pin, +5 Sync, bỏ phần hồi lướt và mở cửa sổ phản công 0,9 giây. Cửa sổ Counter Launch tính lúc bấm.
 - Poise đầy thì quái loạng choạng, cắt đòn đang vung. Boss khó ghìm hơn (thời gian ×0,5, miễn khống chế 5 giây).
+
+## AI quái (Config.tune.ai, C.foes, C.attacks)
+- Chọn mục tiêu mỗi 0,5 giây theo sát thương gây ra, khoảng cách, máy yếu máu, có độ bám mục tiêu cũ.
+- Mỗi quái có ít nhất hai đòn (húc/cắn, nhổ/quật, húc/đuôi/đập). Không lặp một đòn quá hai lần. Mọi đòn báo trước ít nhất 1,15 giây.
+- Né nhảy: chỉ phản ứng với cú đấm đã hiện 0,2 giây, tối đa một lần mỗi 5 giây, tỷ lệ tăng nhẹ nếu người chơi đấm lặp. Ghìm và đấm thứ hai trong chuỗi khó né.
+- Dưới 30% HP quái thường lùi một lần trong 2 giây. Bị kéo chạy quá 2,5 giây thì tăng tốc, quá 5 giây không đánh được thì húc từ xa.
+- Quái mở đầu và phòng tập không né, không lùi, chỉ dùng đòn cơ bản để giữ bài học đỡ.
