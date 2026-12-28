@@ -1256,6 +1256,9 @@ local function make(callback: any, beginHold: any)
     return {
         paint = paint,
         step = step,
+        reduceFx = function(): boolean
+            return ui.reduceFx
+        end,
         axis = function()
             return axis
         end,

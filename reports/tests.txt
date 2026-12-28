@@ -1,5 +1,5 @@
 $ luau-compile --null src/client/AnimMath.luau src/client/Effects.luau src/client/Highlights.luau src/client/Hud.luau src/client/HudLocale.luau src/client/HudTheme.luau src/client/HudTutorial.luau src/client/Play.client.luau src/client/Port.luau src/client/Rig.luau src/server/Battle.luau src/server/Host.server.luau src/server/Inventory.luau src/server/Journal.luau src/server/Operations.luau src/server/Profiles.luau src/server/Reactor.luau src/server/Season.luau src/shared/Config.luau
-Compiled 5 KLOC into 196 KB bytecode (read 0.00s, parse 0.01s, compile 0.01s)
+Compiled 6 KLOC into 207 KB bytecode (read 0.00s, parse 0.00s, compile 0.01s)
 
 $ luau-analyze src/client/Highlights.luau src/server/Battle.luau src/server/Inventory.luau src/server/Journal.luau src/server/Reactor.luau src/server/Season.luau src/shared/Config.luau
 
@@ -41,7 +41,7 @@ PASS Solo keyboard hold, focus cancellation, re-hold and release
 PASS unattended defeat + report
 PASS preserved Solo hold on rejoin, immediate G release before Heartbeat
 PASS dual pairing, cross-seat damage, NaN rejection, dropout and rejoin
-Win 5 +120 CR  /  Common  B 423.0000000001209
+Win 5 +120 CR  /  Common  C 423.0000000001209
 PASS five-wave client/server bridge, reward receipt, rematch
 
 $ lune run tools/stage
@@ -55,5 +55,5 @@ PASS Solo keyboard hold, focus cancellation, re-hold and release
 PASS unattended defeat + report
 PASS preserved Solo hold on rejoin, immediate G release before Heartbeat
 PASS dual pairing, cross-seat damage, NaN rejection, dropout and rejoin
-Win 5 +120 CR  /  Common  A 423.0000000001209
+Win 5 +120 CR  /  Rare  A 423.0000000001209
 PASS five-wave client/server bridge, reward receipt, rematch

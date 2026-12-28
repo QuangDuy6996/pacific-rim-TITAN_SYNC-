@@ -8,7 +8,8 @@ RS:WaitForChild("Frame")
 local W = require(script.Parent.Port)
 local rig = require(script.Parent.Rig)
 local make = require(script.Parent.Hud)
-local V, F = Vector3.new, CFrame.new
+local AnimMath = require(script.Parent.AnimMath)
+local V, F, A = Vector3.new, CFrame.new, CFrame.Angles
 local port = W.build()
 local effects = require(script.Parent.Effects)()
 local cam = workspace.CurrentCamera :: Camera
@@ -280,8 +281,9 @@ local flare = W.box(workspace, V(1, 1, 1), F(0, -20, 0), Color3.fromHex("ffc958"
 local hitTime = 0
 local lastHit = -1
 local flash = 0
-local function view(pos: Vector3, focus: Vector3, fov: number, dt: number, fast: boolean?)
-    local cf = CFrame.lookAt(pos, focus)
+local trauma = AnimMath.traumaNew()
+local function view(pos: Vector3, focus: Vector3, fov: number, dt: number, fast: boolean?, roll: number?)
+    local cf = CFrame.lookAt(pos, focus) * A(0, 0, roll or 0)
     cam.CameraType = Enum.CameraType.Scriptable
     cam.CFrame = cam.CFrame:Lerp(cf, if fast then 1 else 1 - math.exp(-dt * 8))
     cam.Focus = F(focus)
@@ -356,7 +358,12 @@ local function update(dt: number)
         lastClock = clock
     end
     local t = s.t + math.min(0.1, clock - lastClock)
-    effects(m, e, clock, state.lite)
+    local reduceFx = hud ~= nil and hud.reduceFx ~= nil and hud.reduceFx()
+    local impulse = effects(m, e, clock, state.lite, s, reduceFx)
+    if impulse > 0 and not state.watch then
+        AnimMath.traumaAdd(trauma, impulse)
+    end
+    local sx, sy, sroll = AnimMath.traumaStep(trauma, dt, state.lite or reduceFx or state.watch)
     local center = V(m.x, 14, m.z)
     local target = V(e.x, if e.kind == 3 then 16 else 9, e.z)
     if m.target == 2 then
@@ -392,7 +399,7 @@ local function update(dt: number)
             flash = clock + 0.24
         end
     end
-    local freeze = if not state.lite and clock < hitTime then 0.001 else dt
+    local freeze = if not state.lite and not reduceFx and clock < hitTime then 0.001 else dt
     if not state.lite or clock - prev >= 1 / 45 then
         prev = clock
         for i, b in ipairs(s.mechs :: { any }) do
@@ -425,19 +432,19 @@ local function update(dt: number)
     else
         flare.Transparency = 1
     end
-    local kick = if state.lite then 0 else math.max(0, flash - clock) * 9
+    local shakeVec = right * sx + V(0, sy, 0)
     if state.cockpit and not state.watch then
-        local eye = center + V(0, 8, 0) + facing * 6
-        view(eye, eye + facing * 40 + V(0, -5, 0), 82, dt, true)
+        local eye = center + V(0, 8, 0) + facing * 6 + shakeVec * 0.45
+        view(eye, eye + facing * 40 + V(0, -5, 0), 82, dt, true, sroll * 0.6)
     else
         local radius = math.clamp(dir.Magnitude * 0.36, 16, 39)
         local focus = center + facing * radius + right * (4 + (if d.seat == "Right" then 5 * m.aim else 0))
         local side = if state.watch then -41 else math.clamp(41 - dir.Magnitude * 0.2, 16, 39)
-        local pos = center - facing * (29 + kick) + right * side + V(0, if state.watch then 12 else 24, 0)
+        local pos = center - facing * 29 + right * side + V(0, if state.watch then 12 else 24, 0) + shakeVec
         if m.action == "Finish" and not state.lite then
-            pos = center + right * 42 + V(0, 1, 0)
+            pos = center + right * 42 + V(0, 1, 0) + shakeVec * 0.5
         end
-        view(pos, focus + V(0, kick, 0), if state.watch then 54 else 61, dt)
+        view(pos, focus + V(0, sy * 0.5, 0), if state.watch then 54 else 61, dt, false, sroll)
     end
 end
 Run:BindToRenderStep("TSBridge", Enum.RenderPriority.Camera.Value + 1, update)
