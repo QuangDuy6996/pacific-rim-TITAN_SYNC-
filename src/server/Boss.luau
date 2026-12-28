@@ -110,6 +110,7 @@ return function(C: any)
             e.struck, e.exposed = false, false
             e.unblockable = false
             e.hopUntil = 0
+            e.air = 0
             -- The roar cancels the current wind-up and gives both sides a breath.
             e.state = "Recover"
             e.stun = 0

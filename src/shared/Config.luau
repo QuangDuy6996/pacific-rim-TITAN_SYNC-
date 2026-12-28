@@ -255,6 +255,7 @@ C.tune = {
         hitstun = 0.3,
         knock = 6,
         blockPush = 3,
+        planted = 0.35,
         parryEnergy = 10,
         parryCool = 8,
         dodgeCounter = 0.9,
