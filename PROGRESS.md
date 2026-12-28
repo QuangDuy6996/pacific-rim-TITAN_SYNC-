@@ -113,3 +113,9 @@ Alpha 0.3.0 Studio PASS Dual and DropWarmQA (4 local clients, automated G, Kick 
 - Nền 8cceb9f. bdac2e8: lựa chọn cứu đoàn xe giây 45, trụ neo đúng 75 cho mọi khung (Striker từng nhận 103). a82b97f: bài thử bỏ phiếu, Rail, thưởng, thua, tái đấu, mất ghế.
 - tools/build.py đạt; harbor040, pacing, stories, squad, combat, boss, missions đạt. Mô phỏng, chưa thử Studio.
 - Còn dở: Codex thêm harbor040 vào build, build lại place, thử Studio theo danh sách trong reports/CLAUDE_040.md. Gemini hiển thị s.convoy. Hunt + Rail: đã sửa, pháo ray cộng s.breaks theo số mảng còn nguyên, không cộng thống kê cá nhân (tests/harbor040).
+
+## Claude • Alpha 0.4.0 • Gameplay nâng cao (M0–M20)
+- 729219c, 78641f9, 71aae2e, 123aa00, d8dee98: 13 nhóm lỗi chiến đấu, AI chia mục tiêu, Razorback húc trụ, đòn kết chuỗi, Elimination 660 giây, tối ưu Battle.step.
+- Đạt: tools/build.py 101 PASS, harbor040, claude_regression040, claude_combat040, claude_ai040, claude_dual040 (Host thật trên Lune), claude_balance040 96/96, claude_stress040 1000/1000. Gộp khô với ai/codex 2e6c4ae và qa/gemini040 d153531 đạt 115 PASS. Tất cả là mô phỏng, chưa thử Studio.
+- Còn dở: thưởng Survival quá nhanh, băng thông khung trận, ngưỡng đóng góp. Cần quyết định trước khi sửa.
+- Bước tiếp: Codex đọc reports/CLAUDE_CODEX_REVIEW040.md, Gemini đọc reports/CLAUDE_CLIENT_CONTRACT040.md.

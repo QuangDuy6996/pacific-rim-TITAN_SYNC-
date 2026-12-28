@@ -13,14 +13,16 @@ Với 10.000 DAU, seed 17, điều kiện thường ngày 90, kịch bản tiêu
 
 ## Cảm giác chiến đấu (Config.tune.fight)
 - Đệm lệnh 0,25 giây ở cuối hồi đòn. Trong hitstun (0,3 giây) lệnh được giữ suốt thời gian khựng.
-- Chuỗi Trái → Phải → Trái trong 0,6 giây: đòn hai nhanh hơn (×0,82), đòn ba mạnh ×1,35, thêm 3 nhiệt và 0,14 giây hồi.
+- Chuỗi Trái → Phải → Trái trong 0,6 giây: đòn hai nhanh hơn (×0,82), đòn ba mạnh ×1,65, thêm 3 nhiệt, 4 Sync và 0,14 giây hồi.
 - Đỡ trước mốc commit (55% thời gian vung) hủy đòn. Sau mốc đó khiên được xếp hàng. Pháo không hạ khiên. Lướt cắt được hồi đòn, không cắt đòn đã commit.
 - Đòn nặng không đỡ đẩy lùi 6 studs và khựng 0,3 giây. Đỡ thường chỉ bị đẩy 3 studs.
 - Parry hồi 10 pin, giảm 8 nhiệt, +35 poise. Né hoàn hảo hồi 10 pin, +5 Sync, bỏ phần hồi lướt và mở cửa sổ phản công 0,9 giây. Cửa sổ Counter Launch tính lúc bấm.
 - Poise đầy thì quái loạng choạng, cắt đòn đang vung. Boss khó ghìm hơn (thời gian ×0,5, miễn khống chế 5 giây).
 
 ## AI quái (Config.tune.ai, C.foes, C.attacks)
-- Chọn mục tiêu mỗi 0,5 giây theo sát thương gây ra, khoảng cách, máy yếu máu, có độ bám mục tiêu cũ.
+- Chọn mục tiêu mỗi 0,5 giây theo sát thương gây ra, khoảng cách, máy yếu máu, có độ bám mục tiêu cũ. Mỗi đòn nhắm vào một máy làm máy đó bớt hấp dẫn một thời gian, nên bốn máy ngang nhau bị đánh gần đều.
+- Razorback húc hụt vào trụ neo: vỡ trụ, −75 HP, choáng 1,6 giây. Quái đang lấy đà húc bị đẩy 35%.
+- Elimination giới hạn 660 giây. Số liệu ở reports/CLAUDE_BALANCE040.md.
 - Mỗi quái có ít nhất hai đòn (húc/cắn, nhổ/quật, húc/đuôi/đập). Không lặp một đòn quá hai lần. Mọi đòn báo trước ít nhất 1,15 giây ở mức Thường, không bao giờ dưới 1,1 giây ở mức khó hơn (C.windFloor).
 - Né nhảy: chỉ phản ứng với cú đấm đã hiện 0,2 giây, tối đa một lần mỗi 5 giây, tỷ lệ tăng nhẹ nếu người chơi đấm lặp. Ghìm và đấm thứ hai trong chuỗi khó né.
 - Dưới 30% HP quái thường lùi một lần trong 2 giây. Bị kéo chạy quá 2,5 giây thì tăng tốc, quá 5 giây không đánh được thì húc từ xa.
