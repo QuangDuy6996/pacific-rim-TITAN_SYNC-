@@ -6,10 +6,49 @@ local rgb = Color3.fromHex
 local glow = Enum.Material.Neon
 local steel = Enum.Material.Metal
 local pale = rgb("aec9d0")
+local white = rgb("f2fbff")
 local dark = rgb("172739")
 local amber = rgb("ff9e38")
 local cyan = rgb("43f8ed")
 local W: any = {}
+
+-- Nhãn 3D song ngữ VI/EN tĩnh (AlwaysOnTop=false để không bao giờ che vòng báo đòn hay HUD, vẫn rõ ở Lite).
+local function tag3d(parent: Instance, adornee: BasePart, text: string, accent: Color3, yOff: number, maxDist: number)
+    local gui = Instance.new("BillboardGui")
+    gui.Name = "LandmarkTag"
+    gui.Adornee = adornee
+    gui.Size = UDim2.fromOffset(172, 26)
+    gui.StudsOffset = V(0, yOff, 0)
+    gui.MaxDistance = maxDist
+    gui.AlwaysOnTop = false
+    gui.LightInfluence = 0
+    gui.Parent = parent
+
+    local bg = Instance.new("Frame")
+    bg.Size = UDim2.fromScale(1, 1)
+    bg.BorderSizePixel = 0
+    bg.BackgroundColor3 = rgb("071320")
+    bg.BackgroundTransparency = 0.18
+    bg.Parent = gui
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, 5)
+    corner.Parent = bg
+    local stroke = Instance.new("UIStroke")
+    stroke.Color = accent
+    stroke.Thickness = 1.4
+    stroke.Transparency = 0.15
+    stroke.Parent = bg
+
+    local lbl = Instance.new("TextLabel")
+    lbl.Size = UDim2.fromScale(1, 1)
+    lbl.BackgroundTransparency = 1
+    lbl.Font = Enum.Font.GothamBlack
+    lbl.TextSize = 11
+    lbl.TextColor3 = white
+    lbl.TextStrokeTransparency = 0.35
+    lbl.Text = text
+    lbl.Parent = bg
+end
 function W.box(
     parent: Instance,
     size: Vector3,
@@ -149,11 +188,19 @@ function W.build()
             end
         end
         for _, x in ipairs({ -62, 62 }) do
+            -- Giữ nguyên tọa độ va chạm server: (-62,-55), (62,-55), (-62,55), (62,55).
+            -- Đế chữ thập thấp (y=0.12) nằm rất thấp dưới vòng báo đòn (y=2.35) nhưng dễ nhận ra từ xa kể cả ở Lite.
             local post = Instance.new("Model")
+            post.Name = "MooringPylon"
             post.Parent = root
             W.box(post, V(8, 11, 8), F(x, 5, sign * 55), dark)
-            W.box(post, V(9, 1, 9), F(x, 9, sign * 55), amber, glow)
-            W.box(post, V(12, 1, 12), F(x, 1, sign * 55), pale)
+            W.box(post, V(9.2, 1.2, 9.2), F(x, 9.2, sign * 55), amber, glow)
+            W.box(post, V(8.8, 0.9, 8.8), F(x, 4.4, sign * 55), white, glow)
+            W.box(post, V(12, 1, 12), F(x, 0.8, sign * 55), pale)
+            W.box(post, V(15.5, 0.12, 2.2), F(x, 0.12, sign * 55), amber, glow)
+            W.box(post, V(2.2, 0.12, 15.5), F(x, 0.12, sign * 55), amber, glow)
+            local cap = W.box(post, V(3.4, 2.2, 3.4), F(x, 11.8, sign * 55), amber, glow, "Tube")
+            tag3d(post, cap, "■ TRỤ NEO / PYLON +75", amber, 3.4, 200)
             table.insert(pins, post)
         end
         local water = box(sign * 110, 1, 0, 80, 2, 316, rgb("169fc3"))
@@ -161,6 +208,29 @@ function W.build()
         table.insert(floods, water)
         table.insert(bridge, box(sign * 108, -1, -205, 35, 4, 100, dark))
     end
+    -- Hành lang đường xe sơ tán dọc Z=90 (từ X=-102 đến cửa thoát X=+96), độ cao sát sàn (y=0.07..0.10) không che vòng báo đòn
+    for _, edgeZ in ipairs({ 83.6, 96.4 }) do
+        box(-3, 0.08, edgeZ, 202, 0.08, 0.9, amber, true)
+        box(-3, 0.07, edgeZ + (if edgeZ < 90 then -1.1 else 1.1), 202, 0.06, 0.55, white)
+    end
+    for cx = -86, 82, 24 do
+        -- Mũi tên chữ V hướng về phía Đông (+X) dẫn về cửa thoát
+        W.box(root, V(4.4, 0.08, 1.0), F(cx, 0.08, 88.6) * A(0, -0.58, 0), amber, glow)
+        W.box(root, V(4.4, 0.08, 1.0), F(cx, 0.08, 91.4) * A(0, 0.58, 0), amber, glow)
+    end
+    -- Cổng thoát sơ tán tại X=+96, Z=90 (hai trụ nằm ngoài làn xe, không cản di chuyển)
+    local exitGate = Instance.new("Model")
+    exitGate.Name = "ConvoyExitGate"
+    exitGate.Parent = root
+    for _, gz in ipairs({ 80.5, 99.5 }) do
+        W.box(exitGate, V(3.6, 14, 3.6), F(96, 7, gz), dark)
+        W.box(exitGate, V(4.1, 1.6, 4.1), F(96, 12.2, gz), cyan, glow)
+        W.box(exitGate, V(4.0, 1.0, 4.0), F(96, 4.0, gz), amber, glow)
+    end
+    local exitBeam = W.box(exitGate, V(2.4, 1.8, 22), F(96, 14.5, 90), dark)
+    W.box(exitGate, V(2.7, 0.6, 18), F(96, 14.5, 90), cyan, glow)
+    tag3d(exitGate, exitBeam, "▸ CỬA THOÁT / EXIT", cyan, 3.2, 220)
+
     for j = -4, 4 do
         box(0, 0.06, 34 * j, 1, 0.1, 10, amber)
     end
@@ -169,11 +239,22 @@ function W.build()
         box(i * 5, 7, 148, 2, 9, 1, cyan, true)
     end
     local cart = Instance.new("Model")
+    cart.Name = "EvacConvoy"
     cart.Parent = root
+    local leadCart: Part? = nil
     for j = -1, 1 do
-        W.box(cart, V(9, 3.4, 4), F(j * 12, 2, 0), rgb("ffb339"))
-        W.box(cart, V(5, 2, 3.9), F(j * 12, 4, 0), dark)
-        W.box(cart, V(1, 0.6, 4), F(j * 12 + 2, 5, 0), amber, glow)
+        local hull = W.box(cart, V(9.4, 3.4, 4.4), F(j * 12, 2, 0), rgb("ffb339"))
+        W.box(cart, V(5.2, 2.0, 4.1), F(j * 12, 4.1, 0), dark)
+        W.box(cart, V(7.6, 0.35, 1.2), F(j * 12, 5.25, 0), white, glow)
+        W.box(cart, V(1.3, 0.75, 4.4), F(j * 12 + 2.1, 5.2, 0), amber, glow)
+        -- Đèn pha trắng phía mũi xe (+X) tăng nhận diện hướng chạy trong mưa đêm & mất điện
+        W.box(cart, V(0.5, 1.0, 3.4), F(j * 12 + 4.85, 2.1, 0), white, glow)
+        if j == 0 then
+            leadCart = hull
+        end
+    end
+    if leadCart then
+        tag3d(cart, leadCart, "▰ ĐOÀN XE / CONVOY →", amber, 5.8, 210)
     end
     local rain = box(0, 66, 0, 230, 1, 230, dark)
     rain.Transparency = 1
