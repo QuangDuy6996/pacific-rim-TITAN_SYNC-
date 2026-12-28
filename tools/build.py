@@ -32,7 +32,7 @@ place='build/TitanSync.rbxlx'
 Path('build').mkdir(exist_ok=True)
 Path('reports').mkdir(exist_ok=True)
 call('rojo','build','-o',place)
-suites=['rewards040','pacing','stories','tiers','missions','weapons','latency','record','trade','squad','sim','boss','enemy','combat','ledger','highlights','hud_ui','anim_fx','client_systems']
+suites=['harbor040','rewards040','pacing','stories','tiers','missions','weapons','latency','record','trade','squad','sim','boss','enemy','combat','ledger','highlights','hud_ui','anim_fx','client_systems']
 group([(['lune','run','tests/check'],True)]+[(['luau',f'tests/{n}.luau'],False) for n in suites])
 call('lune','run','tools/stage')
 files={Path(path).name.split('.')[0]:Path(path).read_text(encoding='utf-8') for path in paths}

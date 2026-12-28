@@ -246,3 +246,194 @@ do
     assert(d.status == "Play" and d.mechs[1].hp >= 1)
     print("PASS Escort, practice and other missions are untouched")
 end
+
+-- ------------------------------------------------------------ wave 3: one building gets power
+local function ballot(mechs, pilots, frame)
+    local s = match(1, frame, mechs, pilots)
+    for _, m in s.mechs do
+        m.cover = true
+    end
+    s.convoy.state = "Idle"
+    s.t, s.nextCrisis = 200, 1e9
+    s.wave, s.remaining, s.enemy.hp = 3, 1, 0
+    B.step(s, DT)
+    assert(s.voting > s.t, "vote did not open")
+    return s
+end
+local function vote(s, mech, id, seat, k)
+    return B.act(s, mech, id, seat, k, 1)
+end
+local function decide(s)
+    run(s, 12.2)
+    assert(s.wave == 4 and s.branch ~= "", "vote never closed")
+    return s.branch
+end
+do
+    local s = ballot(4, 8)
+    assert(math.abs(s.voting - s.t - 12) < 1e-6)
+    run(s, 11.9)
+    assert(s.branch == "" and s.wave == 3, "closed early")
+    assert(vote(s, 1, 1, "Solo", "Rail") == "Đã chọn")
+    run(s, 0.2)
+    assert(s.branch == "Rail" and s.rail)
+    -- Closed is closed.
+    assert(vote(s, 1, 2, "Solo", "Pump") ~= "Đã chọn")
+    run(s, 2)
+    assert(s.branch == "Rail")
+
+    assert(decide(ballot(4, 8)) == "Pump", "silence must save the pump")
+    s = ballot(4, 8)
+    for id = 1, 8 do
+        vote(s, math.ceil(id / 2), id, if id % 2 == 1 then "Left" else "Right", if id <= 4 then "Rail" else "Pump")
+    end
+    assert(decide(s) == "Pump" and not s.rail, "tie must save the pump")
+    -- One pilot shouting ten times is still one voice, and the last word counts.
+    s = ballot(2, 3)
+    for _ = 1, 10 do
+        vote(s, 1, 1, "Left", "Rail")
+    end
+    vote(s, 1, 2, "Right", "Pump")
+    vote(s, 2, 3, "Solo", "Pump")
+    assert(decide(s) == "Pump")
+    s = ballot(1, 1)
+    vote(s, 1, 1, "Solo", "Pump")
+    vote(s, 1, 1, "Solo", "Rail")
+    assert(decide(s) == "Rail")
+    -- Strangers and unknown machines have no say, a downed pilot does.
+    s = ballot(1, 1)
+    assert(vote(s, 1, 99, "Solo", "Rail") ~= "Đã chọn" and vote(s, 7, 1, "Solo", "Rail") ~= "Đã chọn")
+    assert(decide(s) == "Pump")
+    s = ballot(2, 2)
+    s.mechs[1].hp, s.mechs[1].revive = 0, 1e9
+    assert(vote(s, 1, 1, "Solo", "Rail") == "Đã chọn")
+    assert(decide(s) == "Rail")
+    print("PASS 12 second vote: one voice each, last word, tie and silence save the pump")
+end
+do
+    -- A seat drops during the vote. Its voice stays one, the survivor may still change their own,
+    -- and coming back replaces the old choice instead of adding another.
+    local s = ballot(1, 2)
+    vote(s, 1, 1, "Left", "Pump")
+    vote(s, 1, 2, "Right", "Rail")
+    R.detach(s.mechs[1], 2)
+    vote(s, 1, 1, "Solo", "Rail")
+    vote(s, 1, 2, "Right", "Pump")
+    B.register(s, 2)
+    local n = 0
+    for _ in s.votes do
+        n += 1
+    end
+    assert(n == 2 and decide(s) == "Pump", "seat change altered the count")
+    print("PASS dropped seat keeps one voice through takeover and return")
+end
+
+-- ------------------------------------------------------------ rail shot
+local function boss(branch)
+    local s = ballot(1, 1)
+    if branch then
+        vote(s, 1, 1, "Solo", branch)
+    end
+    decide(s)
+    s.wave, s.remaining, s.enemy.hp = 4, 1, 0
+    run(s, 4)
+    assert(s.wave == 5 and s.enemy.kind == 3)
+    return s
+end
+do
+    local s = ballot(1, 1)
+    vote(s, 1, 1, "Solo", "Rail")
+    decide(s)
+    local hp = s.enemy.hp
+    B.rail(s)
+    assert(s.rail and s.enemy.hp == hp, "rail fired before the boss")
+    s = boss("Rail")
+    local e = s.enemy
+    hp = e.hp
+    B.rail(s)
+    B.rail(s)
+    assert(not s.rail and math.abs(hp - e.hp - e.max * 0.16) < 1e-6 and e.opened > s.t, "rail must fire exactly once")
+    run(s, 1)
+    hp = e.hp
+    B.rail(s)
+    assert(e.hp == hp)
+    -- A late shot never steals the kill or leaves the boss below one point.
+    s = boss("Rail")
+    s.enemy.hp = 5
+    B.rail(s)
+    assert(s.enemy.hp == 1 and s.status == "Play")
+    s = boss("Rail")
+    s.status = "Loss"
+    B.rail(s)
+    assert(s.rail)
+    s = boss("Pump")
+    hp = s.enemy.hp
+    B.rail(s)
+    assert(s.enemy.hp == hp and not s.rail, "pump branch has no rail")
+    print("PASS rail fires once, on the boss only")
+end
+
+-- ------------------------------------------------------------ endings, budget, rematch
+local function pay(s, id)
+    local p = I.new()
+    I.apply(p, {
+        kind = "Result", id = id, at = 1, win = s.status == "Win", bonus = s.bonus, cap = B.cap(s), week = 1,
+        foe = s.enemy.kind, frame = 1, route = s.branch, wave = s.wave,
+        item = { uid = id, tier = 1, grade = 1, trait = false, origin = "Earned", rerolls = 0, version = 1 },
+    })
+    return p
+end
+do
+    for saved = 0, 3 do
+        local got = {}
+        for _, branch in { "Pump", "Rail" } do
+            local s = boss(branch)
+            s.saved, s.bonus = saved, saved
+            if branch == "Rail" then
+                B.rail(s)
+            end
+            s.enemy.hp = 0
+            run(s, 0.1)
+            assert(s.status == "Win" and s.branch == branch)
+            got[branch] = pay(s, branch)
+        end
+        assert(got.Pump.credits == got.Rail.credits and got.Pump.scrap == got.Rail.scrap and #got.Pump.items == 1 and #got.Rail.items == 1, "branches pay differently")
+    end
+    print("PASS both branches share one reward budget")
+end
+do
+    -- Three ways to lose, each with a reason, each after the vote.
+    local s = boss("Rail")
+    s.core = 0
+    run(s, 0.1)
+    assert(s.status == "Loss" and s.tip ~= "" and pay(s, "x").credits == 20)
+    s = boss("Pump")
+    s.mechs[1].hp, s.mechs[1].revive = 0, 0
+    local t = s.t
+    run(s, 14.8)
+    assert(s.status == "Play", "rescue time cut short")
+    run(s, 0.4)
+    assert(s.status == "Loss" and s.t - t <= 15.2 and s.tip ~= "")
+    s = boss("Pump")
+    s.t = C.tune.limit
+    run(s, 0.1)
+    assert(s.status == "Loss")
+    -- Failed extras alone never end a match.
+    s = boss("Rail")
+    s.convoy.state, s.saved, s.failed, s.leaks = "Hit", 0, 3, 1
+    s.enemy.hp = 0
+    run(s, 0.1)
+    assert(s.status == "Win" and not s.side.ok)
+    print("PASS loss reasons, 15 second rescue, failed extras still allow a win")
+end
+do
+    -- Start to finish with a pilot model, both branches, then a clean rematch.
+    local Bots = require("./bots")
+    for _, branch in { "Pump", "Rail" } do
+        local s = Bots.run("gioi", 1, 11, 4, branch)
+        assert(s.status == "Win" and s.branch == branch and not s.rail and s.convoy.state ~= "Wait" and s.convoy.state ~= "Threat")
+        local again = Bots.B.new({ { frame = 1, kit = 0 } }, 1, 11)
+        assert(again.branch == "" and not again.rail and next(again.votes) == nil and again.convoy.state == "Wait" and again.convoy ~= s.convoy)
+        assert(again.pins ~= s.pins and again.pins[1] and again.pins[4] and not again.mechs[1].cover and again.cart == -86 and again.bonus == 0)
+    end
+    print("PASS Pump and Rail matches from start to reward, rematch starts clean")
+end

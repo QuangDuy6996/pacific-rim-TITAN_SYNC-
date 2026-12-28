@@ -1,5 +1,5 @@
 $ luau-compile --null src/client/AnimMath.luau src/client/Cinematic.luau src/client/CodexData.luau src/client/Effects.luau src/client/Highlights.luau src/client/Hud.luau src/client/HudLocale.luau src/client/HudModals.luau src/client/HudTheme.luau src/client/HudTutorial.luau src/client/Keybinds.luau src/client/Play.client.luau src/client/Port.luau src/client/Rig.luau src/server/Battle.luau src/server/Boss.luau src/server/Deals.luau src/server/Enemy.luau src/server/Host.server.luau src/server/Inventory.luau src/server/Journal.luau src/server/Operations.luau src/server/Profiles.luau src/server/Reactor.luau src/server/Record.luau src/server/Season.luau src/server/Trade.luau src/shared/Config.luau
-Compiled 9 KLOC into 326 KB bytecode (read 0.00s, parse 0.01s, compile 0.01s)
+Compiled 10 KLOC into 329 KB bytecode (read 0.02s, parse 0.01s, compile 0.02s)
 
 $ luau-analyze src/client/AnimMath.luau src/client/Cinematic.luau src/client/CodexData.luau src/client/Highlights.luau src/client/HudLocale.luau src/client/HudTutorial.luau src/client/Keybinds.luau src/server/Battle.luau src/server/Boss.luau src/server/Deals.luau src/server/Enemy.luau src/server/Inventory.luau src/server/Journal.luau src/server/Reactor.luau src/server/Record.luau src/server/Season.luau src/server/Trade.luau src/shared/Config.luau
 
@@ -11,22 +11,36 @@ $ lune run tests/check
 PASS place roundtrip, embedded sources 28
 PASS lobby -> Solo, camera, rig transforms, ranged damage, desktop/touch HUD
 PASS Solo keyboard hold, focus cancellation, re-hold and release
-PASS unattended defeat + report 140
+PASS unattended defeat + report 155
 PASS practice rehearses the missed blow Rush
 PASS rebinding, HUD size and role survive leaving and rejoining
 PASS trading is off by default, full exchange through commands when allowed
 PASS preserved Solo hold on rejoin, immediate G release before Heartbeat
 PASS dual pairing, cross-seat damage, NaN rejection, dropout and rejoin
-Win 5 +120 CR  /  Common  B 517.7333333335198
+Win 5 +120 CR  /  Common  B 521.7000000001829
 PASS five-wave client/server bridge, reward receipt, rematch
+
+$ luau tests/harbor040.luau
+PASS missed first blow is covered once per chassis, then a real retry
+PASS every pylon is worth exactly 75, once, for every chassis
+PASS ignored convoy is hit once and never loses the match	Come 46s Threat 51s
+PASS shove, pylon or kill: one immediate result, never two
+PASS holding the foe off the road counts, standing idle does not
+PASS Escort, practice and other missions are untouched
+PASS 12 second vote: one voice each, last word, tie and silence save the pump
+PASS dropped seat keeps one voice through takeover and return
+PASS rail fires once, on the boss only
+PASS both branches share one reward budget
+PASS loss reasons, 15 second rescue, failed extras still allow a win
+PASS Pump and Rail matches from start to reward, rematch starts clean
 
 $ luau tests/rewards040.luau
 PASS mission caps, both routes, defeat and duplicate receipts
 
 $ luau tests/pacing.luau
-     moi     thang 21/24  p10 787  giua 997  p90 1057  boss 458
-     thuong  thang 24/24  p10 497  giua 730  p90 791  boss 332
-     gioi    thang 24/24  p10 380  giua 504  p90 548  boss 219
+     moi     thang 23/24  p10 775  giua 982  p90 1045  boss 448
+     thuong  thang 24/24  p10 491  giua 716  p90 763  boss 331
+     gioi    thang 24/24  p10 401  giua 510  p90 553  boss 221
 PASS pacing: average pilot 10-15 minutes, new pilots mostly win
 
 $ luau tests/stories.luau
@@ -36,11 +50,11 @@ $ luau tests/tiers.luau
      Thường moi     thang 12/12
      Thường thuong  thang 12/12
      Thường gioi    thang 12/12
-     Khó     moi     thang 8/12
+     Khó     moi     thang 9/12
      Khó     thuong  thang 12/12
      Khó     gioi    thang 12/12
-     Ác mộng moi     thang 0/12
-     Ác mộng thuong  thang 12/12
+     Ác mộng moi     thang 1/12
+     Ác mộng thuong  thang 11/12
      Ác mộng gioi    thang 12/12
 PASS every tier can be finished by a skilled pilot
 
@@ -84,22 +98,22 @@ PASS 1500 racing schedules keep one owner per core	491 trades completed
 $ luau tests/squad.luau
 PASS 10 squad loops • pilots	2	wins	10
 PASS 10 squad loops • pilots	4	wins	10
-PASS 10 squad loops • pilots	8	wins	8
+PASS 10 squad loops • pilots	8	wins	9
 
 $ luau tests/sim.luau
 PASS authority, double confirmation, critical, forced cooling, defeat
-1	Rail	Win	709	8	520	Đã khóa khe nứt và bảo vệ cảng	100
-1	Pump	Win	802	8	520	Đã khóa khe nứt và bảo vệ cảng	100
-2	Rail	Win	624	8	390	Đã khóa khe nứt và bảo vệ cảng	100
-2	Pump	Win	740	8	390	Đã khóa khe nứt và bảo vệ cảng	100
-3	Rail	Win	657	8	670	Đã khóa khe nứt và bảo vệ cảng	100
-3	Pump	Win	796	8	670	Đã khóa khe nứt và bảo vệ cảng	100
-4	Rail	Win	748	8	420	Đã khóa khe nứt và bảo vệ cảng	100
-4	Pump	Win	877	8	420	Đã khóa khe nứt và bảo vệ cảng	100
-5	Rail	Win	829	8	475	Đã khóa khe nứt và bảo vệ cảng	100
-5	Pump	Win	923	8	475	Đã khóa khe nứt và bảo vệ cảng	100
-6	Rail	Win	756	8	560	Đã khóa khe nứt và bảo vệ cảng	100
-6	Pump	Win	885	8	560	Đã khóa khe nứt và bảo vệ cảng	100
+1	Rail	Win	684	8	520	Đã khóa khe nứt và bảo vệ cảng	60.919999999994445
+1	Pump	Win	802	8	520	Đã khóa khe nứt và bảo vệ cảng	99.91999999999999
+2	Rail	Win	663	8	390	Đã khóa khe nứt và bảo vệ cảng	100
+2	Pump	Win	709	8	390	Đã khóa khe nứt và bảo vệ cảng	100
+3	Rail	Win	715	8	670	Đã khóa khe nứt và bảo vệ cảng	100
+3	Pump	Win	792	8	670	Đã khóa khe nứt và bảo vệ cảng	100
+4	Rail	Win	805	8	420	Đã khóa khe nứt và bảo vệ cảng	100
+4	Pump	Win	888	8	420	Đã khóa khe nứt và bảo vệ cảng	100
+5	Rail	Win	813	8	475	Đã khóa khe nứt và bảo vệ cảng	86.07999999999782
+5	Pump	Win	849	8	475	Đã khóa khe nứt và bảo vệ cảng	86.07999999999782
+6	Rail	Win	802	8	560	Đã khóa khe nứt và bảo vệ cảng	96.7999999999995
+6	Pump	Win	867	8	560	Đã khóa khe nứt và bảo vệ cảng	96.7999999999995
 PASS mode-specific defeat gates, survival timer, practice reset/slow motion
 PASS defensive controls while hot, recovery and expired duo offer
 PASS emergency deadline, cooldown, fresh crossing, Solo takeover and duplicate
@@ -113,11 +127,11 @@ PASS two-arm counter needs both seats	0	9	50
 PASS Solo can counter Crush or simply evade it
 PASS two chassis can split the counter
 PASS Solo boss clear without counter	1	636	513
-PASS Solo boss clear without counter	2	488	334
+PASS Solo boss clear without counter	2	532	333
 PASS Solo boss clear without counter	3	607	670
 PASS Solo boss clear without counter	4	706	413
 PASS Solo boss clear without counter	5	691	421
-PASS Solo boss clear without counter	6	699	553
+PASS Solo boss clear without counter	6	699	503
 PASS Crush waits for crises and rescues to clear
 
 $ luau tests/enemy.luau
@@ -129,7 +143,7 @@ PASS stays inside the arena and slides off walls
 PASS one short retreat when badly hurt
 PASS delayed, limited, deterministic evasion	63/200
 PASS guard breaker is marked unblockable and rate limited
-PASS step cost 12.6 us per foe (CLI, not Studio)
+PASS step cost 25.1 us per foe (CLI, not Studio)
 PASS Razorback skids only after a missed charge
 PASS practice drill repeats the missed blow, slow then full speed
 
@@ -173,13 +187,13 @@ $ lune run tests/check
 PASS place roundtrip, embedded sources 28
 PASS lobby -> Solo, camera, rig transforms, ranged damage, desktop/touch HUD
 PASS Solo keyboard hold, focus cancellation, re-hold and release
-PASS unattended defeat + report 140
+PASS unattended defeat + report 155
 PASS practice rehearses the missed blow Rush
 PASS rebinding, HUD size and role survive leaving and rejoining
 PASS trading is off by default, full exchange through commands when allowed
 PASS preserved Solo hold on rejoin, immediate G release before Heartbeat
 PASS dual pairing, cross-seat damage, NaN rejection, dropout and rejoin
-Win 5 +120 CR  /  Common  B 517.7333333335198
+Win 5 +120 CR  /  Common  B 521.7000000001829
 PASS five-wave client/server bridge, reward receipt, rematch
 
 $ lune run tests/perf_leak
