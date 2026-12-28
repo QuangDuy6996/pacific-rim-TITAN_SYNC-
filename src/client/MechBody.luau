@@ -198,7 +198,9 @@ end
 -- 0 is dark, 1 is running. Reactor and visor are meshes of their own; the depth of the fan stays because only its own light grows.
 function Body:light(reactor: number, visor: number, lamps: number)
     for _, s in self.lit.Turbine or {} do
-        s.EmissiveStrength = 0.02 + reactor * 4.2
+        s.EmissiveStrength = 0.02 + reactor * reactor * 5
+        local a, b = math.clamp(reactor / 0.55, 0, 1), math.clamp((reactor - 0.55) / 0.65, 0, 1) -- as MechMaintenance.heatColor
+        s.EmissiveTint = Color3.new(0.55 + 0.45 * a, 0.03 + 0.27 * a + 0.5 * b, 0.01 + 0.05 * a + 0.5 * b)
     end
     for _, s in self.lit.Visor or {} do
         s.EmissiveStrength = 0.03 + visor * 4

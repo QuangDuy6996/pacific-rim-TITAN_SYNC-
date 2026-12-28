@@ -6,7 +6,7 @@ blender -b --factory-startup -P tools/mech_reel050.py -- join <frames dir> <out.
 side: the camera stands still. A red mark lies where each foot came down, so a sliding foot shows at once. Lines lie 10 studs apart.
 Pictures that exist are skipped, so a render can be stopped, started again or shared between two processes.
 """
-import bpy, json, math, sys, time
+import bpy, json, math, sys, time, zlib
 from pathlib import Path
 from mathutils import Matrix, Vector
 
@@ -99,7 +99,7 @@ def film(path, folder, shot, step, first, last, height):
         cam.data.angle_y = math.radians(fov)
 
     if shot == "lens":  # a dark bay: the cameras and lights the clip itself asks for
-        world.node_tree.nodes["Background"].inputs[0].default_value, world.node_tree.nodes["Background"].inputs[1].default_value = (0.05, 0.09, 0.16, 1), 0.5
+        world.node_tree.nodes["Background"].inputs[0].default_value, world.node_tree.nodes["Background"].inputs[1].default_value = (0.03, 0.045, 0.07, 1), 0.35
         sun.data.energy, rim.data.energy = 0.0, 0.0
         for at, power, col, size in (((-22, -26, 34), 26000, (0.62, 0.78, 1), 9), ((26, -20, 24), 9000, (1, 0.72, 0.42), 7), ((10, 26, 36), 24000, (0.45, 0.66, 1), 8), ((-30, 10, 8), 5000, (1, 0.55, 0.25), 5), ((0, -34, 9), 3500, (0.8, 0.88, 1), 9)):
             l = bpy.data.objects.new("Bay", bpy.data.lights.new("Bay", "AREA"))
@@ -110,12 +110,16 @@ def film(path, folder, shot, step, first, last, height):
         scene.collection.objects.link(fan)
         fan.data.color, fan.data.shadow_soft_size = (1, 0.42, 0.12), 0.4
         dark = material("Wall", (0.05, 0.055, 0.065), 0.7)
-        for x in range(-3, 4):
-            box((1.4, 1.4, 60), (x * 16, 34, 30), dark)
+        for x in range(-9, 10):
+            box((1.4, 1.4, 120), (x * 16, 34, 60), dark)
             box((0.5, 0.3, 26), (x * 16 + 5, 33, 20), material(f"Strip{x}", (0.2, 0.2, 0.2), 0.5))
             n = bpy.context.object.active_material.node_tree.nodes["Principled BSDF"]
             n.inputs["Emission Color"].default_value, n.inputs["Emission Strength"].default_value = (0.35, 0.7, 1, 1), 1.6
-        box((130, 1, 70), (0, 37, 34), dark)
+        box((320, 1, 140), (0, 37, 70), dark)
+        box((320, 1, 140), (0, -90, 70), dark)
+        for s in (-1, 1):
+            box((1, 130, 140), (s * 95, -27, 70), dark)
+        heat = []
         dials = {}  # emission of each lit mesh, by its own copy of the material
         for o in bpy.data.collections[f"{run['model']}_LOD0"].objects:
             kind = "Turbine" if "~Turbine" in o.name else "Visor" if "~Visor" in o.name else "Lights" if "Lights" in o.name else None
@@ -124,6 +128,14 @@ def film(path, folder, shot, step, first, last, height):
                 o.data.materials[0] = m
                 bsdf = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
                 dials.setdefault(kind, []).append(bsdf.inputs["Emission Strength"])
+                if kind == "Visor":
+                    for l in list(bsdf.inputs["Emission Color"].links):
+                        m.node_tree.links.remove(l)
+                    bsdf.inputs["Emission Color"].default_value = (1, 0.62, 0.08, 1)
+                if kind == "Turbine":  # the blades glow by their own shading, tinted by the heat
+                    for l in list(bsdf.inputs["Emission Color"].links):
+                        m.node_tree.links.remove(l)
+                    heat.append(bsdf.inputs["Emission Color"])
 
     long = max(max(zs) - min(zs), max(xs) - min(xs))
     tall = run.get("tall", 27)
@@ -153,11 +165,15 @@ def film(path, folder, shot, step, first, last, height):
             c = f["lens"]
             at = to @ Vector(c[:3])
             look(at, at - to @ Vector((c[5], c[8], c[11])), f["fov"])
-            for kind, v, full in (("Turbine", f["light"][0], 7), ("Visor", f["light"][1], 5), ("Lights", f["light"][2], 12)):
+            for kind, v, full in (("Turbine", f["light"][0] ** 2, 0.85), ("Visor", f["light"][1], 0.9), ("Lights", f["light"][2], 12)):
                 for s in dials.get(kind, []):
                     s.default_value = v * full
             fan.location = to @ Vector(f["j"][order.index("Turbine")][:3]) + Vector((0, -1.6, 0))
-            fan.data.energy = 900 * f["light"][0]
+            u, w = min(f["light"][0] / 0.55, 1), min(max((f["light"][0] - 0.55) / 0.65, 0), 1)  # MechMaintenance.heatColor
+            tint = (0.55 + 0.45 * u, 0.03 + 0.27 * u + 0.5 * w, 0.01 + 0.05 * u + 0.5 * w)
+            for s in heat:
+                s.default_value = (*(c ** 1.6 for c in tint), 1)
+            fan.data.color, fan.data.energy = tint, 2600 * f["light"][0] ** 1.5
         if shot in ("play", "three", "hit", "far"):
             x, z, yaw = f["at"]
             view = lambda v: to @ Vector((x + v[0] * math.cos(yaw) + v[2] * math.sin(yaw), v[1], z - v[0] * math.sin(yaw) + v[2] * math.cos(yaw)))
@@ -177,6 +193,16 @@ def film(path, folder, shot, step, first, last, height):
 
 def join(folder, out, caption, fps):
     files = sorted(Path(folder).glob("*.png"))
+    for f in files:  # a broken picture kills Blender without a word
+        b = f.read_bytes()
+        i, data = 8, b""
+        while i < len(b):
+            n = int.from_bytes(b[i:i + 4], "big")
+            if zlib.crc32(b[i + 4:i + 8 + n]) != int.from_bytes(b[i + 8 + n:i + 12 + n], "big"):
+                sys.exit(f"REEL broken picture {f}: delete it and draw it again")
+            i += 12 + n
+    if [int(f.stem) for f in files] != list(range(int(files[0].stem), int(files[0].stem) + len(files))):
+        sys.exit("REEL pictures are missing")
     scene = bpy.context.scene
     ed = scene.sequence_editor_create()
     im = bpy.data.images.load(str(files[0]))

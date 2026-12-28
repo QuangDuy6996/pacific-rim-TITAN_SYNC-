@@ -29,7 +29,9 @@ Claude di chuyển tấm giáp. Cần cẩu của Gemini bám theo `context.pane
 
 | Tấm | Gipsy | Cách mở |
 |---|---|---|
-| `ChestArmor` | có | tháo hẳn, đi thẳng ra trước rồi lên |
+| `ChestArmor` (vỏ trước) | có | tháo hẳn, lui thẳng ra trước 3,8 stud rồi mới lên |
+| `ChestCollar` (cổ giáp) | có | tháo hẳn, nhấc thẳng lên 3,4 stud rồi mới sang ngang |
+| `ChestBack` (giáp lưng) | có | tháo hẳn, lui thẳng ra sau 3,4 stud rồi mới lên |
 | `Plate_L`, `Plate_R` | có | tháo hẳn, nhấc lên và ra ngoài |
 | `Chest_L`, `Chest_R` | có | bản lề, bốn piston mỗi bên co giãn theo |
 | `PanelA/B/C` × `_L/_R` | có | ba tấm cẳng tay mở bản lề |

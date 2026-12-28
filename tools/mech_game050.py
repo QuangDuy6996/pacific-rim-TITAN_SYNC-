@@ -160,6 +160,10 @@ for o in sorted(scene.objects, key=lambda o: o.name):
     source = bm.verts.layers.deform.active
     if o.name in SET["objects"]:
         hold = [{SET["objects"][o.name]: 1.0}] * n
+        for group in shells(bm) if o.name in SET.get("split", {}) else ():  # one source object, several plates that come off on their own
+            j = SET["split"][o.name](sum((v.co for v in group), Vector()) / len(group))
+            for v in group:
+                hold[v.index] = {j: 1.0}
     elif skinned and source:
         names = {}
         for g in o.vertex_groups:

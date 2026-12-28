@@ -22,7 +22,7 @@ local function biped(changes: any): any
         hang = { 0.02, 0.07, 0, 0.2, 0.3 }, -- shoulder forward, out, twist, elbow, fingers
         guardPose = { 0.92, -0.05, -0.5, 1.95 },
         follow = { Chest = "Torso", Plate = "Shoulder", Cannon = "Torso", Barrel = "Torso", PanelA = "Forearm", PanelB = "Forearm", PanelC = "Forearm" },
-        fixed = { ChestArmor = "Torso" },
+        fixed = { ChestArmor = "Torso", ChestCollar = "Torso", ChestBack = "Torso" },
         pistons = { { "PistonA", "Torso", "PistonB", "Chest" }, { "PistonC", "Torso", "PistonD", "Chest" } },
     }
     for k, v in pairs(changes) do
