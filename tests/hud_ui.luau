@@ -60,7 +60,69 @@ local function sample(t: number, opts: any?)
 end
 
 local v1 = Tutorial.evaluate(p, "vi", "pc", sample(5), false)
-assert(v1.visible and string.find(v1.body, "WASD") ~= nil, "PC 0-18s must mention WASD")
+assert(v1.visible and string.find(v1.phase, "01 / 03") ~= nil and string.find(v1.body, "WASD") ~= nil, "PC 0-15s must be phase 01 and mention WASD")
+
+-- Kiểm tra chính xác các mốc ranh giới 15 / 45 / 90 giây cho cả 2 ngôn ngữ và 3 kiểu nhập
+for _, lang in ipairs({ "vi", "en" }) do
+    for _, dev in ipairs({ "pc", "touch", "gamepad" }) do
+        local pBound = Tutorial.new()
+        local b0 = Tutorial.evaluate(pBound, lang, dev, sample(0), false)
+        local b14 = Tutorial.evaluate(pBound, lang, dev, sample(14.99), false)
+        local b15 = Tutorial.evaluate(pBound, lang, dev, sample(15.0), false)
+        local b44 = Tutorial.evaluate(pBound, lang, dev, sample(44.99), false)
+        local b45 = Tutorial.evaluate(pBound, lang, dev, sample(45.0), false)
+        local b89 = Tutorial.evaluate(pBound, lang, dev, sample(89.99), false)
+        local b90 = Tutorial.evaluate(pBound, lang, dev, sample(90.0), false)
+        assert(b0.visible and string.find(b0.phase, "01 / 03") ~= nil, "t=0 must be 01/03")
+        assert(b14.visible and string.find(b14.phase, "01 / 03") ~= nil, "t=14.99 must be 01/03")
+        assert(b15.visible and string.find(b15.phase, "02 / 03") ~= nil, "t=15.0 must switch to 02/03")
+        assert(b44.visible and string.find(b44.phase, "02 / 03") ~= nil, "t=44.99 must remain 02/03")
+        assert(b45.visible and string.find(b45.phase, "03 / 03") ~= nil, "t=45.0 must switch to 03/03")
+        assert(b89.visible and string.find(b89.phase, "03 / 03") ~= nil, "t=89.99 must remain 03/03")
+        assert(not b90.visible, "t=90.0 must hide tutorial")
+    end
+end
+
+-- Kiểm tra đúng vai trò Solo / Left / Right ở từng giai đoạn & phím động
+local Keys040 = require("../src/client/Keybinds")
+local customStore = Keys040.new()
+assert(Keys040.rebind(customStore, "Repair", "U"))
+assert(Keys040.rebind(customStore, "Target", "N"))
+assert(Keys040.rebind(customStore, "Guard", "Space"))
+assert(Keys040.rebind(customStore, "Dash", "LeftControl"))
+assert(Keys040.rebind(customStore, "Pin", "P"))
+assert(Keys040.rebind(customStore, "Vent", "M"))
+local function customKey(a: string): string
+    return Keys040.keyFor(customStore, a)
+end
+
+-- Ghế Left ở 0-15s không được gợi ý bắn Pháo (E)
+local vLeft0 = Tutorial.evaluate(Tutorial.new(), "vi", "pc", sample(5, { seat = "Left" }), false, customKey)
+assert(vLeft0.visible and string.find(vLeft0.body, "WASD") ~= nil and string.find(vLeft0.body, "Pháo") == nil, "Left seat 0-15s must not tell player to fire cannon")
+
+-- Ghế Right ở 0-15s phải dùng phím Target động (N, không hardcode B)
+local vRight0 = Tutorial.evaluate(Tutorial.new(), "en", "pc", sample(5, { seat = "Right" }), false, customKey)
+assert(vRight0.visible and string.find(vRight0.body, "N") ~= nil and string.find(vRight0.body, " and B ") == nil, "Right seat 0-15s must use dynamic Target bind")
+local vRightPad = Tutorial.evaluate(Tutorial.new(), "vi", "gamepad", sample(5, { seat = "Right" }), false, customKey)
+assert(vRightPad.visible and string.find(vRightPad.body, "D-Pad →") ~= nil and string.find(vRightPad.body, "RB") ~= nil, "Right seat gamepad 0-15s must show D-Pad → and RB")
+
+-- Ghế Right ở 15-45s không được gợi ý Ghìm (Pin của Left), phải dùng phím kéo/bắn
+local vRightMid = Tutorial.evaluate(Tutorial.new(), "vi", "pc", sample(20, { seat = "Right" }), false, customKey)
+assert(vRightMid.visible and string.find(vRightMid.body, "Ghìm") == nil and string.find(vRightMid.body, "P") ~= nil, "Right seat 15-45s must not prompt Left Pin")
+
+-- Giai đoạn 45-90s phải nhắc trụ neo + đoàn xe và dùng phím Repair động (không hardcode H!)
+local vLatePc = Tutorial.evaluate(Tutorial.new(), "vi", "pc", sample(50), false, customKey)
+assert(vLatePc.visible and string.find(vLatePc.body, "U") ~= nil and string.find(vLatePc.body, "H để sửa") == nil, "45-90s PC must use dynamic Repair key U instead of hardcoded H")
+assert(string.find(vLatePc.body, "trụ neo") ~= nil and string.find(vLatePc.body, "đoàn xe") ~= nil, "45-90s must mention mooring pylons and convoy")
+local vLateEnPad = Tutorial.evaluate(Tutorial.new(), "en", "gamepad", sample(50), false, customKey)
+assert(vLateEnPad.visible and string.find(vLateEnPad.body, "B to repair") ~= nil, "45-90s Gamepad must prompt B to repair")
+local vLateTouch = Tutorial.evaluate(Tutorial.new(), "vi", "touch", sample(50), false, customKey)
+assert(vLateTouch.visible and string.find(vLateTouch.body, "LỆNH") ~= nil and string.find(vLateTouch.body, "H để") == nil, "45-90s Touch must prompt menu repair, not H")
+
+-- Reset keybinds trả về H
+Keys040.reset(customStore)
+local vLateReset = Tutorial.evaluate(Tutorial.new(), "vi", "pc", sample(50), false, customKey)
+assert(string.find(vLateReset.body, "H") ~= nil, "After reset Repair key returns to H")
 
 local vTouch = Tutorial.evaluate(p, "vi", "touch", sample(5), false)
 assert(vTouch.visible and string.find(vTouch.body, "Cần trái") ~= nil, "Touch must use touch wording")
@@ -68,11 +130,14 @@ assert(vTouch.visible and string.find(vTouch.body, "Cần trái") ~= nil, "Touch
 local vPad = Tutorial.evaluate(p, "en", "gamepad", sample(5), false)
 assert(vPad.visible and string.find(vPad.body, "LS") ~= nil, "Gamepad EN must mention LS")
 
--- Tình huống ưu tiên: quái đang chuẩn bị húc (Wind)
+-- Tình huống ưu tiên: quái đang chuẩn bị húc (Wind) dùng phím động
 local vWind = Tutorial.evaluate(p, "vi", "pc", sample(10, { eState = "Wind", eAttack = "Rush" }), false)
 assert(vWind.visible and vWind.urgent and string.find(vWind.body, "Q") ~= nil, "Wind must prompt Q guard")
+assert(Keys040.rebind(customStore, "Guard", "Space"))
+local vWindCustom = Tutorial.evaluate(Tutorial.new(), "vi", "pc", sample(55, { eState = "Wind", eAttack = "Rush" }), false, customKey)
+assert(vWindCustom.visible and vWindCustom.urgent and string.find(vWindCustom.body, "Space") ~= nil, "Wind at t=55s must prioritize dynamic Guard key Space")
 
--- Tình huống ưu tiên: đòn Shock không thể đỡ
+-- Tình huống ưu tiên: đòn Shock không thể đỡ dùng phím động
 local vShock = Tutorial.evaluate(p, "vi", "pc", sample(10, { eState = "Wind", eAttack = "Shock" }), false)
 assert(vShock.visible and vShock.urgent and string.find(vShock.body, "Shift") ~= nil, "Shock must prompt Shift dash")
 
@@ -84,7 +149,7 @@ assert(vCounter.visible and vCounter.urgent and string.find(vCounter.body, "F") 
 local vHeat = Tutorial.evaluate(p, "vi", "pc", sample(25, { heat = 75 }), false)
 assert(vHeat.visible and vHeat.urgent and string.find(vHeat.body, "X") ~= nil, "High heat must prompt vent")
 
--- Giai đoạn 48-90s: trụ neo & cứu hộ
+-- Giai đoạn 45-90s: trụ neo, đoàn xe & cứu hộ
 local vLate = Tutorial.evaluate(p, "vi", "pc", sample(60, { x = 20, z = 10, damage = 50, block = 1, breaks = 1 }), false)
 assert(vLate.visible and string.find(vLate.progressText, "4/4") ~= nil, "Checklist should reach 4/4")
 

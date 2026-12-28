@@ -153,10 +153,18 @@ function HudTutorial.evaluate(
         then (if isEn then "PIN / PULL" else "GHÌM / KÉO")
         elseif device == "gamepad" then "X"
         elseif keyFor then keyFor("Pin") else "F"
+    local targetKey = if device == "touch"
+        then (if isEn then "TARGET" else "ĐIỂM YẾU")
+        elseif device == "gamepad" then "D-Pad →"
+        elseif keyFor then keyFor("Target") else "B"
     local ventKey = if device == "touch"
         then (if isEn then "CMD → Vent" else "LỆNH → Tản nhiệt")
         elseif device == "gamepad" then "D-Pad ←"
         elseif keyFor then keyFor("Vent") else "X"
+    local repairKey = if device == "touch"
+        then (if isEn then "CMD → Repair" else "LỆNH → Sửa")
+        elseif device == "gamepad" then "B"
+        elseif keyFor then keyFor("Repair") else "H"
 
     local doneCount = (if p.moved then 1 else 0)
         + (if p.attacked then 1 else 0)
@@ -166,7 +174,7 @@ function HudTutorial.evaluate(
     local phase, title, body = "", "", ""
     local urgent = false
 
-    -- Ưu tiên tình huống khẩn cấp theo thời gian thực
+    -- Ưu tiên tình huống khẩn cấp theo thời gian thực (một gợi ý mỗi lúc)
     if threat and e.attack == "Crush" then
         urgent = true
         phase = if isEn then "RIFT CRUSH" else "NGHIỀN"
@@ -208,16 +216,32 @@ function HudTutorial.evaluate(
             math.ceil(m.heat),
             ventKey
         )
-    elseif t < 18 then
+    elseif t < 15 then
         phase = if isEn then "01 / 03 • DEPLOYMENT" else "01 / 03 • XUẤT KÍCH"
         if seat == "Right" then
             title = if isEn then "Lock target & fire" else "Khóa mục tiêu & khai hỏa"
             body = string.format(
                 if isEn
-                    then "Press %s to fire cannon and B to switch weak points (Chest/Leg/Tail)."
-                    else "Nhấn %s bắn pháo tầm xa và B đổi điểm ngắm (Ngực / Chân / Đuôi).",
-                gunKey
+                    then "Press %s to fire cannon and %s to switch weak points (Chest/Leg/Tail)."
+                    else "Nhấn %s bắn pháo tầm xa và %s đổi điểm ngắm (Ngực / Chân / Đuôi).",
+                gunKey,
+                targetKey
             )
+        elseif seat == "Left" then
+            title = if isEn then "Close in & anchor" else "Áp sát & giữ thế"
+            body = if dist > 42
+                then string.format(
+                    if isEn
+                        then "Use %s to close within 38 studs so melee strikes land."
+                        else "Dùng %s áp sát dưới 38 studs để đánh cận chiến.",
+                    moveKey
+                )
+                else string.format(
+                    if isEn
+                        then "In melee range! Strike and keep %s ready to guard."
+                        else "Đã vào tầm cận chiến! Tung đòn và sẵn sàng %s để đỡ cú húc.",
+                    guardKey
+                )
         else
             title = if isEn then "Close in on the kaiju" else "Áp sát & khai hỏa"
             body = if dist > 42
@@ -235,15 +259,33 @@ function HudTutorial.evaluate(
                     guardKey
                 )
         end
-    elseif t < 48 then
+    elseif t < 45 then
         phase = if isEn then "02 / 03 • GUARD & BREAK" else "02 / 03 • ĐỠ & PHÁ GIÁP"
-        if not p.blocked and seat ~= "Right" then
+        if seat == "Right" then
+            title = if isEn then "Target weak points & pull" else "Đánh điểm yếu & kéo quái"
+            body = string.format(
+                if isEn
+                    then "Switch parts with %s, fire %s, or press %s when Left parries to launch."
+                    else "Đổi mục tiêu bằng %s, bắn %s hoặc nhấn %s khi ghế Trái đỡ chuẩn để móc ngược.",
+                targetKey,
+                gunKey,
+                pinKey
+            )
+        elseif not p.blocked then
             title = if isEn then "Time your Guard" else "Đọc đòn & đỡ chuẩn"
             body = string.format(
                 if isEn
-                    then "Watch the boss timer at top. Press %s when under 0.4s for a Parry."
-                    else "Quan sát đồng hồ đòn ở trên. Nhấn %s khi còn dưới 0,4s để Parry.",
+                    then "Watch the boss timer at top. Press %s under 0.45s to Parry."
+                    else "Quan sát đồng hồ đòn ở trên. Nhấn %s khi còn dưới 0,45s để Parry.",
                 guardKey
+            )
+        elseif seat == "Left" then
+            title = if isEn then "Pin for Right seat" else "Ghìm mở góc phá giáp"
+            body = string.format(
+                if isEn
+                    then "Press %s to Pin the kaiju so Right can shatter its armor (+12 Sync)."
+                    else "Nhấn %s ghìm quái để ghế Phải phá giáp ngay (+12 Sync).",
+                pinKey
             )
         else
             title = if isEn then "Break armor with combos" else "Phối hợp phá giáp"
@@ -256,10 +298,40 @@ function HudTutorial.evaluate(
         end
     else
         phase = if isEn then "03 / 03 • TACTICAL HARBOR" else "03 / 03 • CHIẾN THUẬT CẢNG"
-        title = if isEn then "Mooring pylons & rescue" else "Trụ neo & cứu hộ"
-        body = if isEn
-            then "Push kaiju into harbor pylons (+75 dmg). Follow ✚ on radar to rescue civilians; H to repair."
-            else "Đẩy quái va vào 4 trụ neo cảng (+75 sát thương). Đi theo dấu ✚ trên radar để cứu hộ; H để sửa máy."
+        local brokenPylons = 0
+        if s.pins then
+            for j = 1, 4 do
+                if s.pins[j] == false then
+                    brokenPylons += 1
+                end
+            end
+        end
+        if seat == "Right" then
+            title = if isEn then "Cover convoy & break parts" else "Yểm trợ đoàn xe & phá giáp"
+            body = string.format(
+                if isEn
+                    then "Use %s to pull kaiju off the yellow convoy or into pylons (+75 dmg); %s to repair."
+                    else "Dùng %s kéo quái khỏi đoàn xe vàng hoặc vào trụ neo (+75 sát thương); %s để sửa máy.",
+                pinKey,
+                repairKey
+            )
+        elseif brokenPylons > 0 then
+            title = if isEn then "Pylon struck — protect convoy" else "Đã hạ trụ neo — bảo vệ đoàn xe"
+            body = string.format(
+                if isEn
+                    then "Keep pushing kaiju away from the yellow convoy (▰) and follow ✚ to rescue; %s to repair."
+                    else "Tiếp tục đẩy quái ra khỏi đoàn xe vàng (▰), theo ✚ cứu hộ và nhấn %s để sửa máy.",
+                repairKey
+            )
+        else
+            title = if isEn then "Mooring pylons & convoy" else "Trụ neo & đoàn xe sơ tán"
+            body = string.format(
+                if isEn
+                    then "Knock kaiju into yellow pylons (+75 dmg) or away from the convoy; follow ✚ and press %s to repair."
+                    else "Đẩy quái va vào 4 trụ neo (+75 sát thương) hoặc tách khỏi đoàn xe vàng; theo ✚ cứu hộ, %s để sửa máy.",
+                repairKey
+            )
+        end
     end
 
     local progressText = if isEn
