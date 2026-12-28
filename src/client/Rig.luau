@@ -380,7 +380,7 @@ local function rig(foe: boolean, id: number, tint: number?)
                 local limpScale = if legDamaged and i == 1 then 0.55 else 1
                 if detail >= 2 then
                     -- LOD 2: bỏ foot-lock & Raycast để tiết kiệm CPU nhưng giữ nhịp bước rõ ràng
-                    local swing = i * math.sin(step) * walk * limpScale
+                    local swing = -M.forwardStride(i, step, walk) * limpScale
                     local lift = math.max(0, i * math.cos(step)) * walk * profile.liftHeight * limpScale
                     footLocalX[i] = i * 2.58
                     footLocalZ[i] = M.clamp(swing * profile.strideLen, -5.2, 5.2)
@@ -503,7 +503,7 @@ local function rig(foe: boolean, id: number, tint: number?)
                     else 0
 
                 local shPitch = 0.10
-                    + 0.28 * i * swingWalk
+                    - 0.28 * i * swingWalk
                     + 1.32 * armExt
                     - (if isStrikeArm then impactKick else 0)
                     - 0.42 * recoilPull

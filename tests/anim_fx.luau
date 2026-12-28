@@ -161,3 +161,11 @@ assert(M.lodTierHysteresis(nan, 1, false, false) == 2, "NaN distance degrades sa
 assert(M.lodTierHysteresis(inf, 0, false, false) == 2, "Infinite distance degrades safely to LOD 2")
 
 print("PASS anim_fx: AnimMath (IK2D, footLock, spring, 4-phase strike, bladeEcho, trauma cap, LOD hysteresis, yawBasis, edge-case guards)")
+
+for _, side in {-1, 1} do
+    for _, phase in {math.pi/2, 3*math.pi/2} do
+        local f = { planted=false, lockX=0, lockZ=0, groundY=0, blend=0 }
+        local _, z = M.updateFootLock(f, side, phase, 1, 0, 0, 0, -1, 1, 0, 2.58, 4, 2, false, 1/60)
+        assert(math.abs(z + M.forwardStride(side,phase,1)*4) < .001)
+    end
+end

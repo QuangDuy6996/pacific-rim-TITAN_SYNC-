@@ -153,3 +153,5 @@ Phân công QA tạm thời trong reports/GEMINI_DELEGATE040.md. Chờ Gemini nh
 4. Kiểm thử CLI đạt 100% (`luau-analyze`, `tools/build.py` `28/28` script + `harbor040` + `rewards040` + `check` + `perf_leak`, và `lune run tests/perf_stress30` 30 lượt `0 runtime Instance.new`, `parts=764/841`, `conn=121`). Chưa thử Roblox Studio / MCP. Xem bàn giao duyệt cuối tại `reports/GEMINI_QA040.md` và `reports/CODEX_REVIEW_040.md`.
 
 QA d153531 integrated on ai/codex. New Claude commits reviewed separately.
+
+QA d153531 + Claude 123aa00. Sửa hướng vung tay và chân LOD, build PASS, 24 trận random + 30 lượt stress PASS. Stride040 là thử nghiệm IK 4 bước trên rig cũ, còn nhiễu. Đối chiếu gaitSample khi gộp 8c3354a.

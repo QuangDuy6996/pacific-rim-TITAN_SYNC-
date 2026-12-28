@@ -160,6 +160,11 @@ end
 
 -- Khóa bàn chân theo pha bước chân (giảm trượt khi trụ lực và đứng yên/tung đòn).
 -- Trả về tọa độ thế giới (wx, wz), độ cao nhấc lift, và trạng thái đang trụ (planted).
+-- Positive stride is forward in world space, i.e. negative rig-local Z.
+function AnimMath.forwardStride(side: number, phase: number, weight: number): number
+    return side * math.sin(phase) * weight
+end
+
 function AnimMath.updateFootLock(
     f: FootState,
     side: number, -- -1 trái, +1 phải
@@ -178,7 +183,7 @@ function AnimMath.updateFootLock(
     dt: number
 ): (number, number, number, boolean)
     local w = AnimMath.clamp(walkRatio, 0, 1)
-    local wave = side * math.sin(stepPhase)
+    local wave = AnimMath.forwardStride(side, stepPhase, 1)
     local liftRaw = side * math.cos(stepPhase)
     local isSwinging = (not braced) and w > 0.08 and liftRaw > 0.08
 
