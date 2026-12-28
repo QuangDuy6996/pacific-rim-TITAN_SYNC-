@@ -1,14 +1,27 @@
 """Synthetic cohorts and cash flow model. Prices are a sensitivity proxy only."""
+import sys
+from pathlib import Path
+deps=Path(__file__).resolve().parents[2]/"qa040-deps"
+if deps.is_dir():
+    sys.path.append(str(deps))
 import numpy as np
 import csv, math, re
-from pathlib import Path
 root=Path(__file__).resolve().parents[1]
-src=(root/'src/server/Inventory.luau').read_text()
+src=(root/'src/server/Inventory.luau').read_text(encoding='utf8')
 w=[int(x) for x in re.search(r'I.chances\s*=\s*\{([^}]+)',src)[1].split(',')]
 assert sum(w)==10000
 p=np.array(w)/10000
+config=(root/'src/shared/Config.luau').read_text(encoding="utf8")
+def caps(name):
+    block=config.split("C."+name+" = {",1)[1].split("\n}",1)[0]
+    return [float(x) for x in re.findall(r"\bcap\s*=\s*([0-9.]+)",block) if float(x)>0]
+# Synthetic sensitivity scenario: uniform paid missions and tiers, 0..5 bonus points.
+limits=np.floor(np.outer(caps("missions"),caps("tiers"))).astype(int).ravel()
+assert limits.size and limits.min()>0
+rewards=(120+np.minimum(limits[:,None],10*np.arange(6))).ravel()
 def cohort(pop,seed,policy,stress):
     rng=np.random.default_rng(seed)
+    bonuses=np.random.default_rng(seed+4000)
     players=rng.multinomial(pop,[.45,.45,.10])
     stock=np.zeros(6,dtype=int)
     sinks=cr=made=wins=spent=removed=volume=initial=rift=0
@@ -24,7 +37,7 @@ def cohort(pop,seed,policy,stress):
         won=rng.binomial(games,[.42,.62,.79])
         rolls=won.sum()
         wins+=rolls
-        cash=120*rolls+20*(games.sum()-rolls)
+        cash=int(bonuses.multinomial(rolls,np.full(len(rewards),1/len(rewards))) @ rewards)+20*(games.sum()-rolls)
         cr+=cash
         drops=rng.multinomial(rolls,p)
         rift+=drops[-1]
