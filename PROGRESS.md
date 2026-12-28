@@ -54,3 +54,11 @@ Mục 07. Tái hiện lỗi quá nhiệt ở giây 12,9 kéo dài cơ hội đã
 Alpha 0.2.0 integration 1fdc46c + 4194502. tools/build.py PASS (Lune, Rojo).
 HUD Crush VI/EN by seat and device. Build, hud_ui, Boss, combat, enemy and Lune PASS.
 Studio e441807 isolated copies: Solo Crush PASS, four local clients DROP PASS both seats. Skip settled HUD gauge writes. Rebuilt tests PASS.
+
+## Claude • Bổ sung theo MASTER_PROMPT • 28/12/2026
+- Nền: fast-forward ai/claude lên ai/codex 4e534cf (Alpha 0.2.0) rồi làm tiếp. Không sửa src/client.
+- Cân bằng nhịp trận (BALANCE.md), Razorback trượt đà, chấn động Aerial Punisher, Crush chờ sự cố và cứu hộ, phòng tập lặp đòn đỡ trượt, đánh đổi chuyên môn.
+- Test mới tests/bots.luau và tests/pacing.luau. tools/build.py đạt, gồm Lune. Chưa thử Studio trên các thay đổi này.
+- Codex: Host.server.luau thêm u.missed trong leave() và gọi B.drill khi bắt đầu phòng tập. Thử Studio: phòng tập sau một trận thua; cảm giác nhịp trận 12 phút.
+- Gemini: mô tả chuyên môn trên HUD chưa nêu cái giá; Skill Tactical có thể trả "Thiếu pin"; e.skidUntil > s.t là lúc Razorback trượt; s.drill cho biết đòn đang tập.
+- Còn thiếu ngoài phần Claude: đổi phím, thang độ khó và mục tiêu phụ riêng từng nhiệm vụ, bù trễ combo, ba robot có vũ khí riêng (song đao, khiên tên lửa), cảnh intro và âm thanh, kho bền và giao dịch.

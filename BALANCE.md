@@ -40,3 +40,6 @@ Với 10.000 DAU, seed 17, điều kiện thường ngày 90, kịch bản tiêu
 | Giỏi (đỡ 95%, combo) | 336 giây | 513 giây (8,5 phút) | 48/48 → 24/24 |
 
 Đổi: hpScale 1,9 → 2,7, boss 3800 → 5000, sát thương quái ×0,6, sang đợt sửa 35% máy (tối thiểu 56), sự cố 87 → 120 giây, giới hạn 900 → 1200 giây. Quái đầu tiên vẫn 570 HP nhưng cũng đánh nhẹ hơn. Cột "trước" đo khi bot chưa làm mục tiêu phụ nên tỷ lệ thắng của người mới không so sánh trực tiếp. Đây là mô hình bot, cần người chơi thật xác nhận.
+
+## Đánh đổi chuyên môn (C.skills)
+- Assault: +20% sát thương 7 giây, nhận thêm 15%. Defensive: nhận bớt 45% trong 9 giây, gây bớt 15%. Tactical: mở lõi 6 giây, tốn 20 pin. Technical: hạ 30 nhiệt và hồi 55 HP, hồi chiêu 30 giây thay vì 24.

@@ -1,5 +1,5 @@
 $ luau-compile --null src/client/Effects.luau src/client/Highlights.luau src/client/Hud.luau src/client/HudLocale.luau src/client/HudTheme.luau src/client/HudTutorial.luau src/client/Play.client.luau src/client/Port.luau src/client/Rig.luau src/server/Battle.luau src/server/Boss.luau src/server/Enemy.luau src/server/Host.server.luau src/server/Inventory.luau src/server/Journal.luau src/server/Operations.luau src/server/Profiles.luau src/server/Reactor.luau src/server/Season.luau src/shared/Config.luau
-Compiled 6 KLOC into 203 KB bytecode (read 0.05s, parse 0.01s, compile 0.02s)
+Compiled 6 KLOC into 203 KB bytecode (read 0.01s, parse 0.01s, compile 0.03s)
 
 $ luau-analyze src/client/Highlights.luau src/client/HudLocale.luau src/client/HudTutorial.luau src/server/Battle.luau src/server/Boss.luau src/server/Enemy.luau src/server/Inventory.luau src/server/Journal.luau src/server/Reactor.luau src/server/Season.luau src/shared/Config.luau
 
@@ -49,7 +49,7 @@ PASS stays inside the arena and slides off walls
 PASS one short retreat when badly hurt
 PASS delayed, limited, deterministic evasion	63/200
 PASS guard breaker is marked unblockable and rate limited
-PASS step cost 11.1 us per foe (CLI, not Studio)
+PASS step cost 10.6 us per foe (CLI, not Studio)
 PASS Razorback skids only after a missed charge
 PASS practice drill repeats the missed blow, slow then full speed
 PASS three phases by health, roar, scarred armour
@@ -84,7 +84,7 @@ PASS unattended defeat + report 140
 PASS practice rehearses the missed blow Rush
 PASS preserved Solo hold on rejoin, immediate G release before Heartbeat
 PASS dual pairing, cross-seat damage, NaN rejection, dropout and rejoin
-Win 5 +130 CR  /  Rare  C 531.8000000001737
+Win 5 +140 CR  /  Common  B 520.4666666668506
 PASS five-wave client/server bridge, reward receipt, rematch
 
 $ lune run tools/stage
@@ -99,5 +99,5 @@ PASS unattended defeat + report 140
 PASS practice rehearses the missed blow Rush
 PASS preserved Solo hold on rejoin, immediate G release before Heartbeat
 PASS dual pairing, cross-seat damage, NaN rejection, dropout and rejoin
-Win 5 +140 CR  /  Rare  C 531.2333333335075
+Win 5 +130 CR  /  Rare  C 526.1333333335122
 PASS five-wave client/server bridge, reward receipt, rematch
