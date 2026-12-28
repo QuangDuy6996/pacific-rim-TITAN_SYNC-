@@ -1,0 +1,23 @@
+{
+  "OneWTC_V2": {
+    "tris": 1572,
+    "glb_bytes": 1242888,
+    "fbx_bytes": 63564
+  },
+  "BrooklynBridge_V2": {
+    "tris": 6684,
+    "glb_bytes": 1919392,
+    "fbx_bytes": 154348
+  },
+  "Manhattan_BrownstoneBlock_V2": {
+    "tris": 1020,
+    "glb_bytes": 859976,
+    "fbx_bytes": 56380
+  },
+  "Manhattan_ArtDecoSetback_V2": {
+    "tris": 808,
+    "glb_bytes": 855588,
+    "fbx_bytes": 46060
+  },
+  "OneWTC_RoundTrip_Pass": true
+}
