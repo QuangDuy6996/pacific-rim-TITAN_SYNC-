@@ -83,6 +83,36 @@ end
 function W.place(p: Part, x: number, z: number, h: number)
     p.CFrame = F(x, h, z) * A(0, 0, math.pi / 2)
 end
+-- Preset ánh sáng cho 3 bối cảnh (NightHarbor mặc định gameplay; CoastalSunset & UrbanBreach là concept độc lập)
+function W.applyPreset(name: string)
+    local L = game:GetService("Lighting")
+    if name == "CoastalSunset" then
+        L.ClockTime = 17.6
+        L.Brightness = 2.6
+        L.Ambient = rgb("8c6854")
+        L.OutdoorAmbient = rgb("c48a62")
+        L.FogColor = rgb("a87458")
+        L.FogStart = 180
+        L.FogEnd = 780
+    elseif name == "UrbanBreach" then
+        L.ClockTime = 20.8
+        L.Brightness = 2.1
+        L.Ambient = rgb("6a7890")
+        L.OutdoorAmbient = rgb("8496ad")
+        L.FogColor = rgb("354258")
+        L.FogStart = 140
+        L.FogEnd = 560
+    else
+        L.ClockTime = 5.95
+        L.Brightness = 2.25
+        L.Ambient = rgb("8ba3ba")
+        L.OutdoorAmbient = rgb("a4b8ca")
+        L.FogColor = rgb("445f7e")
+        L.FogStart = 145
+        L.FogEnd = 620
+    end
+end
+
 function W.build()
     local L = game:GetService("Lighting")
     L.ClockTime = 5.95
@@ -272,17 +302,55 @@ function W.build()
     if leadCart then
         tag3d(cart, leadCart, "▰ ĐOÀN XE / CONVOY →", amber, 5.8, 210)
     end
-    local rain = box(0, 66, 0, 230, 1, 230, dark)
-    rain.Transparency = 1
-    local particles = Instance.new("ParticleEmitter")
-    particles.Texture = "rbxasset://textures/particles/sparkles_main.dds"
-    particles.Color = ColorSequence.new(pale)
-    particles.Speed = NumberRange.new(85)
-    particles.Size = NumberSequence.new(0.16)
-    particles.Lifetime = NumberRange.new(0.75)
-    particles.Rate = 270
-    particles.EmissionDirection = Enum.NormalId.Bottom
-    particles.Parent = rain
+    -- Mốc tỷ lệ quy mô 3 tầng (ngoài hoàn toàn vùng va chạm gameplay |x|>155 hoặc |z|>168 để tôn chiều cao khổng lồ):
+    -- 1) Xe tải tiếp vận & cột đèn đường cao áp dọc mép cảng (Midground)
+    for _, sx in ipairs({ -1, 1 }) do
+        for _, tz in ipairs({ -66, 36 }) do
+            box(sx * 161, 2.2, tz, 4.4, 3.6, 11.5, rgb("35485b"))
+            box(sx * 161, 2.4, tz - 6.6, 4.1, 3.2, 3.4, amber)
+            box(sx * 161, 1.8, tz - 8.4, 3.2, 0.7, 0.4, white, true)
+        end
+        for _, lz in ipairs({ -122, -38, 42, 124 }) do
+            box(sx * 157, 13, lz, 0.85, 26, 0.85, dark)
+            box(sx * 155, 25.5, lz, 4.5, 0.7, 1.1, pale, true)
+        end
+    end
+    -- 2) Tàu hàng cỡ lớn ngoài khơi & Tàu cứu hộ bến (Scale landmarks, Video 1)
+    box(236, 4.5, -142, 26, 14, 96, rgb("203447"))
+    box(236, 16, -108, 20, 12, 18, pale)
+    box(236, 20, -108, 16, 2.2, 18.4, amber, true)
+    box(-198, 2.6, 148, 12, 6.5, 36, rgb("d45b2a"))
+    box(-198, 7.6, 144, 8, 5, 10, white)
+    box(-198, 10.6, 144, 3, 1.2, 3, cyan, true)
+    -- 3) Đường cao tốc trên cao phía Bắc & Giàn khoan công nghiệp xa (Background skyline)
+    box(0, 26, -242, 420, 3.5, 18, dark)
+    box(0, 28.4, -233.5, 420, 0.9, 0.8, amber, true)
+    for hx = -180, 180, 60 do
+        box(hx, 10, -242, 6, 30, 6, rgb("1a2d40"))
+    end
+    box(292, 22, 136, 34, 6, 34, dark)
+    box(292, 42, 136, 6, 36, 6, amber)
+    box(292, 61, 136, 8, 2, 8, cyan, true)
+
+    -- Hệ thống mưa 3 lớp chiều sâu (Gần / Trung / Xa — không che HUD, tự tắt ở Lite)
+    local function makeRainLayer(y: number, span: number, speed: number, size: number, life: number, rate: number): ParticleEmitter
+        local host = box(0, y, 0, span, 1, span, dark)
+        host.Transparency = 1
+        local pe = Instance.new("ParticleEmitter")
+        pe.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+        pe.Color = ColorSequence.new(pale)
+        pe.Speed = NumberRange.new(speed)
+        pe.Size = NumberRange.new(size)
+        pe.Lifetime = NumberRange.new(life)
+        pe.Rate = rate
+        pe.EmissionDirection = Enum.NormalId.Bottom
+        pe.Parent = host
+        return pe
+    end
+    local rainNear = makeRainLayer(54, 150, 96, 0.13, 0.60, 120)
+    local rainMid = makeRainLayer(68, 250, 82, 0.17, 0.82, 170)
+    local rainFar = makeRainLayer(84, 360, 68, 0.22, 1.05, 110)
+
     local evac = W.ring(root, cyan, 18)
     local pump = W.ring(root, cyan, 17)
     local alert = W.ring(root, amber, 23)
@@ -291,8 +359,11 @@ function W.build()
     local inner = W.ring(root, amber, 1)
     local last = 0
     return function(s: any, lite: boolean)
-        particles.Enabled = not lite
-        cc.Enabled = not lite
+        local rainOn = not lite
+        rainNear.Enabled = rainOn
+        rainMid.Enabled = rainOn
+        rainFar.Enabled = rainOn
+        cc.Enabled = rainOn
         local t = if s then s.t else 0
         if s and (s.enemy.state == "Wind" or s.enemy.state == "Dive") then
             local e = s.enemy
@@ -335,7 +406,9 @@ function W.build()
         for _, p in ipairs(emergencyLamps) do
             p.Transparency = if darkNow then 0.08 else 0.85
         end
-        L.Brightness = if darkNow then 0.75 else 2.25
+        -- Chớp sét xa dịu nhẹ (chu kỳ 16s, 0.24s rất nhẹ để không gây nhấp nháy khó chịu, tắt trên Lite)
+        local stormFlash = if not lite and not darkNow and (t % 16) < 0.24 then 0.45 else 0
+        L.Brightness = (if darkNow then 0.75 else 2.25) + stormFlash
         L.FogEnd = if darkNow then 400 elseif lite then 660 else 600
         cart:PivotTo(F(if s then s.cart else -40, 2.5, 90))
         W.place(

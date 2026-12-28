@@ -381,6 +381,26 @@ function AnimMath.traumaStep(s: TraumaState, dt: number, disabled: boolean): (nu
     return ox, oy, roll
 end
 
+-- Mẫu dáng đi Giant Mech theo pha bước chân (học từ Video 2):
+-- Trả về (heelLift, toePitch, hipRoll, armSwing) phân biệt rõ robot nặng vs nhẹ, 0 cấp phát bộ nhớ.
+function AnimMath.gaitSample(stepPhase: number, walk: number, mass: number): (number, number, number, number)
+    local w = AnimMath.clamp(walk, 0, 1)
+    if w <= 0.01 then
+        return 0, 0, 0, 0
+    end
+    local heavy = AnimMath.clamp(mass, 0.75, 1.4)
+    local s = math.sin(stepPhase)
+    local c = math.cos(stepPhase)
+    -- Nhấc gót cuối pha trụ, miết mũi chân trước khi chạm đất
+    local heelLift = math.max(0, -c) * 0.24 * w * (1.15 / heavy)
+    local toePitch = s * 0.22 * w
+    -- Nghiêng hông ngang dồn trọng lượng sang chân trụ (robot nặng nghiêng đầm hơn)
+    local hipRoll = -s * 0.085 * w * (0.75 + 0.28 * heavy)
+    -- Tay vung ngược pha chân với biên độ có kiểm soát (không cứng đơ, không vung quá lố)
+    local armSwing = -s * 0.36 * w * (1.12 / heavy)
+    return heelLift, toePitch, hipRoll, armSwing
+end
+
 -- Đường cong nhát chém thứ hai của Striker song đao (đồng bộ độ trễ 0.14s của C.arms[2].delay)
 function AnimMath.bladeEchoCurve(t: number, whenAt: number, delay: number): number
     if whenAt <= 0 or delay <= 0 then

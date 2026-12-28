@@ -22,6 +22,56 @@ export type State = {
     subEn: string,
 }
 
+export type ShotName = "DarkHangar" | "ReactorIgnition" | "PilotSync" | "Release" | "Awakening" | "FirstStep" | "Deployment"
+
+export type ShotInfo = {
+    index: number,
+    name: ShotName,
+    localU: number,
+    titleVi: string,
+    titleEn: string,
+    subVi: string,
+    subEn: string,
+}
+
+local SHOTS: { { name: ShotName, w: number, tVi: string, tEn: string, sVi: string, sEn: string } } = {
+    { name = "DarkHangar", w = 0.14, tVi = "BẾN 07 • NHÀ CHỨA", tEn = "DOCK 07 • HANGAR", sVi = "Áp suất thủy lực đạt chuẩn — Hơi nước xả khỏi giàn khóa", sEn = "Hydraulic pressure nominal — Steam venting from bay clamps" },
+    { name = "ReactorIgnition", w = 0.15, tVi = "KHỞI ĐỘNG LÒ PHẢN ỨNG", tEn = "REACTOR IGNITION", sVi = "Lõi năng lượng kích hoạt — Tản nhiệt lưng mở khóa", sEn = "Core output climbing — Dorsal heat vents opening" },
+    { name = "PilotSync", w = 0.14, tVi = "ĐỒNG BỘ PHI CÔNG", tEn = "PILOT NEURAL SYNC", sVi = "Buồng lái trực tuyến — Hệ thống điều khiển sẵn sàng", sEn = "Cockpit online — Control systems locked in" },
+    { name = "Release", w = 0.15, tVi = "NHẢ KHÓA CƠ KHÍ", tEn = "CLAMP RELEASE", sVi = "Giàn đỡ vai và khóa chân mở hoàn toàn", sEn = "Shoulder gantries and ankle locks disengaged" },
+    { name = "Awakening", w = 0.14, tVi = "KÍCH HOẠT ĐÈN PHA", tEn = "SYSTEMS AWAKENING", sVi = "Đèn pha xuyên màn mưa đêm — Khóa mục tiêu phía trước", sEn = "Headlights cutting the storm — Forward target acquired" },
+    { name = "FirstStep", w = 0.14, tVi = "BƯỚC CHÂN XUẤT KÍCH", tEn = "FIRST STEP", sVi = "Rời bệ phóng Bến 07 — Giảm chấn chịu tải ổn định", sEn = "Stepping off Dock 07 pad — Shock absorbers loaded" },
+    { name = "Deployment", w = 0.14, tVi = "TRIỂN KHAI CẢNG ĐÊM", tEn = "NIGHT HARBOR DEPLOY", sVi = "Cửa cảng mở — Bước vào tuyến phòng thủ Đông Hải", sEn = "Bay doors open — Entering Dong Hai defense line" },
+}
+
+-- Ánh xạ tiến trình u ∈ [0..1] sang đúng shot trong kịch bản 7-shot (dùng cho cả bản rút gọn 2.8s và bản đầy đủ 9.6s)
+function Cinematic.shotAt(u: number): ShotInfo
+    local clamped = math.clamp(u, 0, 0.9999)
+    local acc = 0
+    for i, item in ipairs(SHOTS) do
+        local nextAcc = acc + item.w
+        if clamped < nextAcc or i == #SHOTS then
+            local loc = math.clamp((clamped - acc) / math.max(0.01, item.w), 0, 1)
+            return {
+                index = i,
+                name = item.name,
+                localU = loc,
+                titleVi = item.tVi,
+                titleEn = item.tEn,
+                subVi = item.sVi,
+                subEn = item.sEn,
+            }
+        end
+        acc = nextAcc
+    end
+    local last = SHOTS[#SHOTS]
+    return { index = #SHOTS, name = last.name, localU = 1, titleVi = last.tVi, titleEn = last.tEn, subVi = last.sVi, subEn = last.sEn }
+end
+
+function Cinematic.shotCount(): number
+    return #SHOTS
+end
+
 function Cinematic.new(): State
     return {
         epoch = -1,
