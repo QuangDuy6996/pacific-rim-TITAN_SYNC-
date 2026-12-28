@@ -188,44 +188,62 @@ function WorldNewYork.build(parent: Instance, qaMode: boolean?)
 
     -- -------------------------------------------------------------------------
     -- 4. ĐỊA DANH THẬT: ONE WORLD TRADE CENTER (Bắc/Tây-Bắc) & CẦU BROOKLYN (Đông/East River)
+    --    Nền bờ đất Lower Manhattan / Financial District nối liền dưới chân cụm WTC -> KHÔNG LƠ LỬNG TRÊN NƯỚC!
     -- -------------------------------------------------------------------------
     local landmarks = Instance.new("Model")
     landmarks.Name = "NYC_Landmarks"
     landmarks.Parent = root
 
-    -- ONE WORLD TRADE CENTER (X = -22, Z = -285) — Luôn nhìn thấy rõ dọc trục đại lộ Lower Manhattan!
-    local owX, owZ = -22, -285
-    -- Khối đế hình vuông bọc kính sẫm
-    Kit.box(landmarks, V(46, 48, 46), F(owX, 24, owZ), rgb("283e54"), steel)
-    -- Thân vát bát giác (2 khối giao nhau xoay 45° tạo hình tam giác vát đặc trưng của One WTC!)
-    Kit.box(landmarks, V(42, 174, 42), F(owX, 135, owZ), glassBright, steel)
-    Kit.box(landmarks, V(40, 172, 40), F(owX, 135, owZ) * A(0, math.pi / 4, 0), glass, steel)
-    -- Vành đài quan sát trên đỉnh phát sáng trắng-cyan & chóp kim ăng-ten vươn cao Y=276
-    Kit.box(landmarks, V(30, 8, 30), F(owX, 224, owZ), white, glow)
-    Kit.box(landmarks, V(14, 12, 14), F(owX, 232, owZ), rgb("9ab3c7"), steel)
-    Kit.box(landmarks, V(2.4, 48, 2.4), F(owX, 258, owZ), white, glow)
-    Kit.box(landmarks, V(3.4, 3.4, 3.4), F(owX, 283, owZ), red, glow, "Ball")
-    -- Các tòa nhà cụm WTC & Financial District bổ trợ hai bên One WTC (4 WTC, 3 WTC, Battery Park)
-    Kit.box(landmarks, V(34, 152, 34), F(-82, 76, -305), rgb("304963"), steel)
-    Kit.box(landmarks, V(38, 168, 36), F(44, 84, -300), rgb("3a5670"), steel)
-    Kit.box(landmarks, V(32, 134, 32), F(108, 67, -285), rgb("26394d"), steel)
-    for r = 1, 8 do
-        Kit.box(landmarks, V(32, 1.4, 35), F(44, r * 18, -300), warmWin, glow)
-        Kit.box(landmarks, V(28, 1.4, 35), F(-82, r * 17, -305), warmWin, glow)
+    -- Nền đất & bờ kè Lower Manhattan phía Bắc (Z = -290 .. -470, X = -140 .. +185) chìm sâu xuống dưới mặt nước Y=-4.8!
+    Kit.box(landmarks, V(340, 6.2, 220), F(18, -2.6, -385), rgb("3a4048"), concrete)
+    -- Đèn bờ kè Financial District phản chiếu xuống vịnh
+    for kx = -130, 160, 32 do
+        Kit.box(landmarks, V(16, 1.0, 1.4), F(kx, 1.2, -276), warmWin, glow)
     end
 
-    -- CẦU BROOKLYN — đặt ĐÚNG địa lý bên bờ Đông (East River, X = +235..+390, Z = -75)
+    -- ONE WORLD TRADE CENTER (X = -18, Z = -360) — Trọn vẹn từ khối đế đến đài quan sát & kim ăng-ten đỉnh đỏ (Y=205)!
+    local owX, owZ = -18, -360
+    Kit.box(landmarks, V(42, 36, 42), F(owX, 18, owZ), rgb("283e54"), steel)
+    -- 4 tầng bát giác vát thuôn dần lên trên (tạo hình chóp tam giác ngược kinh điển của One WTC!)
+    for lv = 0, 3 do
+        local w = 39 - lv * 3.8
+        local h = 30
+        local y = 51 + lv * 29
+        Kit.box(landmarks, V(w, h, w), F(owX, y, owZ), glassBright, steel)
+        Kit.box(landmarks, V(w - 1.5, h - 1, w - 1.5), F(owX, y, owZ) * A(0, math.pi / 4, 0), glass, steel)
+        Kit.box(landmarks, V(w + 0.6, 1.2, w + 0.6), F(owX, y + 8, owZ), white, glow)
+    end
+    -- Đài quan sát đỉnh sáng trắng-cyan + cột ăng-ten + đèn báo hàng không đỏ ở Y=204
+    Kit.box(landmarks, V(24, 6.5, 24), F(owX, 156, owZ), white, glow)
+    Kit.box(landmarks, V(11, 9, 11), F(owX, 163, owZ), rgb("9ab3c7"), steel)
+    Kit.box(landmarks, V(2.4, 36, 2.4), F(owX, 184, owZ), white, glow)
+    Kit.box(landmarks, V(3.6, 3.6, 3.6), F(owX, 203, owZ), red, glow, "Ball")
+
+    -- Cụm cao ốc Financial District hai bên One WTC (3 WTC, 4 WTC, 7 WTC) đứng vững trên nền đất -385, có cửa sổ sáng ấm!
+    local fdTowers = {
+        { -92, -372, 36, 112, 34, rgb("304963") },
+        { 46, -370, 38, 134, 36, rgb("3a5670") },
+        { 106, -356, 34, 108, 34, rgb("2b3e52") },
+        { 156, -342, 36, 92, 36, rgb("424b57") },
+    }
+    for _, ft in ipairs(fdTowers) do
+        Kit.box(landmarks, V(ft[3], ft[4], ft[5]), F(ft[1], ft[4] * 0.5, ft[2]), ft[6], steel)
+        for r = 1, 7 do
+            Kit.box(landmarks, V(ft[3] * 0.84, 1.5, ft[5] + 0.8), F(ft[1], ft[4] * r / 8, ft[2]), warmWin, glow)
+        end
+    end
+
+    -- CẦU BROOKLYN — đặt ĐÚNG địa lý bên bờ Đông (East River, X = +215..+390, Z = -75)
     local brZ = -75
-    Kit.box(landmarks, V(210, 4.5, 22), F(310, 22, brZ), darkSteel, steel)
-    Kit.box(landmarks, V(210, 1.0, 1.2), F(310, 25, brZ - 10), warmWin, glow)
-    -- Hai trụ tháp đá Granite vòm đôi Gothic đặc trưng Cầu Brooklyn
-    for _, tx in ipairs({ 255, 365 }) do
-        Kit.box(landmarks, V(14, 72, 6.5), F(tx, 36, brZ - 9), limestone, concrete)
-        Kit.box(landmarks, V(14, 72, 6.5), F(tx, 36, brZ + 9), limestone, concrete)
-        Kit.box(landmarks, V(14, 72, 5.5), F(tx, 36, brZ), limestone, concrete)
+    Kit.box(landmarks, V(220, 4.5, 22), F(300, 22, brZ), darkSteel, steel)
+    Kit.box(landmarks, V(220, 1.0, 1.2), F(300, 25, brZ - 10), warmWin, glow)
+    -- Hai trụ tháp đá Granite vòm đôi Gothic đặc trưng Cầu Brooklyn (chân cắm sâu xuống đáy sông Y=-5!)
+    for _, tx in ipairs({ 242, 358 }) do
+        Kit.box(landmarks, V(14, 78, 6.5), F(tx, 34, brZ - 9), limestone, concrete)
+        Kit.box(landmarks, V(14, 78, 6.5), F(tx, 34, brZ + 9), limestone, concrete)
+        Kit.box(landmarks, V(14, 78, 5.5), F(tx, 34, brZ), limestone, concrete)
         Kit.box(landmarks, V(16, 12, 26), F(tx, 68, brZ), limestone, concrete)
         Kit.box(landmarks, V(12, 2.0, 24), F(tx, 75, brZ), warmWin, glow)
-        -- Dây cáp treo nghiêng hai bên tháp
         for _, dirS in ipairs({ -1, 1 }) do
             Kit.box(landmarks, V(54, 1.1, 1.1), F(tx + dirS * 26, 46, brZ - 9) * A(0, 0, -dirS * 0.72), rgb("8fa0b0"), steel)
             Kit.box(landmarks, V(54, 1.1, 1.1), F(tx + dirS * 26, 46, brZ + 9) * A(0, 0, -dirS * 0.72), rgb("8fa0b0"), steel)
@@ -257,10 +275,16 @@ function WorldNewYork.build(parent: Instance, qaMode: boolean?)
         Kit.addMarker(markerFolder, mk.name, mk.x, mk.y, mk.z, mk.dirX, mk.dirY, mk.dirZ)
     end
 
+    -- Thêm xe buýt & taxi vàng gần góc giao lộ Z=66 và Z=44 để tăng mốc tỷ lệ ngay dưới chân robot!
+    box(-64, 1.8, 44, 3.4, 3.4, 12.2, white, false, steel)
+    box(-64, 1.2, 44, 3.5, 1.1, 12.0, busBlue, false, steel)
+    box(64, 1.0, 56, 2.6, 1.9, 5.4, yellow, false, steel)
+    box(-56, 1.0, 108, 2.6, 1.9, 5.4, yellow, false, steel)
+
     if qaMode then
-        -- Đặt robot màu tối tại phố hướng One WTC & tại góc giao lộ kiểm tra quay 90° / vung tay!
-        Kit.buildDarkRobotProxy(root, 0, 0, 82, 0)
-        Kit.buildDarkRobotProxy(root, -16, 0, 18, -0.55)
+        -- Đặt duy nhất 1 robot màu tối gọn lệch trái tại giao lộ hở sườn (X=-10, Z=74)
+        -- để góc sau vai thấy trọn: vai robot + 2 dãy cao ốc Manhattan + đèn giao thông/Subway + đoàn xe + One WTC không cắt đỉnh!
+        Kit.buildDarkRobotProxy(root, -10, 0, 74, -0.06)
         cart.setPos(26, 2.0, 90)
     end
 
