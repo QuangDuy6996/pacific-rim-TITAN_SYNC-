@@ -6,3 +6,4 @@ reports/duel.csv
 reports/lobby.csv
 reports/*.png
 build/DualQA.rbxlx
+build/DropQA.rbxlx
