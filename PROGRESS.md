@@ -110,3 +110,4 @@ DropWarmQA: allow 12s client warmup, keep gameplay window intact, bound cooling 
 Alpha 0.3.0 Studio PASS Dual and DropWarmQA (4 local clients, automated G, Kick each seat in separate pairs, survivors Solo 39.7). See reports/studio030.txt. Real network loss and reconnect pending.
 Alpha 0.4.0 QA 1: Studio MCP Edit DropWarmQA, Battle.step p95 microseconds, seed 1, two pilots per bot chassis. Pump tie and Rail majority. 6 wins. Not rendering FPS. See reports/perf040.txt.
 QA 2: tools/economy.py uses mission/tier caps. Uniform 8 modes x 3 tiers x bonus 0..5 synthetic only. NumPy 2.2.6 in ../qa040-deps. 216 rows, rewards040 and full build PASS.
+QA 3: Gemini M1 cfc5e83, Lune rejoin now replaces Player instance, injects stale command, obsolete epoch and delayed leave. Full build PASS.
