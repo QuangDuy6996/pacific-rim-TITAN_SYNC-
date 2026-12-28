@@ -1,5 +1,5 @@
 $ luau-compile --null src/client/AnimMath.luau src/client/CameraRig.luau src/client/Cinematic.luau src/client/CodexData.luau src/client/Dock.luau src/client/Effects.luau src/client/Gait.luau src/client/HeroParts.luau src/client/HeroRig.luau src/client/Highlights.luau src/client/Hud.luau src/client/HudLocale.luau src/client/HudModals.luau src/client/HudTheme.luau src/client/HudTutorial.luau src/client/Keybinds.luau src/client/Play.client.luau src/client/Port.luau src/client/Rig.luau src/client/WaterFx.luau src/server/Battle.luau src/server/Boss.luau src/server/Deals.luau src/server/Enemy.luau src/server/Host.server.luau src/server/Inventory.luau src/server/Journal.luau src/server/Operations.luau src/server/Profiles.luau src/server/Reactor.luau src/server/Record.luau src/server/Season.luau src/server/Trade.luau src/shared/Config.luau
-Compiled 13 KLOC into 428 KB bytecode (read 0.00s, parse 0.01s, compile 0.02s)
+Compiled 13 KLOC into 430 KB bytecode (read 0.01s, parse 0.01s, compile 0.03s)
 
 $ luau-analyze src/client/AnimMath.luau src/client/Cinematic.luau src/client/CodexData.luau src/client/Gait.luau src/client/Highlights.luau src/client/HudLocale.luau src/client/HudTutorial.luau src/client/Keybinds.luau src/server/Battle.luau src/server/Boss.luau src/server/Deals.luau src/server/Enemy.luau src/server/Inventory.luau src/server/Journal.luau src/server/Reactor.luau src/server/Record.luau src/server/Season.luau src/server/Trade.luau src/shared/Config.luau
 
@@ -63,6 +63,11 @@ PASS drawn legs: slip at most 1.2% of the way, sole at most 0.11 studs under, an
 PASS no part sinks more than 0.29 studs in strafe, guard, vent, limp, dash, turn or wreck
 PASS a wreck kneels on the ground whenever it goes down, at most 0.53 studs under
 PASS first steps: hips never below 10.2, moving at most 27 studs/s
+
+$ lune run tests/rc_strike050
+PASS Right: hand furthest -0.017 s from the hit, chest turned 29.3 degrees by then
+PASS Left: hand furthest -0.017 s from the hit, chest turned 29.3 degrees by then
+PASS 12 stops: braking foot moves back at most 0.46 studs, feet at most 6.7 apart
 
 $ lune run tests/rc_launch040
 PASS launch shot: feet, locks and foe in frame, locks clear of the legs, over before the first wind-up
@@ -168,7 +173,7 @@ $ luau tests/rc_gait040.luau
      khung 6  huong di: so buoc moi giay, ti le hai chan roi dat   0:2.0/s 17%   90:2.0/s 16%   180:2.0/s 17%   270:2.0/s 16%
 PASS planted feet stay put for 6 frames, 4 facings, 8 directions of travel, 3 speeds
 PASS even stride: lands 5.7 ahead, leaves 5.9 behind, 12 alternating steps
-PASS start, stop (1.02 s to stand still), reverse, turn on the spot, dash and brace without a sliding foot
+PASS start, stop (0.72 s to stand still), reverse, turn on the spot, dash and brace without a sliding foot
 PASS gathering speed: the standing foot is never left more than 1.13 strides behind
 PASS odd frame times, stall, teleport, not a number, 30/60/144 Hz
 PASS match clock: never back, never too far ahead, half speed, stall, new match
@@ -326,7 +331,7 @@ PASS stays inside the arena and slides off walls
 PASS one short retreat when badly hurt
 PASS delayed, limited, deterministic evasion	63/200
 PASS guard breaker is marked unblockable and rate limited
-PASS step cost 11.0 us per foe (CLI, not Studio)
+PASS step cost 63.1 us per foe (CLI, not Studio)
 PASS Razorback skids only after a missed charge
 PASS practice drill repeats the missed blow, slow then full speed
 

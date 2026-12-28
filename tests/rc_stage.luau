@@ -103,7 +103,13 @@ function Stage.new(options: any?)
         end
         return methods[k]
     end
+    -- The engine refuses these when the type is wrong, and the script that set them stops there.
+    local typed = { ParticleEmitter = { Size = "NumberSequence", Transparency = "NumberSequence", Color = "ColorSequence", Speed = "NumberRange", Lifetime = "NumberRange", Rotation = "NumberRange", RotSpeed = "NumberRange" }, Beam = { Transparency = "NumberSequence", Color = "ColorSequence" }, Trail = { Transparency = "NumberSequence", Color = "ColorSequence" } }
     meta.__newindex = function(self, k, v)
+        local want = typed[rawget(self, "ClassName")]
+        if want and want[k] and typeof(v) ~= want[k] then
+            error(`Unable to assign property {k}. {want[k]} expected, got {typeof(v)}`, 2)
+        end
         if k == "Parent" then
             local old = rawget(self, "_parent")
             if old == v then

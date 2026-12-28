@@ -355,7 +355,7 @@ function W.build()
         pe.Texture = "rbxasset://textures/particles/sparkles_main.dds"
         pe.Color = ColorSequence.new(pale)
         pe.Speed = NumberRange.new(speed)
-        pe.Size = NumberRange.new(size)
+        pe.Size = NumberSequence.new(size)
         pe.Lifetime = NumberRange.new(life)
         pe.Rate = rate
         pe.EmissionDirection = Enum.NormalId.Bottom

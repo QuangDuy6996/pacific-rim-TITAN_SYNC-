@@ -10,6 +10,9 @@ build/DropQA.rbxlx
 build/BossQA.rbxlx
 build/DropWarmQA.rbxlx
 build/RC040QA.rbxlx
+build/Probe050.rbxlx
+build/TS01QA050.rbxlx
+__pycache__/
 
 # Downloaded third-party models. Never commit or publish.
 assets_local/
