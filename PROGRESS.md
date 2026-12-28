@@ -175,3 +175,6 @@ QA d153531 + Claude 123aa00. Sửa hướng vung tay và chân LOD, build PASS, 
 - Mục 6 xong: tóm tắt cho Codex ở đầu reports/CLAUDE_RC040.md. Gộp thử với ai/codex 225e0fd không xung đột.
 - Còn dở: chưa thử Studio, máy thật và mạng thật. Mesh Hero chưa nhập vì phải tải lên tài khoản.
 - Bước tiếp: Codex chạy build/RC040QA.rbxlx trong Studio, xem thời gian khung rồi quyết định gộp. Chủ dự án chọn thời gian Survival.
+
+## Claude • TS01 050 • 29/12/2026
+- Nhánh qa/claude-mech050. Đấm khớp lúc trúng, dừng không lùi chân, sửa lỗi mưa chặn client. Build 189 PASS (mô phỏng). Studio Solo: đi, đỡ, đấm chạy được với mesh thật. Chi tiết và việc còn dở: reports/CLAUDE_MECH050.md.
