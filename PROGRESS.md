@@ -53,3 +53,4 @@ Mục 07. Tái hiện lỗi quá nhiệt ở giây 12,9 kéo dài cơ hội đã
 4. Phần còn dở & bước tiếp theo: Chưa kiểm tra trực quan trong Roblox Studio hay trên điện thoại/tay cầm thật. Chờ Codex kiểm tra tích hợp Giai đoạn 1 (đặc biệt 3 dòng nối `hud.step(dt)` trong `Play.client.luau` và số script nhúng tăng 15 → 18) trước khi triển khai Giai đoạn 2 (`Rig.luau` và `Effects.luau`).
 Alpha 0.2.0 integration 1fdc46c + 4194502. tools/build.py PASS (Lune, Rojo).
 HUD Crush VI/EN by seat and device. Build, hud_ui, Boss, combat, enemy and Lune PASS.
+Studio e441807 isolated copies: Solo Crush PASS, four local clients DROP PASS both seats. Skip settled HUD gauge writes. Rebuilt tests PASS.

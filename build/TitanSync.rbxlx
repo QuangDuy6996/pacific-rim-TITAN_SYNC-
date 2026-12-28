@@ -3569,6 +3569,9 @@ local function make(callback: any, beginHold: any)
 
     local function stepGauge(g: any, dt: number)
         local target = g.target or 0
+        if g.settled and g.shown == target and g.trailRatio == target then
+            return
+        end
         if math.abs(g.shown - target) > 0.002 then
             g.shown += (target - g.shown) * math.min(1, dt * 14)
         else
@@ -3581,6 +3584,7 @@ local function make(callback: any, beginHold: any)
         end
         g.fill.Size = UDim2.fromOffset(math.floor(g.width * g.shown + 0.5), g.height)
         g.trail.Size = UDim2.fromOffset(math.floor(g.width * g.trailRatio + 0.5), g.height)
+        g.settled = g.shown == target and g.trailRatio == target
     end
 
     local function triggerFeedback(text: string, color: Color3)
