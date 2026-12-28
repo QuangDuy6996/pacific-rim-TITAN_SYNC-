@@ -52,3 +52,4 @@ Mục 07. Tái hiện lỗi quá nhiệt ở giây 12,9 kéo dài cơ hội đã
 3. Bằng chứng mô phỏng ngoại tuyến: `luau-analyze` trên `HudLocale`/`HudTutorial` đạt (0 lỗi), `luau tests/hud_ui.luau` đạt, `../kit/python.exe -X utf8 tools/build.py` đạt toàn bộ (5 KLOC biên dịch 179 KB, 18/18 script khớp nguồn trong `build/TitanSync.rbxlx`, cả 2 lượt `lune run tests/check` đạt). Xem chi tiết tại `reports/GEMINI_PROGRESS.md` và `reports/tests.txt`.
 4. Phần còn dở & bước tiếp theo: Chưa kiểm tra trực quan trong Roblox Studio hay trên điện thoại/tay cầm thật. Chờ Codex kiểm tra tích hợp Giai đoạn 1 (đặc biệt 3 dòng nối `hud.step(dt)` trong `Play.client.luau` và số script nhúng tăng 15 → 18) trước khi triển khai Giai đoạn 2 (`Rig.luau` và `Effects.luau`).
 Alpha 0.2.0 integration 1fdc46c + 4194502. tools/build.py PASS (Lune, Rojo).
+HUD Crush VI/EN by seat and device. Build, hud_ui, Boss, combat, enemy and Lune PASS.

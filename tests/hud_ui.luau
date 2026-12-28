@@ -94,6 +94,11 @@ assert(not Tutorial.evaluate(p, "vi", "pc", sample(10), true).visible, "Hide in 
 assert(not Tutorial.evaluate(p, "vi", "pc", sample(10, { mode = 9 }), false).visible, "Hide in practice mode")
 
 -- Bỏ qua hướng dẫn
+assert(Tutorial.crush(true,"Left","pc",true,false) == "Hold Q")
+assert(Tutorial.crush(true,"Right","gamepad",true,false) == "Fire RB")
+assert(Tutorial.crush(false,"Solo","touch",true,false) == "Bắn PHÁO + Giữ ĐỠ")
+assert(Tutorial.crush(true,"Solo","pc",true,true) == "Hold Q")
+assert(Tutorial.evaluate(p,"en","pc",sample(12,{eState="Wind",eAttack="Crush",seat="Right"}),false).title == "Wait for core")
 Tutorial.skip(p)
 assert(not Tutorial.evaluate(p, "vi", "pc", sample(10), false).visible, "Hide after skip")
 

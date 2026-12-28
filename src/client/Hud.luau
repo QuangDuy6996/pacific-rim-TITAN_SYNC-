@@ -978,7 +978,9 @@ local function make(callback: any, beginHold: any)
             local rem = math.max(0, (e.untilAt or 0) - t)
             local dur = math.max(0.5, e.duration or 1.65)
             local unblockable = e.attack == "Shock"
-            alertMsg = if unblockable
+            alertMsg = if e.attack == "Crush"
+                then (if ui.lang == "en" then "CRUSH " else "NGHIỀN ") .. Tutorial.crush(ui.lang == "en", d.seat, device, e.exposed, e.struck) .. string.format(" %.1fs", rem)
+                elseif unblockable
                 then TF("unblockableFmt", e.attack, rem)
                 else TF("blockableFmt", e.attack, rem)
             alertCol = if unblockable then col.critical else col.amber

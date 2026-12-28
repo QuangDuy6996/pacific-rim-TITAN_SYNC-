@@ -60,6 +60,16 @@ function HudTutorial.skip(p: Progress)
     p.skipped = true
 end
 
+function HudTutorial.crush(en: boolean, seat: string, device: string, exposed: boolean?, struck: boolean?): string
+    local guard = if device == "touch" then (if en then "GUARD" else "ĐỠ") elseif device == "gamepad" then "LT" else "Q"
+    local gun = if device == "touch" then (if en then "GUN" else "PHÁO") elseif device == "gamepad" then "RB" else "E"
+    local shield = (if en then "Hold " else "Giữ ") .. guard
+    if seat == "Left" then return shield end
+    if struck then return if seat == "Right" then (if en then "Core hit" else "Đã trúng lõi") else shield end
+    local fire = if exposed then (if en then "Fire " else "Bắn ") .. gun else (if en then "Wait for core" else "Chờ lõi")
+    return if seat == "Right" then fire else fire .. " + " .. shield
+end
+
 function HudTutorial.evaluate(
     p: Progress,
     lang: string,
@@ -156,7 +166,12 @@ function HudTutorial.evaluate(
     local urgent = false
 
     -- Ưu tiên tình huống khẩn cấp theo thời gian thực
-    if m.counter > t and seat ~= "Left" then
+    if threat and e.attack == "Crush" then
+        urgent = true
+        phase = if isEn then "RIFT CRUSH" else "NGHIỀN"
+        title = HudTutorial.crush(isEn, seat, device, e.exposed, e.struck)
+        body = if isEn then "Hit the exposed core and guard inside the ring, or dodge out." else "Bắn lõi khi mở và giữ khiên trong vòng, hoặc né ra ngoài."
+    elseif m.counter > t and seat ~= "Left" then
         urgent = true
         phase = if isEn then "COUNTER WINDOW" else "CƠ HỘI PHẢN CÔNG"
         title = if isEn then "Strike back now!" else "Phản đòn ngay!"
