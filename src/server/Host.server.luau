@@ -27,6 +27,7 @@ local function tell(u: any, msg: string)
         u.ttl = elapsed + 2.3
     end
 end
+local D = require(script.Parent.Deals)(require(script.Parent.Trade)(I, require(script.Parent.Journal)), P, users, tell, task.spawn)
 -- Opens the record and takes over its chassis, kit and seat. sync tells the client to re-read options.
 local function adopt(u: any)
     if u.opening then
@@ -38,6 +39,7 @@ local function adopt(u: any)
     end
     u.sync = (u.sync or 0) + 1
     u.told = elapsed
+    D.recover(u)
 end
 local function join(p: Player)
     local id = p.UserId
@@ -90,7 +92,10 @@ local function keep(u: any)
     elseif not u.writing and elapsed >= math.min(u.dirty or math.huge, u.renew or 0) then
         u.dirty = nil
         u.renew = elapsed + P.Rec.renew
-        task.spawn(P.touch, u)
+        task.spawn(function()
+            P.touch(u)
+            D.recover(u)
+        end)
     end
 end
 Players.PlayerAdded:Connect(join)
@@ -257,6 +262,9 @@ local function lobby(u: any, k: string, v: number)
     if u.ready or u.writing then
         return
     end
+    if D.command(u, k, v, elapsed) then
+        return
+    end
     if k == "Join" then
         if match then
             tell(u, "Đang có trận • Chờ tại sảnh")
@@ -401,6 +409,7 @@ local function advance(dt: number)
         elseif u.player and u.loaded then
             keep(u)
         end
+        D.tick(u, elapsed)
     end
     if not match then
         if launch > 0 and elapsed >= launch then
@@ -544,6 +553,7 @@ local function broadcast()
                 .. (if p.items[u.idx] and p.items[u.idx].equipped then " ✓" else "")
             data.codex = #p.codex
             data.legacy = p.legacy[1]
+            data.deal = D.view(u, elapsed)
             local bond = 0
             for _, num in pairs(p.bonds :: { [string]: number }) do
                 bond = math.max(bond, num)

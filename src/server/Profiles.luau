@@ -15,7 +15,10 @@ local db: any = Rec.memory()
 if data then
     db = {
         read = function(k: string): any
-            return (data:GetAsync(k))
+            -- The cache may hold a decision from before another server changed it.
+            local fresh = Instance.new("DataStoreGetOptions") :: any
+            fresh.UseCache = false
+            return (data:GetAsync(k, fresh))
         end,
         update = function(k: string, fn: any): any
             return (data:UpdateAsync(k, fn))
@@ -88,6 +91,36 @@ function P.change(u: any, fn: (any) -> string?): string
     end
     u.writing = false
     return why
+end
+-- Trade storage: retried reads and writes that throw when the service stays silent.
+P.vault = {
+    read = function(k: string): any
+        local ok, v = retry(function()
+            return db.read(k)
+        end)
+        assert(ok, "vault read")
+        return v
+    end,
+    update = function(k: string, fn: any): any
+        local ok, v = retry(function()
+            return db.update(k, fn)
+        end)
+        assert(ok, "vault write")
+        return v
+    end,
+}
+function P.side(u: any): any
+    return {
+        id = u.id,
+        change = function(fn: any): boolean
+            local ran = false
+            P.change(u, function(p: any)
+                ran = true
+                return fn(p)
+            end)
+            return ran and not u.readonly
+        end,
+    }
 end
 function P.write(u: any, event: any): string
     event.at = event.at or os.time()

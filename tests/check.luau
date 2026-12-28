@@ -153,6 +153,15 @@ local function execute(item)
     local options = table.clone(env)
     options.script = item
     local v = luau.load(item.Source, { debugName = item.Name, environment = options, injectGlobals = true })()
+    if item.Name == "Trade" then
+        -- Keep the instance the host builds so the test can flip its switch.
+        local build = v
+        v = function(...)
+            local made = build(...)
+            modules.TradeSwitch = made
+            return made
+        end
+    end
     modules[item.Name] = v
     return v
 end
@@ -331,6 +340,52 @@ players.PlayerAdded.fire(a)
 loop(10)
 assert(a.data.role == 1 and a.data.options.binds[1] == defaults[1])
 local b = pilot(2)
+loop(10)
+-- Trading through real commands. Refused while the switch is off.
+do
+    local vault = modules.Profiles.db.mem
+    for id, uid in { "core-a", "core-b" } do
+        table.insert(vault["pilot:" .. id].items, 1, { uid = uid, tier = id, grade = 1, trait = false, origin = "Earned", rerolls = 0, version = 1 })
+    end
+    local n = 100
+    local function both(k, x, y)
+        for _, p in { a, b } do
+            n += 1
+            cmd(p, 50010 + n, k, if p == a then x else y or x)
+        end
+        loop(10)
+    end
+    both("Option", 1, 1)
+    loop(150)
+    both("TradeAsk", 2, 1)
+    assert(not a.data.deal and a.data.msg == "Trao đổi đang tắt", a.data.msg)
+    local trade = modules.TradeSwitch
+    trade.enabled = true
+    both("TradeAsk", 2, 1)
+    assert(a.data.deal and a.data.deal.name == "Pilot2")
+    both("TradePick", 1)
+    assert(a.data.deal.mine.uid == "core-a" and a.data.deal.theirs.uid == "core-b")
+    both("TradeOk", a.data.deal.rev)
+    assert(a.data.deal.phase == "Count")
+    loop(100)
+    both("TradeOk", a.data.deal.rev)
+    assert(not a.data.deal and a.data.msg == "Đã đổi xong", a.data.msg)
+    local one, two = vault["pilot:1"], vault["pilot:2"]
+    assert(one.items[1].uid == "core-b" and two.items[1].uid == "core-a" and not one.items[1].lock)
+    assert(vault["item:core-a"].owner == 2 and not next(one.trades) and not next(two.trades))
+    both("TradeAsk", 2, 1)
+    cmd(a, 50010 + n + 1, "TradeStop")
+    loop(8)
+    assert(not a.data.deal and not b.data.deal)
+    trade.enabled = false
+    print("PASS trading is off by default, full exchange through commands when allowed")
+end
+players.PlayerRemoving.fire(b)
+loop(3)
+players.PlayerAdded.fire(b)
+players.PlayerRemoving.fire(a)
+loop(3)
+players.PlayerAdded.fire(a)
 loop(10)
 cmd(a, 50011, "Seat")
 cmd(b, 1, "Seat")
