@@ -18,6 +18,11 @@ return function(C: any, R: any, Enemy: any, Boss: any)
     local function dist(a: any, b: any): number
         return math.sqrt((a.x - b.x) ^ 2 + (a.z - b.z) ^ 2)
     end
+    -- Fixed places, kept as tables once instead of one per chassis per tick.
+    local PUMP, STATION, CORE = { x = -87, z = 95 }, { x = 80, z = -85 }, { x = 0, z = 144 }
+    local function toCart(s: any, a: any): number
+        return math.sqrt((a.x - s.cart) ^ 2 + (a.z - 90) ^ 2)
+    end
     local function unit(x: number, z: number)
         local d = math.max(0.001, math.sqrt(x * x + z * z))
         return x / d, z / d
@@ -158,7 +163,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
                     convoyPass(s)
                 end
             elseif t >= c.untilAt then
-                if dist(e, { x = s.cart, z = 90 }) <= CONVOY.radius then
+                if toCart(s, e) <= CONVOY.radius then
                     convoyEnd(s, "Hit", "ĐOÀN XE TRÚNG ĐÒN  /  Trận vẫn tiếp tục")
                 else
                     convoyPass(s)
@@ -635,8 +640,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
             st.combo += 1
             damage *= if m.sync >= 70 then 1.85 else 1.45
         end
-        local road = { x = s.cart, z = 90 }
-        local blocking = s.convoy and s.convoy.state == "Threat" and dist(e, road) <= CONVOY.radius
+        local blocking = s.convoy and s.convoy.state == "Threat" and toCart(s, e) <= CONVOY.radius
         if k == "Pull" then
             local x, z = unit(m.x - e.x, m.z - e.z)
             local haul = math.clamp(d - 19, 0, 23)
@@ -723,7 +727,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
         if raiding(s) and (PUNCH[k] or k == "Pull") then
             s.convoy.shoved = true
         end
-        if blocking and raiding(s) and dist(e, road) > CONVOY.radius then
+        if blocking and raiding(s) and toCart(s, e) > CONVOY.radius then
             convoyEnd(s, "Saved", "ĐOÀN XE AN TOÀN  /  +45 HP • +25 pin")
         end
         if combo == 4 then
@@ -1249,7 +1253,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
             if s.hazard and s.hazard.expire > t and dist(m, s.hazard) < 23 then
                 hurt(s, m, 9 * dt, false)
             end
-            if s.branch == "Pump" and dist(m, { x = -87, z = 95 }) < 18 then
+            if s.branch == "Pump" and dist(m, PUMP) < 18 then
                 m.hp = math.min(m.max, m.hp + 20 * dt)
             end
             if s.saved < 3 and dist(m, s.rescue) < 19 then
@@ -1258,7 +1262,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
                 s.rescue = { x = if s.saved == 1 then 87 else 0, z = if s.saved == 1 then 55 else -96 }
                 note(s, "SƠ TÁN  /  " .. s.saved .. " • 3")
             end
-            if dist(m, { x = s.cart, z = 90 }) < 45 then
+            if toCart(s, m) < 45 then
                 escort = true
             end
             if m.hp > 0 and (not nearest or dist(nearest, e) > d) then
@@ -1311,18 +1315,18 @@ return function(C: any, R: any, Enemy: any, Boss: any)
                 finish(s, "Win", "Tiếp viện đã đến")
                 return
             end
-            if t > (if s.mode == 2 then 540 else T.limit) then
+            if t > (C.missions[s.mode].limit or T.limit) then
                 finish(s, "Loss", "Hết thời gian")
                 return
             end
-            if e.hp > 0 and dist(e, { x = 0, z = 144 }) < 52 then
+            if e.hp > 0 and dist(e, CORE) < 52 then
                 s.core -= dt * 1.2
                 s.leak += dt
             end
             if s.crisis > 0 then
                 local secured = false
                 for _, a in ipairs(s.mechs :: { any }) do
-                    if a.hp > 0 and dist(a, { x = 80, z = -85 }) < 23 then
+                    if a.hp > 0 and dist(a, STATION) < 23 then
                         secured = true
                     end
                 end

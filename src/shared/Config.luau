@@ -130,7 +130,7 @@ C.windFloor = 1.1
 -- pins: anchor pylons standing at the start. flood: both edges under water. dark: opening blackout.
 C.missions = {
     { side = "saved", need = 3, text = "Cứu đủ 3 điểm sơ tán", en = "Save all 3 evacuation points", cap = 30, pins = { true, true, true, true } },
-    { side = "time", need = 420, atMost = true, text = "Hoàn thành trước 07:00", en = "Finish before 07:00", cap = 40, pins = { true, true, true, true }, dark = 20 },
+    { side = "time", need = 420, atMost = true, text = "Hoàn thành trước 07:00", en = "Finish before 07:00", cap = 40, limit = 660, pins = { true, true, true, true }, dark = 20 },
     { side = "core", need = 80, text = "Giữ lõi trên 80%", en = "Keep the core above 80%", cap = 40, pins = { false, false, true, true } },
     { side = "failed", need = 0, atMost = true, text = "Không để trạm điện hỏng", en = "Lose no power station", cap = 30, pins = { true, true, true, true }, dark = 45 },
     { side = "leaks", need = 0, atMost = true, text = "Chặn hết viện binh", en = "Stop every reinforcement", cap = 35, pins = { true, true, false, false } },

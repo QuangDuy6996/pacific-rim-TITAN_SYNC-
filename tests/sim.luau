@@ -118,7 +118,7 @@ end
 for mode = 2, 9 do
     s, m = battle(1, mode)
     if mode == 2 then
-        s.t = 540
+        s.t = C.missions[2].limit
         tick(1)
     elseif mode == 3 then
         s.core = 35
