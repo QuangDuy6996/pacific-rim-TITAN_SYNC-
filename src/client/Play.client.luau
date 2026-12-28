@@ -45,6 +45,7 @@ local held: any = nil
 local repeatAction: string? = nil
 local repeatNext = 0
 local keyStore = Keybinds.new()
+local synced = 0
 local cin = Cinematic.new()
 local facing = V(0, 0, -1)
 local function send(k: string, v: number?, w: number?)
@@ -96,15 +97,59 @@ local function refresh(d: any)
         lastPage = page
     end
 end
+-- Options use the same Command channel as numbers. Order matches Record.options on the server.
+local SCALES = { 0.9, 1, 1.08 }
+local function saveOption(i: number)
+    local o: any = keyStore.settings
+    local values: { any } = { o.reduceFx, o.subtitles, o.holdRepeat, state.hand, state.lite }
+    local n = if i == 6
+        then (if o.hudScale < 0.95 then 1 elseif o.hudScale < 1.05 then 2 else 3)
+        elseif i == 7 then (if o.lang == "en" then 2 else 1)
+        elseif values[i] then 1
+        else 0
+    number += 1
+    RS.Command:FireServer(latest.epoch, number, "Option", i, n)
+end
+local function saveBind(i: number)
+    local item = Keybinds.list()[i]
+    local code = if item then (Enum.KeyCode :: any)[keyStore.actionToKey[item.action]].Value else 0
+    number += 1
+    RS.Command:FireServer(latest.epoch, number, "Bind", i, code)
+end
+local function loadOptions(o: any)
+    local names: { [number]: string } = {}
+    for _, key in ipairs(Enum.KeyCode:GetEnumItems()) do
+        names[key.Value] = key.Name
+    end
+    local layout: { string } = {}
+    for i, code in ipairs(o.binds :: { number }) do
+        layout[i] = names[code]
+    end
+    Keybinds.load(keyStore, layout)
+    local set = keyStore.settings
+    set.reduceFx, set.subtitles, set.holdRepeat = o.reduceFx == 1, o.subtitles == 1, o.hold == 1
+    set.hudScale, set.lang = SCALES[o.scale] or 1, if o.lang == 2 then "en" else "vi"
+    state.hand, state.lite = o.hand == 1, o.lite == 1
+    hud.reload()
+end
 local function act(k: string, v: number?)
+    if latest and k == "SaveOption" then
+        saveOption(v or 0)
+        return
+    elseif latest and k == "SaveBind" then
+        saveBind(v or 0)
+        return
+    end
     if not latest or state.watch then
         return
     end
     local s = latest.s
     if k == "Hand" then
         state.hand = not state.hand
+        saveOption(4)
     elseif k == "Lite" then
         state.lite = not state.lite
+        saveOption(5)
     elseif k == "Photo" then
         state.photo = not state.photo
     elseif k == "Bag" then
@@ -201,6 +246,10 @@ RS.Frame.OnClientEvent:Connect(function(d: any)
     if held and (not d.s or d.s.status ~= "Play" or d.s.mechs[d.index].window <= d.s.t
         or held.token ~= d.s.mechs[d.index].attempt) then held = nil end
     latest = d
+    if d.options and d.sync ~= synced then
+        synced = d.sync
+        loadOptions(d.options)
+    end
     if d.s and d.s.status == "Play" then
         highlights.record(d)
     end

@@ -1,21 +1,22 @@
-$ luau-compile --null src/client/AnimMath.luau src/client/Cinematic.luau src/client/CodexData.luau src/client/Effects.luau src/client/Highlights.luau src/client/Hud.luau src/client/HudLocale.luau src/client/HudModals.luau src/client/HudTheme.luau src/client/HudTutorial.luau src/client/Keybinds.luau src/client/Play.client.luau src/client/Port.luau src/client/Rig.luau src/server/Battle.luau src/server/Boss.luau src/server/Enemy.luau src/server/Host.server.luau src/server/Inventory.luau src/server/Journal.luau src/server/Operations.luau src/server/Profiles.luau src/server/Reactor.luau src/server/Season.luau src/shared/Config.luau
-Compiled 8 KLOC into 296 KB bytecode (read 0.01s, parse 0.01s, compile 0.02s)
+$ luau-compile --null src/client/AnimMath.luau src/client/Cinematic.luau src/client/CodexData.luau src/client/Effects.luau src/client/Highlights.luau src/client/Hud.luau src/client/HudLocale.luau src/client/HudModals.luau src/client/HudTheme.luau src/client/HudTutorial.luau src/client/Keybinds.luau src/client/Play.client.luau src/client/Port.luau src/client/Rig.luau src/server/Battle.luau src/server/Boss.luau src/server/Enemy.luau src/server/Host.server.luau src/server/Inventory.luau src/server/Journal.luau src/server/Operations.luau src/server/Profiles.luau src/server/Reactor.luau src/server/Record.luau src/server/Season.luau src/shared/Config.luau
+Compiled 9 KLOC into 311 KB bytecode (read 0.01s, parse 0.01s, compile 0.02s)
 
-$ luau-analyze src/client/AnimMath.luau src/client/Cinematic.luau src/client/CodexData.luau src/client/Highlights.luau src/client/HudLocale.luau src/client/HudTutorial.luau src/client/Keybinds.luau src/server/Battle.luau src/server/Boss.luau src/server/Enemy.luau src/server/Inventory.luau src/server/Journal.luau src/server/Reactor.luau src/server/Season.luau src/shared/Config.luau
+$ luau-analyze src/client/AnimMath.luau src/client/Cinematic.luau src/client/CodexData.luau src/client/Highlights.luau src/client/HudLocale.luau src/client/HudTutorial.luau src/client/Keybinds.luau src/server/Battle.luau src/server/Boss.luau src/server/Enemy.luau src/server/Inventory.luau src/server/Journal.luau src/server/Reactor.luau src/server/Record.luau src/server/Season.luau src/shared/Config.luau
 
 $ rojo build -o build/TitanSync.rbxlx
 Building project 'TitanSync'
 Built project to TitanSync.rbxlx
 
 $ lune run tests/check
-PASS place roundtrip, embedded sources 25
+PASS place roundtrip, embedded sources 26
 PASS lobby -> Solo, camera, rig transforms, ranged damage, desktop/touch HUD
 PASS Solo keyboard hold, focus cancellation, re-hold and release
 PASS unattended defeat + report 140
 PASS practice rehearses the missed blow Rush
+PASS rebinding, HUD size and role survive leaving and rejoining
 PASS preserved Solo hold on rejoin, immediate G release before Heartbeat
 PASS dual pairing, cross-seat damage, NaN rejection, dropout and rejoin
-Win 5 +120 CR  /  Rare  C 530.6666666668414
+Win 5 +130 CR  /  Common  B 535.2000000001706
 PASS five-wave client/server bridge, reward receipt, rematch
 
 $ luau tests/pacing.luau
@@ -59,6 +60,14 @@ PASS compensation is capped, per seat and rejects bad numbers
      250 ms + jitter: parry  68% bu tre,  15% khong bu
 PASS jittered links keep most parries
 PASS combo windows get the same bounded allowance
+
+$ luau tests/record.luau
+PASS migration keeps every value, sets bad items aside and is repeatable
+PASS unknown data stays untouched and old data is backed up
+PASS session lease: takeover, zombie server, clean handover
+PASS lost responses never pay twice
+PASS receipts stay bounded without reopening old payments
+PASS saved options accept only known values
 
 $ luau tests/squad.luau
 PASS 10 squad loops • pilots	2	wins	10
@@ -108,7 +117,7 @@ PASS stays inside the arena and slides off walls
 PASS one short retreat when badly hurt
 PASS delayed, limited, deterministic evasion	63/200
 PASS guard breaker is marked unblockable and rate limited
-PASS step cost 25.9 us per foe (CLI, not Studio)
+PASS step cost 30.0 us per foe (CLI, not Studio)
 PASS Razorback skids only after a missed charge
 PASS practice drill repeats the missed blow, slow then full speed
 
@@ -147,16 +156,17 @@ PASS client_systems: Keybinds (rebind/swap/reserved), CodexData (unlock/loadout)
 $ lune run tools/stage
 PASS edit view 727 parts
 
-PASS exact source equality 25 scripts
+PASS exact source equality 26 scripts
 $ lune run tests/check
-PASS place roundtrip, embedded sources 25
+PASS place roundtrip, embedded sources 26
 PASS lobby -> Solo, camera, rig transforms, ranged damage, desktop/touch HUD
 PASS Solo keyboard hold, focus cancellation, re-hold and release
 PASS unattended defeat + report 140
 PASS practice rehearses the missed blow Rush
+PASS rebinding, HUD size and role survive leaving and rejoining
 PASS preserved Solo hold on rejoin, immediate G release before Heartbeat
 PASS dual pairing, cross-seat damage, NaN rejection, dropout and rejoin
-Win 5 +140 CR  /  Common  A 535.2000000001706
+Win 5 +130 CR  /  Common  B 535.2000000001706
 PASS five-wave client/server bridge, reward receipt, rematch
 
 $ lune run tests/perf_leak

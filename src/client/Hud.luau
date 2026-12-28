@@ -118,6 +118,7 @@ local function make(callback: any, beginHold: any, keyStore: any?)
         if k == "UiLang" then
             ui.lang = if ui.lang == "vi" then "en" else "vi"
             keysStore.settings.lang = ui.lang
+            callback("SaveOption", 7)
             if ui.lastData and ui.lastState then
                 paint(ui.lastData, ui.lastState)
             end
@@ -125,6 +126,7 @@ local function make(callback: any, beginHold: any, keyStore: any?)
         elseif k == "UiFx" then
             ui.reduceFx = not ui.reduceFx
             keysStore.settings.reduceFx = ui.reduceFx
+            callback("SaveOption", 1)
             if ui.lastData and ui.lastState then
                 paint(ui.lastData, ui.lastState)
             end
@@ -132,6 +134,7 @@ local function make(callback: any, beginHold: any, keyStore: any?)
         elseif k == "UiSubtitles" then
             ui.subtitles = not ui.subtitles
             keysStore.settings.subtitles = ui.subtitles
+            callback("SaveOption", 2)
             if not ui.subtitles then
                 ui.subTimer = 0
             end
@@ -142,6 +145,7 @@ local function make(callback: any, beginHold: any, keyStore: any?)
         elseif k == "UiHoldRepeat" then
             ui.holdRepeat = not ui.holdRepeat
             keysStore.settings.holdRepeat = ui.holdRepeat
+            callback("SaveOption", 3)
             if ui.lastData and ui.lastState then
                 paint(ui.lastData, ui.lastState)
             end
@@ -149,6 +153,7 @@ local function make(callback: any, beginHold: any, keyStore: any?)
         elseif k == "UiScale" then
             ui.hudScale = if ui.hudScale < 0.95 then 1.0 elseif ui.hudScale < 1.05 then 1.08 else 0.9
             keysStore.settings.hudScale = ui.hudScale
+            callback("SaveOption", 6)
             resize()
             if ui.lastData and ui.lastState then
                 paint(ui.lastData, ui.lastState)
@@ -209,6 +214,7 @@ local function make(callback: any, beginHold: any, keyStore: any?)
             return
         elseif k == "UiResetKeys" then
             Keybinds.reset(keysStore)
+            callback("SaveBind", 0)
             ui.listeningAction = ""
             ui.settingsNote = T("settingsReset")
             if ui.lastData and ui.lastState then
@@ -1617,10 +1623,12 @@ local function make(callback: any, beginHold: any, keyStore: any?)
             end
             return true
         end
-        local ok, reason = Keybinds.rebind(keysStore, ui.listeningAction, keyName)
+        local action = ui.listeningAction
+        local ok, reason = Keybinds.rebind(keysStore, action, keyName)
         if ok then
             ui.listeningAction = ""
             ui.settingsNote = if reason == "Swapped" then T("settingsSwapped") else T("settingsBound")
+            callback("SaveBind", Keybinds.indexOf(action))
         else
             ui.settingsNote = T("settingsReserved")
         end
@@ -1643,6 +1651,13 @@ local function make(callback: any, beginHold: any, keyStore: any?)
         recordGuard = recordGuard,
         setCinematic = setCinematic,
         captureKey = captureKey,
+        -- Saved settings arrived from the server.
+        reload = function()
+            for k, v in pairs(keysStore.settings :: any) do
+                ui[k] = v
+            end
+            resize()
+        end,
         axis = function()
             return axis
         end,

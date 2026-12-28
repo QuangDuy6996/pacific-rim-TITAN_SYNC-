@@ -1,4 +1,6 @@
 -- Headless contract exercise, not a substitute for engine tests.
+-- SEED=n replays another match. The default keeps the build repeatable.
+math.randomseed(tonumber(require("@lune/process").env.SEED) or 7)
 local rb = require("@lune/roblox")
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
@@ -121,6 +123,9 @@ local env = {
     task = {
         spawn = function(f, ...)
             f(...)
+        end,
+        wait = function()
+            error("memory records must never yield")
         end,
     },
 }
@@ -284,13 +289,54 @@ assert(a.data.contract == 1)
 print("PASS practice rehearses the missed blow", drill.attack)
 cmd(a, 50000, "Home")
 loop(46)
+-- Options survive leaving the server and drive the real client after coming back.
+local kc = rb.Enum.KeyCode
+local defaults = execute(host.Record)(execute(shared.Titan.Config), execute(host.Inventory)).binds
+for i, item in execute(client.Keybinds).list() do
+    assert(kc[item.key].Value == defaults[i], "server and client disagree on key " .. item.action)
+end
+cmd(a, 50001, "Bind", 1, kc.P.Value)
+cmd(a, 50002, "Option", 6, 3)
+cmd(a, 50003, "Bind", 2, kc.W.Value)
+cmd(a, 50004, "Role")
+loop(150)
+players.PlayerRemoving.fire(a)
+loop(3)
+players.PlayerAdded.fire(a)
+loop(10)
+assert(a.data.options and a.data.options.scale == 3 and a.data.options.binds[1] == kc.P.Value)
+assert(a.data.options.binds[2] == defaults[2] and a.data.role == 2 and a.data.transient)
+loop(150)
+assert(not a.data.options, "options should not be resent forever")
+press("Return")
+loop(60)
+press("Q")
+loop(1)
+assert(a.data.s.mechs[1].guard == 0, "old key still bound")
+press("P")
+loop(1)
+assert(a.data.s.mechs[1].guard > a.data.s.t, "restored key does not work")
+print("PASS rebinding, HUD size and role survive leaving and rejoining")
+cmd(a, 50000, "Home")
+loop(46)
+for i, v in { { "Bind", 0, 0 }, { "Option", 6, 2 }, { "Role" }, { "Role" }, { "Role" } } do
+    cmd(a, 50000 + i, v[1], v[2], v[3])
+    loop(2)
+end
+-- Rejoin once more so the client drops the test layout too.
+loop(150)
+players.PlayerRemoving.fire(a)
+loop(3)
+players.PlayerAdded.fire(a)
+loop(10)
+assert(a.data.role == 1 and a.data.options.binds[1] == defaults[1])
 local b = pilot(2)
 loop(10)
-cmd(a, 50001, "Seat")
+cmd(a, 50011, "Seat")
 cmd(b, 1, "Seat")
 cmd(b, 2, "Seat")
-base = 50002
-cmd(a, 50002, "Join")
+base = 50012
+cmd(a, 50012, "Join")
 cmd(b, 3, "Join")
 loop(200)
 assert(a.data.seat == "Left" and b.data.seat == "Right")

@@ -121,6 +121,32 @@ function Keybinds.reset(store: Store)
     rebuildReverse(store)
 end
 
+-- Restores a saved layout given as key names in list() order. Incomplete layouts are ignored.
+function Keybinds.load(store: Store, names: { string }): boolean
+    local seen: { [string]: boolean } = {}
+    for i = 1, #DEFAULTS do
+        local n = names[i]
+        if not n or RESERVED[n] or seen[n] then
+            return false
+        end
+        seen[n] = true
+    end
+    for i, item in ipairs(DEFAULTS) do
+        store.actionToKey[item.action] = names[i]
+    end
+    rebuildReverse(store)
+    return true
+end
+
+function Keybinds.indexOf(action: string): number
+    for i, item in ipairs(DEFAULTS) do
+        if item.action == action then
+            return i
+        end
+    end
+    return 0
+end
+
 function Keybinds.rebind(store: Store, action: string, newKey: string): (boolean, string)
     if not store.actionToKey[action] then
         return false, "InvalidAction"

@@ -4,6 +4,10 @@ I.tiers = { "Common", "Rare", "Epic", "Legendary", "Mythic", "Riftborn" }
 I.grades = { "C", "B", "A", "S", "S+" }
 I.chances = { 6800, 2400, 650, 120, 25, 5 }
 I.quality = { 45, 30, 17, 6, 2 }
+I.schema = 2
+-- Receipts kept per pilot. Dropping one raises the floor, and events at or below it are refused,
+-- so a forgotten receipt can lose a payment but can never pay twice.
+I.receipts = 200
 function I.pick(n: number, tableOfWeights: { number }): number
     assert(n >= 1 and n % 1 == 0)
     for i, v in ipairs(tableOfWeights) do
@@ -16,7 +20,7 @@ function I.pick(n: number, tableOfWeights: { number }): number
 end
 function I.new(): any
     return {
-        schemaVersion = 1,
+        schemaVersion = I.schema,
         credits = 0,
         scrap = 0,
         items = {},
@@ -29,6 +33,10 @@ function I.new(): any
         legacy = {},
         weekly = 0,
         week = 0,
+        floor = -1,
+        fence = 0,
+        trades = {},
+        aside = {},
     }
 end
 function I.roll(id: string, rng: any): any
@@ -48,9 +56,36 @@ function I.label(a: any): string
     end
     return I.tiers[a.tier] .. "  " .. I.grades[a.grade] .. (if a.trait then "  ✦" else "")
 end
+function I.receipt(p: any, id: string, at: number)
+    p.receipts[id] = at
+    I.trim(p)
+end
+function I.trim(p: any)
+    local list: { any } = {}
+    for k, v in pairs(p.receipts :: { [string]: number }) do
+        table.insert(list, { k, v })
+    end
+    if #list <= I.receipts then
+        return
+    end
+    table.sort(list, function(a: any, b: any)
+        return if a[2] == b[2] then a[1] < b[1] else a[2] < b[2]
+    end)
+    for i = 1, #list - I.receipts do
+        p.receipts[list[i][1]] = nil
+        p.floor = math.max(p.floor, list[i][2])
+    end
+end
 function I.apply(p: any, event: any): string
-    if p.schemaVersion ~= 1 or p.receipts[event.id] then
+    if p.schemaVersion ~= I.schema then
+        return "Sai phiên bản hồ sơ"
+    end
+    if p.receipts[event.id] then
         return "Đã xử lý"
+    end
+    local at = event.at or os.time()
+    if at <= p.floor then
+        return "Yêu cầu quá cũ"
     end
     local k = event.kind
     local msg = ""
@@ -172,7 +207,7 @@ function I.apply(p: any, event: any): string
             return "Không hợp lệ"
         end
     end
-    p.receipts[event.id] = true
+    I.receipt(p, event.id, at)
     return msg
 end
 return I

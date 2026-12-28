@@ -27,6 +27,18 @@ local function tell(u: any, msg: string)
         u.ttl = elapsed + 2.3
     end
 end
+-- Opens the record and takes over its chassis, kit and seat. sync tells the client to re-read options.
+local function adopt(u: any)
+    if u.opening then
+        return
+    end
+    P.open(u)
+    for _, k in ipairs({ "frame", "kit", "saveKit", "role", "pref" }) do
+        u[k] = u.prefs[k]
+    end
+    u.sync = (u.sync or 0) + 1
+    u.told = elapsed
+end
 local function join(p: Player)
     local id = p.UserId
     local u = users[id]
@@ -56,7 +68,29 @@ local function join(p: Player)
     u.last = elapsed
     u.away = nil
     if not u.loaded then
-        P.open(u)
+        adopt(u)
+    end
+    u.told = elapsed
+end
+-- Chassis, kit and seat are remembered together with the control options.
+local function keep(u: any)
+    for _, k in ipairs({ "frame", "kit", "saveKit", "role", "pref" }) do
+        if u.prefs[k] ~= u[k] then
+            u.prefs[k] = u[k]
+            u.dirty = u.dirty or elapsed + 4
+        end
+    end
+    if u.readonly then
+        -- Another server may still be closing this record. Ask again between matches.
+        u.renew = u.renew or elapsed + 20
+        if u.index == 0 and not u.ready and elapsed >= u.renew then
+            u.renew = elapsed + 20
+            task.spawn(adopt, u)
+        end
+    elseif not u.writing and elapsed >= math.min(u.dirty or math.huge, u.renew or 0) then
+        u.dirty = nil
+        u.renew = elapsed + P.Rec.renew
+        task.spawn(P.touch, u)
     end
 end
 Players.PlayerAdded:Connect(join)
@@ -86,8 +120,20 @@ Players.PlayerRemoving:Connect(function(p)
         u.away = elapsed + C.tune.seat
         u.player = nil
         u.ready = false
+        if u.index == 0 and u.loaded then
+            keep(u)
+            task.spawn(P.close, u)
+        end
     end
 end)
+if P.persist then
+    game:BindToClose(function()
+        for _, u in pairs(users) do
+            task.spawn(P.close, u)
+        end
+        task.wait(4)
+    end)
+end
 local function start()
     local roster: { any } = {}
     for _, u in pairs(users) do
@@ -275,6 +321,12 @@ input.OnServerEvent:Connect(function(p: Player, version: any, seq: any, k: any, 
         return
     end
     u.seq = seq
+    if k == "Option" or k == "Bind" then
+        if (if k == "Option" then P.Rec.setOption else P.Rec.setBind)(u.prefs, v, w) then
+            u.dirty = u.dirty or elapsed + 4
+        end
+        return
+    end
     if u.index == 0 or not match then
         lobby(u, k, v)
         return
@@ -345,6 +397,9 @@ local function advance(dt: number)
         u.rate = math.min(36, u.rate + dt * 26)
         if u.away and elapsed >= u.away then
             users[id] = nil
+            task.spawn(P.close, u)
+        elseif u.player and u.loaded then
+            keep(u)
         end
     end
     if not match then
@@ -454,7 +509,9 @@ local function broadcast()
             role = u.role,
             contract = contract,
             tier = tier,
-            transient = not P.persist or u.readonly,
+            transient = not P.persist or u.readonly ~= nil,
+            options = if elapsed - u.told < 4 then u.prefs else nil,
+            sync = u.sync,
             countdown = math.max(0, math.ceil(launch - elapsed)),
             busy = match ~= nil,
             team = team,
