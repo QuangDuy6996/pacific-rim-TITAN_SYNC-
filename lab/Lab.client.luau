@@ -4,6 +4,10 @@ local Run, Input, Players, Stats = game:GetService("RunService"), game:GetServic
 assert(Run:IsStudio(), "MechLab is a Studio copy")
 local Store = game:GetService("ReplicatedStorage"):WaitForChild("MechLab")
 local Body, Loco, Styles, Moves, Fx = require(Store.MechBody) :: any, require(Store.HeavyLocomotion) :: any, require(Store.MechStyles) :: any, require(Store.MechMoves) :: any, require(Store.MechFx) :: any
+local Maint = require(Store.MechMaintenance) :: any
+for k, m in require(Store.KaijuMoves) :: any do
+    Moves[k] = m
+end
 local V, F, C3 = Vector3.new, CFrame.new, Color3.fromRGB
 local SCALE = 27 / 79.299
 local NAMES = { "Gipsy", "Striker", "Atlas", "Hunter", "Leatherback", "Otachi" }
@@ -70,8 +74,11 @@ local actor: any, foe: any = nil, nil
 local pilot = { x = 0, z = 0, yaw = 0, speed = 0, rate = 0, side = 0 }
 local speedScale, paused, camera, marks, blowAt, level, demo, busy, info = 1, false, 1, false, 1, 0, nil :: any, false, true
 local CAMERAS = { "Sau vai", "Ngang", "Trước", "Góc thấp", "Tự do" }
+local CLIPS = { "FirstStartup", "QuickDeployment", "ArmorRemoval", "ArmorInstallation", "HandTest", "PostBattleRepair", "HeavyRepair", "WeaponInstallation", "EmergencyShutdown" }
+local clipAt = 1
 local free = { yaw = 0.6, pitch = -0.2, far = 70 }
 local wanted, serial = 1, 0
+local flying = false
 local fx = Fx.new(workspace)
 local sideAt: any = nil
 
@@ -91,14 +98,22 @@ local function make(index: number, x: number, z: number, yaw: number, lod: numbe
     loco:place(x, z, yaw)
     body:show(loco:step(0, { x = x, z = z, yaw = yaw }), V(x, 0, z))
     body.model.Parent = workspace
-    print(string.format("MECHLAB built %s lod %d in %.2f s, %d triangles, %d meshes, %d bones", name, lod, os.clock() - began, body.triangles, #body.parts, body.bones))
-    return { body = body, loco = loco, name = name, index = index, blows = BLOWS[name] or BLOWS.mech }
+    print(string.format("MECHLAB built %s lod %d in %.2f s, %d triangles, %d meshes, %d bones; %s", name, lod, os.clock() - began, body.triangles, #body.parts, body.bones, body.times))
+    local bay = Maint.new(loco, function(event, d)
+        workspace:SetAttribute("BayEvent", string.format("%.2f %s", d.time or 0, event))
+    end)
+    return { bay = bay, body = body, loco = loco, name = name, index = index, blows = BLOWS[name] or BLOWS.mech }
 end
 local function choose(index: number)
     wanted = index
     serial += 1
     local mine = serial
     busy = true
+    if actor then -- two full models do not fit into Studio's budget for editable meshes: the old one goes first
+        actor.bay:Destroy()
+        actor.body:Destroy()
+        actor = nil
+    end
     task.spawn(function()
         local ok, new = pcall(make, index, pilot.x, pilot.z, pilot.yaw, level, function() return mine ~= serial end)
         if mine ~= serial then
@@ -108,9 +123,6 @@ local function choose(index: number)
         if not ok then
             warn("MECHLAB", new)
         elseif new then
-            if actor then
-                actor.body:Destroy()
-            end
             actor, blowAt = new, 1
         end
     end)
@@ -119,6 +131,7 @@ local function reset()
     pilot.x, pilot.z, pilot.yaw, pilot.speed, pilot.rate, pilot.side = 0, 0, 0, 0, 0, 0
     demo = nil
     if actor then
+        actor.bay:Reset()
         actor.loco:stop()
         actor.loco:place(0, 0, 0)
     end
@@ -129,7 +142,7 @@ local gui = Instance.new("ScreenGui")
 gui.Name, gui.IgnoreGuiInset, gui.ResetOnSpawn = "MechLab", true, false
 gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 local text = Instance.new("TextLabel")
-text.Size, text.Position, text.BackgroundColor3, text.BackgroundTransparency = UDim2.fromOffset(330, 236), UDim2.fromOffset(10, 44), C3(8, 14, 20), 0.35
+text.Size, text.Position, text.BackgroundColor3, text.BackgroundTransparency = UDim2.fromOffset(400, 256), UDim2.fromOffset(10, 44), C3(8, 14, 20), 0.35
 text.TextColor3, text.TextSize, text.Font, text.TextXAlignment, text.TextYAlignment = C3(220, 235, 240), 13, Enum.Font.RobotoMono, Enum.TextXAlignment.Left, Enum.TextYAlignment.Top
 text.Parent = gui
 pcall(function()
@@ -189,6 +202,16 @@ Input.InputBegan:Connect(function(key: InputObject, taken: boolean)
     elseif k == Enum.KeyCode.V then
         reset()
         demo = { t = 0, at = 1, go = 0, turn = 0, guard = false }
+    elseif k == Enum.KeyCode.M then -- the bay: next clip; N skips
+        if actor and actor.index <= 4 then
+            reset()
+            actor.bay:play(CLIPS[clipAt])
+            clipAt = clipAt % #CLIPS + 1
+        end
+    elseif k == Enum.KeyCode.N then
+        if actor then actor.bay:Skip() end
+    elseif k == Enum.KeyCode.Space then
+        flying = not flying
     elseif k == Enum.KeyCode.H then
         info = not info
         gui.Enabled = info
@@ -274,7 +297,14 @@ Run.RenderStepped:Connect(function(real: number)
     local began = os.clock()
     if actor then
         local loco = actor.loco
-        local pose = loco:step(dt, drive(dt))
+        local go = drive(dt)
+        go.fly, go.high = flying, if actor.name == "Otachi" then 18 else nil
+        if actor.bay.clip then
+            local more = actor.bay:step(dt)
+            go.spin, go.blade = more.spin, more.blade
+        end
+        local pose = loco:step(dt, go)
+        actor.body:light(actor.bay.reactor, actor.bay.visor, actor.bay.lamps)
         actor.body:show(pose, V(pilot.x, 0, pilot.z))
         actor.body:weapon(math.max(loco.deploy.L, loco.deploy.R))
         shake = math.max(shake, fx:events(loco.events, actor, water))
@@ -327,6 +357,11 @@ Run.RenderStepped:Connect(function(real: number)
     else
         cam.CFrame = F(focus) * CFrame.Angles(0, free.yaw, 0) * CFrame.Angles(free.pitch, 0, 0) * F(0, 0, free.far)
     end
+    cam.FieldOfView = 50
+    if actor and actor.bay.camera then
+        local at, fov = Maint.lens(actor.bay.camera, actor.loco, actor.bay.cameraAt)
+        cam.CFrame, cam.FieldOfView = at, fov
+    end
     shake *= math.exp(-7 * dt)
     if camera ~= 2 and shake > 0.01 then
         cam.CFrame *= CFrame.Angles(math.sin(clock * 41) * shake * 0.004, math.sin(clock * 33) * shake * 0.003, 0)
@@ -345,7 +380,7 @@ Run.RenderStepped:Connect(function(real: number)
         local l = actor and actor.loco
         text.Text = `{if actor then TITLES[actor.index] else "..."}{if busy then "  (đang dựng)" else ""}\n{stat}\n`
             .. (if actor then string.format("LOD%d   %d tam giác   %d mesh   %d xương\ntốc độ %.1f   nhịp %.2f s   bước %.1f stud\nđòn (F, đổi G): %s%s", actor.body.level, actor.body.triangles, #actor.body.parts, actor.body.bones, math.abs(pilot.speed), l.T or 0, l.stepLen or 0, actor.blows[blowAt], if l.action then string.format("  %.2f s", l.action.t) else "") else "")
-            .. `\n\n1-6 chọn model   WASD đi   Shift nhanh\nQ đỡ   E vũ khí   X trúng đòn   V tự diễn\nC camera: {CAMERAS[camera]}   T tốc độ {speedScale}x\nP dừng   B chân trụ/trọng tâm   L LOD\nJ thêm Leatherback   R đặt lại   H ẩn bảng`
+            .. `\n\n1-6 chọn model   WASD đi   Shift nhanh\nQ đỡ   E vũ khí   X trúng đòn   V tự diễn\nC camera: {CAMERAS[camera]}   T tốc độ {speedScale}x\nP dừng   B chân trụ/trọng tâm   L LOD\nJ thêm Leatherback   R đặt lại   H ẩn bảng\nM bảo dưỡng: {CLIPS[clipAt]}   N bỏ qua   Space bay (Otachi)`
     end
 end)
 lamp.CanQuery = false

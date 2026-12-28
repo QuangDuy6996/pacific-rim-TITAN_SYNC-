@@ -26,7 +26,13 @@ function Body.build(data: Instance, scale: number, level: number, stop: () -> bo
     local spec = Body.spec(data)
     local self: any = setmetatable({ spec = spec, scale = scale, parts = {}, loose = {}, made = {}, skins = {}, lit = {}, lamps = {}, model = Instance.new("Model"), triangles = 0, bones = 0, level = level }, Body)
     self.model.Name = spec.name
+    local clock, times = os.clock(), {}
+    local function mark(what: string)
+        times[what] = (times[what] or 0) + os.clock() - clock
+        clock = os.clock()
+    end
     local raw = read(data:WaitForChild(`lod{level}`))
+    mark("read")
     for _, row in spec.lods[level + 1] do
         local at = row.at
         local low, high = V(1e9, 1e9, 1e9), V(-1e9, -1e9, -1e9)
@@ -67,6 +73,7 @@ function Body.build(data: Instance, scale: number, level: number, stop: () -> bo
             mesh:SetVertexBones(v, b)
             mesh:SetVertexBoneWeights(v, w)
         end
+        mark("vertices")
         local ns = table.create(row.normals)
         for i = 1, row.normals do
             ns[i] = mesh:AddNormal(V(buffer.readi8(raw, at), buffer.readi8(raw, at + 1), buffer.readi8(raw, at + 2)).Unit)
@@ -91,10 +98,12 @@ function Body.build(data: Instance, scale: number, level: number, stop: () -> bo
                 if stop() then mesh:Destroy() self:Destroy() return nil end
             end
         end
+        mark("faces")
         local fixed = Assets:CreateEditableMeshAsync(Content.fromObject(mesh), { FixedSize = true })
         mesh:Destroy()
         table.insert(self.made, fixed)
         local part = Assets:CreateMeshPartAsync(Content.fromObject(fixed))
+        mark("engine")
         part.Name, part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch = row.look, true, false, false, false
         local look, apart = string.match(row.look, "^([^@~]+)@?(.*)$")
         local glow = spec.glow[look]
@@ -158,6 +167,12 @@ function Body.build(data: Instance, scale: number, level: number, stop: () -> bo
             end
         end
     end
+    mark("pictures")
+    local words = {}
+    for k, v in times do
+        table.insert(words, string.format("%s %.1f", k, v))
+    end
+    self.times = table.concat(words, ", ")
     return self
 end
 

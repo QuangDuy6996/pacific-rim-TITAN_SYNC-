@@ -75,8 +75,8 @@ Styles.Otachi = beast({
     limbs = {
         { "Thigh_L", "Shin_L", "Foot_L", "Toe_L", phase = 0 },
         { "Thigh_R", "Shin_R", "Foot_R", "Toe_R", phase = 0.5 },
-        { "UpperArm_L", "Forearm_L", "Hand_L", phase = 0.62, front = true, pole = 1, heel = 2, ball = -2, tall = 4, at = { 27, -46 }, bend = { 0.55, 0.6, 0.6 }, set = { 0, -0.6, -0.9 } },
-        { "UpperArm_R", "Forearm_R", "Hand_R", phase = 0.12, front = true, pole = 1, heel = 2, ball = -2, tall = 4, at = { 27, -46 }, bend = { 0.55, 0.6, 0.6 }, set = { 0, -0.6, -0.9 } },
+        { "UpperArm_L", "Forearm_L", "Hand_L", phase = 0.62, front = true, pole = 1, heel = 2, ball = -2, tall = 12.7, at = { 27, -46 }, bend = { 0.55, 0.6, 0.6 }, set = { 0, -0.6, -0.45 } },
+        { "UpperArm_R", "Forearm_R", "Hand_R", phase = 0.12, front = true, pole = 1, heel = 2, ball = -2, tall = 12.7, at = { 27, -46 }, bend = { 0.55, 0.6, 0.6 }, set = { 0, -0.6, -0.45 } },
     },
     wings = { { 0, -1.25, 0.25 }, { 0, -1.35, 0.35 }, { 0, -1.3, 0.35 } }, fast = 24,
     stepSlow = 0.8, stepFast = 0.42, crouch = 0.04, bob = 0.02, stomp = 4.5, thudHertz = 2, shoulderRoll = 0.2, liftFront = 1.5, lift = 0.2, lever = 1.2,

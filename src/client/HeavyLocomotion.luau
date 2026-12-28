@@ -63,7 +63,7 @@ function Loco.new(spec: any, style: any, scale: number, x: number, z: number, ya
         at = V(x, 0, z), yaw = yaw, vel = ZERO, turn = 0, acc = ZERO, fresh = true,
         phase = 0, walking = false, clock = 0, limbs = {}, pose = {}, events = {},
         hipX = rest0(), hipZ = rest0(), hipY = rest0(), thud = rest0(), floor = rest0(), pitch = rest0(), roll = rest0(),
-        twist = rest0(), counter = rest0(), headYaw = rest0(), headPitch = rest0(), swingL = rest0(), swingR = rest0(), nose = rest0(), haunch = rest0(), high = rest0(), wing = 0, fly = 0, hitP = rest0(), hitY = rest0(), hitR = rest0(), plate = rest0(),
+        twist = rest0(), counter = rest0(), headYaw = rest0(), headPitch = rest0(), swingL = rest0(), swingR = rest0(), nose = rest0(), haunch = rest0(), high = rest0(), wing = 0, fly = 0, beat = 0, crawl = 0, tailTurn = { rest0(), rest0(), rest0(), rest0() }, hitP = rest0(), hitY = rest0(), hitR = rest0(), plate = rest0(),
         stance = 0, stanceSide = 1, guard = 0, spin = 0, panels = {}, hurt = { L = 0, R = 0, ArmL = 0, ArmR = 0 }, limp = rest0(), deploy = { L = 0, R = 0 }, action = nil, jaw = 0, sway = 0,
         ground = function(_: number, _: number): (number, Vector3) return 0, UP end,
     }, Loco)

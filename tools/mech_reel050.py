@@ -137,7 +137,7 @@ def film(path, folder, shot, step, first, last, height):
     out = Path(folder)
     out.mkdir(parents=True, exist_ok=True)
     began, made = time.time(), 0
-    for n in range(first, min(last, len(frames)) + 1, step):
+    for n in range(max(1, first), min(last, len(frames)) + 1, step):
         file = out / f"{n:04d}.png"
         if file.exists():
             continue

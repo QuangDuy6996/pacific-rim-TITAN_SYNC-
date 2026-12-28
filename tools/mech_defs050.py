@@ -10,7 +10,7 @@ BIPED = {
 MECHS = {
     # sheets: material -> (sheet, left, top, size) in a sheet of 1. bands: heights of the bending waist, bottom to top.
     "Gipsy": {
-        "rig": "Gipsy_Danger_rig", "budget": (68000, 26000, 9000), "bones": {**BIPED, "sword": "Sword", "chest_plate": "Chest", "shoulder_plate.1": "Plate", "shoulder_plate.2": "Plate", "arm_panel.1": "PanelA", "arm_panel.2": "PanelB", "arm_panel.3": "PanelC",
+        "rig": "Gipsy_Danger_rig", "budget": (68000, 26000, 7800), "bones": {**BIPED, "sword": "Sword", "chest_plate": "Chest", "shoulder_plate.1": "Plate", "shoulder_plate.2": "Plate", "arm_panel.1": "PanelA", "arm_panel.2": "PanelB", "arm_panel.3": "PanelC",
                                                                               "chest_plate_piston_1": "PistonA", "chest_plate_piston_2": "PistonB", "chest_plate_piston_3": "PistonC", "chest_plate_piston_4": "PistonD"},
         "lit": {"Turbine", "Visor"},
         "skip": {"Neck deform", "Torso deform", "Sword boolean", "Plasma energy.L", "Plasma energy.R", "smd_bone_vis"}, "raw": {"Sword.L", "Sword.R"},
@@ -81,6 +81,13 @@ def grade(name, sheets, shine):
         hot = clip((c[:, :, :1] - c[:, :, 1:2] * 1.7 - 0.12) * 4)
         sheets[0]["glow"][:] = hot
         shine.add(0)
+    elif name == "Atlas":  # enamel, not lacquer: calmer colours, light spread wider
+        for s in sheets.values():
+            c = s["color"]
+            lum = c.mean(2, keepdims=True)
+            s["color"][:] = clip((c * 0.8 + lum * 0.2) * 0.92)
+            s["rough"][:] = clip(0.3 + 0.7 * s["rough"])
+            s["metal"][:] = s["metal"] * 0.6
     elif name == "Striker":
         for s in sheets.values():
             s["rough"][:] = clip(s["rough"] * 0.85)

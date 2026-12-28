@@ -38,13 +38,10 @@ function C.tick(self: any, h: number, input: any)
     if not input.fly and self.high.x < 0.05 then
         self.high.x = math.max(0, self.high.x)
     end
-    self.beat = ((self.beat or 0) + h * lerp(1.15, 0.85, smooth(self.fly))) % 1
-    self.crawl = (self.crawl or 0) + h * lerp(0.35, 1.1, clamp(self.vel.Magnitude / s.fast, 0, 1)) -- phase of the tail's wave
-    self.tailTurn = self.tailTurn or {}
+    self.beat = (self.beat + h * lerp(1.15, 0.85, smooth(self.fly))) % 1
+    self.crawl = self.crawl + h * lerp(0.35, 1.1, clamp(self.vel.Magnitude / s.fast, 0, 1)) -- phase of the tail's wave
     for i = 1, 4 do -- each piece follows the one before it, later
-        local t = self.tailTurn[i] or { x = 0, v = 0 }
-        self.tailTurn[i] = t
-        spring(t, if i == 1 then clamp(-self.turn * 0.4, -0.5, 0.5) else self.tailTurn[i - 1].x, 1.5, 0.6, h)
+        spring(self.tailTurn[i], if i == 1 then clamp(-self.turn * 0.4, -0.5, 0.5) else self.tailTurn[i - 1].x, 1.5, 0.6, h)
     end
 end
 

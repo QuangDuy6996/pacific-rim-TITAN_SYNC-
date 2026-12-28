@@ -17,3 +17,4 @@ __pycache__/
 # Downloaded third-party models. Never commit or publish.
 assets_local/
 build/TitanSync_MechLab050.rbxlx
+build/films050/

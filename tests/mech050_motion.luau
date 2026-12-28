@@ -22,6 +22,20 @@ local function clean(name, script, rate, tag)
     check(r.peak < 260, `{at}: a joint jumps, {r.peak} studs/s ({r.who})`)
     return r
 end
+if part == "all" or part == "proof" then
+    -- the very first frame has no time in it, and a pause has none either
+    local Loco = Lib.load("HeavyLocomotion")
+    local Styles = Lib.load("MechStyles", { CreatureLocomotion = Lib.load("CreatureLocomotion", { HeavyLocomotion = Loco }) })
+    for name, style in Styles do
+        local ok, why = pcall(function()
+            local L = Loco.new(Lib.spec(name), style, Lib.scale, 3, 4, 1)
+            local a = L:step(0, { x = 3, z = 4, yaw = 1 }).Head.Position
+            local b = L:step(0, { x = 3, z = 4, yaw = 1 }).Head.Position
+            assert((a - b).Magnitude < 1e-3, "a pause moves the body")
+        end)
+        check(ok, `{name}: first frame without time: {why}`)
+    end
+end
 if part == "all" or part == "mechs" then
     for _, name in MECHS do
         for _, script in { "show", "fast", "turns" } do

@@ -130,7 +130,7 @@ function Lib.bay(name, clip, rate, each)
     end
     return list, L, bay
 end
-if process.args[2] and string.match(process.args[2] or "", "^bay:") then
+if process.args[3] and string.match(process.args[2] or "", "^bay:") then
     local name, clip, out = process.args[1], string.sub(process.args[2], 5), process.args[3]
     local frames, order, lens, fov = {}, nil, nil, 40
     local round = function(cf)
@@ -155,7 +155,7 @@ if process.args[2] and string.match(process.args[2] or "", "^bay:") then
     local names = {}
     for _, e in list do table.insert(names, `{math.round(e[2] * 100) / 100} {e[1]}`) end
     print(#frames, "frames;", table.concat(names, ", "))
-elseif process.args[2] and process.args[2] ~= "lib" then
+elseif process.args[3] then
     local name, script, out = process.args[1], process.args[2], process.args[3]
     local rate = tonumber(process.args[4]) or 30
     if out ~= "-" then
