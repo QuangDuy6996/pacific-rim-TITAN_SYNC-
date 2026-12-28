@@ -113,7 +113,13 @@ local function play(seed)
             local jump = math.sqrt((e.x - ex) ^ 2 + (e.z - ez) ^ 2)
             if est ~= "Dive" then
                 worst.jump = math.max(worst.jump, jump)
-                assert(jump < 40, "foe teleported " .. jump .. " in " .. est)
+                -- By itself a foe covers at most 18 in a tick (a charge across the arena). Each blow
+                -- landing on that tick adds its own shove: 23 for a hook, up to 14 for a fist.
+                local reach = 18
+                for _, m in s.mechs do
+                    reach += if m.impact ~= t then 0 elseif m.action == "Pull" then 23 else 14
+                end
+                assert(jump < reach, "foe teleported " .. jump .. " in " .. est)
             end
         end
         ex, ez, est = e.x, e.z, e.state

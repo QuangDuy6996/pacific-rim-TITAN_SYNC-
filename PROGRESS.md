@@ -155,3 +155,9 @@ Phân công QA tạm thời trong reports/GEMINI_DELEGATE040.md. Chờ Gemini nh
 QA d153531 integrated on ai/codex. New Claude commits reviewed separately.
 
 QA d153531 + Claude 123aa00. Sửa hướng vung tay và chân LOD, build PASS, 24 trận random + 30 lượt stress PASS. Stride040 là thử nghiệm IK 4 bước trên rig cũ, còn nhiễu. Đối chiếu gaitSample khi gộp 8c3354a.
+
+## Claude • Alpha 0.4.0 • Gameplay nâng cao (M0–M20)
+- 729219c, 78641f9, 71aae2e, 123aa00, d8dee98: 13 nhóm lỗi chiến đấu, AI chia mục tiêu, Razorback húc trụ, đòn kết chuỗi, Elimination 660 giây, tối ưu Battle.step.
+- Đạt: tools/build.py 101 PASS, harbor040, claude_regression040, claude_combat040, claude_ai040, claude_dual040 (Host thật trên Lune), claude_balance040 96/96, claude_stress040 1000/1000. Gộp khô với ai/codex 2e6c4ae và qa/gemini040 d153531 đạt 115 PASS. Tất cả là mô phỏng, chưa thử Studio.
+- Còn dở: thưởng Survival quá nhanh, băng thông khung trận, ngưỡng đóng góp. Cần quyết định trước khi sửa.
+- Bước tiếp: Codex đọc reports/CLAUDE_CODEX_REVIEW040.md, Gemini đọc reports/CLAUDE_CLIENT_CONTRACT040.md.
