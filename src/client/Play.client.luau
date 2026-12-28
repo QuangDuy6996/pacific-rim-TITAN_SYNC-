@@ -344,6 +344,7 @@ local function key(k: Enum.KeyCode): number
     return if UIS:IsKeyDown(k) then 1 else 0
 end
 local team: any = {}
+local lodCache: { [string]: number } = {}
 local beast: any = nil
 local add: any = nil
 local sent = 0
@@ -392,12 +393,16 @@ local prev = 0
 local lastClock = 0
 local simT = -1
 local function update(dt: number)
-    clock += dt
+    local safeDt = math.min(math.max(dt, 0.0001), 0.1)
+    clock += safeDt
     if hud and hud.step then
-        hud.step(dt)
+        hud.step(safeDt)
     end
     if not latest then
         return
+    end
+    if state.menu or state.signals or state.watch or not latest.s or latest.s.status ~= "Play" then
+        repeatAction = nil
     end
     if state.confirm and clock > state.timeout then
         state.confirm = nil
@@ -465,7 +470,7 @@ local function update(dt: number)
     if impulse > 0 and not state.watch then
         AnimMath.traumaAdd(trauma, impulse)
     end
-    local sx, sy, sroll = AnimMath.traumaStep(trauma, dt, state.lite or reduceFx or state.watch)
+    local sx, sy, sroll = AnimMath.traumaStep(trauma, safeDt, state.lite or reduceFx or state.watch)
 
     -- Tùy chọn Trợ năng: Giữ thay bấm liên tục cho đòn đánh cơ bản (không chạm Emergency hold)
     if repeatAction and not held and not state.watch and s.status == "Play" and clock >= repeatNext then
@@ -478,7 +483,7 @@ local function update(dt: number)
     end
 
     -- Khoảnh khắc điện ảnh cục bộ (an toàn, tự hủy khi có đòn sắp tới)
-    local cinKind, cinU = Cinematic.step(cin, dt, d.epoch, s, m, e, state.watch)
+    local cinKind, cinU = Cinematic.step(cin, safeDt, d.epoch, s, m, e, state.watch)
     if hud and hud.setCinematic then
         hud.setCinematic(cinKind ~= "None", cin.titleVi, cin.titleEn, cin.subVi, cin.subEn)
     end
@@ -517,7 +522,7 @@ local function update(dt: number)
             flash = clock + 0.24
         end
     end
-    local freeze = if not state.lite and not reduceFx and clock < hitTime then 0.001 else dt
+    local freeze = if not state.lite and not reduceFx and clock < hitTime then 0.001 else safeDt
     local camPos = cam.CFrame.Position
     local lowRate = clock - prev >= 1 / 30
     if lowRate then
@@ -526,21 +531,25 @@ local function update(dt: number)
     for i, b in ipairs(s.mechs :: { any }) do
         team[i] = ensure(team[i], false, b.frame, b.tint)
         local distCam = math.sqrt((b.x - camPos.X) ^ 2 + (b.z - camPos.Z) ^ 2)
-        local lod = AnimMath.lodTier(distCam, state.lite or reduceFx, i == d.index)
+        local lKey = "m" .. tostring(i)
+        local lod = AnimMath.lodTierHysteresis(distCam, lodCache[lKey], state.lite or reduceFx, i == d.index)
+        lodCache[lKey] = lod
         if lod == 0 or lowRate then
             team[i].draw(b, t, if lod == 0 then freeze else math.max(freeze, 1 / 30), lod)
         end
     end
     beast = ensure(beast, true, e.kind)
     local foeDistCam = math.sqrt((e.x - camPos.X) ^ 2 + (e.z - camPos.Z) ^ 2)
-    local foeLod = AnimMath.lodTier(foeDistCam, state.lite or reduceFx, false)
+    local foeLod = AnimMath.lodTierHysteresis(foeDistCam, lodCache.foe, state.lite or reduceFx, false)
+    lodCache.foe = foeLod
     if foeLod == 0 or lowRate then
         beast.draw(e, t, if foeLod == 0 then freeze else math.max(freeze, 1 / 30), foeLod)
     end
     if s.add then
         add = ensure(add, true, 1)
         local addDistCam = math.sqrt((s.add.x - camPos.X) ^ 2 + (s.add.z - camPos.Z) ^ 2)
-        local addLod = AnimMath.lodTier(addDistCam, state.lite or reduceFx, false)
+        local addLod = AnimMath.lodTierHysteresis(addDistCam, lodCache.add, state.lite or reduceFx, false)
+        lodCache.add = addLod
         if addLod == 0 or lowRate then
             add.draw(s.add, t, if addLod == 0 then freeze else math.max(freeze, 1 / 30), addLod)
         end
@@ -593,21 +602,21 @@ local function update(dt: number)
         if cinKind == "Intro" then
             local sweepAng = -0.6 + cinU * 1.15
             local cPos = center + right * (math.sin(sweepAng) * 34) - facing * (22 + math.cos(sweepAng) * 10) + V(0, 8 + cinU * 10, 0)
-            view(cPos, center + facing * 14 + V(0, 2, 0), 54, dt, false, 0)
+            view(cPos, center + facing * 14 + V(0, 2, 0), 54, safeDt, false, 0)
         elseif cinKind == "FirstBreak" then
             local cPos = center + right * 32 - facing * 14 + V(0, 7, 0) + shakeVec * 0.5
-            view(cPos, (center + target) * 0.5 + V(0, 2, 0), 52, dt, false, sroll * 0.5)
+            view(cPos, (center + target) * 0.5 + V(0, 2, 0), 52, safeDt, false, sroll * 0.5)
         elseif cinKind == "Victory" then
             local ang = cinU * 2.1
             local cPos = center + V(math.sin(ang) * 44, 14, math.cos(ang) * 44)
-            view(cPos, center + V(0, 3, 0), 50, dt, false, 0)
+            view(cPos, center + V(0, 3, 0), 50, safeDt, false, 0)
         else
             local cPos = center + right * 42 + V(0, 6, 0) + shakeVec * 0.4
-            view(cPos, (center + target) * 0.5, 55, dt, false, sroll * 0.4)
+            view(cPos, (center + target) * 0.5, 55, safeDt, false, sroll * 0.4)
         end
     elseif state.cockpit and not state.watch then
         local eye = center + V(0, 8, 0) + facing * 6 + shakeVec * 0.45
-        view(eye, eye + facing * 40 + V(0, -5, 0), 82, dt, true, sroll * 0.6)
+        view(eye, eye + facing * 40 + V(0, -5, 0), 82, safeDt, true, sroll * 0.6)
     else
         local radius = math.clamp(dir.Magnitude * 0.36, 16, 39)
         local focus = center + facing * radius + right * (4 + (if d.seat == "Right" then 5 * m.aim else 0))
@@ -621,7 +630,7 @@ local function update(dt: number)
             elseif not state.lite and not reduceFx and (m.dash or 0) > t then 64.5
             elseif not state.lite and not reduceFx and ((m.od or 0) > t or m.mode == "Critical") then 63
             else 61
-        view(pos, focus + V(0, sy * 0.5, 0), targetFov, dt, false, sroll)
+        view(pos, focus + V(0, sy * 0.5, 0), targetFov, safeDt, false, sroll)
     end
 end
 Run:BindToRenderStep("TSBridge", Enum.RenderPriority.Camera.Value + 1, update)
