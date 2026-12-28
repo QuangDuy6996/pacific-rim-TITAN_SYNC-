@@ -1,0 +1,357 @@
+{
+  "blender_version": "5.3.1",
+  "mech_parts_count": 23,
+  "mech_total_triangles": 14840,
+  "bay_structure_triangles": 5244,
+  "scale_failures": 0,
+  "pivot_failures": 0,
+  "normal_failures": 0,
+  "roblox_budget_ok": true,
+  "parts": [
+    {
+      "name": "Mech_Pelvis",
+      "bone": "Pelvis",
+      "triangles": 944,
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "scale_ok": true,
+      "pivot_err_m": 0.0,
+      "pivot_ok": true,
+      "signed_volume": 7.3824,
+      "normals_outward": true
+    },
+    {
+      "name": "Mech_Spine",
+      "bone": "Spine",
+      "triangles": 992,
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "scale_ok": true,
+      "pivot_err_m": 0.0,
+      "pivot_ok": true,
+      "signed_volume": 3.8508,
+      "normals_outward": true
+    },
+    {
+      "name": "Mech_Torso",
+      "bone": "Torso",
+      "triangles": 1404,
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "scale_ok": true,
+      "pivot_err_m": 0.0,
+      "pivot_ok": true,
+      "signed_volume": 25.2074,
+      "normals_outward": true
+    },
+    {
+      "name": "Mech_ReactorCore",
+      "bone": "Torso",
+      "triangles": 1016,
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "scale_ok": true,
+      "pivot_err_m": 0.0,
+      "pivot_ok": true,
+      "signed_volume": 1.3682,
+      "normals_outward": true
+    },
+    {
+      "name": "Mech_Head",
+      "bone": "Head",
+      "triangles": 756,
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "scale_ok": true,
+      "pivot_err_m": 0.0,
+      "pivot_ok": true,
+      "signed_volume": 3.5394,
+      "normals_outward": true
+    },
+    {
+      "name": "Mech_Thigh_L",
+      "bone": "Thigh_L",
+      "triangles": 512,
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "scale_ok": true,
+      "pivot_err_m": 0.0,
+      "pivot_ok": true,
+      "signed_volume": 5.1336,
+      "normals_outward": true
+    },
+    {
+      "name": "Mech_Shin_L",
+      "bone": "Shin_L",
+      "triangles": 864,
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "scale_ok": true,
+      "pivot_err_m": 0.0,
+      "pivot_ok": true,
+      "signed_volume": 4.753,
+      "normals_outward": true
+    },
+    {
+      "name": "Mech_Foot_L",
+      "bone": "Foot_L",
+      "triangles": 836,
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "scale_ok": true,
+      "pivot_err_m": 0.0,
+      "pivot_ok": true,
+      "signed_volume": 4.1764,
+      "normals_outward": true
+    },
+    {
+      "name": "Mech_Shoulder_L",
+      "bone": "Shoulder_L",
+      "triangles": 648,
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "scale_ok": true,
+      "pivot_err_m": 0.0,
+      "pivot_ok": true,
+      "signed_volume": 7.2171,
+      "normals_outward": true
+    },
+    {
+      "name": "Mech_UpperArm_L",
+      "bone": "UpperArm_L",
+      "triangles": 404,
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "scale_ok": true,
+      "pivot_err_m": 0.0,
+      "pivot_ok": true,
+      "signed_volume": 3.2637,
+      "normals_outward": true
+    },
+    {
+      "name": "Mech_Forearm_L",
+      "bone": "Forearm_L",
+      "triangles": 540,
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "scale_ok": true,
+      "pivot_err_m": 0.0,
+      "pivot_ok": true,
+      "signed_volume": 6.801,
+      "normals_outward": true
+    },
+    {
+      "name": "Mech_Hand_L",
+      "bone": "Hand_L",
+      "triangles": 648,
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "scale_ok": true,
+      "pivot_err_m": 0.0,
+      "pivot_ok": true,
+      "signed_volume": 1.0663,
+      "normals_outward": true
+    },
+    {
+      "name": "Mech_AnklePiston_L",
+      "bone": "AnklePiston_L",
+      "triangles": 200,
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "scale_ok": true,
+      "pivot_err_m": 0.0,
+      "pivot_ok": true,
+      "signed_volume": 0.1522,
+      "normals_outward": true
+    },
+    {
+      "name": "Mech_ShoulderPiston_L",
+      "bone": "ShoulderPiston_L",
+      "triangles": 184,
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "scale_ok": true,
+      "pivot_err_m": 0.0,
+      "pivot_ok": true,
+      "signed_volume": 0.1019,
+      "normals_outward": true
+    },
+    {
+      "name": "Mech_Thigh_R",
+      "bone": "Thigh_R",
+      "triangles": 512,
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "scale_ok": true,
+      "pivot_err_m": 0.0,
+      "pivot_ok": true,
+      "signed_volume": 5.1336,
+      "normals_outward": true
+    },
+    {
+      "name": "Mech_Shin_R",
+      "bone": "Shin_R",
+      "triangles": 864,
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "scale_ok": true,
+      "pivot_err_m": 0.0,
+      "pivot_ok": true,
+      "signed_volume": 4.753,
+      "normals_outward": true
+    },
+    {
+      "name": "Mech_Foot_R",
+      "bone": "Foot_R",
+      "triangles": 836,
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "scale_ok": true,
+      "pivot_err_m": 0.0,
+      "pivot_ok": true,
+      "signed_volume": 4.1764,
+      "normals_outward": true
+    },
+    {
+      "name": "Mech_Shoulder_R",
+      "bone": "Shoulder_R",
+      "triangles": 648,
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "scale_ok": true,
+      "pivot_err_m": 0.0,
+      "pivot_ok": true,
+      "signed_volume": 7.2171,
+      "normals_outward": true
+    },
+    {
+      "name": "Mech_UpperArm_R",
+      "bone": "UpperArm_R",
+      "triangles": 404,
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "scale_ok": true,
+      "pivot_err_m": 0.0,
+      "pivot_ok": true,
+      "signed_volume": 3.2637,
+      "normals_outward": true
+    },
+    {
+      "name": "Mech_Forearm_R",
+      "bone": "Forearm_R",
+      "triangles": 596,
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "scale_ok": true,
+      "pivot_err_m": 0.0,
+      "pivot_ok": true,
+      "signed_volume": 6.1735,
+      "normals_outward": true
+    },
+    {
+      "name": "Mech_Hand_R",
+      "bone": "Hand_R",
+      "triangles": 648,
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "scale_ok": true,
+      "pivot_err_m": 0.0,
+      "pivot_ok": true,
+      "signed_volume": 1.0663,
+      "normals_outward": true
+    },
+    {
+      "name": "Mech_AnklePiston_R",
+      "bone": "AnklePiston_R",
+      "triangles": 200,
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "scale_ok": true,
+      "pivot_err_m": 0.0,
+      "pivot_ok": true,
+      "signed_volume": 0.1522,
+      "normals_outward": true
+    },
+    {
+      "name": "Mech_ShoulderPiston_R",
+      "bone": "ShoulderPiston_R",
+      "triangles": 184,
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "scale_ok": true,
+      "pivot_err_m": 0.0,
+      "pivot_ok": true,
+      "signed_volume": 0.1019,
+      "normals_outward": true
+    }
+  ]
+}
