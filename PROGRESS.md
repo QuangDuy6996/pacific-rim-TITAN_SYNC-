@@ -105,3 +105,4 @@ Alpha 0.3.0 • ai/codex • 6a9ccea gộp d7dda19 gồm 67cc9fd. b9362f3 sửa 
 StudioMCP chưa thấy phiên Studio. Chưa chạy Studio 0.3.0. Mở build/TitanSync.rbxlx, kiểm tra đổi Q/E, Nghiền, Dual và mất ghế trên các bản QA mới. Không dùng kết quả Studio 0.2.0 thay thế. Giữ persist và Trade tắt.
 Alpha 0.3.0 a8aa276 Studio MCP BossQA Solo PASS (reports/studio030.txt). Dual and Drop pending.
 Alpha 0.3.0 DualQA local server and two Studio clients PASS Left + Right. Synthetic hold and release target 2, heat 39.7.
+Drop run 1: pair 2 PASS Right removed. Pair 1 Right did not log HELD before cooldown. No CUT, inconclusive.
