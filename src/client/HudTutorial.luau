@@ -1,0 +1,265 @@
+--!strict
+-- Hướng dẫn tương tác 90 giây đầu trận theo tình huống thực tế và thiết bị, có thể bỏ qua.
+local HudTutorial = {}
+
+export type Progress = {
+    epoch: number,
+    skipped: boolean,
+    moved: boolean,
+    attacked: boolean,
+    blocked: boolean,
+    pinnedOrBroke: boolean,
+    vented: boolean,
+    rescued: boolean,
+    startX: number?,
+    startZ: number?,
+}
+
+export type StepView = {
+    visible: boolean,
+    phase: string,
+    title: string,
+    body: string,
+    progressText: string,
+    ratio: number,
+    remaining: number,
+    urgent: boolean,
+}
+
+function HudTutorial.new(): Progress
+    return {
+        epoch = -1,
+        skipped = false,
+        moved = false,
+        attacked = false,
+        blocked = false,
+        pinnedOrBroke = false,
+        vented = false,
+        rescued = false,
+        startX = nil,
+        startZ = nil,
+    }
+end
+
+function HudTutorial.resetForEpoch(p: Progress, epoch: number)
+    if p.epoch == epoch then
+        return
+    end
+    p.epoch = epoch
+    p.moved = false
+    p.attacked = false
+    p.blocked = false
+    p.pinnedOrBroke = false
+    p.vented = false
+    p.rescued = false
+    p.startX = nil
+    p.startZ = nil
+end
+
+function HudTutorial.skip(p: Progress)
+    p.skipped = true
+end
+
+function HudTutorial.evaluate(
+    p: Progress,
+    lang: string,
+    device: string,
+    d: any,
+    watch: boolean
+): StepView
+    local hidden: StepView = {
+        visible = false,
+        phase = "",
+        title = "",
+        body = "",
+        progressText = "",
+        ratio = 0,
+        remaining = 0,
+        urgent = false,
+    }
+    if p.skipped or watch or not d or not d.s then
+        return hidden
+    end
+    local s = d.s
+    if s.status ~= "Play" or s.mode == 9 or s.t >= 90 then
+        return hidden
+    end
+    HudTutorial.resetForEpoch(p, d.epoch or 0)
+    local m = s.mechs[d.index]
+    local e = s.enemy
+    local st = d.stat
+    if not m or not e then
+        return hidden
+    end
+
+    if not p.startX then
+        p.startX, p.startZ = m.x, m.z
+    elseif ((m.x - p.startX) ^ 2 + (m.z - (p.startZ or 0)) ^ 2) > 49 then
+        p.moved = true
+    end
+    if st then
+        if st.damage > 0 then
+            p.attacked = true
+        end
+        if st.block > 0 then
+            p.blocked = true
+        end
+        if st.breaks > 0 or st.combo > 0 then
+            p.pinnedOrBroke = true
+        end
+    end
+    if m.mode == "Vent" then
+        p.vented = true
+    end
+    if s.saved > 0 then
+        p.rescued = true
+    end
+
+    local isEn = lang == "en"
+    local t = s.t
+    local seat = d.seat
+    local dist = math.sqrt((e.x - m.x) ^ 2 + (e.z - m.z) ^ 2)
+    local threat = e.hp > 0 and (e.state == "Wind" or e.state == "Dive")
+    local remaining = math.max(0, math.ceil(90 - t))
+
+    local moveKey = if device == "touch"
+        then (if isEn then "Left Joystick" else "Cần trái")
+        elseif device == "gamepad" then "LS"
+        else "WASD"
+    local guardKey = if device == "touch"
+        then (if isEn then "GUARD button" else "nút ĐỠ")
+        elseif device == "gamepad" then "LT"
+        else "Q"
+    local dashKey = if device == "touch"
+        then (if isEn then "DASH" else "LƯỚT")
+        elseif device == "gamepad" then "LB"
+        else "Shift"
+    local gunKey = if device == "touch"
+        then (if isEn then "CANNON" else "PHÁO")
+        elseif device == "gamepad" then "RB"
+        else "E"
+    local pinKey = if device == "touch"
+        then (if isEn then "PIN / PULL" else "GHÌM / KÉO")
+        elseif device == "gamepad" then "X"
+        else "F"
+    local ventKey = if device == "touch"
+        then (if isEn then "CMD → Vent" else "LỆNH → Tản nhiệt")
+        elseif device == "gamepad" then "D-Pad ←"
+        else "X"
+
+    local doneCount = (if p.moved then 1 else 0)
+        + (if p.attacked then 1 else 0)
+        + (if p.blocked then 1 else 0)
+        + (if p.pinnedOrBroke then 1 else 0)
+
+    local phase, title, body = "", "", ""
+    local urgent = false
+
+    -- Ưu tiên tình huống khẩn cấp theo thời gian thực
+    if m.counter > t and seat ~= "Left" then
+        urgent = true
+        phase = if isEn then "COUNTER WINDOW" else "CƠ HỘI PHẢN CÔNG"
+        title = if isEn then "Strike back now!" else "Phản đòn ngay!"
+        body = if isEn
+            then string.format("Press %s to launch or %s to pierce armor.", pinKey, gunKey)
+            else string.format("Nhấn %s để móc ngược hoặc %s để bắn xuyên giáp.", pinKey, gunKey)
+    elseif threat and seat ~= "Right" then
+        urgent = true
+        local unblockable = e.attack == "Shock"
+        phase = if isEn then "INCOMING ATTACK" else "CẢNH BÁO ĐÒN ĐÁNH"
+        title = if unblockable
+            then (if isEn then "Unblockable — Dash!" else "Không thể đỡ — Lướt né!")
+            else (if isEn then "Guard the charge!" else "Đỡ cú húc đúng nhịp!")
+        body = if unblockable
+            then string.format(
+                if isEn then "Press %s to dash out of the red danger zone." else "Nhấn %s để lướt thoát khỏi vùng đỏ.",
+                dashKey
+            )
+            else string.format(
+                if isEn
+                    then "Press %s right before impact to Parry and stun the kaiju."
+                    else "Nhấn %s ngay trước khi chạm để Đỡ chuẩn (Parry) làm choáng quái.",
+                guardKey
+            )
+    elseif m.heat >= 70 then
+        urgent = true
+        phase = if isEn then "THERMAL WARNING" else "CẢNH BÁO NHIỆT"
+        title = if isEn then "Vent reactor heat" else "Xả nhiệt lò phản ứng"
+        body = string.format(
+            if isEn
+                then "Heat is high (%d/100). Press %s to vent safely before hitting 100."
+                else "Nhiệt đã lên %d/100. Nhấn %s để xả nhiệt chủ động, tránh khóa quá nhiệt ở 100.",
+            math.ceil(m.heat),
+            ventKey
+        )
+    elseif t < 18 then
+        phase = if isEn then "01 / 03 • DEPLOYMENT" else "01 / 03 • XUẤT KÍCH"
+        if seat == "Right" then
+            title = if isEn then "Lock target & fire" else "Khóa mục tiêu & khai hỏa"
+            body = string.format(
+                if isEn
+                    then "Press %s to fire cannon and B to switch weak points (Chest/Leg/Tail)."
+                    else "Nhấn %s bắn pháo tầm xa và B đổi điểm ngắm (Ngực / Chân / Đuôi).",
+                gunKey
+            )
+        else
+            title = if isEn then "Close in on the kaiju" else "Áp sát & khai hỏa"
+            body = if dist > 42
+                then string.format(
+                    if isEn
+                        then "Use %s to close within 38 studs, or fire %s at range."
+                        else "Dùng %s áp sát dưới 38 studs để cận chiến, hoặc bắn %s từ xa.",
+                    moveKey,
+                    gunKey
+                )
+                else string.format(
+                    if isEn
+                        then "In melee range! Strike now and keep %s ready to guard."
+                        else "Đã vào tầm cận chiến! Tung đòn và sẵn sàng %s để đỡ cú húc.",
+                    guardKey
+                )
+        end
+    elseif t < 48 then
+        phase = if isEn then "02 / 03 • GUARD & BREAK" else "02 / 03 • ĐỠ & PHÁ GIÁP"
+        if not p.blocked and seat ~= "Right" then
+            title = if isEn then "Time your Guard" else "Đọc đòn & đỡ chuẩn"
+            body = string.format(
+                if isEn
+                    then "Watch the boss timer at top. Press %s when under 0.4s for a Parry."
+                    else "Quan sát đồng hồ đòn ở trên. Nhấn %s khi còn dưới 0,4s để Parry.",
+                guardKey
+            )
+        else
+            title = if isEn then "Break armor with combos" else "Phối hợp phá giáp"
+            body = string.format(
+                if isEn
+                    then "Press %s to Pin, then punch to shatter armor and gain +12 Sync."
+                    else "Nhấn %s để Ghìm rồi đấm ngay để phá giáp và cộng +12 Sync.",
+                pinKey
+            )
+        end
+    else
+        phase = if isEn then "03 / 03 • TACTICAL HARBOR" else "03 / 03 • CHIẾN THUẬT CẢNG"
+        title = if isEn then "Mooring pylons & rescue" else "Trụ neo & cứu hộ"
+        body = if isEn
+            then "Push kaiju into harbor pylons (+75 dmg). Follow ✚ on radar to rescue civilians; H to repair."
+            else "Đẩy quái va vào 4 trụ neo cảng (+75 sát thương). Đi theo dấu ✚ trên radar để cứu hộ; H để sửa máy."
+    end
+
+    local progressText = if isEn
+        then string.format("CHECKLIST %d/4  •  %ds", doneCount, remaining)
+        else string.format("TIẾN ĐỘ %d/4  •  %ds", doneCount, remaining)
+
+    return {
+        visible = true,
+        phase = phase,
+        title = title,
+        body = body,
+        progressText = progressText,
+        ratio = math.clamp(t / 90, 0, 1),
+        remaining = remaining,
+        urgent = urgent,
+    }
+end
+
+return HudTutorial

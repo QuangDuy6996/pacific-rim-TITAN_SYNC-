@@ -46,3 +46,9 @@ Mục 07. Tái hiện lỗi quá nhiệt ở giây 12,9 kéo dài cơ hội đã
 2. Gemini: tên đòn mới Gore, Lash, Slam, Crush đang hiện nguyên tên tiếng Anh. Crush nên có chỉ dẫn hai tay riêng trên HUD, đọc e.state == "Wind", e.attack == "Crush" và e.exposed.
 3. Cân bằng thời lượng trận sau khi có dữ liệu người chơi.
 4. Khi gộp với ai/gemini: xung đột dự kiến ở build/TitanSync.rbxlx, reports/tests.txt, PROGRESS.md. Giữ cả hai phần tài liệu rồi chạy lại tools/build.py. Thêm tests/hud_ui.luau vào danh sách test.
+## Alpha 0.1.4 • Giai đoạn 1 UI/UX & HUD (ai/gemini)
+1. Tạo 3 module nền UI (`src/client/HudLocale.luau`, `src/client/HudTheme.luau`, `src/client/HudTutorial.luau`) và unit test `tests/hud_ui.luau` (commit `82e4d17`).
+2. Nâng cấp toàn diện `src/client/Hud.luau` (Hangar, 4 thanh chỉ số có vạch mốc & ghost trail, Radar tròn kèm mũi tên chỉ hướng nguy hiểm, viền buồng lái Overdrive/Emergency/Lock, thẻ vai trò Left/Right/Solo, phản hồi Parry/Combo/Phá giáp, Kết quả 2 cột & Replay letterbox, Hướng dẫn 90 giây đầu có nút Bỏ qua, song ngữ VI/EN, tối ưu PC/Mobile/Gamepad/Lite) và nối `hud.step(dt)` trong `src/client/Play.client.luau` (commit `db23677`).
+3. Bằng chứng mô phỏng ngoại tuyến: `luau-analyze` trên `HudLocale`/`HudTutorial` đạt (0 lỗi), `luau tests/hud_ui.luau` đạt, `../kit/python.exe -X utf8 tools/build.py` đạt toàn bộ (5 KLOC biên dịch 179 KB, 18/18 script khớp nguồn trong `build/TitanSync.rbxlx`, cả 2 lượt `lune run tests/check` đạt). Xem chi tiết tại `reports/GEMINI_PROGRESS.md` và `reports/tests.txt`.
+4. Phần còn dở & bước tiếp theo: Chưa kiểm tra trực quan trong Roblox Studio hay trên điện thoại/tay cầm thật. Chờ Codex kiểm tra tích hợp Giai đoạn 1 (đặc biệt 3 dòng nối `hud.step(dt)` trong `Play.client.luau` và số script nhúng tăng 15 → 18) trước khi triển khai Giai đoạn 2 (`Rig.luau` và `Effects.luau`).
+Alpha 0.2.0 integration 1fdc46c + 4194502. tools/build.py PASS (Lune, Rojo).
