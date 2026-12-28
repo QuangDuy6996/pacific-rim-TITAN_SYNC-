@@ -28,10 +28,16 @@ Không thấy lỗi, không sửa mã. Đã thử: 12 giây, một phiếu mỗi
 - Cố ý phá 8 chốt trong bản sao: harbor040 bắt được cả 8.
 - Nhịp trận trung vị (bot): mới 982 giây, 23/24 thắng; thường 716 giây; giỏi 510 giây. Trước đó 997 / 730 / 504 giây.
 
+## Mốc 4 • Pháo ray và bộ đếm giáp (Codex tái hiện)
+- Lỗi: Rail xóa giáp boss mà không cộng `s.breaks`, nên Hunt có thể thua dù giáp đã vỡ.
+- Sửa ở `B.rail`: mỗi mảng còn trên 0 trước khi bắn cộng một vào `s.breaks`. Không cộng `breaks` cá nhân, không đổi sát thương 16%, 12 giây mở lõi hay `s.bonus`.
+- Bài thử: giáp nguyên, trầy còn dưới 1 điểm, vỡ một, hai và cả ba mảng, bấm hai lần, phát bắn bị từ chối, Hunt thắng được ở nhánh Rail, giáp mọc lại ở pha mới chưa bị tính trước. Bài thử báo lỗi trước khi sửa, đạt sau khi sửa. tools/build.py đạt.
+- Hệ quả hiển thị: `s.breaks` tăng nên client tự phát hiệu ứng vỡ giáp có sẵn khi bắn Rail. Cần nhìn lại trong Studio.
+
 ## Cần Codex
 1. Thêm `harbor040` vào danh sách `suites` của tools/build.py (tôi không sửa tệp này).
 2. build/TitanSync.rbxlx và reports/tests.txt có đổi khi build. Tôi đã trả về bản 0.3.0 đã commit, **nên file place trong nhánh chưa chứa mã mới**. Cần build lại sau khi gộp.
-3. Ngoài phạm vi, chưa sửa: ở Hunt, Rail xóa ba mảng giáp boss mà không cộng `s.breaks`, nên chọn Rail làm khó điều kiện phá giáp (thắng cần 3, mục tiêu phụ cần 6). Cảng Đêm không bị ảnh hưởng.
+3. Lỗi Hunt + Rail đã sửa, xem mốc 4.
 
 ## Cần thử trong Studio
 - Giây 45–70: quái chạy ra đường có dễ hiểu không, có kẹt cạnh xe, trụ hoặc tường không.

@@ -112,4 +112,4 @@ Alpha 0.3.0 Studio PASS Dual and DropWarmQA (4 local clients, automated G, Kick 
 ## Claude • Alpha 0.4.0 • Cảng Đêm phía máy chủ
 - Nền 8cceb9f. bdac2e8: lựa chọn cứu đoàn xe giây 45, trụ neo đúng 75 cho mọi khung (Striker từng nhận 103). a82b97f: bài thử bỏ phiếu, Rail, thưởng, thua, tái đấu, mất ghế.
 - tools/build.py đạt; harbor040, pacing, stories, squad, combat, boss, missions đạt. Mô phỏng, chưa thử Studio.
-- Còn dở: Codex thêm harbor040 vào build, build lại place, thử Studio theo danh sách trong reports/CLAUDE_040.md. Gemini hiển thị s.convoy. Hunt + Rail không cộng s.breaks, chưa sửa vì ngoài phạm vi.
+- Còn dở: Codex thêm harbor040 vào build, build lại place, thử Studio theo danh sách trong reports/CLAUDE_040.md. Gemini hiển thị s.convoy. Hunt + Rail: đã sửa, pháo ray cộng s.breaks theo số mảng còn nguyên, không cộng thống kê cá nhân (tests/harbor040).
