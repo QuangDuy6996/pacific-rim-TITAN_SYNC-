@@ -85,6 +85,75 @@ return function(C: any, R: any, Enemy: any, Boss: any)
         s.respawn = 0
         s.add = nil
     end
+    -- Night Harbour, about 45 s in: a foe leaves the pilots and blocks the evacuation road once.
+    -- Pilots may shove it clear of the convoy (repair and energy) or into a pylon (damage and stun).
+    -- s.convoy.state: Wait, Come, Threat, then exactly one of Saved, Pin, Hit, Idle. Never ends a match.
+    local CONVOY = { from = 4, to = 60, come = 9, hold = 12, radius = 34, ahead = 18, lane = 86, hp = 45, energy = 25, stall = 6 }
+    local function raiding(s: any): boolean
+        local c = s.convoy
+        return c ~= nil and (c.state == "Come" or c.state == "Threat")
+    end
+    local function convoyEnd(s: any, state: string, msg: string)
+        s.convoy.state = state
+        s.convoy.untilAt = s.t
+        if state == "Saved" then
+            for _, m in ipairs(s.mechs :: { any }) do
+                if m.hp > 0 then
+                    m.hp = math.min(m.max, m.hp + CONVOY.hp)
+                    m.energy = math.min(100, m.energy + CONVOY.energy)
+                end
+            end
+        elseif state == "Hit" then
+            s.convoy.stall = s.t + CONVOY.stall
+        end
+        if msg ~= "" then
+            note(s, msg)
+        end
+    end
+    -- Time ran out with the road clear. Counts as a rescue only if a pilot shoved the foe.
+    local function convoyPass(s: any)
+        if s.convoy.shoved then
+            convoyEnd(s, "Saved", "ĐOÀN XE AN TOÀN  /  +45 HP • +25 pin")
+        else
+            convoyEnd(s, "Idle", "Đoàn xe đã qua")
+        end
+    end
+    local function convoyStep(s: any)
+        local c, e, t = s.convoy, s.enemy, s.t
+        if not c then
+            return
+        end
+        if c.state == "Wait" then
+            if s.cart > CONVOY.to or s.wave > 2 then
+                c.state = "Idle"
+            elseif s.cart >= CONVOY.from and e.hp > 0 and e.state == "Chase" and s.crisis <= t then
+                c.state = "Come"
+                c.untilAt = t + CONVOY.come
+                c.serial = s.serial
+                note(s, "QUÁI NHẮM ĐOÀN XE  /  Đuổi theo tới đường xe")
+            end
+        elseif raiding(s) then
+            -- The road point moves with the convoy, so the foe always stands just ahead of it.
+            c.x, c.z = math.min(110, s.cart + CONVOY.ahead), CONVOY.lane
+            if e.hp <= 0 or c.serial ~= s.serial then
+                convoyEnd(s, "Saved", "ĐOÀN XE AN TOÀN  /  +45 HP • +25 pin")
+            elseif c.state == "Come" then
+                if dist(e, c) <= 8 then
+                    c.state = "Threat"
+                    c.untilAt = t + CONVOY.hold
+                    note(s, "ĐOÀN XE BỊ CHẶN  /  Đấm đẩy ra xa hoặc dồn vào trụ neo")
+                elseif t >= c.untilAt then
+                    convoyPass(s)
+                end
+            elseif t >= c.untilAt then
+                if dist(e, { x = s.cart, z = 90 }) <= CONVOY.radius then
+                    convoyEnd(s, "Hit", "ĐOÀN XE TRÚNG ĐÒN  /  Trận vẫn tiếp tục")
+                else
+                    convoyPass(s)
+                end
+            end
+        end
+    end
     function B.new(specs: any, mode: number, seed: number, tier: number?): any
         local mission = C.missions[mode]
         local level = if mode == 9 then 1 else math.clamp(tier or 1, 1, #C.tiers)
@@ -98,6 +167,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
             downs = 0,
             flood = mission.flood == true,
             shots = {},
+            convoy = if mode == 1 then { state = "Wait", untilAt = 0, stall = 0 } else nil,
             seed = seed,
             mechs = {},
             wave = 1,
@@ -547,6 +617,8 @@ return function(C: any, R: any, Enemy: any, Boss: any)
             st.combo += 1
             damage *= if m.sync >= 70 then 1.85 else 1.45
         end
+        local road = { x = s.cart, z = 90 }
+        local blocking = s.convoy and s.convoy.state == "Threat" and dist(e, road) <= CONVOY.radius
         if k == "Pull" then
             local x, z = unit(m.x - e.x, m.z - e.z)
             move(e, x * math.min(d - 19, 23), z * math.min(d - 19, 23))
@@ -611,6 +683,8 @@ return function(C: any, R: any, Enemy: any, Boss: any)
         if combo == 2 then
             e.opened = t + 5
         end
+        -- Flat, outside chassis power and the second cut, so every frame gets the same pylon.
+        local pylon = 0
         if k == "Left" or k == "Right" or k == "Finish" then
             local x, z = unit(e.x - m.x, e.z - m.z)
             local push = 7 / (C.foes[e.kind].mass or 1) * (if finisher then 2 else 1)
@@ -618,11 +692,20 @@ return function(C: any, R: any, Enemy: any, Boss: any)
             for j, p in ipairs({ { -62, -55 }, { 62, -55 }, { -62, 55 }, { 62, 55 } }) do
                 if s.pins[j] and (e.x - p[1]) ^ 2 + (e.z - p[2]) ^ 2 < 18 ^ 2 then
                     s.pins[j] = false
-                    damage += 75
+                    pylon = 75
+                    if raiding(s) then
+                        convoyEnd(s, "Pin", "")
+                    end
                     stun(e, t, 1.6)
                     note(s, "TRỤ NEO  /  +75")
                 end
             end
+        end
+        if raiding(s) and (PUNCH[k] or k == "Pull") then
+            s.convoy.shoved = true
+        end
+        if blocking and raiding(s) and dist(e, road) > CONVOY.radius then
+            convoyEnd(s, "Saved", "ĐOÀN XE AN TOÀN  /  +45 HP • +25 pin")
         end
         if combo == 4 then
             local add = s.add
@@ -633,7 +716,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
             end
             poise(s, e, FT.shockPoise)
         end
-        local dealt = math.min(e.hp, math.floor(damage * power))
+        local dealt = math.min(e.hp, math.floor(damage * power) + pylon)
         st.damage += dealt
         e.hp -= dealt
         e.hit = t
@@ -1129,7 +1212,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
                 end
             end
         end
-        if escort or s.mode ~= 5 then
+        if escort or (s.mode ~= 5 and (not s.convoy or t >= s.convoy.stall)) then
             s.cart = math.min(90, s.cart + dt * (if s.mode == 5 then 8 else 2))
         end
         if not nearest then
@@ -1172,7 +1255,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
                     s.core -= 13
                     note(s, "Trạm điện hỏng  /  -13%")
                 end
-            elseif t > s.nextCrisis and e.state == "Chase" and t > s.blackout and e.hp > 0 then
+            elseif t > s.nextCrisis and not raiding(s) and e.state == "Chase" and t > s.blackout and e.hp > 0 then
                 s.nextCrisis = t + T.crisisEvery * C.tiers[s.tier].crisis
                 if e.kind == 3 and e.turn % 2 == 0 and not s.add then
                     s.add = {
@@ -1220,6 +1303,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
         end
         -- The rail cannon can cross a phase line without an arm strike.
         X.phase(s, e, note)
+        convoyStep(s)
         if e.hp <= 0 then
             wave(s)
         else

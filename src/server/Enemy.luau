@@ -215,6 +215,23 @@ return function(C: any)
             end
             return nil, a
         end
+        -- Night Harbour convoy: Battle owns the states, this only steers.
+        local c = s.convoy
+        if c and c.x and (c.state == "Come" or c.state == "Threat") then
+            if c.state == "Threat" and t >= e.ready and d <= f.reach then
+                local name = E.choose(s, e, d, rng)
+                if name then
+                    return name, a
+                end
+            end
+            -- Runs to the road and ignores pilots, then stands its ground so shoves add up.
+            local gap = dist(e, c)
+            if gap > 6 and (c.state == "Come" or gap > 45) then
+                local gx, gz = unit(c.x - e.x, c.z - e.z)
+                walk(gx, gz, 1.25)
+            end
+            return nil, a
+        end
         if not e.retreated and e.kind ~= 3 and not drill(s) and e.hp <= e.max * A.retreatHp then
             e.retreated = true
             e.plan = "Retreat"
