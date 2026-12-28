@@ -265,13 +265,21 @@ local team: any = {}
 local beast: any = nil
 local add: any = nil
 local sent = 0
+local function disposeRig(old: any)
+    if not old then
+        return
+    end
+    if old.destroy then
+        old.destroy()
+    elseif old.root then
+        old.root:Destroy()
+    end
+end
 local function ensure(old: any, foe: boolean, keyId: number, tint: number?): any
     if old and old.key == keyId and old.tint == tint then
         return old
     end
-    if old then
-        old.root:Destroy()
-    end
+    disposeRig(old)
     local built = rig(foe, keyId, tint)
     built.tint = tint
     return built
@@ -324,17 +332,17 @@ local function update(dt: number)
     local s = d.s
     port(s, state.lite)
     if add and (not s or not s.add) then
-        add.root:Destroy()
+        disposeRig(add)
         add = nil
     end
     local count = if s then #s.mechs else 1
     for i = #team, count + 1, -1 do
-        team[i].root:Destroy()
+        disposeRig(team[i])
         team[i] = nil
     end
     if not s then
         if beast then
-            beast.root:Destroy()
+            disposeRig(beast)
             beast = nil
         end
         beam.Transparency = 1
@@ -400,17 +408,31 @@ local function update(dt: number)
         end
     end
     local freeze = if not state.lite and not reduceFx and clock < hitTime then 0.001 else dt
-    if not state.lite or clock - prev >= 1 / 45 then
+    local camPos = cam.CFrame.Position
+    local lowRate = clock - prev >= 1 / 30
+    if lowRate then
         prev = clock
-        for i, b in ipairs(s.mechs :: { any }) do
-            team[i] = ensure(team[i], false, b.frame, b.tint)
-            team[i].draw(b, t, freeze)
+    end
+    for i, b in ipairs(s.mechs :: { any }) do
+        team[i] = ensure(team[i], false, b.frame, b.tint)
+        local distCam = math.sqrt((b.x - camPos.X) ^ 2 + (b.z - camPos.Z) ^ 2)
+        local lod = AnimMath.lodTier(distCam, state.lite or reduceFx, i == d.index)
+        if lod == 0 or lowRate then
+            team[i].draw(b, t, if lod == 0 then freeze else math.max(freeze, 1 / 30), lod)
         end
-        beast = ensure(beast, true, e.kind)
-        beast.draw(e, t, freeze)
-        if s.add then
-            add = ensure(add, true, 1)
-            add.draw(s.add, t, freeze)
+    end
+    beast = ensure(beast, true, e.kind)
+    local foeDistCam = math.sqrt((e.x - camPos.X) ^ 2 + (e.z - camPos.Z) ^ 2)
+    local foeLod = AnimMath.lodTier(foeDistCam, state.lite or reduceFx, false)
+    if foeLod == 0 or lowRate then
+        beast.draw(e, t, if foeLod == 0 then freeze else math.max(freeze, 1 / 30), foeLod)
+    end
+    if s.add then
+        add = ensure(add, true, 1)
+        local addDistCam = math.sqrt((s.add.x - camPos.X) ^ 2 + (s.add.z - camPos.Z) ^ 2)
+        local addLod = AnimMath.lodTier(addDistCam, state.lite or reduceFx, false)
+        if addLod == 0 or lowRate then
+            add.draw(s.add, t, if addLod == 0 then freeze else math.max(freeze, 1 / 30), addLod)
         end
     end
     local fire = m.action == "Gun" or m.action == "Burst"

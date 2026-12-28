@@ -213,9 +213,10 @@ function AnimMath.updateFootLock(
     return f.lockX, f.lockZ, lift, f.planted
 end
 
--- Đường cong chiến đấu 4 pha cho mọi hành động mech:
+-- Đường cong chiến đấu 4 pha ghi trực tiếp vào buffer có sẵn (zero-allocation mỗi khung hình):
 -- Pha 1: Lấy đà (Anticipation) | Pha 2: Bùng lực (Impact) | Pha 3: Theo đà (Follow-through) | Pha 4: Hồi thế (Recovery)
-function AnimMath.strikeCurve(
+function AnimMath.strikeCurveInto(
+    out: StrikeSample,
     action: string,
     t: number,
     startAt: number,
@@ -223,14 +224,12 @@ function AnimMath.strikeCurve(
     readyAt: number,
     mass: number
 ): StrikeSample
-    local out: StrikeSample = {
-        phase = 0,
-        extension = 0,
-        torsoTwist = 0,
-        hipLead = 0,
-        weightDrop = 0,
-        recoil = 0,
-    }
+    out.phase = 0
+    out.extension = 0
+    out.torsoTwist = 0
+    out.hipLead = 0
+    out.weightDrop = 0
+    out.recoil = 0
     if action == "" or whenAt <= startAt then
         return out
     end
@@ -317,6 +316,25 @@ function AnimMath.strikeCurve(
         out.weightDrop = AnimMath.lerp(0.65 * heavy, 0, r)
     end
     return out
+end
+
+function AnimMath.strikeCurve(
+    action: string,
+    t: number,
+    startAt: number,
+    whenAt: number,
+    readyAt: number,
+    mass: number
+): StrikeSample
+    local out: StrikeSample = {
+        phase = 0,
+        extension = 0,
+        torsoTwist = 0,
+        hipLead = 0,
+        weightDrop = 0,
+        recoil = 0,
+    }
+    return AnimMath.strikeCurveInto(out, action, t, startAt, whenAt, readyAt, mass)
 end
 
 -- Rung camera theo mô hình Trauma có giới hạn chống chóng mặt & tùy chọn tắt hoàn toàn.

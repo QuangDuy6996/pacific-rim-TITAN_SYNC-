@@ -2391,9 +2391,10 @@ function AnimMath.updateFootLock(
     return f.lockX, f.lockZ, lift, f.planted
 end
 
--- Đường cong chiến đấu 4 pha cho mọi hành động mech:
+-- Đường cong chiến đấu 4 pha ghi trực tiếp vào buffer có sẵn (zero-allocation mỗi khung hình):
 -- Pha 1: Lấy đà (Anticipation) | Pha 2: Bùng lực (Impact) | Pha 3: Theo đà (Follow-through) | Pha 4: Hồi thế (Recovery)
-function AnimMath.strikeCurve(
+function AnimMath.strikeCurveInto(
+    out: StrikeSample,
     action: string,
     t: number,
     startAt: number,
@@ -2401,14 +2402,12 @@ function AnimMath.strikeCurve(
     readyAt: number,
     mass: number
 ): StrikeSample
-    local out: StrikeSample = {
-        phase = 0,
-        extension = 0,
-        torsoTwist = 0,
-        hipLead = 0,
-        weightDrop = 0,
-        recoil = 0,
-    }
+    out.phase = 0
+    out.extension = 0
+    out.torsoTwist = 0
+    out.hipLead = 0
+    out.weightDrop = 0
+    out.recoil = 0
     if action == "" or whenAt <= startAt then
         return out
     end
@@ -2495,6 +2494,25 @@ function AnimMath.strikeCurve(
         out.weightDrop = AnimMath.lerp(0.65 * heavy, 0, r)
     end
     return out
+end
+
+function AnimMath.strikeCurve(
+    action: string,
+    t: number,
+    startAt: number,
+    whenAt: number,
+    readyAt: number,
+    mass: number
+): StrikeSample
+    local out: StrikeSample = {
+        phase = 0,
+        extension = 0,
+        torsoTwist = 0,
+        hipLead = 0,
+        weightDrop = 0,
+        recoil = 0,
+    }
+    return AnimMath.strikeCurveInto(out, action, t, startAt, whenAt, readyAt, mass)
 end
 
 -- Rung camera theo mô hình Trauma có giới hạn chống chóng mặt & tùy chọn tắt hoàn toàn.
@@ -5589,13 +5607,21 @@ local team: any = {}
 local beast: any = nil
 local add: any = nil
 local sent = 0
+local function disposeRig(old: any)
+    if not old then
+        return
+    end
+    if old.destroy then
+        old.destroy()
+    elseif old.root then
+        old.root:Destroy()
+    end
+end
 local function ensure(old: any, foe: boolean, keyId: number, tint: number?): any
     if old and old.key == keyId and old.tint == tint then
         return old
     end
-    if old then
-        old.root:Destroy()
-    end
+    disposeRig(old)
     local built = rig(foe, keyId, tint)
     built.tint = tint
     return built
@@ -5648,17 +5674,17 @@ local function update(dt: number)
     local s = d.s
     port(s, state.lite)
     if add and (not s or not s.add) then
-        add.root:Destroy()
+        disposeRig(add)
         add = nil
     end
     local count = if s then #s.mechs else 1
     for i = #team, count + 1, -1 do
-        team[i].root:Destroy()
+        disposeRig(team[i])
         team[i] = nil
     end
     if not s then
         if beast then
-            beast.root:Destroy()
+            disposeRig(beast)
             beast = nil
         end
         beam.Transparency = 1
@@ -5724,17 +5750,31 @@ local function update(dt: number)
         end
     end
     local freeze = if not state.lite and not reduceFx and clock < hitTime then 0.001 else dt
-    if not state.lite or clock - prev >= 1 / 45 then
+    local camPos = cam.CFrame.Position
+    local lowRate = clock - prev >= 1 / 30
+    if lowRate then
         prev = clock
-        for i, b in ipairs(s.mechs :: { any }) do
-            team[i] = ensure(team[i], false, b.frame, b.tint)
-            team[i].draw(b, t, freeze)
+    end
+    for i, b in ipairs(s.mechs :: { any }) do
+        team[i] = ensure(team[i], false, b.frame, b.tint)
+        local distCam = math.sqrt((b.x - camPos.X) ^ 2 + (b.z - camPos.Z) ^ 2)
+        local lod = AnimMath.lodTier(distCam, state.lite or reduceFx, i == d.index)
+        if lod == 0 or lowRate then
+            team[i].draw(b, t, if lod == 0 then freeze else math.max(freeze, 1 / 30), lod)
         end
-        beast = ensure(beast, true, e.kind)
-        beast.draw(e, t, freeze)
-        if s.add then
-            add = ensure(add, true, 1)
-            add.draw(s.add, t, freeze)
+    end
+    beast = ensure(beast, true, e.kind)
+    local foeDistCam = math.sqrt((e.x - camPos.X) ^ 2 + (e.z - camPos.Z) ^ 2)
+    local foeLod = AnimMath.lodTier(foeDistCam, state.lite or reduceFx, false)
+    if foeLod == 0 or lowRate then
+        beast.draw(e, t, if foeLod == 0 then freeze else math.max(freeze, 1 / 30), foeLod)
+    end
+    if s.add then
+        add = ensure(add, true, 1)
+        local addDistCam = math.sqrt((s.add.x - camPos.X) ^ 2 + (s.add.z - camPos.Z) ^ 2)
+        local addLod = AnimMath.lodTier(addDistCam, state.lite or reduceFx, false)
+        if addLod == 0 or lowRate then
+            add.draw(s.add, t, if addLod == 0 then freeze else math.max(freeze, 1 / 30), addLod)
         end
     end
     local fire = m.action == "Gun" or m.action == "Burst"
@@ -6043,6 +6083,7 @@ local colVent = Color3.fromHex("a8f2ff")
 local colDead = Color3.fromHex("263440")
 local colCoreOpen = Color3.fromHex("ffef66")
 local neon = Enum.Material.Neon
+local SIDES = { -1, 1 }
 
 -- Kiểm tra khả năng Raycast một lần khi tải module (an toàn tuyệt đối trong Lune headless)
 local canRaycast = false
@@ -6283,6 +6324,14 @@ local function rig(foe: boolean, id: number, tint: number?)
     local footLocalX: { [number]: number } = { [-1] = -2.58, [1] = 2.58 }
     local footLocalY: { [number]: number } = { [-1] = 0, [1] = 0 }
     local footLocalZ: { [number]: number } = { [-1] = 0, [1] = 0 }
+    local strikeBuf: M.StrikeSample = {
+        phase = 0,
+        extension = 0,
+        torsoTwist = 0,
+        hipLead = 0,
+        weightDrop = 0,
+        recoil = 0,
+    }
 
     local function applyLights(col: Color3, key: string)
         if lastLightKey == key then
@@ -6356,7 +6405,7 @@ local function rig(foe: boolean, id: number, tint: number?)
 
             -- 3. Đường cong chiến đấu 4 pha đồng bộ chính xác với start/when/ready của server
             local act = m.action or ""
-            local strike = M.strikeCurve(act, t, m.start or 0, m.when or 0, m.ready or 0, profile.mass)
+            local strike = M.strikeCurveInto(strikeBuf, act, t, m.start or 0, m.when or 0, m.ready or 0, profile.mass)
             local lead = if act == "Left" or act == "Pin" then -1 else 1
             local braced = guarding or act == "Pin" or act == "Gun" or act == "Burst" or act == "Pull"
 
@@ -6377,7 +6426,7 @@ local function rig(foe: boolean, id: number, tint: number?)
 
             local minGroundLocal = 0
 
-            for _, i in ipairs({ -1, 1 }) do
+            for _, i in ipairs(SIDES) do
                 local limpScale = if legDamaged and i == 1 then 0.55 else 1
                 local wx, wz, lift, _ = M.updateFootLock(
                     feet[i],
@@ -6446,7 +6495,7 @@ local function rig(foe: boolean, id: number, tint: number?)
             pose.head = torso * F(0, 5.4, -0.25) * A(headPitch, (m.aim or 0) * 0.32, 0)
 
             -- 6. Giải IK chân 2 đoạn + Piston cơ khí co giãn
-            for _, i in ipairs({ -1, 1 }) do
+            for _, i in ipairs(SIDES) do
                 local hipPos = V(i * 2.58, pelvisY, 0)
                 local footPos = V(footLocalX[i], footLocalY[i], footLocalZ[i])
                 local ky, kz, hipPitch, shinPitch = M.solveLeg2D(hipPos.Y, hipPos.Z, footPos.Y, footPos.Z, 6.4, 6.4)
@@ -6467,7 +6516,7 @@ local function rig(foe: boolean, id: number, tint: number?)
             local dashAmt = if dashing then 1 else 0
             local counterReady = if (m.counter or 0) > t then 1 else 0
 
-            for _, i in ipairs({ -1, 1 }) do
+            for _, i in ipairs(SIDES) do
                 local isStrikeArm = (i == lead) or act == "Pin" or act == "Pull" or act == "Burst" or act == "Finish"
                 local armExt = if isStrikeArm then strike.extension else -strike.extension * 0.28
                 local recoilPull = if (i == 1 or act == "Burst") then strike.recoil else 0
@@ -6562,8 +6611,8 @@ local function rig(foe: boolean, id: number, tint: number?)
             pose.jaw = pose.head * F(0, -2, 0) * A(-0.24 - 0.62 * wind - 0.2 * hit, 0, 0)
 
             local pawSwing = if limp then 0.32 else 0.55
-            for _, i in ipairs({ -1, 1 }) do
-                for _, k in ipairs({ -1, 1 }) do
+            for _, i in ipairs(SIDES) do
+                for _, k in ipairs(SIDES) do
                     local flail = if airborne then math.sin(t * 15 + i + k) * 0.75 else i * k * pawSwing * math.sin(step)
                     pose["paw" .. i .. k] = body * F(i * 5, 0, k * 5.6) * A(flail, 0, 0)
                 end
@@ -6594,7 +6643,21 @@ local function rig(foe: boolean, id: number, tint: number?)
         p.Size *= S
     end
 
-    return { root = root, draw = draw, key = id, lights = lit }
+    local function destroy()
+        root:Destroy()
+        table.clear(parts)
+        table.clear(offsets)
+        table.clear(joints)
+        table.clear(frames)
+        table.clear(lit)
+        table.clear(chestCoreLit)
+        table.clear(pose)
+        for g = 1, 3 do
+            table.clear(foePlateParts[g])
+        end
+    end
+
+    return { root = root, draw = draw, destroy = destroy, key = id, lights = lit }
 end
 
 return rig
@@ -26775,7 +26838,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>0</X>
             <Y>6.8556366</Y>
-            <Z>-10.633331</Z>
+            <Z>-10.633652</Z>
             <R00>-1</R00>
             <R01>-0.003768921</R01>
             <R02>0</R02>
@@ -26806,7 +26869,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>0.005645752</X>
             <Y>3.384079</Y>
-            <Z>-1.9824219</Z>
+            <Z>-1.982727</Z>
             <R00>-1</R00>
             <R01>-0.003768921</R01>
             <R02>0</R02>
@@ -26837,7 +26900,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>-0.011291504</X>
             <Y>8.212051</Y>
-            <Z>-2.9521942</Z>
+            <Z>-2.9524994</Z>
             <R00>-1</R00>
             <R01>-0.0036621094</R01>
             <R02>0.0008544922</R02>
@@ -26868,7 +26931,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>-0.022598267</X>
             <Y>11.139725</Y>
-            <Z>-2.2975006</Z>
+            <Z>-2.297821</Z>
             <R00>-1</R00>
             <R01>-0.0032348633</R01>
             <R02>0.0019378662</R02>
@@ -26899,7 +26962,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>-0.011291504</X>
             <Y>8.997681</Y>
-            <Z>-6.4654236</Z>
+            <Z>-6.4657288</Z>
             <R00>-1</R00>
             <R01>-0.0036621094</R01>
             <R02>0.0008544922</R02>
@@ -26930,7 +26993,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>-0.022598267</X>
             <Y>11.925354</Y>
-            <Z>-5.81073</Z>
+            <Z>-5.8110504</Z>
             <R00>-1</R00>
             <R01>-0.0032348633</R01>
             <R02>0.0019378662</R02>
@@ -26961,7 +27024,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>-0.011291504</X>
             <Y>9.78331</Y>
-            <Z>-9.978653</Z>
+            <Z>-9.978958</Z>
             <R00>-1</R00>
             <R01>-0.0036621094</R01>
             <R02>0.0008544922</R02>
@@ -26992,7 +27055,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>-0.022598267</X>
             <Y>12.710968</Y>
-            <Z>-9.323959</Z>
+            <Z>-9.32428</Z>
             <R00>-1</R00>
             <R01>-0.0032348633</R01>
             <R02>0.0019378662</R02>
@@ -27023,7 +27086,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>-0.011291504</X>
             <Y>10.568924</Y>
-            <Z>-13.491882</Z>
+            <Z>-13.4921875</Z>
             <R00>-1</R00>
             <R01>-0.0036621094</R01>
             <R02>0.0008544922</R02>
@@ -27054,7 +27117,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>-0.022598267</X>
             <Y>13.496597</Y>
-            <Z>-12.837189</Z>
+            <Z>-12.837509</Z>
             <R00>-1</R00>
             <R01>-0.0032348633</R01>
             <R02>0.0019378662</R02>
@@ -27085,7 +27148,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>-0.011291504</X>
             <Y>11.354553</Y>
-            <Z>-17.005112</Z>
+            <Z>-17.005417</Z>
             <R00>-1</R00>
             <R01>-0.0036621094</R01>
             <R02>0.0008544922</R02>
@@ -27116,7 +27179,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>-0.022598267</X>
             <Y>14.282227</Y>
-            <Z>-16.350433</Z>
+            <Z>-16.350739</Z>
             <R00>-1</R00>
             <R01>-0.0032348633</R01>
             <R02>0.0019378662</R02>
@@ -27147,7 +27210,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>0.06915283</X>
             <Y>6.264786</Y>
-            <Z>0.3267517</Z>
+            <Z>0.32643127</Z>
             <R00>-0.9993286</R00>
             <R01>-0.0084991455</R01>
             <R02>-0.035629272</R02>
@@ -27178,7 +27241,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>0.18473816</X>
             <Y>5.0966644</Y>
-            <Z>3.622528</Z>
+            <Z>3.6222076</Z>
             <R00>-0.9993286</R00>
             <R01>-0.0034332275</R01>
             <R02>-0.036468506</R02>
@@ -27209,7 +27272,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>0.09346008</X>
             <Y>0.98088074</Y>
-            <Z>1.555954</Z>
+            <Z>1.5556488</Z>
             <R00>-0.9993286</R00>
             <R01>0.025390625</R01>
             <R02>-0.026397705</R02>
@@ -27240,7 +27303,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>0.11479187</X>
             <Y>1.6444702</Y>
-            <Z>2.0705414</Z>
+            <Z>2.0702362</Z>
             <R00>-0.9993286</R00>
             <R01>0.025390625</R01>
             <R02>-0.026397705</R02>
@@ -27271,7 +27334,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>3.359024</X>
             <Y>4.5019073</Y>
-            <Z>5.6670837</Z>
+            <Z>5.6667633</Z>
             <R00>-0.9993286</R00>
             <R01>-0.009552002</R01>
             <R02>-0.035354614</R02>
@@ -27302,7 +27365,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>1.8100586</X>
             <Y>4.5079193</Y>
-            <Z>5.723526</Z>
+            <Z>5.723221</Z>
             <R00>-0.9993286</R00>
             <R01>-0.009552002</R01>
             <R02>-0.035354614</R02>
@@ -27333,7 +27396,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>0.26109314</X>
             <Y>4.5139313</Y>
-            <Z>5.7799835</Z>
+            <Z>5.779663</Z>
             <R00>-0.9993286</R00>
             <R01>-0.009552002</R01>
             <R02>-0.035354614</R02>
@@ -27364,7 +27427,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>-1.287857</X>
             <Y>4.519928</Y>
-            <Z>5.836426</Z>
+            <Z>5.8361053</Z>
             <R00>-0.9993286</R00>
             <R01>-0.009552002</R01>
             <R02>-0.035354614</R02>
@@ -27395,7 +27458,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>-2.8368225</X>
             <Y>4.52594</Y>
-            <Z>5.892868</Z>
+            <Z>5.892563</Z>
             <R00>-0.9993286</R00>
             <R01>-0.009552002</R01>
             <R02>-0.035354614</R02>
@@ -27426,7 +27489,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>2.954544</X>
             <Y>7.973404</Y>
-            <Z>5.1821747</Z>
+            <Z>5.1818695</Z>
             <R00>-0.972229</R00>
             <R01>-0.23117065</R01>
             <R02>-0.036468506</R02>
@@ -27457,7 +27520,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>4.096054</X>
             <Y>8.408066</Y>
-            <Z>0.76312256</Z>
+            <Z>0.7628174</Z>
             <R00>-0.92411804</R00>
             <R01>0.3814087</R01>
             <R02>-0.02293396</R02>
@@ -27488,7 +27551,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>5.298462</X>
             <Y>5.7815094</Y>
-            <Z>-3.9055786</Z>
+            <Z>-3.905899</Z>
             <R00>-0.9346466</R00>
             <R01>-0.35559082</R01>
             <R02>0.0012512207</R02>
@@ -27519,7 +27582,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>6.348068</X>
             <Y>5.88295</Y>
-            <Z>-3.882904</Z>
+            <Z>-3.8832092</Z>
             <R00>-0.9273529</R00>
             <R01>-0.37420654</R01>
             <R02>0.0012969971</R02>
@@ -27550,7 +27613,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>5.298462</X>
             <Y>6.5234833</Y>
-            <Z>-7.223633</Z>
+            <Z>-7.2239532</Z>
             <R00>-0.9346466</R00>
             <R01>-0.35559082</R01>
             <R02>0.0012512207</R02>
@@ -27581,7 +27644,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>6.348068</X>
             <Y>6.624939</Y>
-            <Z>-7.200943</Z>
+            <Z>-7.2012634</Z>
             <R00>-0.9273529</R00>
             <R01>-0.37420654</R01>
             <R02>0.0012969971</R02>
@@ -27612,7 +27675,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>5.298462</X>
             <Y>7.2654724</Y>
-            <Z>-10.541687</Z>
+            <Z>-10.541992</Z>
             <R00>-0.9346466</R00>
             <R01>-0.35559082</R01>
             <R02>0.0012512207</R02>
@@ -27643,7 +27706,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>6.348068</X>
             <Y>7.366913</Y>
-            <Z>-10.518997</Z>
+            <Z>-10.519318</Z>
             <R00>-0.9273529</R00>
             <R01>-0.37420654</R01>
             <R02>0.0012969971</R02>
@@ -27674,7 +27737,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>5.298462</X>
             <Y>8.007446</Y>
-            <Z>-13.859741</Z>
+            <Z>-13.860046</Z>
             <R00>-0.9346466</R00>
             <R01>-0.35559082</R01>
             <R02>0.0012512207</R02>
@@ -27705,7 +27768,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>6.348068</X>
             <Y>8.108887</Y>
-            <Z>-13.837051</Z>
+            <Z>-13.837372</Z>
             <R00>-0.9273529</R00>
             <R01>-0.37420654</R01>
             <R02>0.0012969971</R02>
@@ -27736,7 +27799,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>5.298462</X>
             <Y>8.74942</Y>
-            <Z>-17.177795</Z>
+            <Z>-17.1781</Z>
             <R00>-0.9346466</R00>
             <R01>-0.35559082</R01>
             <R02>0.0012512207</R02>
@@ -27767,7 +27830,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>6.348068</X>
             <Y>8.850876</Y>
-            <Z>-17.155106</Z>
+            <Z>-17.15541</Z>
             <R00>-0.9273529</R00>
             <R01>-0.37420654</R01>
             <R02>0.0012969971</R02>
@@ -27798,7 +27861,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>5.007492</X>
             <Y>3.7143402</Y>
-            <Z>-5.659897</Z>
+            <Z>-5.660202</Z>
             <R00>-0.96284485</R00>
             <R01>-0.2700348</R01>
             <R02>-0.0015716553</R02>
@@ -27829,7 +27892,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>6.0187073</X>
             <Y>0.9603424</Y>
-            <Z>-6.9838867</Z>
+            <Z>-6.984207</Z>
             <R00>-1</R00>
             <R01>-0.0034484863</R01>
             <R02>0.0014953613</R02>
@@ -27860,7 +27923,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>7.0279694</X>
             <Y>-1.856781</Y>
-            <Z>-5.6403046</Z>
+            <Z>-5.6406097</Z>
             <R00>-1</R00>
             <R01>-0.0036010742</R01>
             <R02>-0.001083374</R02>
@@ -27891,7 +27954,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>6.0279694</X>
             <Y>-1.8604584</Y>
-            <Z>-5.6411285</Z>
+            <Z>-5.6414337</Z>
             <R00>-1</R00>
             <R01>-0.0036010742</R01>
             <R02>-0.001083374</R02>
@@ -27922,7 +27985,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>5.0279846</X>
             <Y>-1.8641205</Y>
-            <Z>-5.6419525</Z>
+            <Z>-5.6422577</Z>
             <R00>-1</R00>
             <R01>-0.0036010742</R01>
             <R02>-0.001083374</R02>
@@ -27953,7 +28016,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>5.007492</X>
             <Y>6.1319275</Y>
-            <Z>-16.47107</Z>
+            <Z>-16.471375</Z>
             <R00>-0.9628296</R00>
             <R01>-0.27011108</R01>
             <R02>-0.0013580322</R02>
@@ -27984,7 +28047,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>6.0188446</X>
             <Y>3.3023987</Y>
-            <Z>-17.624725</Z>
+            <Z>-17.62503</Z>
             <R00>-1</R00>
             <R01>-0.0033569336</R01>
             <R02>0.0017089844</R02>
@@ -28015,7 +28078,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>7.027649</X>
             <Y>0.57225037</Y>
-            <Z>-16.111893</Z>
+            <Z>-16.112198</Z>
             <R00>-1</R00>
             <R01>-0.0036621094</R01>
             <R02>-0.0008544922</R02>
@@ -28046,7 +28109,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>6.027649</X>
             <Y>0.568573</Y>
-            <Z>-16.112717</Z>
+            <Z>-16.113022</Z>
             <R00>-1</R00>
             <R01>-0.0036621094</R01>
             <R02>-0.0008544922</R02>
@@ -28077,7 +28140,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>5.027664</X>
             <Y>0.56489563</Y>
-            <Z>-16.11354</Z>
+            <Z>-16.113846</Z>
             <R00>-1</R00>
             <R01>-0.0036621094</R01>
             <R02>-0.0008544922</R02>
@@ -28108,7 +28171,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>-2.4418335</X>
             <Y>7.994339</Y>
-            <Z>5.37883</Z>
+            <Z>5.378525</Z>
             <R00>-0.97380066</R00>
             <R01>0.22447205</R01>
             <R02>-0.036468506</R02>
@@ -28139,7 +28202,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>-3.8985748</X>
             <Y>8.439072</Y>
-            <Z>1.0544739</Z>
+            <Z>1.0541687</Z>
             <R00>-0.90083313</R00>
             <R01>-0.43356323</R01>
             <R02>-0.02293396</R02>
@@ -28170,7 +28233,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>-5.301468</X>
             <Y>5.7425537</Y>
-            <Z>-3.9142914</Z>
+            <Z>-3.9146118</Z>
             <R00>-0.9371338</R00>
             <R01>0.34895325</R01>
             <R02>0.0012512207</R02>
@@ -28201,7 +28264,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>-6.351837</X>
             <Y>5.836273</Y>
-            <Z>-3.893341</Z>
+            <Z>-3.8936462</Z>
             <R00>-0.9299774</R00>
             <R01>0.36763</R01>
             <R02>0.0012969971</R02>
@@ -28232,7 +28295,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>-5.301468</X>
             <Y>6.4845276</Y>
-            <Z>-7.2323456</Z>
+            <Z>-7.232666</Z>
             <R00>-0.9371338</R00>
             <R01>0.34895325</R01>
             <R02>0.0012512207</R02>
@@ -28263,7 +28326,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>-6.351837</X>
             <Y>6.5782623</Y>
-            <Z>-7.21138</Z>
+            <Z>-7.2117004</Z>
             <R00>-0.9299774</R00>
             <R01>0.36763</R01>
             <R02>0.0012969971</R02>
@@ -28294,7 +28357,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>-5.301468</X>
             <Y>7.2265167</Y>
-            <Z>-10.5504</Z>
+            <Z>-10.550705</Z>
             <R00>-0.9371338</R00>
             <R01>0.34895325</R01>
             <R02>0.0012512207</R02>
@@ -28325,7 +28388,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>-6.351837</X>
             <Y>7.320236</Y>
-            <Z>-10.529434</Z>
+            <Z>-10.529755</Z>
             <R00>-0.9299774</R00>
             <R01>0.36763</R01>
             <R02>0.0012969971</R02>
@@ -28356,7 +28419,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>-5.301468</X>
             <Y>7.9684906</Y>
-            <Z>-13.868454</Z>
+            <Z>-13.868759</Z>
             <R00>-0.9371338</R00>
             <R01>0.34895325</R01>
             <R02>0.0012512207</R02>
@@ -28387,7 +28450,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>-6.351837</X>
             <Y>8.062225</Y>
-            <Z>-13.847488</Z>
+            <Z>-13.847809</Z>
             <R00>-0.9299774</R00>
             <R01>0.36763</R01>
             <R02>0.0012969971</R02>
@@ -28418,7 +28481,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>-5.301468</X>
             <Y>8.7104645</Y>
-            <Z>-17.186508</Z>
+            <Z>-17.186813</Z>
             <R00>-0.9371338</R00>
             <R01>0.34895325</R01>
             <R02>0.0012512207</R02>
@@ -28449,7 +28512,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>-6.351837</X>
             <Y>8.804199</Y>
-            <Z>-17.165543</Z>
+            <Z>-17.165848</Z>
             <R00>-0.9299774</R00>
             <R01>0.36763</R01>
             <R02>0.0012969971</R02>
@@ -28480,7 +28543,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>-4.9924316</X>
             <Y>3.651001</Y>
-            <Z>-5.549225</Z>
+            <Z>-5.5495453</Z>
             <R00>-0.9647064</R00>
             <R01>0.26335144</R01>
             <R02>-0.0013580322</R02>
@@ -28511,7 +28574,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>-5.981064</X>
             <Y>0.81411743</Y>
-            <Z>-6.704529</Z>
+            <Z>-6.7048492</Z>
             <R00>-1</R00>
             <R01>-0.0033569336</R01>
             <R02>0.0017089844</R02>
@@ -28542,7 +28605,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>-4.972275</X>
             <Y>-1.9160156</Y>
-            <Z>-5.191696</Z>
+            <Z>-5.1920166</Z>
             <R00>-1</R00>
             <R01>-0.0036621094</R01>
             <R02>-0.0008544922</R02>
@@ -28573,7 +28636,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>-5.9722595</X>
             <Y>-1.919693</Y>
-            <Z>-5.19252</Z>
+            <Z>-5.1928406</Z>
             <R00>-1</R00>
             <R01>-0.0036621094</R01>
             <R02>-0.0008544922</R02>
@@ -28604,7 +28667,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>-6.9722595</X>
             <Y>-1.9233704</Y>
-            <Z>-5.193344</Z>
+            <Z>-5.1936646</Z>
             <R00>-1</R00>
             <R01>-0.0036621094</R01>
             <R02>-0.0008544922</R02>
@@ -28635,7 +28698,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>-4.9924316</X>
             <Y>6.121765</Y>
-            <Z>-16.59816</Z>
+            <Z>-16.59848</Z>
             <R00>-0.9646759</R00>
             <R01>0.26342773</R01>
             <R02>-0.0015716553</R02>
@@ -28666,7 +28729,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>-5.981201</X>
             <Y>3.3604126</Y>
-            <Z>-17.923798</Z>
+            <Z>-17.924118</Z>
             <R00>-1</R00>
             <R01>-0.0034484863</R01>
             <R02>0.0014953613</R02>
@@ -28697,7 +28760,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>-4.9719543</X>
             <Y>0.5432892</Y>
-            <Z>-16.580215</Z>
+            <Z>-16.580536</Z>
             <R00>-1</R00>
             <R01>-0.0036010742</R01>
             <R02>-0.001083374</R02>
@@ -28728,7 +28791,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>-5.971939</X>
             <Y>0.5396271</Y>
-            <Z>-16.58104</Z>
+            <Z>-16.581345</Z>
             <R00>-1</R00>
             <R01>-0.0036010742</R01>
             <R02>-0.001083374</R02>
@@ -28759,7 +28822,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>-6.971939</X>
             <Y>0.5359497</Y>
-            <Z>-16.581863</Z>
+            <Z>-16.582169</Z>
             <R00>-1</R00>
             <R01>-0.0036010742</R01>
             <R02>-0.001083374</R02>
@@ -28790,7 +28853,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>-0.4415741</X>
             <Y>8.599838</Y>
-            <Z>-20.39116</Z>
+            <Z>-20.391464</Z>
             <R00>-0.9753113</R00>
             <R01>-0.0036773682</R01>
             <R02>-0.22079468</R02>
@@ -28821,7 +28884,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>-0.44892883</X>
             <Y>10.599823</Y>
-            <Z>-20.39116</Z>
+            <Z>-20.391464</Z>
             <R00>-0.9753113</R00>
             <R01>-0.10520935</R01>
             <R02>-0.19413757</R02>
@@ -28852,7 +28915,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>-1.5763855</X>
             <Y>8.163345</Y>
-            <Z>-24.166718</Z>
+            <Z>-24.167023</Z>
             <R00>-0.9365845</R00>
             <R01>-0.05177307</R01>
             <R02>-0.34661865</R02>
@@ -28883,7 +28946,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>-1.6799164</X>
             <Y>10.114777</Y>
-            <Z>-24.592407</Z>
+            <Z>-24.592712</Z>
             <R00>-0.9365845</R00>
             <R01>-0.2059784</R01>
             <R02>-0.28353882</R02>
@@ -28914,7 +28977,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>-3.1248016</X>
             <Y>7.555298</Y>
-            <Z>-27.79126</Z>
+            <Z>-27.791565</Z>
             <R00>-0.9039459</R00>
             <R01>-0.0063934326</R01>
             <R02>-0.42759705</R02>
@@ -28945,7 +29008,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>-3.1376038</X>
             <Y>9.546646</Y>
-            <Z>-27.976791</Z>
+            <Z>-27.977097</Z>
             <R00>-0.9039459</R00>
             <R01>-0.203125</R01>
             <R02>-0.3763275</R02>
@@ -28976,7 +29039,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>-4.955597</X>
             <Y>7.473175</Y>
-            <Z>-31.334412</Z>
+            <Z>-31.334732</Z>
             <R00>-0.8715668</R00>
             <R01>0.049087524</R01>
             <R02>-0.48780823</R02>
@@ -29007,7 +29070,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>-4.857437</X>
             <Y>9.470154</Y>
-            <Z>-31.28508</Z>
+            <Z>-31.2854</Z>
             <R00>-0.8715668</R00>
             <R01>-0.18171692</R01>
             <R02>-0.45535278</R02>
@@ -29038,7 +29101,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>-7.0572357</X>
             <Y>7.9177704</Y>
-            <Z>-34.692596</Z>
+            <Z>-34.6929</Z>
             <R00>-0.8188324</R00>
             <R01>0.11190796</R01>
             <R02>-0.5630188</R02>
@@ -29069,7 +29132,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>-6.83342</X>
             <Y>9.886108</Y>
-            <Z>-34.41765</Z>
+            <Z>-34.41797</Z>
             <R00>-0.8188324</R00>
             <R01>-0.16072083</R01>
             <R02>-0.55107117</R02>
@@ -29100,7 +29163,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>-9.531708</X>
             <Y>8.872772</Y>
-            <Z>-37.656296</Z>
+            <Z>-37.656616</Z>
             <R00>-0.71525574</R00>
             <R01>0.1839447</R01>
             <R02>-0.67422485</R02>
@@ -29131,7 +29194,7 @@ return rig
           <CoordinateFrame name="CFrame">
             <X>-9.163803</X>
             <Y>10.778656</Y>
-            <Z>-37.174362</Z>
+            <Z>-37.174683</Z>
             <R00>-0.71525574</R00>
             <R01>-0.1481781</R01>
             <R02>-0.6829834</R02>

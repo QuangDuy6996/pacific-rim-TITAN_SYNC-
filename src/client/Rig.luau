@@ -15,6 +15,7 @@ local colVent = Color3.fromHex("a8f2ff")
 local colDead = Color3.fromHex("263440")
 local colCoreOpen = Color3.fromHex("ffef66")
 local neon = Enum.Material.Neon
+local SIDES = { -1, 1 }
 
 -- Kiểm tra khả năng Raycast một lần khi tải module (an toàn tuyệt đối trong Lune headless)
 local canRaycast = false
@@ -255,6 +256,14 @@ local function rig(foe: boolean, id: number, tint: number?)
     local footLocalX: { [number]: number } = { [-1] = -2.58, [1] = 2.58 }
     local footLocalY: { [number]: number } = { [-1] = 0, [1] = 0 }
     local footLocalZ: { [number]: number } = { [-1] = 0, [1] = 0 }
+    local strikeBuf: M.StrikeSample = {
+        phase = 0,
+        extension = 0,
+        torsoTwist = 0,
+        hipLead = 0,
+        weightDrop = 0,
+        recoil = 0,
+    }
 
     local function applyLights(col: Color3, key: string)
         if lastLightKey == key then
@@ -328,7 +337,7 @@ local function rig(foe: boolean, id: number, tint: number?)
 
             -- 3. Đường cong chiến đấu 4 pha đồng bộ chính xác với start/when/ready của server
             local act = m.action or ""
-            local strike = M.strikeCurve(act, t, m.start or 0, m.when or 0, m.ready or 0, profile.mass)
+            local strike = M.strikeCurveInto(strikeBuf, act, t, m.start or 0, m.when or 0, m.ready or 0, profile.mass)
             local lead = if act == "Left" or act == "Pin" then -1 else 1
             local braced = guarding or act == "Pin" or act == "Gun" or act == "Burst" or act == "Pull"
 
@@ -349,7 +358,7 @@ local function rig(foe: boolean, id: number, tint: number?)
 
             local minGroundLocal = 0
 
-            for _, i in ipairs({ -1, 1 }) do
+            for _, i in ipairs(SIDES) do
                 local limpScale = if legDamaged and i == 1 then 0.55 else 1
                 local wx, wz, lift, _ = M.updateFootLock(
                     feet[i],
@@ -418,7 +427,7 @@ local function rig(foe: boolean, id: number, tint: number?)
             pose.head = torso * F(0, 5.4, -0.25) * A(headPitch, (m.aim or 0) * 0.32, 0)
 
             -- 6. Giải IK chân 2 đoạn + Piston cơ khí co giãn
-            for _, i in ipairs({ -1, 1 }) do
+            for _, i in ipairs(SIDES) do
                 local hipPos = V(i * 2.58, pelvisY, 0)
                 local footPos = V(footLocalX[i], footLocalY[i], footLocalZ[i])
                 local ky, kz, hipPitch, shinPitch = M.solveLeg2D(hipPos.Y, hipPos.Z, footPos.Y, footPos.Z, 6.4, 6.4)
@@ -439,7 +448,7 @@ local function rig(foe: boolean, id: number, tint: number?)
             local dashAmt = if dashing then 1 else 0
             local counterReady = if (m.counter or 0) > t then 1 else 0
 
-            for _, i in ipairs({ -1, 1 }) do
+            for _, i in ipairs(SIDES) do
                 local isStrikeArm = (i == lead) or act == "Pin" or act == "Pull" or act == "Burst" or act == "Finish"
                 local armExt = if isStrikeArm then strike.extension else -strike.extension * 0.28
                 local recoilPull = if (i == 1 or act == "Burst") then strike.recoil else 0
@@ -534,8 +543,8 @@ local function rig(foe: boolean, id: number, tint: number?)
             pose.jaw = pose.head * F(0, -2, 0) * A(-0.24 - 0.62 * wind - 0.2 * hit, 0, 0)
 
             local pawSwing = if limp then 0.32 else 0.55
-            for _, i in ipairs({ -1, 1 }) do
-                for _, k in ipairs({ -1, 1 }) do
+            for _, i in ipairs(SIDES) do
+                for _, k in ipairs(SIDES) do
                     local flail = if airborne then math.sin(t * 15 + i + k) * 0.75 else i * k * pawSwing * math.sin(step)
                     pose["paw" .. i .. k] = body * F(i * 5, 0, k * 5.6) * A(flail, 0, 0)
                 end
@@ -566,7 +575,21 @@ local function rig(foe: boolean, id: number, tint: number?)
         p.Size *= S
     end
 
-    return { root = root, draw = draw, key = id, lights = lit }
+    local function destroy()
+        root:Destroy()
+        table.clear(parts)
+        table.clear(offsets)
+        table.clear(joints)
+        table.clear(frames)
+        table.clear(lit)
+        table.clear(chestCoreLit)
+        table.clear(pose)
+        for g = 1, 3 do
+            table.clear(foePlateParts[g])
+        end
+    end
+
+    return { root = root, draw = draw, destroy = destroy, key = id, lights = lit }
 end
 
 return rig
