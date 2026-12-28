@@ -96,7 +96,13 @@ function Cinematic.step(
     -- Quy tắc an toàn tuyệt đối: hủy ngay nếu quái sắp tung đòn (Wind/Dive) hoặc đang bỏ phiếu / khẩn cấp
     local threat = e.hp > 0 and (e.state == "Wind" or e.state == "Dive")
     local urgentUi = (s.voting or 0) > s.t or (m.window or 0) > s.t
-    if (threat or urgentUi) and st.kind ~= "Victory" then
+    if s.status == "Play" and (threat or urgentUi) then
+        st.introDone = true
+        st.lastAction = m.action or ""
+        st.lastBreaks = s.breaks or 0
+        Cinematic.skip(st)
+        return "None", 0
+    elseif s.status == "Loss" then
         Cinematic.skip(st)
     end
 
@@ -118,7 +124,7 @@ function Cinematic.step(
             startScene(
                 st,
                 "Intro",
-                2.1,
+                2.8,
                 "BẾN 07 • ĐÔNG HẢI",
                 "DOCK 07 • DONG HAI",
                 "Còi báo động vang lên — Quái vật xuất hiện qua màn mưa!",

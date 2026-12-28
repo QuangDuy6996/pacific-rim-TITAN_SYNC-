@@ -111,3 +111,12 @@ local kindWatch, _ = Cinematic.step(cin, 0.1, 1, s, m, e, true)
 assert(kindWatch == "None", "Must not run cinematic during replay")
 
 print("PASS client_systems: Keybinds (rebind/swap/reserved), CodexData (unlock/loadout), Cinematic (safe abort/skip)")
+
+for _,action in {"", "Finish"} do
+    local shot = Cinematic.new()
+    local pilot = {window=2, action=action}
+    local round = {status="Play", mode=1, t=0.1, breaks=0, voting=0}
+    assert(Cinematic.step(shot,0.03,1,round,pilot,e,false)=="None")
+    pilot.window=0
+    assert(Cinematic.step(shot,0.03,1,round,pilot,e,false)=="None")
+end

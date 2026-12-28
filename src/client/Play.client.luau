@@ -557,7 +557,8 @@ local function update(dt: number)
                 local side = (j - (shot.n + 1) / 2) * 5 * math.sin(u * math.pi)
                 local from, to = V(shot.x, 20, shot.z), V(shot.tx, 10, shot.tz)
                 local dir = to - from
-                local flat = V(-dir.Z, 0, dir.X).Unit
+                local lateral = V(-dir.Z, 0, dir.X)
+                local flat = if lateral.Magnitude > 0.001 then lateral.Unit else right
                 local at = from:Lerp(to, u) + V(0, math.sin(u * math.pi) * 9, 0) + flat * side
                 p.CFrame = CFrame.lookAt(at, to + V(0, 0.01, 0))
                 p.Transparency = 0
@@ -591,9 +592,16 @@ local function update(dt: number)
     local shakeVec = right * sx + V(0, sy, 0)
     if cinKind ~= "None" and not state.lite and not reduceFx and not state.cockpit and not state.watch then
         if cinKind == "Intro" then
-            local sweepAng = -0.6 + cinU * 1.15
-            local cPos = center + right * (math.sin(sweepAng) * 34) - facing * (22 + math.cos(sweepAng) * 10) + V(0, 8 + cinU * 10, 0)
-            view(cPos, center + facing * 14 + V(0, 2, 0), 54, dt, false, 0)
+            -- Dock 07: rise from deck height, then settle into the combat framing.
+            local lift = math.min(1, cinU / 0.66)
+            lift = lift * lift * (3 - 2 * lift)
+            local blend = math.clamp((cinU - 0.42) / 0.58, 0, 1)
+            blend = blend * blend * (3 - 2 * blend)
+            local angle = 1.48 - lift * 0.64
+            local deck = center + right * (36 * math.sin(angle)) - facing * (36 * math.cos(angle)) + V(0, -10 + 18 * lift, 0)
+            local shoulder = center - facing * 29 + right * math.clamp(41 - dir.Magnitude * 0.2, 16, 39) + V(0, 24, 0)
+            local aimAt = center + facing * math.clamp(dir.Magnitude * 0.36, 16, 39) + right * (4 + (if d.seat == "Right" then 5 * m.aim else 0))
+            view(deck:Lerp(shoulder, blend), (center + V(0, 2 * lift, 0)):Lerp(aimAt, blend), 52 + 9 * blend, dt, true, 0)
         elseif cinKind == "FirstBreak" then
             local cPos = center + right * 32 - facing * 14 + V(0, 7, 0) + shakeVec * 0.5
             view(cPos, (center + target) * 0.5 + V(0, 2, 0), 52, dt, false, sroll * 0.5)
@@ -613,9 +621,6 @@ local function update(dt: number)
         local focus = center + facing * radius + right * (4 + (if d.seat == "Right" then 5 * m.aim else 0))
         local side = if state.watch then -41 else math.clamp(41 - dir.Magnitude * 0.2, 16, 39)
         local pos = center - facing * 29 + right * side + V(0, if state.watch then 12 else 24, 0) + shakeVec
-        if m.action == "Finish" and not state.lite then
-            pos = center + right * 42 + V(0, 1, 0) + shakeVec * 0.5
-        end
         local targetFov = if state.watch
             then 54
             elseif not state.lite and not reduceFx and (m.dash or 0) > t then 64.5
