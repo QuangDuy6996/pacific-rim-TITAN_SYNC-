@@ -1,4 +1,6 @@
 -- Headless contract exercise, not a substitute for engine tests.
+-- SEED=n replays another match. The default keeps the build repeatable.
+math.randomseed(tonumber(require("@lune/process").env.SEED) or 7)
 local rb = require("@lune/roblox")
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
@@ -122,6 +124,9 @@ local env = {
         spawn = function(f, ...)
             f(...)
         end,
+        wait = function()
+            error("memory records must never yield")
+        end,
     },
 }
 for _, k in
@@ -148,6 +153,15 @@ local function execute(item)
     local options = table.clone(env)
     options.script = item
     local v = luau.load(item.Source, { debugName = item.Name, environment = options, injectGlobals = true })()
+    if item.Name == "Trade" then
+        -- Keep the instance the host builds so the test can flip its switch.
+        local build = v
+        v = function(...)
+            local made = build(...)
+            modules.TradeSwitch = made
+            return made
+        end
+    end
     modules[item.Name] = v
     return v
 end
@@ -166,6 +180,9 @@ local function pilot(n)
     local p = {
         UserId = n,
         DisplayName = "Pilot" .. n,
+        GetNetworkPing = function()
+            return 0.05
+        end,
         WaitForChild = function()
             return {}
         end,
@@ -252,18 +269,129 @@ loop(17)
 controller.InputEnded.fire(g)
 assert(reactor.mode == "Critical" and reactor.used)
 print("PASS Solo keyboard hold, focus cancellation, re-hold and release")
-loop(30 * 125)
+for _ = 1, 30 * 300 do
+    if a.data.s.status ~= "Play" then
+        break
+    end
+    loop(1)
+end
 assert(a.data.s.status == "Loss")
-print("PASS unattended defeat + report")
+print("PASS unattended defeat + report", math.floor(a.data.s.t))
+-- The practice room replays, slowed, a blow that got through in the match just lost.
+cmd(a, 40000, "Home")
+loop(46)
+for i = 1, 8 do
+    cmd(a, 40000 + i, "Contract")
+    loop(2)
+end
+loop(10)
+assert(a.data.contract == 9)
+cmd(a, 40009, "Join")
+loop(60)
+local drill = a.data.s.drill
+assert(drill and a.data.s.slow and a.data.s.enemy.kind == drill.kind, "practice did not rehearse the miss")
+cmd(a, 40010, "Home")
+loop(46)
+cmd(a, 40011, "Contract")
+loop(6)
+assert(a.data.contract == 1)
+print("PASS practice rehearses the missed blow", drill.attack)
 cmd(a, 50000, "Home")
 loop(46)
+-- Options survive leaving the server and drive the real client after coming back.
+local kc = rb.Enum.KeyCode
+local defaults = execute(host.Record)(execute(shared.Titan.Config), execute(host.Inventory)).binds
+for i, item in execute(client.Keybinds).list() do
+    assert(kc[item.key].Value == defaults[i], "server and client disagree on key " .. item.action)
+end
+cmd(a, 50001, "Bind", 1, kc.P.Value)
+cmd(a, 50002, "Option", 6, 3)
+cmd(a, 50003, "Bind", 2, kc.W.Value)
+cmd(a, 50004, "Role")
+loop(150)
+players.PlayerRemoving.fire(a)
+loop(3)
+players.PlayerAdded.fire(a)
+loop(10)
+assert(a.data.options and a.data.options.scale == 3 and a.data.options.binds[1] == kc.P.Value)
+assert(a.data.options.binds[2] == defaults[2] and a.data.role == 2 and a.data.transient)
+loop(150)
+assert(not a.data.options, "options should not be resent forever")
+press("Return")
+loop(60)
+press("Q")
+loop(1)
+assert(a.data.s.mechs[1].guard == 0, "old key still bound")
+press("P")
+loop(1)
+assert(a.data.s.mechs[1].guard > a.data.s.t, "restored key does not work")
+print("PASS rebinding, HUD size and role survive leaving and rejoining")
+cmd(a, 50000, "Home")
+loop(46)
+for i, v in { { "Bind", 0, 0 }, { "Option", 6, 2 }, { "Role" }, { "Role" }, { "Role" } } do
+    cmd(a, 50000 + i, v[1], v[2], v[3])
+    loop(2)
+end
+-- Rejoin once more so the client drops the test layout too.
+loop(150)
+players.PlayerRemoving.fire(a)
+loop(3)
+players.PlayerAdded.fire(a)
+loop(10)
+assert(a.data.role == 1 and a.data.options.binds[1] == defaults[1])
 local b = pilot(2)
 loop(10)
-cmd(a, 50001, "Seat")
+-- Trading through real commands. Refused while the switch is off.
+do
+    local vault = modules.Profiles.db.mem
+    for id, uid in { "core-a", "core-b" } do
+        table.insert(vault["pilot:" .. id].items, 1, { uid = uid, tier = id, grade = 1, trait = false, origin = "Earned", rerolls = 0, version = 1 })
+    end
+    local n = 100
+    local function both(k, x, y)
+        for _, p in { a, b } do
+            n += 1
+            cmd(p, 50010 + n, k, if p == a then x else y or x)
+        end
+        loop(10)
+    end
+    both("Option", 1, 1)
+    loop(150)
+    both("TradeAsk", 2, 1)
+    assert(not a.data.deal and a.data.msg == "Trao đổi đang tắt", a.data.msg)
+    local trade = modules.TradeSwitch
+    trade.enabled = true
+    both("TradeAsk", 2, 1)
+    assert(a.data.deal and a.data.deal.name == "Pilot2")
+    both("TradePick", 1)
+    assert(a.data.deal.mine.uid == "core-a" and a.data.deal.theirs.uid == "core-b")
+    both("TradeOk", a.data.deal.rev)
+    assert(a.data.deal.phase == "Count")
+    loop(100)
+    both("TradeOk", a.data.deal.rev)
+    assert(not a.data.deal and a.data.msg == "Đã đổi xong", a.data.msg)
+    local one, two = vault["pilot:1"], vault["pilot:2"]
+    assert(one.items[1].uid == "core-b" and two.items[1].uid == "core-a" and not one.items[1].lock)
+    assert(vault["item:core-a"].owner == 2 and not next(one.trades) and not next(two.trades))
+    both("TradeAsk", 2, 1)
+    cmd(a, 50010 + n + 1, "TradeStop")
+    loop(8)
+    assert(not a.data.deal and not b.data.deal)
+    trade.enabled = false
+    print("PASS trading is off by default, full exchange through commands when allowed")
+end
+players.PlayerRemoving.fire(b)
+loop(3)
+players.PlayerAdded.fire(b)
+players.PlayerRemoving.fire(a)
+loop(3)
+players.PlayerAdded.fire(a)
+loop(10)
+cmd(a, 50011, "Seat")
 cmd(b, 1, "Seat")
 cmd(b, 2, "Seat")
-base = 50002
-cmd(a, 50002, "Join")
+base = 50012
+cmd(a, 50012, "Join")
 cmd(b, 3, "Join")
 loop(200)
 assert(a.data.seat == "Left" and b.data.seat == "Right")
@@ -319,7 +447,7 @@ local function punch()
         false
     )
 end
-for n = 1, 27000 do
+for n = 1, 40000 do
     local s = a.data.s
     if not s or s.status ~= "Play" then
         break

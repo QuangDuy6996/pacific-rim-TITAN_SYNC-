@@ -18,6 +18,7 @@ local users: { [number]: any } = {}
 local match: any = nil
 local launch = 0
 local contract = 1
+local tier = 1
 local epoch = 0
 local elapsed = 0
 local function tell(u: any, msg: string)
@@ -25,6 +26,20 @@ local function tell(u: any, msg: string)
         u.msg = msg
         u.ttl = elapsed + 2.3
     end
+end
+local D = require(script.Parent.Deals)(require(script.Parent.Trade)(I, require(script.Parent.Journal)), P, users, tell, task.spawn)
+-- Opens the record and takes over its chassis, kit and seat. sync tells the client to re-read options.
+local function adopt(u: any)
+    if u.opening then
+        return
+    end
+    P.open(u)
+    for _, k in ipairs({ "frame", "kit", "saveKit", "role", "pref" }) do
+        u[k] = u.prefs[k]
+    end
+    u.sync = (u.sync or 0) + 1
+    u.told = elapsed
+    D.recover(u)
 end
 local function join(p: Player)
     local id = p.UserId
@@ -55,7 +70,32 @@ local function join(p: Player)
     u.last = elapsed
     u.away = nil
     if not u.loaded then
-        P.open(u)
+        adopt(u)
+    end
+    u.told = elapsed
+end
+-- Chassis, kit and seat are remembered together with the control options.
+local function keep(u: any)
+    for _, k in ipairs({ "frame", "kit", "saveKit", "role", "pref" }) do
+        if u.prefs[k] ~= u[k] then
+            u.prefs[k] = u[k]
+            u.dirty = u.dirty or elapsed + 4
+        end
+    end
+    if u.readonly then
+        -- Another server may still be closing this record. Ask again between matches.
+        u.renew = u.renew or elapsed + 20
+        if u.index == 0 and not u.ready and elapsed >= u.renew then
+            u.renew = elapsed + 20
+            task.spawn(adopt, u)
+        end
+    elseif not u.writing and elapsed >= math.min(u.dirty or math.huge, u.renew or 0) then
+        u.dirty = nil
+        u.renew = elapsed + P.Rec.renew
+        task.spawn(function()
+            P.touch(u)
+            D.recover(u)
+        end)
     end
 end
 Players.PlayerAdded:Connect(join)
@@ -85,8 +125,20 @@ Players.PlayerRemoving:Connect(function(p)
         u.away = elapsed + C.tune.seat
         u.player = nil
         u.ready = false
+        if u.index == 0 and u.loaded then
+            keep(u)
+            task.spawn(P.close, u)
+        end
     end
 end)
+if P.persist then
+    game:BindToClose(function()
+        for _, u in pairs(users) do
+            task.spawn(P.close, u)
+        end
+        task.wait(4)
+    end)
+end
 local function start()
     local roster: { any } = {}
     for _, u in pairs(users) do
@@ -138,8 +190,14 @@ local function start()
             end
         end
     end
-    match = B.new(specs, contract, math.random(1, 99999))
+    match = B.new(specs, contract, math.random(1, 99999), tier)
     match.uid = P.guid()
+    for _, u in ipairs(roster) do
+        if u.index > 0 and u.missed then
+            B.drill(match, u.missed)
+            break
+        end
+    end
     O.log("Start")
     for _, u in ipairs(roster) do
         if u.index > 0 then
@@ -154,6 +212,9 @@ local function start()
     end
 end
 local function leave(u: any)
+    if match and u.index ~= 0 then
+        u.missed = match.mechs[u.index].missed or u.missed
+    end
     detachPilot(u)
     u.index = 0
     u.ready = false
@@ -179,6 +240,7 @@ local function settle()
             id = match.uid .. "/" .. u.id,
             win = match.status == "Win",
             bonus = match.bonus,
+            cap = B.cap(match),
             partner = if u.partner then tostring(u.partner) else nil,
             week = math.floor(os.time() / 604800),
             foe = match.enemy.kind,
@@ -200,6 +262,9 @@ local function lobby(u: any, k: string, v: number)
     if u.ready or u.writing then
         return
     end
+    if D.command(u, k, v, elapsed) then
+        return
+    end
     if k == "Join" then
         if match then
             tell(u, "Đang có trận • Chờ tại sảnh")
@@ -218,6 +283,8 @@ local function lobby(u: any, k: string, v: number)
         u.role = u.role % 4 + 1
     elseif k == "Contract" and launch == 0 and not match then
         contract = contract % #C.modes + 1
+    elseif k == "Tier" and launch == 0 and not match then
+        tier = tier % #C.tiers + 1
     elseif k == "Kit" and v >= 1 and v <= 6 and v % 1 == 0 then
         local kit = bit32.bxor(u.kit, 2 ^ (v - 1))
         if C.costOf(kit) <= C.frames[u.frame].mass then
@@ -262,6 +329,12 @@ input.OnServerEvent:Connect(function(p: Player, version: any, seq: any, k: any, 
         return
     end
     u.seq = seq
+    if k == "Option" or k == "Bind" then
+        if (if k == "Option" then P.Rec.setOption else P.Rec.setBind)(u.prefs, v, w) then
+            u.dirty = u.dirty or elapsed + 4
+        end
+        return
+    end
     if u.index == 0 or not match then
         lobby(u, k, v)
         return
@@ -332,7 +405,11 @@ local function advance(dt: number)
         u.rate = math.min(36, u.rate + dt * 26)
         if u.away and elapsed >= u.away then
             users[id] = nil
+            task.spawn(P.close, u)
+        elseif u.player and u.loaded then
+            keep(u)
         end
+        D.tick(u, elapsed)
     end
     if not match then
         if launch > 0 and elapsed >= launch then
@@ -364,6 +441,13 @@ local function advance(dt: number)
         if elapsed - u.last < 3 then
             u.engaged += dt
         end
+        if elapsed >= (u.pingAt or 0) then
+            u.pingAt = elapsed + 0.5
+            local ok, ping = pcall(u.player.GetNetworkPing, u.player)
+            local seen = if ok and finite(ping) then math.clamp(ping, 0, 1) else 0
+            u.ping = (u.ping or seen) + (seen - (u.ping or seen)) * C.tune.lag.smooth
+        end
+        B.lag(match, u.index, u.controls, u.ping + C.tune.lag.net)
     end
     for _, m in ipairs(match.mechs :: { any }) do
         if elapsed - (m.control or 0) > 0.4 then
@@ -433,7 +517,10 @@ local function broadcast()
             kit = u.kit,
             role = u.role,
             contract = contract,
-            transient = not P.persist or u.readonly,
+            tier = tier,
+            transient = not P.persist or u.readonly ~= nil,
+            options = if elapsed - u.told < 4 then u.prefs else nil,
+            sync = u.sync,
             countdown = math.max(0, math.ceil(launch - elapsed)),
             busy = match ~= nil,
             team = team,
@@ -466,6 +553,7 @@ local function broadcast()
                 .. (if p.items[u.idx] and p.items[u.idx].equipped then " ✓" else "")
             data.codex = #p.codex
             data.legacy = p.legacy[1]
+            data.deal = D.view(u, elapsed)
             local bond = 0
             for _, num in pairs(p.bonds :: { [string]: number }) do
                 bond = math.max(bond, num)

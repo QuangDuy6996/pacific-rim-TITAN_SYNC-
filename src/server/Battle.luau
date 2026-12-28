@@ -31,7 +31,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
         s.expiry = s.t + 2.6
     end
     local function spawn(s: any)
-        local k = if s.wave == 5 then 3 elseif s.wave == 2 or (s.wave == 4 and s.remaining == 1) then 2 else 1
+        local k = if s.drill then s.drill.kind elseif s.wave == 5 then 3 elseif s.wave == 2 or (s.wave == 4 and s.remaining == 1) then 2 else 1
         local f = C.foes[k]
         local hp = math.floor(
             f.hp
@@ -43,6 +43,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
                         elseif s.serial == 0 then 1
                         else T.hpScale
                 )
+                * C.tiers[s.tier].hp
         )
         s.serial += 1
         s.enemy = {
@@ -84,10 +85,19 @@ return function(C: any, R: any, Enemy: any, Boss: any)
         s.respawn = 0
         s.add = nil
     end
-    function B.new(specs: any, mode: number, seed: number): any
+    function B.new(specs: any, mode: number, seed: number, tier: number?): any
+        local mission = C.missions[mode]
+        local level = if mode == 9 then 1 else math.clamp(tier or 1, 1, #C.tiers)
         local s: any = {
             t = 0,
             mode = mode,
+            tier = level,
+            side = { now = 0, ok = false },
+            failed = 0,
+            leaks = 0,
+            downs = 0,
+            flood = mission.flood == true,
+            shots = {},
             seed = seed,
             mechs = {},
             wave = 1,
@@ -109,7 +119,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
             saved = 0,
             breaks = 0,
             leak = 0,
-            blackout = 0,
+            blackout = mission.dark or 0,
             rescue = { x = -85, z = 12 },
             slow = false,
             stats = {},
@@ -117,7 +127,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
             crisis = 0,
             bonus = 0,
             tip = "",
-            pins = { true, true, true, true },
+            pins = table.clone(mission.pins),
             rng = seed % 2147483646 + 1,
         }
         for i, p in ipairs(specs) do
@@ -191,6 +201,10 @@ return function(C: any, R: any, Enemy: any, Boss: any)
                 brace = 0,
                 dodgeAt = 0,
                 feints = 0,
+                load = 0,
+                lagLeft = 0,
+                lagRight = 0,
+                comp = 0,
             }
             table.insert(s.mechs, m)
         end
@@ -198,14 +212,54 @@ return function(C: any, R: any, Enemy: any, Boss: any)
         note(s, "Q  /  Đỡ cú húc khi vòng đỏ khép lại")
         return s
     end
+    -- Turns a practice match into a slowed rehearsal of one blow that got through before.
+    function B.drill(s: any, missed: any)
+        if s.mode ~= 9 or not missed or not C.attacks[missed.attack] or not C.foes[missed.kind] then
+            return
+        end
+        s.drill = { attack = missed.attack, kind = missed.kind }
+        s.clean = 0
+        s.slow = true
+        spawn(s)
+        note(s, "TẬP LẠI  /  " .. missed.attack .. " • Đỡ sạch 2 lần để về tốc độ chuẩn")
+    end
+    -- Bonus ceiling in Credits for this mission and difficulty.
+    function B.cap(s: any): number
+        return math.floor(C.missions[s.mode].cap * C.tiers[s.tier].cap)
+    end
     function B.register(s: any, id: number)
         if not s.stats[id] then
             s.stats[id] = { damage = 0, block = 0, aid = 0, combo = 0, breaks = 0, active = 0, dodge = 0, parry = 0 }
         end
     end
+    -- Host reports the measured delay of whoever holds each half of the controls.
+    function B.lag(s: any, i: number, seat: string, seconds: number)
+        local m = s.mechs[i]
+        local n = if seconds == seconds then math.clamp(seconds, 0, T.lag.max) else 0
+        if seat ~= "Right" then
+            m.lagLeft = n
+        end
+        if seat ~= "Left" then
+            m.lagRight = n
+        end
+    end
+    -- Progress of the mission's optional goal. Failing it never ends the match.
+    function B.side(s: any)
+        local goal = C.missions[s.mode]
+        if not goal.side then
+            return
+        end
+        local now = if goal.side == "time" then s.t else s[goal.side]
+        s.side.now = now
+        s.side.ok = if goal.atMost then now <= goal.need else now >= goal.need
+    end
     local function finish(s: any, result: string, reason: string)
         s.status = result
         s.tip = reason
+        B.side(s)
+        if result == "Win" and s.side.ok then
+            s.bonus += 2
+        end
         for _, m in ipairs(s.mechs :: { any }) do
             R.stop(m)
             m.pending = false
@@ -257,6 +311,27 @@ return function(C: any, R: any, Enemy: any, Boss: any)
         local x, z = unit(m.x - e.x, m.z - e.z)
         move(m, x * n, z * n)
     end
+    -- Practice drill: two clean answers in a row bring the replayed blow up to full speed.
+    local function answered(s: any, clean: boolean)
+        if not s.drill then
+            return
+        end
+        s.clean = if clean then s.clean + 1 else 0
+        if s.clean >= 2 and s.slow then
+            s.slow = false
+            note(s, "TỐC ĐỘ CHUẨN  /  Đỡ lại đòn " .. s.drill.attack)
+        end
+    end
+    -- Bastion: every heavy blow taken on the shield readies one more missile.
+    local function loadMissile(s: any, m: any, tell: boolean)
+        local arms = C.arms[m.frame]
+        if arms and arms.missiles and m.load < arms.load then
+            m.load += 1
+            if tell then
+                note(s, "NẠP TÊN LỬA  /  " .. m.load .. " • " .. arms.load)
+            end
+        end
+    end
     -- Result: "none", "dodge", "parry", "block", "cover" or "hit". Damage is decided here only.
     local function hurt(s: any, m: any, dmg: number, blockable: boolean, src: any?): string
         local t = s.t
@@ -275,6 +350,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
             end
             if m.parry > t then
                 -- Poise first: poise() ignores an already stunned foe.
+                answered(s, true)
                 poise(s, e, FT.parryPoise)
                 stun(e, t, 1.1)
                 m.counter = t + 1
@@ -285,13 +361,16 @@ return function(C: any, R: any, Enemy: any, Boss: any)
                 if stat then
                     stat.parry += 1
                 end
+                loadMissile(s, m, false)
                 note(s, "PARRY  •  F kéo ngược hoặc E phá giáp")
                 return "parry"
             end
             dmg *= if C.alt(m.kit, 3) then 0.4 else 0.18
             e.blocks += 1
             if heavy then
+                answered(s, true)
                 push(m, e, FT.blockPush)
+                loadMissile(s, m, true)
             end
         elseif s.serial == 1 and not m.cover and blockable then
             m.cover = true
@@ -304,7 +383,17 @@ return function(C: any, R: any, Enemy: any, Boss: any)
                 m.reel = t + FT.hitstun
             end
         end
-        local n = dmg * C.frames[m.frame].armor * (if m.boost > t then 0.55 else 1)
+        if heavy and not (blockable and m.guard > t) then
+            -- Remembered per chassis so the practice room can replay it next time.
+            if e.attack ~= "" then
+                m.missed = { attack = e.attack, kind = e.kind }
+            end
+            answered(s, false)
+        end
+        local n = dmg
+            * C.frames[m.frame].armor
+            * (if m.boost > t then C.skills[2].taken else 1)
+            * (if m.pulse > t then C.skills[1].taken else 1)
         m.hp = if s.mode == 9 then math.max(1, m.hp - n) else math.max(0, m.hp - n)
         m.hit = t
         local turn = e.turn % 3
@@ -314,6 +403,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
             m.pending = false
             m.bufKey = ""
             m.revive = t + T.rescue
+            s.downs += 1
         end
         R.check(m, t)
         return if blockable and m.guard > t then "block" else "hit"
@@ -325,6 +415,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
             return
         end
         m.dodgeAt = t
+        answered(s, true)
         -- The read was correct, so the rest of the dash recovery is forgiven.
         if not m.pending then
             m.ready = math.min(m.ready, t)
@@ -339,16 +430,69 @@ return function(C: any, R: any, Enemy: any, Boss: any)
         note(s, "NÉ HOÀN HẢO  •  F phản công")
     end
     B.dodged = dodged
-    local function strike(s: any, m: any)
-        local e, t, k = s.enemy, s.t, m.action
-        local st = s.stats[m.by]
+    -- Missiles keep the aim point from launch, so a dive or a fast sidestep beats them.
+    local function launch(s: any, m: any, arms: any)
+        local a = if s.add and dist(m, s.add) < 110 and not (X.locked(s.enemy) and s.enemy.exposed) then s.add else s.enemy
+        local d = dist(m, a)
+        table.insert(s.shots, {
+            x = m.x,
+            z = m.z,
+            tx = a.x,
+            tz = a.z,
+            start = s.t,
+            at = s.t + math.clamp(d / arms.speed, arms.least, arms.most),
+            n = 1 + m.load,
+            by = m.by,
+            i = table.find(s.mechs, m),
+            range = d,
+            add = a == s.add,
+            shove = m.shove > s.t - m.comp,
+            serial = s.serial,
+        })
+        m.load = 0
+        m.shove = 0
+    end
+    -- Second cut of the twin blades. Raising the guard or leaving reach gives it up.
+    local function echo(s: any, m: any)
+        local cut, e, t = m.echo, s.enemy, s.t
+        m.echo = nil
+        local arms, st = C.arms[m.frame], s.stats[cut.by]
+        if e.hp <= 0 or cut.serial ~= s.serial or not st or m.guard > t or e.state == "Dive" or dist(m, e) > 38 then
+            return
+        end
+        local bare = e.plates[cut.part] <= 0
+        local dealt = math.min(e.hp, math.floor(cut.damage * (if bare then 1 else arms.glance)))
+        st.damage += dealt
+        e.hp -= dealt
+        e.hit = t
+        m.impact = t
+        s.fx += 1
+        X.phase(s, e, note)
+    end
+    local function strike(s: any, m: any, shot: any?)
+        local e, t, k = s.enemy, s.t, if shot then "Gun" else m.action
+        local st = s.stats[if shot then shot.by else m.by]
         if e.hp <= 0 or not st then
+            return
+        end
+        local arms = C.arms[m.frame]
+        if arms and arms.missiles and k == "Gun" and not shot then
+            if s.add or dist(m, e) <= 230 then
+                launch(s, m, arms)
+            end
+            return
+        end
+        if shot and not shot.add and (e.state == "Dive" or dist(e, { x = shot.tx, z = shot.tz }) > arms.radius) then
+            note(s, "TÊN LỬA TRƯỢT  /  Bắn khi quái lấy đà")
             return
         end
         local ranged = k == "Gun" or k == "Burst"
         local d = dist(m, e)
         -- An exposed core takes priority over reinforcements.
-        if k == "Gun" and s.add and dist(m, s.add) < 110 and not (X.locked(e) and e.exposed) then
+        if shot and shot.add and not s.add then
+            return
+        end
+        if k == "Gun" and s.add and (if shot then shot.add else dist(m, s.add) < 110 and not (X.locked(e) and e.exposed)) then
             s.add.hp -= 52
             s.add.hit = t
             m.impact = t
@@ -385,15 +529,15 @@ return function(C: any, R: any, Enemy: any, Boss: any)
             if stun(e, t, 1.35) then
                 e.air = t + 1.3
             end
-        elseif e.air > t and not ranged then
+        elseif e.air > t - m.comp and not ranged then
             combo = 4
             e.air = 0
         elseif k == "Burst" then
             combo = 5
-        elseif k == "Gun" and m.shove > t then
+        elseif k == "Gun" and (if shot then shot.shove else m.shove > t - m.comp) then
             combo = 2
             m.shove = 0
-        elseif m.pinned > t then
+        elseif m.pinned > t - m.comp then
             m.pinned = 0
             combo = 1
         end
@@ -423,8 +567,17 @@ return function(C: any, R: any, Enemy: any, Boss: any)
         elseif k == "Pull" and C.alt(m.kit, 2) then
             damage += 15
         end
+        local blades = arms and arms.blades and PUNCH[k]
+        if blades then
+            damage *= arms.punch
+        elseif shot then
+            damage *= arms.base + arms.extra * (shot.n - 1)
+        end
         if m.pulse > t then
-            damage *= 1.2
+            damage *= C.skills[1].damage
+        end
+        if m.boost > t then
+            damage *= C.skills[2].damage
         end
         if m.mark > t or C.alt(m.kit, 6) then
             damage *= 1.08
@@ -433,7 +586,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
             damage *= FT.finisher
         end
         if e.plates[i] > 0 then
-            e.plates[i] -= if combo == 1 then 1000 else damage * power
+            e.plates[i] -= if combo == 1 then 1000 else damage * power * (if blades then arms.plate else 1)
             if e.plates[i] <= 0 then
                 R.sync(m, 12)
                 s.breaks += 1
@@ -471,6 +624,15 @@ return function(C: any, R: any, Enemy: any, Boss: any)
                 end
             end
         end
+        if combo == 4 then
+            local add = s.add
+            if add and dist(add, e) <= FT.shockRadius then
+                add.hp -= FT.shockDamage
+                add.hit = t
+                st.damage += math.min(FT.shockDamage, add.hp + FT.shockDamage)
+            end
+            poise(s, e, FT.shockPoise)
+        end
         local dealt = math.min(e.hp, math.floor(damage * power))
         st.damage += dealt
         e.hp -= dealt
@@ -483,6 +645,9 @@ return function(C: any, R: any, Enemy: any, Boss: any)
         end
         local hit = (FT.poise[k] or 0) * (if finisher then 2.1 else 1) * (if combo > 0 then 1.5 else 1)
         poise(s, e, hit * math.min(power, 1.25))
+        if blades then
+            m.echo = { at = t + arms.delay, damage = damage * power * arms.echo, part = i, by = m.by, serial = s.serial }
+        end
         X.hit(s, e, k, note)
         X.phase(s, e, note)
     end
@@ -542,17 +707,24 @@ return function(C: any, R: any, Enemy: any, Boss: any)
             return "Đã sửa"
         end
         if k == "Skill" and t >= m.skill then
-            m.skill = t + 24
+            local skill = C.skills[spec]
+            if not skill then
+                return ""
+            end
+            if skill.energy and not R.spend(m, t, skill.energy, 0) then
+                return "Thiếu pin"
+            end
+            m.skill = t + skill.cooldown
             if spec == 1 then
-                m.pulse = t + 7
+                m.pulse = t + skill.time
             elseif spec == 2 then
-                m.boost = t + 9
+                m.boost = t + skill.time
             elseif spec == 3 then
-                m.mark = t + 12
-                e.opened = t + 6
+                m.mark = t + skill.mark
+                e.opened = t + skill.time
             else
-                m.heat = math.max(0, m.heat - 30)
-                m.hp = math.min(m.max, m.hp + 55)
+                m.heat = math.max(0, m.heat - skill.heat)
+                m.hp = math.min(m.max, m.hp + skill.repair)
             end
             st.aid += 1
             return C.roles[spec]
@@ -612,7 +784,8 @@ return function(C: any, R: any, Enemy: any, Boss: any)
         end
         m.bufGuard = 0
         m.guard = t + 1.3
-        m.parry = t + 0.45
+        -- Same 0.45 s as seen on the pilot's own screen, whatever the delay.
+        m.parry = t + 0.45 - m.lagLeft
         m.defender = id
         m.shieldReady = t + 1.7
         if C.alt(m.kit, 3) then
@@ -688,9 +861,10 @@ return function(C: any, R: any, Enemy: any, Boss: any)
             return "Áp sát khi HP quái ≤ 12%"
         end
         -- Alternating Left/Right inside the chain window builds a three-hit string.
+        local lag = if C.right[k] then m.lagRight else m.lagLeft
         local step = 0
         if PUNCH[k] then
-            step = if m.chain > 0 and m.chain < 3 and m.chainKey ~= k and t <= m.chainAt then m.chain + 1 else 1
+            step = if m.chain > 0 and m.chain < 3 and m.chainKey ~= k and t - lag <= m.chainAt then m.chain + 1 else 1
         end
         if k == "Gun" then
             if not R.spend(m, t, T.gun, T.gunHeat) then
@@ -702,7 +876,8 @@ return function(C: any, R: any, Enemy: any, Boss: any)
         m.chain = step
         m.chainKey = if step > 0 then k else ""
         -- The counter window is judged when the arm is thrown, not when it lands.
-        m.countered = k == "Pull" and m.counter > t
+        m.countered = k == "Pull" and m.counter > t - lag
+        m.comp = lag
         m.action = k
         m.by = id
         m.pending = true
@@ -734,7 +909,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
         if e.state == "Chase" or e.state == "Recover" then
             local name, a = AI.drive(s, e, dt, rng)
             if name then
-                AI.wind(s, e, if X.due(e) then "Crush" else name, a)
+                AI.wind(s, e, if not s.drill and X.due(s, e) then "Crush" else name, a)
                 X.wound(s, e, note)
             end
             return
@@ -749,6 +924,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
             return
         end
         if X.resolve(s, e, note) then
+            answered(s, true)
             X.phase(s, e, note)
             return
         end
@@ -760,10 +936,21 @@ return function(C: any, R: any, Enemy: any, Boss: any)
             s.hazard = { x = e.tx, z = e.tz, expire = t + 5 }
         end
         local spec = C.attacks[e.attack]
+        local landed = false
         for _, m in ipairs(s.mechs :: { any }) do
             if (m.x - e.tx) ^ 2 + (m.z - e.tz) ^ 2 <= e.radius ^ 2 then
-                if hurt(s, m, f.damage * spec.power, not spec.unblockable) == "dodge" then
+                local dmg, blockable = f.damage * spec.power * T.foeDamage * C.tiers[s.tier].damage, not spec.unblockable
+                if m.hp > 0 and m.lagLeft > 0 and m.dash <= t and not (blockable and m.guard > t) then
+                    -- The answer may still be on the wire. Hold this one blow for the pilot's own delay.
+                    m.late = { by = t + m.lagLeft, damage = dmg, blockable = blockable, serial = s.serial }
+                    landed = true
+                    continue
+                end
+                local result = hurt(s, m, dmg, blockable)
+                if result == "dodge" then
                     dodged(s, m)
+                elseif result ~= "none" then
+                    landed = true
                 end
             end
         end
@@ -771,6 +958,12 @@ return function(C: any, R: any, Enemy: any, Boss: any)
         if e.state ~= "Stun" then
             e.state = "Recover"
             e.untilAt = t + 1.35
+        end
+        -- A Razorback that charges into empty ground slides and is open to punishment.
+        if e.kind == 1 and e.attack == "Rush" and not landed and e.state == "Recover" then
+            e.skidUntil = t + T.ai.skid
+            e.untilAt = e.skidUntil
+            note(s, "RAZORBACK TRƯỢT ĐÀ  /  Phản công")
         end
         e.ready = t + (if e.kind == 3 then C.boss.ready[e.phase] else 3.7 - e.phase * 0.33)
         if e.phase == 3 then
@@ -828,7 +1021,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
                 end
                 for _, m in ipairs(s.mechs :: { any }) do
                     if m.hp > 0 then
-                        m.hp = math.min(m.max, m.hp + 56)
+                        m.hp = math.min(m.max, m.hp + math.max(56, m.max * T.waveRepair))
                     end
                 end
             end
@@ -848,12 +1041,22 @@ return function(C: any, R: any, Enemy: any, Boss: any)
         local escort = false
         for _, m in ipairs(s.mechs :: { any }) do
             R.tick(m, t, dt)
+            local late = m.late
+            if late and (t >= late.by or m.dash > t or (late.blockable and m.guard > t) or late.serial ~= s.serial) then
+                m.late = nil
+                if late.serial == s.serial and hurt(s, m, late.damage, late.blockable) == "dodge" then
+                    dodged(s, m)
+                end
+            end
             if m.hp <= 0 then
                 continue
             end
             if m.pending and t >= m.when then
                 m.pending = false
                 strike(s, m)
+            end
+            if m.echo and t >= m.echo.at then
+                echo(s, m)
             end
             if m.bufGuard > 0 and not m.pending then
                 if m.bufGuard >= t and t >= m.shieldReady then
@@ -877,7 +1080,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
             if m.mode == "Vent" or m.leg < 25 or m.guard > t then
                 speed *= 0.6
             end
-            if s.branch == "Rail" and math.abs(m.x) > 70 then
+            if (s.flood or s.branch == "Rail") and math.abs(m.x) > 70 then
                 speed *= 0.56
             end
             if m.pending then
@@ -915,6 +1118,15 @@ return function(C: any, R: any, Enemy: any, Boss: any)
             end
             if m.hp > 0 and (not nearest or dist(nearest, e) > d) then
                 nearest = m
+            end
+        end
+        for j = #s.shots, 1, -1 do
+            local shot = s.shots[j]
+            if t >= shot.at then
+                table.remove(s.shots, j)
+                if shot.serial == s.serial then
+                    strike(s, s.mechs[shot.i], shot)
+                end
             end
         end
         if escort or s.mode ~= 5 then
@@ -956,11 +1168,12 @@ return function(C: any, R: any, Enemy: any, Boss: any)
                     note(s, "Đã khôi phục điện")
                 elseif t >= s.crisis then
                     s.crisis = 0
+                    s.failed += 1
                     s.core -= 13
                     note(s, "Trạm điện hỏng  /  -13%")
                 end
             elseif t > s.nextCrisis and e.state == "Chase" and t > s.blackout and e.hp > 0 then
-                s.nextCrisis = t + 87
+                s.nextCrisis = t + T.crisisEvery * C.tiers[s.tier].crisis
                 if e.kind == 3 and e.turn % 2 == 0 and not s.add then
                     s.add = {
                         x = if nearest.x > 0 then -95 else 95,
@@ -991,6 +1204,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
                     s.bonus += 1
                     note(s, "Đã chặn viện binh")
                 elseif a.z > 123 or t > a.expires then
+                    s.leaks += 1
                     s.core -= 10
                     s.add = nil
                 end
@@ -1000,6 +1214,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
                 return
             end
         end
+        B.side(s)
         if e.poise > 0 and t - e.poiseAt > FT.poiseDelay then
             e.poise = math.max(0, e.poise - FT.poiseRegen * dt)
         end

@@ -24,6 +24,8 @@ function J.resume(db: any, id: string, abort: boolean): string
                     or v.origin ~= "Earned"
                     or v.equipped
                     or (v.lock and v.lock ~= id)
+                    -- strict: the owner's own copy must already be frozen for this trade
+                    or (j.strict and v.held ~= id)
                 then
                     return v
                 end
@@ -41,12 +43,26 @@ function J.resume(db: any, id: string, abort: boolean): string
         end)
     end
     if j.done then
+        -- Somebody else finished while this call was still locking. Give back any late lock.
+        for i = 1, 2 do
+            db.update(j.keys[i], function(v: any)
+                if not v or v.lock ~= id then
+                    return nil
+                end
+                v.lock = nil
+                return v
+            end)
+        end
         return j.decision
     end
     for i = 1, 2 do
         local a = db.update(j.keys[i], function(v: any)
             if v and v.lock == id then
                 if j.decision == "Commit" then
+                    if v.history and v.last ~= id then
+                        table.insert(v.history, 1, { id = id, from = v.owner })
+                        v.history[11] = nil
+                    end
                     v.owner = j.from[3 - i]
                 end
                 v.last = id
@@ -79,7 +95,8 @@ function J.resume(db: any, id: string, abort: boolean): string
     end)
     return j.decision
 end
-function J.begin(db: any, id: string, a: any, b: any): string
+-- Written before anything is held, so a crash can always be judged later.
+function J.prepare(db: any, id: string, a: any, b: any, strict: boolean?)
     assert(a.uid ~= b.uid and a.owner ~= b.owner)
     if a.uid > b.uid then
         a, b = b, a
@@ -91,8 +108,18 @@ function J.begin(db: any, id: string, a: any, b: any): string
                 keys = { a.uid, b.uid },
                 from = { a.owner, b.owner },
                 versions = { a.version, b.version },
+                strict = strict,
             }
     end)
+end
+-- A trade nobody ever wrote down can no longer start.
+function J.deny(db: any, id: string)
+    db.update(id, function(v: any)
+        return v or { decision = "Abort", done = true, keys = {}, from = {}, versions = {} }
+    end)
+end
+function J.begin(db: any, id: string, a: any, b: any): string
+    J.prepare(db, id, a, b)
     return J.resume(db, id, false)
 end
 return J

@@ -199,3 +199,59 @@ do
     assert(each < 0.0005, "step too slow: " .. each)
     print(string.format("PASS step cost %.1f us per foe (CLI, not Studio)", each * 1e6))
 end
+
+do
+    local function charge(dodge)
+        local s, m, e = arena(1, 6, 1)
+        m.x, m.z, e.x, e.z = 0, 30, 0, 0
+        e.ready, e.lastAttack = s.t, s.t
+        AI.wind(s, e, "Rush", m)
+        e.ready = 1e9
+        if dodge then
+            m.x = 90
+        end
+        tick(s, math.ceil(C.attacks.Rush.wind / DT) + 2)
+        return s, m, e
+    end
+    local s, m, e = charge(true)
+    assert(e.state == "Recover" and e.skidUntil > s.t + 2, "a missed charge should skid")
+    local x, z = e.x, e.z
+    tick(s, 45)
+    assert(e.x == x and e.z == z, "a skidding foe cannot steer")
+    tick(s, 45)
+    assert(e.state == "Chase")
+    local _, _, hit = charge(false)
+    assert(hit.skidUntil == 0, "a charge that connects does not skid")
+    print("PASS Razorback skids only after a missed charge")
+end
+
+do
+    local s = B.new({ { frame = 1, kit = 0 } }, 9, 8)
+    B.register(s, 1)
+    local m = s.mechs[1]
+    m.cover = true
+    B.drill(s, { attack = "Lash", kind = 2 })
+    assert(s.slow and s.enemy.kind == 2 and s.drill.attack == "Lash")
+    local seen = {}
+    for _ = 1, 900 do
+        local e = s.enemy
+        m.x, m.z = e.x, e.z + 20
+        if e.state == "Wind" then
+            seen[e.attack] = true
+            if e.untilAt - s.t < 0.3 then
+                B.act(s, 1, 1, "Solo", "Guard", 1)
+            end
+        end
+        B.step(s, DT)
+    end
+    local count = 0
+    for _ in seen do
+        count += 1
+    end
+    assert(seen.Lash and count == 1, "drill should only use the missed blow")
+    assert(not s.slow, "clean answers should restore full speed")
+    local normal = B.new({ { frame = 1, kit = 0 } }, 1, 8)
+    B.drill(normal, { attack = "Lash", kind = 2 })
+    assert(not normal.drill, "drills exist only in the practice room")
+    print("PASS practice drill repeats the missed blow, slow then full speed")
+end

@@ -61,3 +61,40 @@ Studio e441807 isolated copies: Solo Crush PASS, four local clients DROP PASS bo
 - e441807 hướng dẫn Nghiền theo ghế, ngôn ngữ và thiết bị. Studio Solo ép pha 2, bắn lõi và đỡ thành công. Hai cặp Dual dùng Kick loại ghế trái và phải khi giữ G, cả hai chuyển Solo rồi Critical, Lock, Normal.
 - 4e534cf bỏ cập nhật kích thước thanh HUD đã ổn định. Build kiểm tra 20 script. Chưa đo FPS. Xem NEXT_SESSION.md.
 Studio 4e534cf Dual PASS Left and Right at t=13.07, heat=39.7. See reports/studio020.txt.
+## Claude • Bổ sung theo MASTER_PROMPT • 28/12/2026
+- Nền: fast-forward ai/claude lên ai/codex 4e534cf (Alpha 0.2.0) rồi làm tiếp. Không sửa src/client.
+- Cân bằng nhịp trận (BALANCE.md), Razorback trượt đà, chấn động Aerial Punisher, Crush chờ sự cố và cứu hộ, phòng tập lặp đòn đỡ trượt, đánh đổi chuyên môn.
+- Test mới tests/bots.luau và tests/pacing.luau. tools/build.py đạt, gồm Lune. Chưa thử Studio trên các thay đổi này.
+- Codex: Host.server.luau thêm u.missed trong leave() và gọi B.drill khi bắt đầu phòng tập. Thử Studio: phòng tập sau một trận thua; cảm giác nhịp trận 12 phút.
+- Gemini: mô tả chuyên môn trên HUD chưa nêu cái giá; Skill Tactical có thể trả "Thiếu pin"; e.skidUntil > s.t là lúc Razorback trượt; s.drill cho biết đòn đang tập.
+- Còn thiếu ngoài phần Claude: thang độ khó và mục tiêu phụ riêng từng nhiệm vụ, bù trễ combo, ba robot có vũ khí riêng (song đao, khiên tên lửa), lưu bền tùy chọn đổi phím, kho bền và giao dịch.
+- Gemini 67cc9fd (chưa gộp vào đây) đã có đổi phím, cảnh ngắn và Codex ở client. CodexData còn ghi boss 3400 HP: cần đổi thành 5000 và thêm đòn Nghiền; hồ sơ quái nên nêu thêm Gore, Lash, Slam và Razorback trượt đà khi húc hụt.
+
+## Alpha 0.1.4 • Giai đoạn 2 Chuyển động, Hoạt ảnh, Hiệu ứng & Tối ưu (ai/gemini)
+1. Mốc 2.1 (commit `5a81f47`): Xây `src/client/AnimMath.luau` (profile 6 khung nặng/nhẹ, IK chân 2 đoạn, khóa bàn chân, giảm chấn cơ khí, đường cong chiến đấu 4 pha, Trauma camera có giới hạn & tắt rung, phân bậc LOD) + unit test `tests/anim_fx.luau`.
+2. Mốc 2.2 (commit `29a52de`): Nâng cấp `src/client/Rig.luau` tách hông/thân/vai/tay, piston co giãn, Raycast địa hình có fallback an toàn cho Lune, phản ứng hư hại tay/chân/ngực, đèn năng lượng theo trạng thái lò, hoạt ảnh đầy đủ và giáp vỡ/lộ lõi quái vật.
+3. Mốc 2.3 (commit `734bb21`): Nâng cấp `src/client/Effects.luau` (Object Pooling cố định 44 Part + 1 lệnh `BulkMoveTo`, tia lửa va chạm/Parry/phá giáp, khói/hơi nước xả nhiệt/quá nhiệt, lóe nòng Plasma & sóng xung kích, bụi/nước bắn bước chân) + nối Trauma camera có tùy chọn tắt rung qua `Hud.reduceFx()` trong `Play.client.luau`.
+4. Mốc 2.4 (commit `7807354`): Tích hợp LOD theo khoảng cách (Lite/Cinema), loại bỏ cấp phát table mỗi khung hình trong `Rig.draw`, dọn tham chiếu `Rig.destroy()` khi tái đấu và viết `tests/perf_leak.luau`.
+5. Mốc 2.5 — Polish & Tối ưu sâu (commit `c606ad7`): Chuẩn hóa tọa độ `AnimMath.yawBasis` sửa lệch dấu trục X trong `Effects.luau`; nâng cấp nghiêng thân theo vận tốc thực, góc mũi bàn chân tự nhiên, phản lực chạm/đỡ đòn, đèn báo loại đòn trên quái vật, tối ưu `LOD 2`; bổ sung vệt phản lực `Dash`, xung kích `Overdrive`/`Critical`, hạt `Repair`, biến thiên pitch âm thanh; thêm UI dirty-check `setText`, 3 thanh chỉ số khung máy Hangar, nút đóng `✕` trên Kho/Menu/Signals, báo tầm đánh, cảnh báo chi phí PIN, hit-flash viền nhẹ, đồng hồ FPS thực tế (EMA), phân biệt tia `Burst`/`Gun`, Dynamic FOV an toàn và kẹp độ cao camera `Y >= 4.5`.
+6. Mốc 2.6 — Mở rộng Client theo MASTER_PROMPT V4.0 (commits `9135c94`, `6be2c84`): Xây `Keybinds.luau` (đổi 15 phím PC có hoán đổi xung đột, bảo vệ `WASD/G/C/Tab`, bảng ánh xạ đa thiết bị, trợ năng Phụ đề / Giữ để đấm / Giảm hiệu ứng / Cỡ HUD), `CodexData.luau` (hồ sơ Bến 07 + 3 quái mở dần & cố vấn Loadout), `Cinematic.luau` (4 khoảnh khắc điện ảnh cục bộ tự hủy khi quái báo đòn + nút bỏ qua), `HudModals.luau` (tách modal gọn dưới giới hạn 200 upvalues Luau VM), máy đo độ lệch nhịp Parry + bảng Phòng tập (`mode == 9`), phụ đề âm thanh/biến cố trong `Effects.luau`, và unit test `tests/client_systems.luau`.
+7. Bằng chứng mô phỏng ngoại tuyến sau Mốc 2.6: `luau-analyze` trên 6 module thuần Luau (0 lỗi), 3 bộ unit test `hud_ui`/`anim_fx`/`client_systems` đạt, `../kit/python.exe -X utf8 tools/build.py` đạt (7 KLOC → 254 KB bytecode, 23/23 script khớp nguồn, `edit view 727 parts`, 2 lượt `lune run tests/check` đạt), `lune run tests/perf_leak` đạt 10 trận liên tiếp (0 `Instance.new` trong 300f chiến đấu, Part cố định 702/779, Connection cố định 119).
+8. Phần còn dở & bước tiếp theo: Chưa nghiệm thu trực quan và chưa đo FPS thực tế (60 PC / 30 Mobile) trong Roblox Studio. Các tùy chọn đổi phím/trợ năng hiện lưu theo phiên client. Chờ Codex tích hợp (lưu ý tổng script nhúng tăng lên 23) và chạy thử Studio trên `build/TitanSync.rbxlx`; xem chi tiết tại `reports/GEMINI_PROGRESS.md`.
+
+## Claude • Phần còn thiếu theo MASTER_PROMPT • 28/12/2026
+- Gộp ai/gemini 67cc9fd vào ai/claude (c6d4a51). Xung đột chỉ ở PROGRESS.md và hai tệp sinh tự động. tools/build.py chạy bài thử song song, khoảng 30 giây, thêm perf_leak và các bài của Gemini.
+- 0e35a07 độ khó, mục tiêu phụ, biến thể địa hình, trần thưởng. 48da4bc song đao và khiên tên lửa. 1dbbf96 bù trễ. 9de878e hồ sơ có phiên bản, lưu tùy chọn. 9a34422 trao đổi, tắt mặc định.
+- Bài thử mới: missions, tiers, weapons, latency, record, trade; check thêm đổi phím qua lần vào lại và trao đổi qua lệnh thật. tools/build.py đạt. Tất cả là mô phỏng Luau/Lune, chưa thử Studio.
+- Lỗi tìm được khi thử: máy chủ chậm khóa lại món sau khi giao dịch đã xong làm món kẹt mãi (hiện ở lịch xen kẽ 1638). Đã vá ở Journal và Trade, chạy lại 48.000 lịch đạt.
+- Nhịp trận sau khi thêm vũ khí (trung vị): bot mới 997 giây, 21/24 thắng; thường 730 giây; giỏi 504 giây.
+
+### Cho Codex và Gemini
+- Lệnh mới qua Command, cùng dạng (k, v, w): Tier, Option, Bind, TradeAsk, TradePick, TradeOk, TradeStop. Frame có thêm tier, options, sync, deal. RemoteEvent không đổi.
+- Đã sửa tệp client của Gemini: Hud (nút độ khó, dòng mục tiêu phụ, gọi SaveOption/SaveBind, reload), Play (lưu và nạp tùy chọn, tên lửa bay), Keybinds (load, indexOf), CodexData (bỏ số HP cũ, thêm đòn Nghiền), Port (ngập rìa theo s.flood).
+- Codex thử Studio: nút nhiệm vụ hai dòng trong ô cao 42 có bị cắt không, tên lửa và nhát chém thứ hai, ping thật, đổi phím rồi vào lại. Số script nhúng là 28.
+- Gemini: giao diện trao đổi đọc d.deal {rev, phase, name, mine, theirs, yes, wait}; hiển thị m.load (tên lửa đã nạp); hoạt ảnh nhát chém thứ hai.
+
+### Còn dở
+1. Thử Studio toàn bộ phần trên, sau đó tới người thật và thiết bị thật.
+2. DataStore thật: các bước ở DATA_RECOVERY.md. Giữ persist và Trade.enabled tắt tới lúc đó.
+3. Đưa trần thưởng mới vào tools/economy.py.
+4. Ngoài phạm vi đợt này: ghép party theo mạng, hangar đi bộ, bang hội, xếp hạng, sự kiện mùa, boss nhiều máy chủ.

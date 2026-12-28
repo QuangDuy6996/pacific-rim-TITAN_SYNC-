@@ -289,3 +289,50 @@ do
     assert(B.act(B.new({ { frame = 1, kit = 0 } }, 1, 1), 1, 9, "Left", "Gun", 1) == "Sai ghế")
     print("PASS Solo and Dual produce identical outcomes for identical intents", a[1], a[2])
 end
+
+-- Aerial Punisher shakes the ground: nearby reinforcements are hurt, distant ones are not.
+do
+    local function slam(offset)
+        local s, m, e = arena()
+        e.air = 10
+        s.add = { x = e.x + offset, z = e.z, hp = 200, expires = 1e9, step = 0, yaw = 0, hit = 0, air = 0, stun = 0, kind = 1, state = "Chase" }
+        B.act(s, 1, 1, "Solo", "Right", 1)
+        untilFree(s, m)
+        assert(s.stats[1].combo == 1)
+        return s.add.hp
+    end
+    assert(slam(20) == 200 - FT.shockDamage)
+    assert(slam(FT.shockRadius + 30) == 200)
+    print("PASS Aerial Punisher shockwave reaches only nearby foes")
+end
+
+-- Each specialisation pays for its skill.
+do
+    local function hit(role)
+        local s, m, e = arena()
+        if role then
+            assert(B.act(s, 1, 1, "Solo", "Skill", role) == C.roles[role])
+        end
+        e.opened = 0
+        B.act(s, 1, 1, "Solo", "Right", role or 1)
+        untilFree(s, m)
+        local dealt = e.max - e.hp
+        e.poise = 0
+        local hp = m.hp
+        blow(s, e, m)
+        return dealt, hp - m.hp, m
+    end
+    local dealt, taken = hit()
+    local d1, t1 = hit(1)
+    assert(d1 > dealt and t1 > taken, "Assault trades armour for damage")
+    local d2, t2 = hit(2)
+    assert(d2 < dealt and t2 < taken, "Defensive trades damage for armour")
+    local _, _, m3 = hit(3)
+    assert(m3.energy < 100, "Tactical pays energy")
+    local _, _, m4 = hit(4)
+    assert(m4.skill > 25, "Technical waits longer")
+    local s, m = arena()
+    m.energy = 5
+    assert(B.act(s, 1, 1, "Solo", "Skill", 3) == "Thiếu pin" and m.skill == 0)
+    print("PASS every specialisation skill has a cost")
+end

@@ -65,13 +65,27 @@ C.frames = {
 C.serial = { 1, 3, 4, 5, 6, 7 }
 C.perk = {
     "Cân bằng • Plasma",
-    "Tốc chiến • Song đao",
-    "Chống chịu • Khiên tên lửa",
+    "Tốc chiến • Song đao chém đôi",
+    "Chống chịu • Đỡ để nạp tên lửa",
     "Pháo kích • Tầm xa +35%",
     "Hỗ trợ • Hồi phục lan",
     "Khống chế • Ghìm lâu hơn",
 }
+-- Signature weapons. Frames without an entry use fists and a beam.
+-- blades: every punch cuts twice, but only broken armour takes the second cut in full.
+-- missiles: the gun fires homing-free missiles that land late. Heavy blocks load extra ones.
+C.arms = {
+    [2] = { blades = true, punch = 0.76, plate = 0.85, echo = 0.4, glance = 0.4, delay = 0.14 },
+    [3] = { missiles = true, speed = 230, least = 0.2, most = 0.6, radius = 20, base = 0.88, extra = 0.32, load = 3 },
+} :: { [number]: any }
 C.roles = { "Assault", "Defensive", "Tactical", "Technical" }
+-- Every specialisation buys its active skill with a drawback (MASTER_PROMPT 06).
+C.skills = {
+    { cooldown = 24, time = 7, damage = 1.2, taken = 1.15 },
+    { cooldown = 24, time = 9, damage = 0.85, taken = 0.55 },
+    { cooldown = 24, time = 6, mark = 12, energy = 20 },
+    { cooldown = 30, heat = 30, repair = 55 },
+}
 C.slots = {
     { "Pháo", "Xuyên", "Tản xạ" },
     { "Phụ", "Móc", "Chấn động" },
@@ -102,6 +116,28 @@ C.info = {
     "Phá giáp 3 lần và hạ boss",
     "Giữ quái xa lõi để tránh vỡ đê",
     "Q đỡ đúng nhịp • T đổi tốc độ • Không thưởng",
+}
+-- Room difficulty. Harder rooms raise the bonus ceiling only, never the item roll.
+-- wind shortens telegraphs but C.windFloor always leaves time to react.
+C.tiers = {
+    { name = "Thường", en = "Normal", hp = 1, damage = 1, wind = 1, crisis = 1, cap = 1 },
+    { name = "Khó", en = "Hard", hp = 1.15, damage = 1.35, wind = 0.92, crisis = 0.9, cap = 1.5 },
+    { name = "Ác mộng", en = "Nightmare", hp = 1.3, damage = 1.75, wind = 0.85, crisis = 0.8, cap = 2 },
+}
+C.windFloor = 1.1
+-- One optional goal, a terrain variant and a bonus ceiling (Credits) per mission.
+-- side: see Battle.side. need is a minimum unless atMost is set.
+-- pins: anchor pylons standing at the start. flood: both edges under water. dark: opening blackout.
+C.missions = {
+    { side = "saved", need = 3, text = "Cứu đủ 3 điểm sơ tán", en = "Save all 3 evacuation points", cap = 30, pins = { true, true, true, true } },
+    { side = "time", need = 420, atMost = true, text = "Hoàn thành trước 07:00", en = "Finish before 07:00", cap = 40, pins = { true, true, true, true }, dark = 20 },
+    { side = "core", need = 80, text = "Giữ lõi trên 80%", en = "Keep the core above 80%", cap = 40, pins = { false, false, true, true } },
+    { side = "failed", need = 0, atMost = true, text = "Không để trạm điện hỏng", en = "Lose no power station", cap = 30, pins = { true, true, true, true }, dark = 45 },
+    { side = "leaks", need = 0, atMost = true, text = "Chặn hết viện binh", en = "Stop every reinforcement", cap = 35, pins = { true, true, false, false } },
+    { side = "downs", need = 0, atMost = true, text = "Không máy nào gục", en = "No chassis goes down", cap = 40, pins = { true, false, false, true }, flood = true },
+    { side = "breaks", need = 6, text = "Phá 6 mảng giáp", en = "Break 6 armour plates", cap = 35, pins = { true, true, true, true }, dark = 30 },
+    { side = "leak", need = 10, atMost = true, text = "Áp lực lên lõi dưới 10 giây", en = "Under 10 s of core pressure", cap = 45, pins = { false, false, true, true }, flood = true },
+    { cap = 0, pins = { true, true, true, true } },
 }
 -- reach: start an attack inside this distance. orbit: distance kept while recovering.
 -- evade: base chance to hop away from a visible melee wind-up. moves[1] works at any range.
@@ -134,7 +170,7 @@ C.foes = {
     },
     {
         name = "LEVIATHAN",
-        hp = 3800,
+        hp = 5000,
         speed = 14,
         damage = 56,
         color = 0xff487e,
@@ -197,8 +233,15 @@ C.tune = {
     vote = 12,
     seat = 90,
     rescue = 15,
-    hpScale = 1.9,
-    limit = 900,
+    hpScale = 2.7,
+    -- Pacing: longer fights need softer blows and a real patch-up between waves.
+    foeDamage = 0.6,
+    waveRepair = 0.35,
+    crisisEvery = 120,
+    limit = 1200,
+    -- Lag compensation. The server measures the ping itself, no client clock is trusted.
+    -- net: average age of a broadcast frame. max: hard ceiling, however slow the link is.
+    lag = { net = 0.04, max = 0.15, smooth = 0.2 },
     stages = { 2, 2, 1, 2, 1 },
     -- Pilot combat feel. See BALANCE.md for the reasoning behind each number.
     fight = {
@@ -227,6 +270,10 @@ C.tune = {
         stagger = 1.6,
         bossStagger = 2.2,
         sac = 70,
+        -- Aerial Punisher shakes the ground around the impact.
+        shockRadius = 45,
+        shockDamage = 90,
+        shockPoise = 40,
     },
     -- Enemy behaviour. Reaction times are measured from the visible wind-up, never from input.
     ai = {
@@ -253,6 +300,7 @@ C.tune = {
         repeatPenalty = 0.35,
         strafe = 0.45,
         stuckReset = 5,
+        skid = 2.4,
     },
 }
 function C.costOf(kit: number): number

@@ -39,6 +39,7 @@ return function(C: any)
         e.retreated = false
         e.shockAt = 0
         e.lastAttack = s.t
+        e.skidUntil = 0
     end
 
     -- Re-scored a few times a second: threat drawn by damage, distance and wounded chassis.
@@ -102,6 +103,9 @@ return function(C: any)
             -- Kited for too long: commit to the gap closer from any range.
             return if t - e.lastAttack > A.stuckReset then f.moves[1] else nil
         end
+        if s.drill then
+            return s.drill.attack
+        end
         if e.blocks >= 2 and t >= e.shockAt and d <= C.attacks.Shock.radius + 24 then
             return "Shock"
         end
@@ -156,7 +160,7 @@ return function(C: any)
         e.tx = if spec.self then e.x else a.x
         e.tz = if spec.self then e.z else a.z
         e.radius = spec.radius
-        e.duration = if s.mode == 9 then 2 else spec.wind
+        e.duration = if s.mode == 9 then 2 else math.max(math.min(spec.wind, C.windFloor), spec.wind * C.tiers[s.tier].wind)
         e.untilAt = t + e.duration
         e.state = if name == "Dive" then "Dive" else "Wind"
     end
@@ -170,6 +174,13 @@ return function(C: any)
             return nil, nil
         end
         e.habit = math.max(0, e.habit - A.habitDecay * dt)
+        if t < e.skidUntil then
+            -- Sliding past a missed charge: no steering, no new attack.
+            if t >= e.untilAt then
+                e.state = "Chase"
+            end
+            return nil, a
+        end
         if t < e.hopUntil then
             move(e, e.hx * dt, e.hz * dt)
             return nil, a

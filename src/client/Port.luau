@@ -217,7 +217,7 @@ function W.build()
             p.Parent = if not s or s.pins[i] then root else nil
         end
         for _, p in ipairs(floods) do
-            p.Transparency = if s and s.branch == "Rail" then 0.34 else 1
+            p.Transparency = if s and (s.flood or s.branch == "Rail") then 0.34 else 1
         end
         for _, p in ipairs(bridge) do
             p.Transparency = if s and s.branch == "Rail" then 1 else 0
