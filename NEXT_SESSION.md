@@ -1,2 +1,4 @@
-# Lệnh nối phiên
-Tiếp tục TITAN SYNC 0.1.4 theo MASTER_PROMPT.md. Kiểm tra PROJECT_STATUS, REQUIREMENTS, TEST_REPORT và git status. Nếu đang ở laptop, dùng thư mục dự án có quyền ghi. Giữ nguyên thay đổi người dùng. Không bật giao dịch, API hay phát hành. Đã thử ngắt từng ghế ở mục 07 với bốn client Studio. Ưu tiên thử hai người, độ trễ và kết nối lại khi giữ G trên build/TitanSync.rbxlx, chụp lỗi Output và xử lý lỗi thật trước. Khi chỉnh mã phải build lại bằng tools/build.py và ghi chứng cứ mới. Chuyển từng dòng còn mở trong REQUIREMENTS thành phép thử rồi thực hiện. Không dùng kết quả bot thay cho Studio hoặc người dùng thật.
+# TITAN SYNC Alpha 0.2.0 • ai/codex
+Đọc PROGRESS.md, reports/studio020.txt và reports/tests.txt. Dùng build/TitanSync.rbxlx. Không phát hành các bản QA.
+Chưa gộp Gemini giai đoạn 2. Trước khi gộp, đối chiếu từ 4194502 và tạo lại bản build cùng báo cáo.
+Thử Nghiền với hai người có độ trễ, kiểm tra HUD cảm ứng và tay cầm thật, đo FPS, thử kết nối lại sau khi mất mạng thật.

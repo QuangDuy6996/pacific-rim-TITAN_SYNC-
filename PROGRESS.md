@@ -54,3 +54,10 @@ Mục 07. Tái hiện lỗi quá nhiệt ở giây 12,9 kéo dài cơ hội đã
 Alpha 0.2.0 integration 1fdc46c + 4194502. tools/build.py PASS (Lune, Rojo).
 HUD Crush VI/EN by seat and device. Build, hud_ui, Boss, combat, enemy and Lune PASS.
 Studio e441807 isolated copies: Solo Crush PASS, four local clients DROP PASS both seats. Skip settled HUD gauge writes. Rebuilt tests PASS.
+
+## Alpha 0.2.0 • ai/codex
+- Đã sao lưu Git đủ bốn nhánh ở ../pre020-64cfe40.bundle. Master vẫn ở 64cfe40.
+- f111612 tích hợp Claude 1fdc46c và Gemini 4194502. Giữ hai phần nhật ký, tạo lại place và báo cáo.
+- e441807 hướng dẫn Nghiền theo ghế, ngôn ngữ và thiết bị. Studio Solo ép pha 2, bắn lõi và đỡ thành công. Hai cặp Dual dùng Kick loại ghế trái và phải khi giữ G, cả hai chuyển Solo rồi Critical, Lock, Normal.
+- 4e534cf bỏ cập nhật kích thước thanh HUD đã ổn định. Build kiểm tra 20 script. Chưa đo FPS. Xem NEXT_SESSION.md.
+Studio 4e534cf Dual PASS Left and Right at t=13.07, heat=39.7. See reports/studio020.txt.
