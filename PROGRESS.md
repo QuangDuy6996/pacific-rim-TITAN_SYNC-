@@ -107,3 +107,4 @@ Alpha 0.3.0 a8aa276 Studio MCP BossQA Solo PASS (reports/studio030.txt). Dual an
 Alpha 0.3.0 DualQA local server and two Studio clients PASS Left + Right. Synthetic hold and release target 2, heat 39.7.
 Drop run 1: pair 2 PASS Right removed. Pair 1 Right did not log HELD before cooldown. No CUT, inconclusive.
 DropWarmQA: allow 12s client warmup, keep gameplay window intact, bound cooling checks relative to deadline. QA scripts compile.
+Alpha 0.3.0 Studio PASS Dual and DropWarmQA (4 local clients, automated G, Kick each seat in separate pairs, survivors Solo 39.7). See reports/studio030.txt. Real network loss and reconnect pending.
