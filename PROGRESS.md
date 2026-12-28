@@ -24,3 +24,9 @@ Mục 07. Tái hiện lỗi quá nhiệt ở giây 12,9 kéo dài cơ hội đã
 3. tools/drop_studio.py tạo riêng DropQA cho Studio, kiểm tra cú pháp Host và Play đạt. Chưa đánh dấu kết quả trước khi có log.
 4. Lượt Studio đầu chỉ hai client kịp vào trước hạn xuất kích, chưa thử được ngắt kết nối. Bộ QA nay chờ đủ bốn client. Không thay đổi thời gian ghép đội của bản chính.
 5. Studio 4 client. Cả hai hướng chuyển Dual sang Solo đạt, dữ liệu ở reports/drop-studio.txt. Claude Code chưa xác thực sau hai lần thử. Đã dừng phiên QA.
+
+## Alpha 0.1.4 • Giai đoạn 1 UI/UX & HUD (ai/gemini)
+1. Tạo 3 module nền UI (`src/client/HudLocale.luau`, `src/client/HudTheme.luau`, `src/client/HudTutorial.luau`) và unit test `tests/hud_ui.luau` (commit `82e4d17`).
+2. Nâng cấp toàn diện `src/client/Hud.luau` (Hangar, 4 thanh chỉ số có vạch mốc & ghost trail, Radar tròn kèm mũi tên chỉ hướng nguy hiểm, viền buồng lái Overdrive/Emergency/Lock, thẻ vai trò Left/Right/Solo, phản hồi Parry/Combo/Phá giáp, Kết quả 2 cột & Replay letterbox, Hướng dẫn 90 giây đầu có nút Bỏ qua, song ngữ VI/EN, tối ưu PC/Mobile/Gamepad/Lite) và nối `hud.step(dt)` trong `src/client/Play.client.luau` (commit `db23677`).
+3. Bằng chứng mô phỏng ngoại tuyến: `luau-analyze` trên `HudLocale`/`HudTutorial` đạt (0 lỗi), `luau tests/hud_ui.luau` đạt, `../kit/python.exe -X utf8 tools/build.py` đạt toàn bộ (5 KLOC biên dịch 179 KB, 18/18 script khớp nguồn trong `build/TitanSync.rbxlx`, cả 2 lượt `lune run tests/check` đạt). Xem chi tiết tại `reports/GEMINI_PROGRESS.md` và `reports/tests.txt`.
+4. Phần còn dở & bước tiếp theo: Chưa kiểm tra trực quan trong Roblox Studio hay trên điện thoại/tay cầm thật. Chờ Codex kiểm tra tích hợp Giai đoạn 1 (đặc biệt 3 dòng nối `hud.step(dt)` trong `Play.client.luau` và số script nhúng tăng 15 → 18) trước khi triển khai Giai đoạn 2 (`Rig.luau` và `Effects.luau`).
