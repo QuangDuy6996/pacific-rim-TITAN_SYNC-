@@ -63,7 +63,7 @@ function Loco.new(spec: any, style: any, scale: number, x: number, z: number, ya
         at = V(x, 0, z), yaw = yaw, vel = ZERO, turn = 0, acc = ZERO, fresh = true,
         phase = 0, walking = false, clock = 0, limbs = {}, pose = {}, events = {},
         hipX = rest0(), hipZ = rest0(), hipY = rest0(), thud = rest0(), floor = rest0(), pitch = rest0(), roll = rest0(),
-        twist = rest0(), counter = rest0(), headYaw = rest0(), headPitch = rest0(), swingL = rest0(), swingR = rest0(), hitP = rest0(), hitY = rest0(), hitR = rest0(), plate = rest0(),
+        twist = rest0(), counter = rest0(), headYaw = rest0(), headPitch = rest0(), swingL = rest0(), swingR = rest0(), nose = rest0(), haunch = rest0(), high = rest0(), wing = 0, fly = 0, hitP = rest0(), hitY = rest0(), hitR = rest0(), plate = rest0(),
         stance = 0, stanceSide = 1, guard = 0, spin = 0, deploy = { L = 0, R = 0 }, action = nil, jaw = 0, sway = 0,
         ground = function(_: number, _: number): (number, Vector3) return 0, UP end,
     }, Loco)
@@ -73,18 +73,24 @@ function Loco.new(spec: any, style: any, scale: number, x: number, z: number, ya
         local side = if ankle.X < 0 then -1 else 1
         local hinge = V(1, 0, 0)
         local a, b = knee - root, ankle - knee
-        local heel, ball = l.heel, l.ball
+        local heel, ball = l.heel and l.heel * scale, l.ball
         local sole = spec.soles[if side < 0 then "_L" else "_R"]
         if not heel and sole then
             heel = sole.heel * scale - ankle.Z
         end
+        if l.bend then -- an arm that carries: its own elbow plane, so that the skin does not twist
+            local line = (ankle - root).Unit
+            local out = a - line * a:Dot(line)
+            hinge = line:Cross(out.Unit) * -(l.pole or -1)
+        end
+        local spotAt = if l.at then V(side * l.at[1], 0, l.at[2]) * scale else V(ankle.X * (l.wide or style.wide or 1), 0, ankle.Z + (l.ahead or 0) * scale)
         ball = if ball then ball * scale elseif toe then toe.Z - ankle.Z else -1
         self.limbs[i] = {
             root = l[1], knee = l[2], foot = l[3], toe = l[4], side = side, off = l.phase, front = l.front, pole = l.pole or -1,
             a = a.Magnitude, b = b.Magnitude, undoA = basis(ZERO, a, hinge):Inverse(), undoB = basis(ZERO, b, hinge):Inverse(),
-            ankle = V(0, ankle.Y, 0), heel = V(0, 0, (heel or 1)), ball = V(0, if toe then math.max(0, toe.Y) else 0, ball),
-            spot = V(ankle.X * (l.wide or style.wide or 1), 0, ankle.Z + (l.ahead or 0) * scale), rootOff = root - rest[if l.front then "Torso" else "Pelvis"],
-            pos = ZERO, facing = 0, up = 0, flat = UP, swing = false, u = 0, long = 1, from = ZERO, fromYaw = 0, to = ZERO, toYaw = 0, load = 1 / #style.limbs, tip = 0, tipFrom = 0, before = 0,
+            ankle = V(0, if l.tall then l.tall * scale else ankle.Y, 0), bend = l.bend, set = l.set, heel = V(0, 0, (heel or 1)), ball = V(0, if toe then math.max(0, toe.Y) else 0, ball),
+            spot = spotAt, rootOff = root - rest[if l.front then "Torso" else "Pelvis"],
+            pos = ZERO, facing = 0, up = 0, flat = UP, swing = false, u = 0, long = 1, from = ZERO, fromYaw = 0, to = ZERO, toYaw = 0, load = 1 / #style.limbs, tip = 0, tipFrom = 0,
         }
     end
     self.leg = self.limbs[1].a + self.limbs[1].b
@@ -155,7 +161,8 @@ local function read(keys: any, t: number, out: { number })
         out[i - 1] = lerp(a[i], b[i], k)
     end
 end
-local CHANNELS = { hip = 4, chest = 3, near = 5, far = 5, head = 2, jaw = 1, tail = 2 }
+local CHANNELS = { hip = 4, chest = 3, near = 5, far = 5, head = 2, jaw = 1, tail = 2, pawN = 4, pawF = 4, wing = 1 }
+Loco.read = read
 function Loco:sample(): any
     local act, out = self.action, {}
     for name, n in pairs(CHANNELS) do
@@ -242,8 +249,8 @@ function Loco:feet(h: number)
                 end
             end
         end
-        for _, q in ipairs(limbs) do
-            q.before = (self.phase + q.off) % 1
+        for _, q in ipairs(limbs) do -- a foot already in the air goes on from where it is
+            q.off0 = if q.swing then clamp(((self.phase + q.off) % 1 - q.u) / math.max(0.05, 1 - q.u), 0, 0.95) else nil
         end
     elseif self.walking and speed < s.go * 0.55 then
         self.walking = false
@@ -259,19 +266,19 @@ function Loco:feet(h: number)
         local all = 0
         for _, q in ipairs(limbs) do
             local f = (self.phase + q.off) % 1
-            local was = q.before
-            q.before = f
             q.f = f
-            if not q.swing and f >= duty and was < duty then
-                lift(self, q, (1 - duty) * 2 * T, 0)
+            if not q.swing and f >= duty then -- also when the duty itself fell past this foot's phase in a hard start
+                lift(self, q, (1 - f) * 2 * T, 0)
+                q.off0 = f
             end
             if q.swing then
-                if f < duty and f < 0.5 then
+                local start = q.off0 or duty
+                if f < start and f < 0.5 then
                     q.u = 1
-                elseif f >= duty then
-                    q.u = math.max(q.u, (f - duty) / (1 - duty))
+                elseif f >= start then
+                    q.u = math.max(q.u, (f - start) / math.max(0.05, 1 - start))
                 end
-                local left = (1 - clamp(q.u, 0, 1)) * (1 - duty) * 2 * T
+                local left = (1 - clamp(q.u, 0, 1)) * (1 - start) * 2 * T
                 local yaw = self.yaw + self.turn * left
                 q.to = self.at + self.vel * left + yawed(yaw, q.spot) + self.vel * (duty * T)
                 q.toYaw = yaw + self.turn * duty * T * 0.5
@@ -299,13 +306,17 @@ function Loco:feet(h: number)
             local yaw = self.yaw + ahead2
             q.goal, q.goalYaw = self.at + self.vel * quick * 0.8 + yawed(self.yaw + ahead2, spot), yaw
         end
-        if busy == 0 then
+        local walks = true -- four legs may move a second foot once the first is well on its way
+        for _, q in ipairs(limbs) do
+            if q.swing and q.u < 0.45 then walks = false end
+        end
+        if busy == 0 or (n == 4 and busy == 1 and walks) then
             local act = self.action
             local locked = act and act.t > (act.move.contact or 0.4) - 0.3 and act.t < act.move.long - 0.5 -- no shuffling while a blow lands
             local worst, pick = if locked then 4 else 1, nil
             for _, q in ipairs(limbs) do
                 local d = V(q.goal.X - q.pos.X, 0, q.goal.Z - q.pos.Z).Magnitude
-                local cost = d / (0.075 * self.leg) + math.abs(wrap(q.goalYaw - q.facing)) / 0.22
+                local cost = if q.swing then 0 else d / (0.075 * self.leg) + math.abs(wrap(q.goalYaw - q.facing)) / 0.22
                 if cost > worst then
                     worst, pick = cost, q
                 end
@@ -453,6 +464,9 @@ function Loco:tick(h: number, input: any)
         c += math.cos(q.facing)
         si += math.sin(q.facing)
     end
+    if s.solve then
+        s.tick(self, h, input)
+    end
     if hind > 0.05 then
         x, wl, wr = x / hind, wl / hind, wr / hind
     end
@@ -492,6 +506,9 @@ end
 
 -- Joint positions and rotations for the current state.
 function Loco:solve(): any
+    if self.style.solve then
+        return self.style.solve(self)
+    end
     local s, rest, pose, limbs, leg = self.style, self.rest, self.pose, self.limbs, self.leg
     local ch = self:channels()
     local side = if ch.side == "L" then -1 else 1
@@ -518,9 +535,6 @@ function Loco:solve(): any
     -- chest: arrives later than the hips and works against them
     local torsoYaw = self.facing + self.twist.x + self.counter.x + chest[1] * side + self.hitY.x
     local torsoTurn = A(0, torsoYaw, 0) * A(lean + chest[2] - 0.05 * guard + breath * 0.004, 0, -self.roll.x * s.torsoRoll + self.hitR.x + (chest[3] or 0) * side)
-    if s.quad then -- the back bends so that the shoulders stand over the front limbs
-        torsoTurn = torsoTurn * A(self.nose or 0, 0, 0)
-    end
     local headYaw = self.yaw + self.headYaw.x + ch.head[1] * side
     local headTurn = A(0, headYaw, 0) * A(lean + self.headPitch.x + ch.head[2] - 0.05 * guard, 0, self.hitR.x * 0.5)
 
@@ -605,11 +619,7 @@ function Loco:solve(): any
         end
     end
 
-    if s.quad then
-        self:quad(ch)
-    else
-        self:arms(ch, side, hold, guard, breath)
-    end
+    self:arms(ch, side, hold, guard, breath)
     -- parts that only follow, or turn about one axis
     if rest.Turbine then
         pose.Turbine = pose.Torso * F(rest.Turbine - rest.Torso) * A(0, 0, self.spin)
@@ -680,6 +690,5 @@ function Loco:arms(ch: any, side: number, hold: number, guard: number, breath: n
     end
 end
 
-function Loco:quad(_ch: any) end -- see CreatureLocomotion
-
+Loco.sole, Loco.basis = sole, basis
 return Loco

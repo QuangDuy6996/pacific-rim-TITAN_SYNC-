@@ -122,11 +122,13 @@ def film(path, folder, shot, step, first, last, height):
             deform = Matrix.Translation(p) @ R.to_4x4() @ Matrix.Translation(-rest[name])
             pb = arm.pose.bones[name]
             pb.matrix_basis = back[name] @ deform @ basis[name]
-        if shot in ("play", "three", "hit"):
+        if shot in ("play", "three", "hit", "far"):
             x, z, yaw = f["at"]
             view = lambda v: to @ Vector((x + v[0] * math.cos(yaw) + v[2] * math.sin(yaw), v[1], z - v[0] * math.sin(yaw) + v[2] * math.cos(yaw)))
             if shot == "play":
                 look(view((8, 24, 34)), view((1.5, 13.5, -12)), 50)
+            elif shot == "far":
+                look(view((62, 26, -52)), view((0, 9, 0)), 38)
             elif shot == "hit":
                 look(view((44, 11, -14)), view((0, 13, -5)), 36)
             else:

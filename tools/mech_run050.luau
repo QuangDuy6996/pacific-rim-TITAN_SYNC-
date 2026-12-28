@@ -27,13 +27,20 @@ end
 Lib.scripts = {
     show = { long = 17.6, { 1.0, function(p) p.want = 7.4 end }, { 7.0, function(p) p.want = 0 end }, { 9.0, function(p) p.turn = -0.95 end }, { 10.34, function(p) p.turn = 0 end },
         { 11.6, function(p) p.guard = true end }, { 13.0, function(p) p.guard = false end }, { 13.2, function(_, L, M) L:play(M.Heavy) end } },
+    beast = { long = 17.6, { 1.0, function(p) p.want = 7 end }, { 5.6, function(p) p.want = 0 end }, { 7.4, function(p) p.turn = -0.95 end }, { 8.74, function(p) p.turn = 0 end },
+        { 9.8, function(_, L, M) L:play(M.Roar) end }, { 13.2, function(_, L, M) L:play(if L.style.wings then M.TailStrike else M.Slam) end } },
+    moves = { long = 17.6, { 0.5, function(_, L, M) L:play(if L.style.wings then M.Bite else M.Swipe) end }, { 3, function(_, L, M) L:play(if L.style.wings then M.Acid else M.Charge) end },
+        { 6.2, function(_, L, M) L:play(if L.style.wings then M.TailGrab else M.Throw) end }, { 9.6, function(_, L, M) L:play(if L.style.wings then M.WingBeat else M.Pulse) end }, { 13.4, function(_, L, M) L:play(M.Collapse) end } },
+    fly = { long = 12, { 1, function(p) p.fly = true p.high = 16 end }, { 3, function(p) p.want = 16 end }, { 6.5, function(p) p.want = 5 end }, { 7, function(p) p.fly = false end }, { 9, function(p) p.want = 0 end } },
     walk = { long = 9, { 0.6, function(p) p.want = 7.4 end }, { 7.6, function(p) p.want = 0 end } },
     fast = { long = 9, { 0.6, function(p) p.want = 14 end }, { 6.6, function(p) p.want = 0 end } },
     turns = { long = 12, { 0.5, function(p) p.turn = 1.1 end }, { 1.95, function(p) p.turn = 0 end }, { 3.2, function(p) p.turn = -1.1 end }, { 6.1, function(p) p.turn = 0 end }, { 7.2, function(p) p.want = 7 p.turn = 0.5 end }, { 10, function(p) p.want = 0 p.turn = 0 end } },
 }
 function Lib.run(name, script, rate, each, style)
     local Loco = Lib.load("HeavyLocomotion")
-    local Moves, Styles = Lib.load("MechMoves"), Lib.load("MechStyles")
+    local Creature = Lib.load("CreatureLocomotion", { HeavyLocomotion = Loco })
+    local Moves, Styles = Lib.load("MechMoves"), Lib.load("MechStyles", { CreatureLocomotion = Creature })
+    for k, m in Lib.load("KaijuMoves") do Moves[k] = m end
     local L = Loco.new(Lib.spec(name), style or Styles[name], Lib.scale, 0, 0, 0)
     local p, at, plan = Lib.pilot(), 1, Lib.scripts[script]
     local t = 0
@@ -45,7 +52,7 @@ function Lib.run(name, script, rate, each, style)
         end
         local parts = math.ceil(dt * 240)
         for _ = 1, parts do p.step(dt / parts) end
-        local pose = L:step(dt, { x = p.x, z = p.z, yaw = p.yaw, guard = p.guard })
+        local pose = L:step(dt, { x = p.x, z = p.z, yaw = p.yaw, guard = p.guard, fly = p.fly, high = p.high })
         t += dt
         each(t, L, pose, p)
         table.clear(L.events)
@@ -59,16 +66,17 @@ function Lib.measure(name, script, rate, style)
     Lib.run(name, script, rate, function(t, L, pose, _)
         for i, q in L.limbs do
             -- the point that carries: heel while the toe is up, ball while the heel is up
-            local foot = pose[q.foot]
+            local foot = q.held or pose[q.foot]
             local pivot = if q.shown < -1e-4 then rb.Vector3.new(0, 0, q.ball.Z) else q.heel
             local p = foot * (pivot - q.ankle)
             local sole = math.min((foot * (rb.Vector3.new(0, 0, q.ball.Z) - q.ankle)).Y, (foot * (q.heel - q.ankle)).Y)
             r.under = math.max(r.under, -sole)
-            if not q.swing then
+            if not q.swing and not q.lifted and L.high.x < 0.01 then
                 local kind = q.shown < -1e-4
                 local h = held[i]
                 if h and h.kind == kind and h.steps == q.pos then
-                    r.slide = math.max(r.slide, ((p - h.p) * rb.Vector3.new(1, 0, 1)).Magnitude)
+                    local gone = ((p - h.p) * rb.Vector3.new(1, 0, 1)).Magnitude
+                    if gone > r.slide then r.slide, r.where = gone, `{q.foot} at {math.round(t * 100) / 100}` end
                 else
                     held[i] = { p = p, kind = kind, steps = q.pos }
                 end
@@ -78,9 +86,11 @@ function Lib.measure(name, script, rate, style)
             local a, b = pose[q.root].Position, pose[q.knee].Position
             local c = foot.Position
             r.stretch = math.max(r.stretch, math.abs((c - b).Magnitude - q.b), math.abs((b - a).Magnitude - q.a))
-            local mid = (a + c) / 2
-            local fwd = (pose.Pelvis.LookVector + foot.LookVector)
-            r.knee = math.min(r.knee, (b - mid):Dot(fwd) * -q.pole)
+            if not q.front and L.high.x < 0.01 then
+                local mid = (a + c) / 2
+                local fwd = (pose.Pelvis.LookVector + foot.LookVector)
+                r.knee = math.min(r.knee, (b - mid):Dot(fwd) * -q.pole)
+            end
         end
         for _, e in L.events do
             if e.kind == "step" then r.steps += 1 end
@@ -91,7 +101,7 @@ function Lib.measure(name, script, rate, style)
             local was = last[joint]
             if was then
                 local v = (p - was).Magnitude / (t - lastT)
-                r.peak = math.max(r.peak, v)
+                if v > r.peak then r.peak, r.who = v, `{joint} at {math.round(t * 100) / 100}` end
             end
         end
         for joint, cf in pose do last[joint] = cf.Position end
@@ -133,6 +143,6 @@ if process.args[1] and process.args[1] ~= "lib" then
         print("frames", #frames)
     end
     local r = Lib.measure(name, script, 60)
-    print(string.format("%s %s: steps %d, slide %.4f, under ground %.4f, knee back %.4f, stretch %.4f, fastest joint %.1f, nan %s", name, script, r.steps, r.slide, r.under, r.knee, r.stretch, r.peak, tostring(r.nan)))
+    print(string.format("%s %s: steps %d, slide %.4f, under ground %.4f, knee back %.4f, stretch %.4f, fastest joint %.1f, nan %s   %s | %s", name, script, r.steps, r.slide, r.under, r.knee, r.stretch, r.peak, tostring(r.nan), r.who, r.where or ""))
 end
 return Lib

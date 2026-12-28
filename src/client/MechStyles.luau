@@ -1,5 +1,6 @@
 --!strict
 -- How each body moves. Lengths marked (leg) are parts of the leg's length, so they fit a model of any size. See HeavyLocomotion.
+local Creature = require(script.Parent.CreatureLocomotion) :: any
 local Styles: { [string]: any } = {}
 
 local function biped(changes: any): any
@@ -44,5 +45,38 @@ Styles.Atlas = biped({
 Styles.Hunter = biped({
     fast = 14, stepSlow = 1.14, stepFast = 0.76, wide = 1.3, lift = 0.13, heel = 0.24, toe = 0.5, stomp = 4.6, crouch = 0.07, bob = 0.012,
     shiftHip = 0.4, hipYaw = 0.24, roll = 0.03, counter = 0.24, arms = 0.62, upper = 1.3, lean = 0.06, lunge = 0.26, hang = { 0.05, 0.14, 0, 0.34, 0.35 },
+})
+local function beast(changes: any): any
+    local s = biped({
+        solve = Creature.solve, tick = Creature.tick,
+        slow = 5, fast = 20, go = 1.3, dutySlow = 0.68, dutyFast = 0.55, shift = 0.12, adjust = 0.5, reach = 0.6,
+        shoulderRoll = 0.3, pelvisShare = 0.45, lever = 1.4, pitchWave = 0.03, pitchPhase = 0.1, rise = 1.1,
+        hipYaw = 0.25, counter = 0.12, lift = 0.16, heel = 0.12, toe = 0.4,
+    })
+    for k, v in pairs(changes) do
+        s[k] = v
+    end
+    return s
+end
+-- walks on its knuckles: a hand lands just before the hind foot across from it; the shoulders roll over the arm that carries
+Styles.Leatherback = beast({
+    limbs = {
+        { "Thigh_L", "Shin_L", "Foot_L", "Toe_L", phase = 0, ahead = -11 },
+        { "Thigh_R", "Shin_R", "Foot_R", "Toe_R", phase = 0.5, ahead = -11 },
+        { "UpperArm_L", "Forearm_L", "Hand_L", phase = 0.62, front = true, pole = 1, heel = 7, ball = 0.5, ahead = 5, bend = { 0.93, 0.36 } },
+        { "UpperArm_R", "Forearm_R", "Hand_R", phase = 0.12, front = true, pole = 1, heel = 7, ball = 0.5, ahead = 5, bend = { 0.93, 0.36 } },
+    },
+    stepSlow = 0.92, stepFast = 0.5, crouch = 0.05, bob = 0.03, stomp = 7, thudHertz = 1.5, liftFront = 1.3, wide = 1.15,
+})
+-- low and quick, on its hind legs and the folded wing arms
+Styles.Otachi = beast({
+    limbs = {
+        { "Thigh_L", "Shin_L", "Foot_L", "Toe_L", phase = 0 },
+        { "Thigh_R", "Shin_R", "Foot_R", "Toe_R", phase = 0.5 },
+        { "UpperArm_L", "Forearm_L", "Hand_L", phase = 0.62, front = true, pole = 1, heel = 2, ball = -2, tall = 4, at = { 27, -46 }, bend = { 0.55, 0.6, 0.6 }, set = { 0, -0.6, -0.9 } },
+        { "UpperArm_R", "Forearm_R", "Hand_R", phase = 0.12, front = true, pole = 1, heel = 2, ball = -2, tall = 4, at = { 27, -46 }, bend = { 0.55, 0.6, 0.6 }, set = { 0, -0.6, -0.9 } },
+    },
+    wings = { { 0, -1.25, 0.25 }, { 0, -1.35, 0.35 }, { 0, -1.3, 0.35 } }, fast = 24,
+    stepSlow = 0.8, stepFast = 0.42, crouch = 0.04, bob = 0.02, stomp = 4.5, thudHertz = 2, shoulderRoll = 0.2, liftFront = 1.5, lift = 0.2, lever = 1.2,
 })
 return Styles
