@@ -5,7 +5,7 @@
    - 13 nhóm lỗi chiến đấu, mỗi nhóm có bài thử trượt trước khi sửa. Nặng nhất: lướt bị từ chối vẫn xóa hồi đòn, lõi mở bị rút ngắn, xác máy chặn sửa chữa.
    - Quái đổi mục tiêu giữa các máy ngang nhau. Razorback húc hụt làm vỡ trụ neo.
    - Đòn kết ×1,35 → ×1,65 và +4 Sync. Elimination 540 → 660 giây.
-4. **Tệp dễ xung đột:** Host.server.luau (một dòng: R.detach → B.detach trong detachPilot), Config.luau, Battle.luau, PROGRESS.md. Gộp khô với 2e6c4ae và qa/gemini040 d153531: không xung đột mã, build đạt 115 PASS trên cả hai.
+4. **Tệp dễ xung đột:** Host.server.luau (một dòng: R.detach → B.detach trong detachPilot), Config.luau, Battle.luau, PROGRESS.md. Gộp khô với 2e6c4ae và qa/gemini040 d153531: không xung đột mã, build đạt 115 PASS trên cả hai. **PROGRESS.md có xung đột** vì các bên cùng ghi cuối tệp: giữ cả hai đoạn.
 5. **Client/server:** không đổi RemoteEvent, lệnh hay định dạng. Trận có thêm e.tired, e.slip. s.pins có thể vỡ do quái húc.
 6. **Lỗi hoặc rủi ro còn lại**
    - Survival trả 1.645 CR/giờ cho mọi trình độ, gấp ba Cảng Đêm với người mới.
