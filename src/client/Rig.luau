@@ -13,10 +13,12 @@ local colOverdrive = Color3.fromHex("8cfaff")
 local colHot = Color3.fromHex("ff334b")
 local colVent = Color3.fromHex("a8f2ff")
 local colDead = Color3.fromHex("263440")
+local colLowPower = Color3.fromHex("3c5e6e")
 local colCoreOpen = Color3.fromHex("ffef66")
 local colWarnRush = Color3.fromHex("ff6b3d")
 local colWarnShock = Color3.fromHex("e04dff")
 local colWarnAcid = Color3.fromHex("baff3b")
+local colRoar = Color3.fromHex("ff5296")
 local neon = Enum.Material.Neon
 local SIDES = { -1, 1 }
 
@@ -250,6 +252,8 @@ local function rig(foe: boolean, id: number, tint: number?)
     local lastBeat = -1
     local lastLightKey = ""
     local lastPlateState = 0
+    local lastPhase = 1
+    local roarUntil = 0
     local rayTimer = 0
 
     local feet: { [number]: M.FootState } = {
@@ -323,6 +327,9 @@ local function rig(foe: boolean, id: number, tint: number?)
             elseif venting then
                 lightCol = colVent
                 lightKey = "Vent"
+            elseif (m.energy or 100) < 10 then
+                lightCol = colLowPower
+                lightKey = "LowPwr"
             elseif (m.chest or 100) < 30 and math.sin(t * 19) > 0.65 then
                 lightCol = colDead
                 lightKey = "ChestFlicker"
@@ -339,10 +346,16 @@ local function rig(foe: boolean, id: number, tint: number?)
                 dipSpring.velocity -= 6 * profile.mass
             end
 
-            -- 3. Đường cong chiến đấu 4 pha đồng bộ chính xác với start/when/ready của server
+            -- 3. Đường cong chiến đấu 4 pha + Chuỗi 3 đòn + Song đao Striker nhát chém thứ 2
             local act = m.action or ""
-            local strike = M.strikeCurveInto(strikeBuf, act, t, m.start or 0, m.when or 0, m.ready or 0, profile.mass)
+            local chainStep = m.chain or 0
+            local finisherMult = if (act == "Left" or act == "Right") and chainStep >= 3 then 1.24 else 1.0
+            local strike = M.strikeCurveInto(strikeBuf, act, t, m.start or 0, m.when or 0, m.ready or 0, profile.mass * finisherMult)
             local lead = if act == "Left" or act == "Pin" then -1 else 1
+            local reelAmt = if (m.reel or 0) > t then M.clamp((m.reel - t) / 0.3, 0, 1) else 0
+            local bladeEcho = if id == 2 and (act == "Left" or act == "Right") and not guarding
+                then M.bladeEchoCurve(t, m.when or 0, 0.14)
+                else 0
             local braced = guarding or act == "Pin" or act == "Gun" or act == "Burst" or act == "Pull"
 
             -- 4. Khóa bàn chân + Raycast địa hình (chỉ ở LOD 0)
@@ -432,19 +445,20 @@ local function rig(foe: boolean, id: number, tint: number?)
             local pelvis = F(0, pelvisY, 0) * A(pelvisPitch, hipYaw, swayRoll)
             pose.pelvis = pelvis
 
-            local targetTorsoYaw = lead * strike.torsoTwist + (m.aim or 0) * 0.34
+            local targetTorsoYaw = lead * (strike.torsoTwist * finisherMult - bladeEcho * 0.52) + (m.aim or 0) * 0.34
             local torsoYaw = M.springStep(torsoYawSpring, targetTorsoYaw, profile.torsoLag * 9, profile.damping, safeDt)
             local targetTorsoPitch = -0.10 * fwdVel
                 - (if dashing then 0.16 elseif venting then 0.20 elseif act == "Pull" then -0.18 else 0)
                 + hit * 0.22
+                + reelAmt * 0.28
                 + strike.recoil * 0.20
                 - fall * 0.35
             local torsoPitch = M.springStep(pitchSpring, targetTorsoPitch, profile.stiffness * 0.9, profile.damping, safeDt)
             local torso = pelvis * F(0, 4.9, 0) * A(torsoPitch, torsoYaw - hipYaw, -swayRoll * 0.32 - latVel * 0.06)
             pose.body = torso
 
-            local headPitch = (if venting then 0.18 else 0) + (if fall > 0 then -0.45 else 0) + hit * 0.15
-            pose.head = torso * F(0, 5.4, -0.25) * A(headPitch, (m.aim or 0) * 0.32, 0)
+            local headPitch = (if venting then 0.18 else 0) + (if fall > 0 then -0.45 else 0) + hit * 0.15 + reelAmt * 0.18
+            pose.head = torso * F(0, 5.4, -0.25) * A(headPitch, (m.aim or 0) * 0.32 + reelAmt * math.sin(t * 28) * 0.12, 0)
 
             -- 6. Giải IK chân 2 đoạn + góc bàn chân tự nhiên khi nhấc/đón đất + Piston cơ khí co giãn
             for _, i in ipairs(SIDES) do
@@ -477,7 +491,11 @@ local function rig(foe: boolean, id: number, tint: number?)
 
             for _, i in ipairs(SIDES) do
                 local isStrikeArm = (i == lead) or act == "Pin" or act == "Pull" or act == "Burst" or act == "Finish"
-                local armExt = if isStrikeArm then strike.extension else -strike.extension * 0.28
+                local echoArm = if i == -lead then bladeEcho else 0
+                local armExt = if isStrikeArm
+                    then strike.extension * finisherMult
+                    elseif echoArm > 0 then echoArm * 1.15
+                    else -strike.extension * 0.28
                 local recoilPull = if (i == 1 or act == "Burst") then strike.recoil else 0
                 local dmgDroop = if armDamaged and i == 1 and not isStrikeArm
                     then -0.34 + math.sin(t * 16) * 0.05
@@ -492,6 +510,7 @@ local function rig(foe: boolean, id: number, tint: number?)
                     - guardPush
                     - 0.52 * dashAmt
                     - 0.25 * ventAmt
+                    - 0.35 * reelAmt
                     + (if act == "Pin" then 0.25 elseif act == "Pull" then -0.20 * armExt else 0)
                     + dmgDroop
 
@@ -500,6 +519,8 @@ local function rig(foe: boolean, id: number, tint: number?)
                         0.15
                         + 0.22 * guardAmt
                         + 0.36 * ventAmt
+                        + 0.34 * reelAmt
+                        - 0.48 * echoArm
                         + (if act == "Burst" then 0.42 * math.max(0, 1 - armExt) else 0)
                         - (if act == "Pin" then 0.24 else 0)
                         + (if armDamaged and i == 1 then 0.18 else 0)
@@ -521,23 +542,49 @@ local function rig(foe: boolean, id: number, tint: number?)
                 pose["hand" .. i] = armCf * F(0, -5.1, 0) * A(elPitch, 0, elRoll)
             end
         else
-            -- QUÁI VẬT (Razorback, Venomjaw, Leviathan): quán tính, báo đòn, giáp vỡ & lộ lõi
+            -- QUÁI VẬT & BOSS (Razorback, Venomjaw, Leviathan): quán tính, báo đòn, Crush, chuyển pha gầm, trượt đà, nhảy né, giáp vỡ & lộ lõi
             local wind = if m.state == "Wind" then 1 else 0
+            local isCrush = wind > 0 and m.attack == "Crush"
             local dive = m.state == "Dive"
             local airborne = (m.air or 0) > t
             local stunned = (m.stun or 0) > t
             local limp = (m.limp or 0) > t
             local tailBroken = (m.tail or 0) > t
-            local coreOpened = (m.opened or 0) > t
+            local coreOpened = (m.opened or 0) > t or (isCrush and m.exposed == true)
+            local skidding = (m.skidUntil or 0) > t
+            local hopping = (m.hopUntil or 0) > t
+            local poiseHigh = (m.poiseMax or 0) > 0 and ((m.poise or 0) / math.max(1, m.poiseMax)) >= 0.75
 
-            -- Báo loại đòn trực tiếp qua đèn sống lưng/mắt quái vật để đọc nhanh trên màn hình nhỏ
+            -- Phát hiện chuyển pha Leviathan để kích hoạt hoạt ảnh gầm 1.4s
+            local curPhase = m.phase or 1
+            if id == 3 and curPhase > lastPhase then
+                roarUntil = t + 1.4
+            end
+            lastPhase = curPhase
+            local roaring = roarUntil > t
+
+            -- Báo loại đòn trực tiếp qua đèn sống lưng/mắt quái vật (đồng bộ 100% e.unblockable & Crush)
             local foeCol = accent
             local foeKey = "FoeBase"
             if m.hp <= 0 then
                 foeCol = colDead
                 foeKey = "FoeDead"
+            elseif roaring then
+                foeCol = colRoar
+                foeKey = "FoeRoar"
+            elseif isCrush then
+                if m.struck then
+                    foeCol = colOverdrive
+                    foeKey = "FoeCrushStruck"
+                elseif m.exposed then
+                    foeCol = colCoreOpen
+                    foeKey = "FoeCrushExp"
+                else
+                    foeCol = colWarnShock
+                    foeKey = "FoeCrush"
+                end
             elseif wind > 0 then
-                if m.attack == "Shock" then
+                if m.attack == "Shock" or m.unblockable == true then
                     foeCol = colWarnShock
                     foeKey = "FoeShock"
                 elseif m.attack == "Acid" then
@@ -550,12 +597,13 @@ local function rig(foe: boolean, id: number, tint: number?)
             end
             applyLights(foeCol, foeKey)
 
-            -- Phản ánh vỡ giáp từng bộ phận (plates[1..3]) trực tiếp lên mô hình 3D
+            -- Phản ánh vỡ giáp từng bộ phận (plates[1..3]) & lõi Crush/opened trực tiếp lên mô hình 3D
             local plates = m.plates
             local plateMask = (if plates and (plates[1] or 1) <= 0 then 1 else 0)
                 + (if plates and (plates[2] or 1) <= 0 then 2 else 0)
                 + (if plates and (plates[3] or 1) <= 0 then 4 else 0)
                 + (if coreOpened then 8 else 0)
+                + (if isCrush and m.struck then 16 else 0)
             if plateMask ~= lastPlateState then
                 lastPlateState = plateMask
                 for g = 1, 3 do
@@ -565,36 +613,52 @@ local function rig(foe: boolean, id: number, tint: number?)
                     end
                 end
                 for _, p in ipairs(chestCoreLit) do
-                    p.Color = if coreOpened then colCoreOpen else accent
+                    p.Color = if isCrush and m.struck then colOverdrive elseif coreOpened then colCoreOpen else accent
                 end
             end
 
+            local hopArc = if hopping then math.sin(M.clamp((m.hopUntil - t) / 0.2, 0, 1) * math.pi) * 3.4 else 0
+            local crushLift = if isCrush then 3.2 else 0
+            local roarLift = if roaring then 2.4 else 0
             local height = if dive
                 then -21
                 elseif m.hp <= 0 then 1.2
                 elseif airborne then 16.5 + math.sin(t * 9) * 1.1
-                else 8.0 + math.sin(t * 3) * 0.28 - wind * 1.35 - (if limp then 0.8 else 0)
+                else 8.0 + math.sin(t * 3) * 0.28 + hopArc + crushLift + roarLift - (if isCrush then 0 else wind * 1.35) - (if limp then 0.8 else 0) - (if skidding then 1.1 else 0)
 
             local spineTwist = hit * 0.42 * (if math.sin(t * 17) >= 0 then 1 else -1)
+                + (if skidding then 0.26 else 0)
             local bodyPitch = hit * 0.34
-                - 0.22 * wind
+                + (if isCrush then 0.36 elseif roaring then 0.32 else -0.22 * wind)
+                + (if skidding then -0.28 else 0)
                 + (if airborne then 0.48 elseif dive then -0.55 elseif stunned then -0.25 else 0)
             local bodyRoll = if stunned
                 then math.sin(t * 11) * 0.28
+                elseif skidding then 0.26
+                elseif roaring then math.sin(t * 22) * 0.08
                 elseif limp then 0.14 + math.sin(step) * 0.12
                 else math.sin(step) * 0.068
 
             local body = F(0, height, 0) * A(bodyPitch, spineTwist, bodyRoll)
             pose.body = body
+            local headShake = if poiseHigh then math.sin(t * 14) * 0.18 else 0
             pose.head = body
                 * F(0, 1, -9)
-                * A(0.42 * wind + 0.24 * hit - (if stunned then 0.32 else 0), 0.14 * math.sin(t) - spineTwist * 0.5, 0)
-            pose.jaw = pose.head * F(0, -2, 0) * A(-0.24 - 0.62 * wind - 0.2 * hit, 0, 0)
+                * A(
+                    (if roaring then 0.55 elseif isCrush then 0.35 else 0.42 * wind) + 0.24 * hit - (if stunned then 0.32 else 0),
+                    0.14 * math.sin(t) - spineTwist * 0.5 + headShake,
+                    0
+                )
+            pose.jaw = pose.head * F(0, -2, 0) * A(-0.24 - (if roaring then 0.85 else 0.62 * wind) - 0.2 * hit, 0, 0)
 
             local pawSwing = if limp then 0.32 else 0.55
             for _, i in ipairs(SIDES) do
                 for _, k in ipairs(SIDES) do
-                    local flail = if airborne then math.sin(t * 15 + i + k) * 0.75 else i * k * pawSwing * math.sin(step)
+                    local flail = if airborne
+                        then math.sin(t * 15 + i + k) * 0.75
+                        elseif isCrush and k == -1 then 1.15 -- Hai chi trước giơ cao chuẩn bị Nghiền
+                        elseif skidding then -0.55
+                        else i * k * pawSwing * math.sin(step)
                     pose["paw" .. i .. k] = body * F(i * 5, 0, k * 5.6) * A(flail, 0, 0)
                 end
             end
