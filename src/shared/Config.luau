@@ -134,7 +134,7 @@ C.foes = {
     },
     {
         name = "LEVIATHAN",
-        hp = 3400,
+        hp = 3800,
         speed = 14,
         damage = 56,
         color = 0xff487e,
@@ -169,7 +169,7 @@ C.boss = {
     scar = 0.5,
     roar = 1.4,
     ready = { 3.37, 3.04, 2.71 },
-    crush = { every = { 0, 3, 2 }, expose = 1.4, early = 0.6, stagger = 3, open = 6, bonus = 0.04 },
+    crush = { every = { 0, 3, 2 }, expose = 1.4, stagger = 3, open = 6, bonus = 0.04 },
 }
 C.left = { Guard = true, Dash = true, Left = true, Pin = true }
 C.right = { Right = true, Gun = true, Pull = true, Finish = true, Target = true }

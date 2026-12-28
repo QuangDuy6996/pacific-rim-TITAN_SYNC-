@@ -1,8 +1,9 @@
 --!strict
 -- Deterministic simulation. Coordinates are X,Z in studs, angles use forward = -Z.
-return function(C: any, R: any, Enemy: any)
+return function(C: any, R: any, Enemy: any, Boss: any)
     local B: any = {}
     local AI = Enemy(C)
+    local X = Boss(C)
     local T = C.tune
     local FT = T.fight
     local PUNCH: { [string]: boolean } = { Left = true, Right = true }
@@ -78,6 +79,7 @@ return function(C: any, R: any, Enemy: any)
             unblockable = false,
         }
         AI.init(s, s.enemy)
+        X.init(s.enemy)
         s.hazard = nil
         s.respawn = 0
         s.add = nil
@@ -211,7 +213,7 @@ return function(C: any, R: any, Enemy: any)
     end
     -- Returns true when the control effect applied. Bosses resist longer after each one.
     local function stun(e: any, t: number, d: number, force: boolean?): boolean
-        if e.immune > t and not force then
+        if X.locked(e) or (e.immune > t and not force) then
             return false
         end
         e.stun = math.max(e.stun, t + d)
@@ -226,7 +228,7 @@ return function(C: any, R: any, Enemy: any)
     -- Stagger meter. A full bar interrupts any wind-up, so aggression is a defence too.
     local function poise(s: any, e: any, amount: number)
         local t = s.t
-        if amount <= 0 or e.hp <= 0 or not e.poiseMax or e.stun > t then
+        if amount <= 0 or e.hp <= 0 or not e.poiseMax or e.stun > t or X.locked(e) then
             return
         end
         if e.immune > t then
@@ -345,7 +347,8 @@ return function(C: any, R: any, Enemy: any)
         end
         local ranged = k == "Gun" or k == "Burst"
         local d = dist(m, e)
-        if k == "Gun" and s.add and dist(m, s.add) < 110 then
+        -- An exposed core takes priority over reinforcements.
+        if k == "Gun" and s.add and dist(m, s.add) < 110 and not (X.locked(e) and e.exposed) then
             s.add.hp -= 52
             s.add.hit = t
             m.impact = t
@@ -379,8 +382,9 @@ return function(C: any, R: any, Enemy: any)
         elseif k == "Pull" and m.countered then
             combo = 3
             m.counter = 0
-            e.air = t + 1.3
-            stun(e, t, 1.35)
+            if stun(e, t, 1.35) then
+                e.air = t + 1.3
+            end
         elseif e.air > t and not ranged then
             combo = 4
             e.air = 0
@@ -479,13 +483,8 @@ return function(C: any, R: any, Enemy: any)
         end
         local hit = (FT.poise[k] or 0) * (if finisher then 2.1 else 1) * (if combo > 0 then 1.5 else 1)
         poise(s, e, hit * math.min(power, 1.25))
-        if e.kind == 3 then
-            while e.phase < 3 and e.hp <= e.max * (if e.phase == 1 then 0.70 else 0.35) do
-                e.phase += 1
-                e.plates = { 170, 130, 130 }
-                note(s, "LEVIATHAN   //   PHA 0" .. e.phase)
-            end
-        end
+        X.hit(s, e, k, note)
+        X.phase(s, e, note)
     end
     function B.act(s: any, i: number, id: number, seat: string, k: string, spec: number, token: number?, dir: number?): string
         if s.status ~= "Play" then
@@ -735,7 +734,8 @@ return function(C: any, R: any, Enemy: any)
         if e.state == "Chase" or e.state == "Recover" then
             local name, a = AI.drive(s, e, dt, rng)
             if name then
-                AI.wind(s, e, name, a)
+                AI.wind(s, e, if X.due(e) then "Crush" else name, a)
+                X.wound(s, e, note)
             end
             return
         end
@@ -744,7 +744,12 @@ return function(C: any, R: any, Enemy: any)
             e.x = e.ax + (e.tx - e.ax) * fwd * 0.78
             e.z = e.az + (e.tz - e.az) * fwd * 0.78
         end
+        X.tick(s, e, note)
         if t < e.untilAt then
+            return
+        end
+        if X.resolve(s, e, note) then
+            X.phase(s, e, note)
             return
         end
         if e.attack == "Dive" then
@@ -767,7 +772,7 @@ return function(C: any, R: any, Enemy: any)
             e.state = "Recover"
             e.untilAt = t + 1.35
         end
-        e.ready = t + 3.7 - e.phase * 0.33
+        e.ready = t + (if e.kind == 3 then C.boss.ready[e.phase] else 3.7 - e.phase * 0.33)
         if e.phase == 3 then
             e.opened = t + 2.8
         end
@@ -998,6 +1003,8 @@ return function(C: any, R: any, Enemy: any)
         if e.poise > 0 and t - e.poiseAt > FT.poiseDelay then
             e.poise = math.max(0, e.poise - FT.poiseRegen * dt)
         end
+        -- The rail cannon can cross a phase line without an arm strike.
+        X.phase(s, e, note)
         if e.hp <= 0 then
             wave(s)
         else

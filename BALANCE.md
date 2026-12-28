@@ -25,3 +25,9 @@ Với 10.000 DAU, seed 17, điều kiện thường ngày 90, kịch bản tiêu
 - Né nhảy: chỉ phản ứng với cú đấm đã hiện 0,2 giây, tối đa một lần mỗi 5 giây, tỷ lệ tăng nhẹ nếu người chơi đấm lặp. Ghìm và đấm thứ hai trong chuỗi khó né.
 - Dưới 30% HP quái thường lùi một lần trong 2 giây. Bị kéo chạy quá 2,5 giây thì tăng tốc, quá 5 giây không đánh được thì húc từ xa.
 - Quái mở đầu và phòng tập không né, không lùi, chỉ dùng đòn cơ bản để giữ bài học đỡ.
+
+## Boss Leviathan • Kẻ Gác Khe Nứt (Config.boss)
+- Ba pha ở 100%, 70%, 35%. Đổi pha: gầm 1,4 giây, hủy đòn đang vung. Giáp mọc lại, bộ phận đã phá chỉ còn một nửa.
+- Khe Nứt Nghiền từ pha 2 (mỗi đòn thứ ba, pha 3 mỗi đòn thứ hai). Báo trước 2,8 giây, lõi lộ 1,4 giây cuối. Ghìm, parry và poise không cắt được.
+- Phá đòn: bắn pháo, đấm phải hoặc Burst trúng lõi đang lộ, đồng thời có khiên trong vòng nổ. Thưởng: hủy đòn, choáng 3 giây, mở lõi 6 giây, trừ 4% HP. Dual bắt buộc hai ghế. Solo bấm Q và E. Đi ra khỏi vòng là phương án an toàn, không có thưởng.
+- HP gốc 3400 → 3800 để bù giáp mọc yếu và thưởng phá đòn. Trận của bot mô phỏng 417–642 giây, vẫn dưới mục tiêu 600–900 giây của MASTER_PROMPT (trước đợt này là 490–685).

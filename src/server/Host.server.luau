@@ -8,7 +8,7 @@ end
 local RS = game:GetService("ReplicatedStorage")
 local C = require(RS.Titan.Config)
 local R = require(script.Parent.Reactor)(C)
-local B = require(script.Parent.Battle)(C, R, require(script.Parent.Enemy))
+local B = require(script.Parent.Battle)(C, R, require(script.Parent.Enemy), require(script.Parent.Boss))
 local I = require(script.Parent.Inventory)
 local P = require(script.Parent.Profiles)
 local O = require(script.Parent.Operations)

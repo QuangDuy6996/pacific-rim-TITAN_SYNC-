@@ -35,3 +35,14 @@ Mục 07. Tái hiện lỗi quá nhiệt ở giây 12,9 kéo dài cơ hội đã
 - Cần Codex lưu ý: Battle nhận thêm tham số Enemy; một dòng trong Host.server.luau và phần require của tests/sim, squad, combat đổi theo. Giao thức Command/Frame và client không đổi.
 - Đã sửa khi kiểm thử: quái sát tường đổi hướng mỗi tick nên rung tại chỗ.
 - tools/build.py đạt. Chi phí bước mô phỏng đo bằng CLI khoảng 5 µs mỗi trận 4 máy, chưa đo trong Studio. Mỗi trận hiện chỉ có một quái chính và một viện binh.
+
+## Claude • Phần C boss • 28/12/2026
+- Tệp: src/server/Boss.luau (mới), Battle.luau, Config.luau, Host.server.luau (một dòng), tests/boss.luau (mới), tools/build.py.
+- tools/build.py đạt, gồm Lune trước và sau tạo cảnh. tests/boss.luau: ba pha, giáp, nhịp Nghiền, hai ghế, Solo, hai máy chia việc, sáu khung Solo thắng boss mà không phá đòn (307–399 giây riêng boss).
+- Chưa thử Studio, chưa thử người thật.
+
+### Còn dở và bước tiếp theo
+1. Studio: nhìn vòng báo và thông báo của Nghiền, thử Q/E hai ghế với độ trễ, cảm giác cú né nhảy của quái (client đang nội suy vị trí, chưa có hoạt ảnh riêng).
+2. Gemini: tên đòn mới Gore, Lash, Slam, Crush đang hiện nguyên tên tiếng Anh. Crush nên có chỉ dẫn hai tay riêng trên HUD, có thể đọc e.attack == "Crush" và e.exposed.
+3. Cân bằng thời lượng trận sau khi có dữ liệu người chơi.
+4. Khi gộp với ai/gemini: xung đột dự kiến ở build/TitanSync.rbxlx, reports/tests.txt, PROGRESS.md. Giữ cả hai phần tài liệu rồi chạy lại tools/build.py. Thêm tests/hud_ui.luau vào danh sách test.
