@@ -17,3 +17,6 @@ Mục 07. Tái hiện lỗi quá nhiệt ở giây 12,9 kéo dài cơ hội đã
 2. G/C/Y và nút cảm ứng dùng Hold, Release, Drop. HUD hiển thị hướng, thời gian giữ và hậu quả. tools/build.py đạt, 15 script khớp. Chờ Studio.
 3. Studio đã khởi chạy Server và hai client. Lần đầu lỗi ký tự xuống dòng trong script QA. Đã sửa và thêm luau-compile cho Host/Play QA. Ẩn HUD tới frame đầu. Khóa Repair/Skill khi làm mát. Build và test regression đạt.
 4. Lần chạy lại Studio thành công cả hai ghế, reports/dual-studio.txt. Bổ sung test mất focus, chết, ghế phải tiếp quản, chạy lại build đạt 15 script. Claude Code từ chối hai lần do hết phiên, chưa có review. Cần thử thao tác tay hai người.
+
+## Alpha 0.1.4
+1. Tái hiện bằng Lune trên 9d2c8f5. Nhả G giữa PlayerRemoving và Heartbeat vẫn bị xử lý theo ghế Left, làm mất lần nhả hợp lệ. Claude Code từ chối xác thực do hết phiên.
