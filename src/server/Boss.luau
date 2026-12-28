@@ -17,9 +17,15 @@ return function(C: any)
         return e.kind == 3 and e.state == "Wind" and e.attack == "Crush"
     end
 
-    function X.due(e: any): boolean
-        if e.kind ~= 3 then
+    function X.due(s: any, e: any): boolean
+        if e.kind ~= 3 or s.crisis > s.t then
             return false
+        end
+        -- Never demand the counter while a squad mate is down and waiting for rescue.
+        for _, m in ipairs(s.mechs :: { any }) do
+            if m.hp <= 0 and m.revive > s.t then
+                return false
+            end
         end
         local every = K.crush.every[e.phase]
         return every > 0 and e.since >= every - 1

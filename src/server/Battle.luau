@@ -471,6 +471,15 @@ return function(C: any, R: any, Enemy: any, Boss: any)
                 end
             end
         end
+        if combo == 4 then
+            local add = s.add
+            if add and dist(add, e) <= FT.shockRadius then
+                add.hp -= FT.shockDamage
+                add.hit = t
+                st.damage += math.min(FT.shockDamage, add.hp + FT.shockDamage)
+            end
+            poise(s, e, FT.shockPoise)
+        end
         local dealt = math.min(e.hp, math.floor(damage * power))
         st.damage += dealt
         e.hp -= dealt
@@ -734,7 +743,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
         if e.state == "Chase" or e.state == "Recover" then
             local name, a = AI.drive(s, e, dt, rng)
             if name then
-                AI.wind(s, e, if X.due(e) then "Crush" else name, a)
+                AI.wind(s, e, if X.due(s, e) then "Crush" else name, a)
                 X.wound(s, e, note)
             end
             return
@@ -760,10 +769,14 @@ return function(C: any, R: any, Enemy: any, Boss: any)
             s.hazard = { x = e.tx, z = e.tz, expire = t + 5 }
         end
         local spec = C.attacks[e.attack]
+        local landed = false
         for _, m in ipairs(s.mechs :: { any }) do
             if (m.x - e.tx) ^ 2 + (m.z - e.tz) ^ 2 <= e.radius ^ 2 then
-                if hurt(s, m, f.damage * spec.power * T.foeDamage, not spec.unblockable) == "dodge" then
+                local result = hurt(s, m, f.damage * spec.power * T.foeDamage, not spec.unblockable)
+                if result == "dodge" then
                     dodged(s, m)
+                elseif result ~= "none" then
+                    landed = true
                 end
             end
         end
@@ -771,6 +784,12 @@ return function(C: any, R: any, Enemy: any, Boss: any)
         if e.state ~= "Stun" then
             e.state = "Recover"
             e.untilAt = t + 1.35
+        end
+        -- A Razorback that charges into empty ground slides and is open to punishment.
+        if e.kind == 1 and e.attack == "Rush" and not landed and e.state == "Recover" then
+            e.skidUntil = t + T.ai.skid
+            e.untilAt = e.skidUntil
+            note(s, "RAZORBACK TRƯỢT ĐÀ  /  Phản công")
         end
         e.ready = t + (if e.kind == 3 then C.boss.ready[e.phase] else 3.7 - e.phase * 0.33)
         if e.phase == 3 then

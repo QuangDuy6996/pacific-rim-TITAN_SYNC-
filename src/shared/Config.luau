@@ -231,6 +231,10 @@ C.tune = {
         stagger = 1.6,
         bossStagger = 2.2,
         sac = 70,
+        -- Aerial Punisher shakes the ground around the impact.
+        shockRadius = 45,
+        shockDamage = 90,
+        shockPoise = 40,
     },
     -- Enemy behaviour. Reaction times are measured from the visible wind-up, never from input.
     ai = {
@@ -257,6 +261,7 @@ C.tune = {
         repeatPenalty = 0.35,
         strafe = 0.45,
         stuckReset = 5,
+        skid = 2.4,
     },
 }
 function C.costOf(kit: number): number

@@ -289,3 +289,19 @@ do
     assert(B.act(B.new({ { frame = 1, kit = 0 } }, 1, 1), 1, 9, "Left", "Gun", 1) == "Sai ghế")
     print("PASS Solo and Dual produce identical outcomes for identical intents", a[1], a[2])
 end
+
+-- Aerial Punisher shakes the ground: nearby reinforcements are hurt, distant ones are not.
+do
+    local function slam(offset)
+        local s, m, e = arena()
+        e.air = 10
+        s.add = { x = e.x + offset, z = e.z, hp = 200, expires = 1e9, step = 0, yaw = 0, hit = 0, air = 0, stun = 0, kind = 1, state = "Chase" }
+        B.act(s, 1, 1, "Solo", "Right", 1)
+        untilFree(s, m)
+        assert(s.stats[1].combo == 1)
+        return s.add.hp
+    end
+    assert(slam(20) == 200 - FT.shockDamage)
+    assert(slam(FT.shockRadius + 30) == 200)
+    print("PASS Aerial Punisher shockwave reaches only nearby foes")
+end

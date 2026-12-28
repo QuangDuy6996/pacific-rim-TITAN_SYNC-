@@ -261,6 +261,10 @@ C.tune = {
         stagger = 1.6,
         bossStagger = 2.2,
         sac = 70,
+        -- Aerial Punisher shakes the ground around the impact.
+        shockRadius = 45,
+        shockDamage = 90,
+        shockPoise = 40,
     },
     -- Enemy behaviour. Reaction times are measured from the visible wind-up, never from input.
     ai = {
@@ -287,6 +291,7 @@ C.tune = {
         repeatPenalty = 0.35,
         strafe = 0.45,
         stuckReset = 5,
+        skid = 2.4,
     },
 }
 function C.costOf(kit: number): number
@@ -791,6 +796,15 @@ return function(C: any, R: any, Enemy: any, Boss: any)
                 end
             end
         end
+        if combo == 4 then
+            local add = s.add
+            if add and dist(add, e) <= FT.shockRadius then
+                add.hp -= FT.shockDamage
+                add.hit = t
+                st.damage += math.min(FT.shockDamage, add.hp + FT.shockDamage)
+            end
+            poise(s, e, FT.shockPoise)
+        end
         local dealt = math.min(e.hp, math.floor(damage * power))
         st.damage += dealt
         e.hp -= dealt
@@ -1054,7 +1068,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
         if e.state == "Chase" or e.state == "Recover" then
             local name, a = AI.drive(s, e, dt, rng)
             if name then
-                AI.wind(s, e, if X.due(e) then "Crush" else name, a)
+                AI.wind(s, e, if X.due(s, e) then "Crush" else name, a)
                 X.wound(s, e, note)
             end
             return
@@ -1080,10 +1094,14 @@ return function(C: any, R: any, Enemy: any, Boss: any)
             s.hazard = { x = e.tx, z = e.tz, expire = t + 5 }
         end
         local spec = C.attacks[e.attack]
+        local landed = false
         for _, m in ipairs(s.mechs :: { any }) do
             if (m.x - e.tx) ^ 2 + (m.z - e.tz) ^ 2 <= e.radius ^ 2 then
-                if hurt(s, m, f.damage * spec.power * T.foeDamage, not spec.unblockable) == "dodge" then
+                local result = hurt(s, m, f.damage * spec.power * T.foeDamage, not spec.unblockable)
+                if result == "dodge" then
                     dodged(s, m)
+                elseif result ~= "none" then
+                    landed = true
                 end
             end
         end
@@ -1091,6 +1109,12 @@ return function(C: any, R: any, Enemy: any, Boss: any)
         if e.state ~= "Stun" then
             e.state = "Recover"
             e.untilAt = t + 1.35
+        end
+        -- A Razorback that charges into empty ground slides and is open to punishment.
+        if e.kind == 1 and e.attack == "Rush" and not landed and e.state == "Recover" then
+            e.skidUntil = t + T.ai.skid
+            e.untilAt = e.skidUntil
+            note(s, "RAZORBACK TRƯỢT ĐÀ  /  Phản công")
         end
         e.ready = t + (if e.kind == 3 then C.boss.ready[e.phase] else 3.7 - e.phase * 0.33)
         if e.phase == 3 then
@@ -1367,9 +1391,15 @@ return function(C: any)
         return e.kind == 3 and e.state == "Wind" and e.attack == "Crush"
     end
 
-    function X.due(e: any): boolean
-        if e.kind ~= 3 then
+    function X.due(s: any, e: any): boolean
+        if e.kind ~= 3 or s.crisis > s.t then
             return false
+        end
+        -- Never demand the counter while a squad mate is down and waiting for rescue.
+        for _, m in ipairs(s.mechs :: { any }) do
+            if m.hp <= 0 and m.revive > s.t then
+                return false
+            end
         end
         local every = K.crush.every[e.phase]
         return every > 0 and e.since >= every - 1
@@ -1514,6 +1544,7 @@ return function(C: any)
         e.retreated = false
         e.shockAt = 0
         e.lastAttack = s.t
+        e.skidUntil = 0
     end
 
     -- Re-scored a few times a second: threat drawn by damage, distance and wounded chassis.
@@ -1645,6 +1676,13 @@ return function(C: any)
             return nil, nil
         end
         e.habit = math.max(0, e.habit - A.habitDecay * dt)
+        if t < e.skidUntil then
+            -- Sliding past a missed charge: no steering, no new attack.
+            if t >= e.untilAt then
+                e.state = "Chase"
+            end
+            return nil, a
+        end
         if t < e.hopUntil then
             move(e, e.hx * dt, e.hz * dt)
             return nil, a

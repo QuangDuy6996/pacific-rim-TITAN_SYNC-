@@ -199,3 +199,28 @@ do
     assert(each < 0.0005, "step too slow: " .. each)
     print(string.format("PASS step cost %.1f us per foe (CLI, not Studio)", each * 1e6))
 end
+
+do
+    local function charge(dodge)
+        local s, m, e = arena(1, 6, 1)
+        m.x, m.z, e.x, e.z = 0, 30, 0, 0
+        e.ready, e.lastAttack = s.t, s.t
+        AI.wind(s, e, "Rush", m)
+        e.ready = 1e9
+        if dodge then
+            m.x = 90
+        end
+        tick(s, math.ceil(C.attacks.Rush.wind / DT) + 2)
+        return s, m, e
+    end
+    local s, m, e = charge(true)
+    assert(e.state == "Recover" and e.skidUntil > s.t + 2, "a missed charge should skid")
+    local x, z = e.x, e.z
+    tick(s, 45)
+    assert(e.x == x and e.z == z, "a skidding foe cannot steer")
+    tick(s, 45)
+    assert(e.state == "Chase")
+    local _, _, hit = charge(false)
+    assert(hit.skidUntil == 0, "a charge that connects does not skid")
+    print("PASS Razorback skids only after a missed charge")
+end

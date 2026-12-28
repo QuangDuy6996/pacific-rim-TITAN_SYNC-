@@ -232,3 +232,22 @@ for frame = 1, #C.frames do
     assert(s.status == "Win" and phases[1] and phases[2] and phases[3], "Solo frame " .. frame .. " " .. s.tip .. " core " .. s.core .. " t " .. s.t)
     print("PASS Solo boss clear without counter", frame, math.floor(s.t), math.floor(m.hp))
 end
+
+do
+    local function choose(prepare)
+        local s, m, e = arena(2)
+        e.phase, e.since, e.ready, e.lastAttack = 2, 2, s.t, s.t
+        prepare(s)
+        tick(s, 1)
+        return e.attack
+    end
+    assert(choose(function() end) == "Crush")
+    assert(choose(function(s)
+        s.crisis = 20
+    end) ~= "Crush", "no forced counter during a power failure")
+    assert(choose(function(s)
+        s.mechs[2].hp = 0
+        s.mechs[2].revive = 15
+    end) ~= "Crush", "no forced counter while a mate awaits rescue")
+    print("PASS Crush waits for crises and rescues to clear")
+end

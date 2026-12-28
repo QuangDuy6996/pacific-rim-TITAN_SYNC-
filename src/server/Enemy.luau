@@ -39,6 +39,7 @@ return function(C: any)
         e.retreated = false
         e.shockAt = 0
         e.lastAttack = s.t
+        e.skidUntil = 0
     end
 
     -- Re-scored a few times a second: threat drawn by damage, distance and wounded chassis.
@@ -170,6 +171,13 @@ return function(C: any)
             return nil, nil
         end
         e.habit = math.max(0, e.habit - A.habitDecay * dt)
+        if t < e.skidUntil then
+            -- Sliding past a missed charge: no steering, no new attack.
+            if t >= e.untilAt then
+                e.state = "Chase"
+            end
+            return nil, a
+        end
         if t < e.hopUntil then
             move(e, e.hx * dt, e.hz * dt)
             return nil, a
