@@ -121,13 +121,14 @@ case("shoves during a charge wind-up are not undone", function()
     beside(m, e, 20)
     e.state, e.attack, e.untilAt, e.duration = "Wind", "Rush", s.t + 3, 3
     e.ax, e.az, e.tx, e.tz, e.radius = e.x, e.z, m.x, m.z, 23
-    local z = e.z
+    m.x, m.z = e.x - 14, e.z + 14
+    local x, z = e.x, e.z
     solo(s, "Right")
     run(s, 0.5)
-    local moved = z - e.z
-    assert(moved > 1, "foe snapped back, moved " .. moved)
+    local side, back = e.x - x, z - e.z
+    assert(side > 1 and back > 1, "foe snapped back, moved " .. side .. " " .. back)
     run(s, 1)
-    assert(math.abs(z - e.z - moved) < 1e-6, "shove undone later")
+    assert(math.abs(e.x - x - side) < 1e-6 and math.abs(z - e.z - back) < 1e-6, "shove undone later")
 end)
 case("point-blank Pull never pushes away", function()
     local s, m, e = match()

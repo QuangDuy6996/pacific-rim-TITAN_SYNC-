@@ -97,6 +97,13 @@ do
     assert(not s.pins[4] and lost == 75 and e.stun > s.t + 1, "charge ignored the pylon")
     run(s, 0.5)
     assert(e.hp > 0)
+    -- A pylon already broken gives nothing the second time.
+    s.pins, e.stun, e.immune, e.skidUntil = { false, false, false, false }, 0, 0, 0
+    e.x, e.z, e.ax, e.az = 62, 0, 62, 0
+    e.state, e.attack, e.untilAt, e.tx, e.tz = "Wind", "Rush", s.t + 0.3, 62, 60
+    local left = e.hp
+    run(s, 0.4)
+    assert(e.hp == left and e.skidUntil > s.t, "broken pylon paid again")
     s, e, lost = charge(1, false)
     assert(s.pins[4] and lost == 0, "a charge that connects stops at the pilot")
     s, e, lost = charge(1, true, 0)
