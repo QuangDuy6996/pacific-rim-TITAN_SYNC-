@@ -30,6 +30,8 @@ export type State = {
     back: boolean, -- legs walk backwards instead of turning past a right angle
     legYaw: number, -- hips relative to the torso
     ahead: number, -- 1 walking forwards, 0 sideways, -1 backwards
+    stagger: number, -- standing: how far the foot that took the braking stays ahead of its hip, studs
+    brake: number, -- which foot that is
     dirX: number,
     dirZ: number,
     lastX: number,
@@ -80,7 +82,7 @@ return function(M: any)
     function Gait.new(): State
         return {
             ready = false, phase = 0, speed = 0, pace = 0, moving = false, air = false, back = false,
-            legYaw = 0, ahead = 1, dirX = 0, dirZ = -1, lastX = 0, lastZ = 0,
+            legYaw = 0, ahead = 1, stagger = 0, brake = 1, dirX = 0, dirZ = -1, lastX = 0, lastZ = 0,
             falls = 0, fallX = 0, fallZ = 0, fallSide = 1, fallPower = 0,
             feet = { [-1] = foot(-1), [1] = foot(1) },
         }
@@ -137,6 +139,7 @@ return function(M: any)
         g.ready = true
         g.moving, g.air, g.back = false, false, false
         g.speed, g.pace, g.legYaw, g.ahead = 0, 0, 0, 1
+        g.stagger = 0
         g.lastX, g.lastZ = x, z
         for _, side in ipairs(SIDES) do
             local f = g.feet[side]
@@ -230,8 +233,18 @@ return function(M: any)
             end
         end
 
+        if g.moving or g.air or hold then
+            g.stagger = 0
+        elseif was and g.ahead > 0.7 then
+            -- Coming to a stop: the leading foot has taken the weight and stays, the other one closes up behind it.
+            local bl = (left.x - x) * fx + (left.z - z) * fz
+            local br = (right.x - x) * fx + (right.z - z) * fz
+            g.brake = if br > bl then 1 else -1
+            g.stagger = M.clamp(math.max(bl, br), 0, 4.4 * set.size)
+        end
         for _, side in ipairs(SIDES) do
             local f = g.feet[side]
+            local stand = side * wide * 1.4 + g.stagger * (if side == g.brake then 1 else -0.45)
             local other = if side < 0 then right else left
             local hipX = x + rx * side * spread
             local hipZ = z + rz * side * spread
@@ -261,7 +274,7 @@ return function(M: any)
                     -- A step of its own: settling after a stop, turning on the spot, catching up.
                     local due = f.timer + step / f.span
                     f.timer = math.min(1, due)
-                    local lead = if g.moving then own * 0.7 + speed * f.span * (1 - due) else side * wide * 1.4
+                    local lead = if g.moving then own * 0.7 + speed * f.span * (1 - due) else stand
                     local ax = if g.moving then g.dirX else fx
                     local az = if g.moving then g.dirZ else fz
                     carry(f, hipX + ax * lead, hipZ + az * lead, heading, f.timer, set.lift * (if g.moving then 0.7 else 0.42))
@@ -301,10 +314,12 @@ return function(M: any)
                     startTimer(f, 0.24)
                 elseif not hold and other.planted then
                     -- Standing: step into place only when the stance is really off, one foot at a time.
-                    local ax = side * wide * 1.4
-                    local ex, ez = hipX + fx * ax - f.x, hipZ + fz * ax - f.z
+                    local ex, ez = hipX + fx * stand - f.x, hipZ + fz * stand - f.z
                     local off = math.sqrt(ex * ex + ez * ez)
                     local twist = math.abs(M.wrapAngle(heading - f.yaw))
+                    if twist > 0.34 then
+                        g.stagger = 0 -- turning on the spot brings the feet back under the hips
+                    end
                     if off > 0.7 * set.size or twist > 0.34 then
                         -- Quicker steps when the chassis swings round, so the legs never tangle.
                         startTimer(f, M.clamp(0.34 - twist * 0.16, 0.16, 0.3))

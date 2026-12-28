@@ -322,6 +322,7 @@ local function rig(foe: boolean, id: number, tint: number?)
     local ankleZ: { [number]: number } = { [-1] = 0, [1] = 0 }
     -- Read by Play: where the chassis is drawn, its footfalls, and whether the camera sits inside it.
     local self: any = { root = root, key = id, lights = lit, gait = gait, x = 0, z = 0, yaw = 0, inside = false, hero = fit ~= nil, size = S }
+    local strikeYaw = 0
     local strikeBuf: M.StrikeSample = {
         phase = 0,
         extension = 0,
@@ -524,8 +525,11 @@ local function rig(foe: boolean, id: number, tint: number?)
             local spine = F(sway * hipCos, pelvisY, sway * hipSin) * A(pelvisPitch, 0, swayRoll)
             pose.pelvis = spine * A(0, hipYaw - gait.legYaw, 0)
 
-            local targetTorsoYaw = lead * (strike.torsoTwist * finisherMult - bladeEcho * 0.52) + (m.aim or 0) * 0.34 - walk * math.sin(step) * 0.04 * gait.ahead
-            local torsoYaw = M.springStep(torsoYawSpring, targetTorsoYaw, profile.torsoLag * 9, profile.damping, safeDt)
+            -- The blow's own curve already lets the chest follow the hips. Through the soft spring as well it came a
+            -- third of a second after the hit, so it only gets enough smoothing to survive a blow that is broken off.
+            strikeYaw += (lead * (strike.torsoTwist * finisherMult - bladeEcho * 0.52) - strikeYaw) * (1 - math.exp(-40 * safeDt))
+            local targetTorsoYaw = (m.aim or 0) * 0.34 - walk * math.sin(step) * 0.04 * gait.ahead
+            local torsoYaw = M.springStep(torsoYawSpring, targetTorsoYaw, profile.torsoLag * 9, profile.damping, safeDt) + strikeYaw
             local targetTorsoPitch = -0.10 * fwdVel
                 + lag * 1.25
                 - (if dashing then 0.18 elseif venting then 0.20 elseif act == "Pull" then -0.18 else 0)
