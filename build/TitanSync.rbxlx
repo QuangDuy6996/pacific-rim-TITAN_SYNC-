@@ -6161,15 +6161,16 @@ local function make(callback: any, beginHold: any, keyStore: any?)
     threatArrow.ZIndex = 5
 
     local marks: { TextLabel } = {}
-    for i, v in ipairs({ "•", "•", "•", "•", "✚", "P", "!", "▰", "◆", "×", "▲" }) do
+    for i, v in ipairs({ "•", "•", "•", "•", "✚", "P", "!", "▰", "◆", "×", "▲", "■", "■", "■", "■" }) do
         local mcol = if i == 11
             then col.light
             elseif i == 9 or i == 10 then col.red
+            elseif i >= 12 then col.amber
             elseif i == 7 or i == 8 then col.amber
             elseif i == 5 or i == 6 then col.emerald
             else col.cyan
-        marks[i] = label(chart, 0, 0, 22, 22, v, if i == 11 then 17 else 18, mcol, "center")
-        marks[i].ZIndex = if i >= 9 then 4 else 3
+        marks[i] = label(chart, 0, 0, 22, 22, v, if i >= 12 then 13 elseif i == 11 then 17 else 18, mcol, "center")
+        marks[i].ZIndex = if i >= 9 and i <= 11 then 4 else 3
     end
     local function mark(i: number, x: number, z: number, on: boolean)
         marks[i].Visible = on
@@ -6257,33 +6258,35 @@ local function make(callback: any, beginHold: any, keyStore: any?)
         main[j] = mb
     end
 
-    -- Bảng Lệnh nhanh (TAB / D-Pad Up)
+    -- Bảng Lệnh nhanh (TAB / D-Pad Up) — nhãn động theo ánh xạ phím thực & thiết bị
     local menu = panel(hud, 330, 198, 620, 326, col.cyan, 0.05, 10, "top")
     local menuClose = button(menu, 582, 6, 30, 24, "✕", "Menu", 0, "ghost")
     menuClose.TextSize = 12
     menuClose.ZIndex = 4
     local actions = {
-        { "Đấm trái", "Left" },
-        { "Đấm phải", "Right" },
-        { "Đỡ [Q]", "Guard" },
-        { "Lướt [Shift]", "Dash" },
-        { "Ghìm [F]", "Pin" },
-        { "Kéo [F]", "Pull" },
-        { "Pháo [E]", "Gun" },
-        { "Kết liễu [R]", "Finish" },
-        { "Tản nhiệt [X]", "Vent" },
-        { "Sửa [H]", "Repair" },
-        { "Kỹ năng [K]", "Skill" },
-        { "Đổi đích [B]", "Target" },
-        { "Overdrive [C]", "Drive" },
-        { "Khẩn cấp [G]", "Emergency" },
-        { "Burst [J]", "Burst" },
-        { "Pháo ray [Y]", "Cannon" },
-        { "Liên lạc [Z]", "Ping" },
-        { "Chậm [T]", "Slow" },
-        { "Buồng lái [V]", "Cockpit" },
-        { "Về sảnh", "Home" },
+        { "Đấm trái", "L-Punch", "Left", false },
+        { "Đấm phải", "R-Punch", "Right", false },
+        { "Đỡ", "Guard", "Guard", true },
+        { "Lướt", "Dash", "Dash", true },
+        { "Ghìm", "Pin", "Pin", true },
+        { "Kéo", "Pull", "Pull", true },
+        { "Pháo", "Cannon", "Gun", true },
+        { "Kết liễu", "Finish", "Finish", true },
+        { "Tản nhiệt", "Vent", "Vent", true },
+        { "Sửa", "Repair", "Repair", true },
+        { "Kỹ năng", "Skill", "Skill", true },
+        { "Đổi đích", "Target", "Target", true },
+        { "Overdrive", "Overdrive", "Drive", true },
+        { "Khẩn cấp", "Emergency", "Emergency", true },
+        { "Burst", "Burst", "Burst", true },
+        { "Pháo ray", "Railgun", "Cannon", true },
+        { "Liên lạc", "Ping", "Ping", true },
+        { "Chậm", "Slow-Mo", "Slow", true },
+        { "Buồng lái", "Cockpit", "Cockpit", true },
+        { "Về sảnh", "Hangar", "Home", false },
     }
+    ui.menuActions = actions
+    ui.menuBtns = {}
     for j, a in ipairs(actions) do
         local ab = button(
             menu,
@@ -6292,11 +6295,12 @@ local function make(callback: any, beginHold: any, keyStore: any?)
             142,
             44,
             a[1],
-            a[2],
+            a[3],
             0,
-            if a[2] == "Home" then "danger" else "secondary"
+            if a[3] == "Home" then "danger" else "secondary"
         )
         ab.TextSize = 13
+        ui.menuBtns[j] = ab
     end
     -- Dải chỉnh nhanh trong menu chiến đấu (gồm nút mở Đổi phím & Trợ năng)
     local mFxBtn = button(menu, 14, 276, 144, 36, T("fxOn"), "UiFx", 0, "ghost")
@@ -6523,12 +6527,18 @@ local function make(callback: any, beginHold: any, keyStore: any?)
             ui.settingsNote
         )
 
+        local padNow = UIS.TouchEnabled and not UIS.KeyboardEnabled
+        local devNow = if padNow then "touch" elseif UIS.GamepadEnabled then "gamepad" else "pc"
+
         options.Visible = not state.photo and not state.watch
         langBtn.Visible = options.Visible
         fpsBox.Visible = options.Visible
-        setText(options, if state.lite then T("liteLabel") else T("cinemaLabel"))
+        local liteText = if devNow == "pc"
+            then TF(if state.lite then "liteLabel" else "cinemaLabel", boundKey("Lite"))
+            else T(if state.lite then "litePlain" else "cinemaPlain")
+        setText(options, liteText)
         setText(langBtn, T("langBtn"))
-        setText(back, T("backPhoto"))
+        setText(back, if devNow == "pc" then T("backPhoto") .. "  /  " .. boundKey("Cockpit") else T("backPhoto"))
 
         -- Cập nhật nhãn đa ngôn ngữ các nút tùy chọn (có dirty-check)
         local fxText = if ui.reduceFx then T("fxOff") else T("fxOn")
@@ -6551,7 +6561,7 @@ local function make(callback: any, beginHold: any, keyStore: any?)
             lobbyTitle.Text = T("title")
             presetBtn.Text = T("presetBtn")
             setText(bagBtn, T("bagBtn"))
-            setText(photoBtn, T("photoBtn"))
+            setText(photoBtn, if devNow == "pc" then T("photoBtn") .. " / " .. boundKey("Cockpit") else T("photoBtn"))
             setText(codexBtn, T("codexBtn"))
             setText(settingsBtn, T("settingsBtn"))
             profileTitle.Text = T("profileTitle")
@@ -6678,6 +6688,22 @@ local function make(callback: any, beginHold: any, keyStore: any?)
                 then T("branchPump")
                 elseif s.branch == "Rail" then T("branchRail")
                 else T("branchNone")
+            local branchImpact = if s.branch == "Pump"
+                then T("branchPumpImpact")
+                elseif s.branch == "Rail" then T("branchRailImpact")
+                else T("branchNoneImpact")
+            local missionPins = C.missions[s.mode] and C.missions[s.mode].pins
+            local startPins, triggeredPins = 0, 0
+            for j = 1, 4 do
+                local hadPin = if missionPins then missionPins[j] == true else true
+                if hadPin then
+                    startPins += 1
+                    if s.pins and s.pins[j] == false then
+                        triggeredPins += 1
+                    end
+                end
+            end
+            local convoyPct = math.clamp(math.floor(((s.cart or -86) + 86) / 176 * 100 + 0.5), 0, 100)
             resultMeta.Text = string.format(
                 "%s  •  %d/5  •  %s  •  %02d:%02d",
                 C.modes[s.mode] .. " (" .. (if ui.lang == "en" then C.tiers[s.tier].en else C.tiers[s.tier].name) .. ")",
@@ -6705,10 +6731,11 @@ local function make(callback: any, beginHold: any, keyStore: any?)
                     then "\n" .. (if s.side.ok and won then "✦ " else "✕ ") .. (if ui.lang == "en" then C.missions[s.mode].en else C.missions[s.mode].text)
                     else "")
             tipTitle.Text = T("tipTitle")
-            tipText.Text = if st.block < 2
-                then T("tipLowBlock")
-                elseif st.breaks < 1 then T("tipLowBreak")
-                else T("tipGood")
+            tipText.Text = branchImpact
+                .. "\n"
+                .. TF("reportHarborLine", Locale.convoyResult(ui.lang, if s.mode == 1 and s.convoy then s.convoy.state else nil, convoyPct), s.saved or 0, triggeredPins, startPins)
+                .. "\n"
+                .. Keybinds.formatReportTip(keysStore, st.block, st.breaks, devNow, ui.lang)
 
             swap.Visible = d.dual
             swap.Text = if d.swap then T("btnSwapWait") else T("btnSwap")
@@ -6775,7 +6802,14 @@ local function make(callback: any, beginHold: any, keyStore: any?)
                 triggerFeedback(T("fbBreak"), col.amber)
             elseif st.block > ui.prevBlock then
                 if (m.counter or 0) > t then
-                    triggerFeedback(T("fbParry"), col.cyan)
+                    triggerFeedback(
+                        TF(
+                            "fbParry",
+                            Keybinds.inputLabel(keysStore, "Pin", device, ui.lang),
+                            Keybinds.inputLabel(keysStore, "Gun", device, ui.lang)
+                        ),
+                        col.cyan
+                    )
                 else
                     triggerFeedback(T("fbBlock"), col.emerald)
                 end
@@ -6803,6 +6837,10 @@ local function make(callback: any, beginHold: any, keyStore: any?)
         mark(10, if s.add then s.add.x else 0, if s.add then s.add.z else 0, s.add ~= nil)
         mark(11, m.x, m.z, true)
         marks[11].Rotation = math.deg(m.yaw)
+        local pinCoords = { { -62, -55 }, { 62, -55 }, { -62, 55 }, { 62, 55 } }
+        for j = 1, 4 do
+            mark(11 + j, pinCoords[j][1], pinCoords[j][2], s.pins ~= nil and s.pins[j] == true)
+        end
         radarLegend.Text = T("radarLegend")
         sweep.Visible = not ui.lite and not ui.reduceFx
 
@@ -6828,18 +6866,39 @@ local function make(callback: any, beginHold: any, keyStore: any?)
         keysBox.Visible = not pad and not state.watch
         hintBar.Visible = not pad and not state.watch
         menuKey.Visible = not state.watch
-        menuKey.Text = T("menuBtn")
+        setText(
+            menuKey,
+            if device == "pc"
+                then "TAB • " .. T("menuBtn")
+                elseif device == "gamepad" then "D-Pad ↑ • " .. T("menuBtn")
+                else T("menuBtn")
+        )
         readout.Position = if pad then UDim2.fromOffset(18, 56) else UDim2.fromOffset(24, 444)
         tutBox.Position = if pad then UDim2.fromOffset(18, 266) else UDim2.fromOffset(24, 58)
         trainUi.box.Position = tutBox.Position
         menu.Visible = state.menu and not state.watch and not ui.settingsOpen
+        if menu.Visible then
+            local isEn = ui.lang == "en"
+            for j, a in ipairs(ui.menuActions) do
+                local cap = if isEn then a[2] else a[1]
+                if a[4] and device == "pc" then
+                    setText(ui.menuBtns[j], cap .. " [" .. Keybinds.inputLabel(keysStore, a[3], "pc", ui.lang) .. "]")
+                elseif a[4] and device == "gamepad" then
+                    local gKey = Keybinds.inputLabel(keysStore, a[3], "gamepad", ui.lang)
+                    setText(ui.menuBtns[j], if gKey ~= "D-Pad ↑" then cap .. " [" .. gKey .. "]" else cap)
+                else
+                    setText(ui.menuBtns[j], cap)
+                end
+            end
+        end
         signals.Visible = state.signals and not state.watch and not ui.settingsOpen
 
         -- Phòng tập phản đòn & Máy đo độ lệch nhịp Parry (Mục 08)
         trainUi.box.Visible = s.mode == 9 and not state.watch and not state.menu and not state.signals and not ui.settingsOpen
         if trainUi.box.Visible then
             setText(trainUi.title, T("trainTitle"))
-            setText(trainUi.speedBtn, if s.slow then T("trainSlowOn") else T("trainSlowOff"))
+            local slowTag = Keybinds.inputLabel(keysStore, "Slow", device, ui.lang)
+            setText(trainUi.speedBtn, TF(if s.slow then "trainSlowOn" else "trainSlowOff", slowTag))
             setText(trainUi.streak, TF("trainStreak", ui.parryStreak, ui.parryBest))
             setText(trainUi.timing, if ui.parryMsg ~= "" then ui.parryMsg else T("trainWait"))
             trainUi.timing.TextColor3 = ui.parryColor
@@ -6866,8 +6925,8 @@ local function make(callback: any, beginHold: any, keyStore: any?)
             local left = math.max(0, s.voting - t)
             vtitle.Text = TF("voteTitle", math.ceil(left))
             vfill.Size = UDim2.fromOffset(math.floor(532 * math.clamp(left / C.tune.vote, 0, 1)), 6)
-            vPump.Text = T("votePump")
-            vRail.Text = T("voteRail")
+            vPump.Text = TF("votePump", if device == "pc" then "1 • " else "")
+            vRail.Text = TF("voteRail", if device == "pc" then "2 • " else "")
             vStatus.Text = if d.vote then TF("voteChosen", d.vote) else ""
             if not wasVoting and UIS.GamepadEnabled then
                 Gui.SelectedObject = vPump
@@ -6888,11 +6947,22 @@ local function make(callback: any, beginHold: any, keyStore: any?)
             math.floor(t % 60),
             s.saved
         )
+        local livePins = 0
+        if s.pins then
+            for j = 1, 4 do
+                if s.pins[j] == true then
+                    livePins += 1
+                end
+            end
+        end
+        local convoyPct = math.clamp(math.floor(((s.cart or -86) + 86) / 176 * 100 + 0.5), 0, 100)
         objective.Text = if s.add
-            then "VIỆN BINH • Bắn E trong 110 studs (" .. math.ceil(s.add.hp) .. " HP)"
-            elseif s.crisis > t then "SỰ CỐ ĐIỆN • Đến vòng cam Đông Bắc (" .. math.ceil(s.crisis - t) .. "s)"
-            elseif s.rail and s.wave == 5 then "PHÁO RAY SẴN SÀNG • Nhấn [Y] để bắn phá giáp Boss"
+            then TF("objAdd", Keybinds.inputLabel(keysStore, "Gun", device, ui.lang), math.ceil(s.add.hp))
+            elseif s.crisis > t then TF("objCrisis", math.ceil(s.crisis - t))
+            elseif (s.blackout or 0) > t then TF("objBlackout", math.ceil(s.blackout - t))
+            elseif s.rail and s.wave == 5 then TF("objRailReady", Keybinds.inputLabel(keysStore, "Cannon", device, ui.lang))
             elseif s.expiry > t then s.notice
+            elseif (s.mode == 5 or (s.mode == 1 and s.wave == 1)) and (s.cart or 90) < 90 then TF("objConvoy", convoyPct, livePins)
             else C.info[s.mode]
                 .. (if C.missions[s.mode].side
                     then "  ✦ "
@@ -6955,6 +7025,11 @@ local function make(callback: any, beginHold: any, keyStore: any?)
             alertMsg = T("pinnedBanner")
             alertCol = col.emerald
             alertRatio = math.clamp((m.pinned - t) / 1.5, 0, 1)
+        elseif (s.blackout or 0) > t then
+            local rem = math.max(0, s.blackout - t)
+            alertMsg = TF("blackoutBanner", math.ceil(rem))
+            alertCol = col.amber
+            alertRatio = math.clamp(rem / 12, 0, 1)
         end
 
         if ui.edgeMode == "" and m.hp > 0 and m.hp <= m.max * 0.2 then
@@ -7035,7 +7110,13 @@ local function make(callback: any, beginHold: any, keyStore: any?)
         local skillCd = math.max(0, math.ceil((m.skill or 0) - t))
         setText(
             cooldowns,
-            TF("cdLine", if aidCd == 0 then T("cdReady") else aidCd .. "s", if skillCd == 0 then T("cdReady") else skillCd .. "s")
+            TF(
+                "cdLine",
+                Keybinds.inputLabel(keysStore, "Repair", device, ui.lang),
+                if aidCd == 0 then T("cdReady") else aidCd .. "s",
+                Keybinds.inputLabel(keysStore, "Skill", device, ui.lang),
+                if skillCd == 0 then T("cdReady") else skillCd .. "s"
+            )
         )
         local pinMsg = if m.energy < 20
             then T("pinCostNone")
@@ -7065,7 +7146,9 @@ local function make(callback: any, beginHold: any, keyStore: any?)
             targetMeta,
             foeDist
                 .. " studs  •  "
-                .. (if e.opened > t then T("coreOpen") else rangeText)
+                .. (if e.opened > t
+                    then TF("coreOpen", Keybinds.inputLabel(keysStore, "Burst", device, ui.lang))
+                    else rangeText)
         )
         targetMeta.TextColor3 = if e.opened > t
             then col.cyan
@@ -7076,10 +7159,7 @@ local function make(callback: any, beginHold: any, keyStore: any?)
 
         -- Gợi ý phím PC (động theo bảng đổi phím) / Gamepad & thẻ vai trò
         setText(hint, if UIS.GamepadEnabled then T("hintGamepad") else Keybinds.formatPcHint(keysStore, ui.lang))
-        keys.Text = if d.seat == "Right"
-            then T("keysRight")
-            elseif d.seat == "Left" then T("keysLeft")
-            else T("keysSolo")
+        setText(keys, Keybinds.formatRoleCard(keysStore, d.seat, device, ui.lang))
 
         -- Bố cục Mobile cảm ứng (nhãn tiếng Việt/Anh rõ ràng + đổi tay)
         state.pads = if d.seat == "Right"
@@ -7141,11 +7221,16 @@ local function make(callback: any, beginHold: any, keyStore: any?)
 
         if context.Visible then
             local ctxName = T(ctxLocaleMap[state.use] or state.use)
-            local keyHint = if state.use == "Emergency"
-                then "G"
-                elseif state.use == "Finish" then "R"
-                else "C"
-            context.Text = "›  " .. ctxName .. "  [" .. keyHint .. "]"
+            if device == "touch" then
+                context.Text = "›  " .. ctxName
+            else
+                local keyHint = if device == "gamepad"
+                    then "Y"
+                    elseif state.use == "Emergency" then "G"
+                    elseif state.use == "Finish" then boundKey("Finish")
+                    else "C"
+                context.Text = "›  " .. ctxName .. "  [" .. keyHint .. "]"
+            end
         end
 
         -- Hướng dẫn 90 giây đầu (tự động thích nghi tình huống & thiết bị, ẩn khi đang bỏ phiếu hoặc menu)
@@ -7364,7 +7449,7 @@ local dict: { [string]: { [string]: string } } = {
         launchCancel = "HỦY SẴN SÀNG   /   %ds",
         launchBusy = "TRẬN ĐANG DIỄN RA",
         bagBtn = "KHO ĐỒ",
-        photoBtn = "XEM MÁY / V",
+        photoBtn = "XEM MÁY",
         codexBtn = "CODEX",
         settingsBtn = "PHÍM / TRỢ NĂNG",
         codexTitle = "CODEX • HỒ SƠ CHIẾN THUẬT (%d/3)",
@@ -7385,8 +7470,8 @@ local dict: { [string]: { [string]: string } } = {
         refMapBody = "Gamepad: LS Di chuyển • RS Ngắm • RT Đấm • LT Đỡ • RB Pháo • LB Lướt • X Ghìm/Kéo • Y Phối hợp/G • B Sửa • D-Pad Lệnh/Xả/Đích/Ping\nMobile/Tablet: Cần trái di chuyển • 4 nút chiến đấu chính • Nút ngữ cảnh ở giữa • Hỗ trợ đảo tay trái/phải.",
         cinSkip = "BỎ QUA ✕",
         trainTitle = "PHÒNG TẬP PHẢN ĐÒN",
-        trainSlowOn = "TỐC ĐỘ: 0,5× (CHẬM) [T]",
-        trainSlowOff = "TỐC ĐỘ: 1,0× (CHUẨN) [T]",
+        trainSlowOn = "TỐC ĐỘ: 0,5× (CHẬM) [%s]",
+        trainSlowOff = "TỐC ĐỘ: 1,0× (CHUẨN) [%s]",
         trainStreak = "Chuỗi Parry: %d  •  Kỷ lục: %d",
         trainWait = "Nhấn Đỡ khi vòng vàng khép gần tâm (<0,45s)",
         parryPerfect = "✓ CHUẨN NHỊP PARRY (%dms)",
@@ -7408,13 +7493,15 @@ local dict: { [string]: { [string]: string } } = {
         handBtn = "Đổi tay Mobile",
         handLeft = "Mobile: Tay trái",
         handRight = "Mobile: Tay phải",
-        liteLabel = "LITE  /  L",
-        cinemaLabel = "CINEMA  /  L",
+        liteLabel = "LITE  /  %s",
+        cinemaLabel = "CINEMA  /  %s",
+        litePlain = "LITE",
+        cinemaPlain = "CINEMA",
         fxOn = "HIỆU ỨNG: BẬT",
         fxOff = "HIỆU ỨNG: GIẢM",
         scaleLabel = "CỠ HUD: %d%%",
         langBtn = "VI",
-        backPhoto = "TRỞ VỀ  /  V",
+        backPhoto = "TRỞ VỀ",
         worldCloud = "CỘNG ĐỒNG",
         worldLocal = "PHIÊN THỬ",
         worldBanner = "KHE NỨT  /  %s  •  %d / %d",
@@ -7454,15 +7541,21 @@ local dict: { [string]: { [string]: string } } = {
         dualTakeover = "TIẾP QUẢN SOLO",
         partsLine = "TAY %d%%  •  CHÂN %d%%  •  LÒ %d%%",
         cdReady = "SẴN",
-        cdLine = "H SỬA: %s   •   K KỸ NĂNG: %s",
+        cdLine = "%s SỬA: %s   •   %s KỸ NĂNG: %s",
         phaseFmt = "%s  •  HP %d / %d  •  PHA 0%d",
         missionFmt = "%s  •  ĐỢT %d/5  •  LÕI %d%%  •  %02d:%02d  •  CỨU %d/3",
-        radarLegend = "▲ Máy  ◆ Quái  ✚ Cứu  P Sửa",
-        menuBtn = "TAB • LỆNH",
-        voteTitle = "CHIA NGUỒN ĐIỆN ĐỢT 3  •  CÒN %ds",
-        votePump = "1 • TRẠM BƠM\nĐường khô ráo + Vòng hồi máu",
-        voteRail = "2 • PHÁO RAY\nNgập hai mép + 1 phát phá giáp Boss",
+        radarLegend = "▲ Máy ◆ Quái ▰ Xe ■ Neo ✚ Cứu",
+        menuBtn = "LỆNH",
+        voteTitle = "CHIA NGUỒN ĐIỆN ĐỢT 3  •  CÒN %ds (Hòa: ưu tiên Bơm)",
+        votePump = "%sTRẠM BƠM\nĐường khô ráo + Vòng hồi máu",
+        voteRail = "%sPHÁO RAY\nNgập hai mép (-44%% tốc) + 1 phát phá giáp Boss",
         voteChosen = "Đã bỏ phiếu: %s",
+        objAdd = "VIỆN BINH • Bắn [%s] trong 110 studs (%d HP)",
+        objCrisis = "SỰ CỐ ĐIỆN • Đến vòng cam Đông Bắc (%ds)",
+        objBlackout = "⚠ MẤT ĐIỆN CẢNG (%ds) • Đèn tắt — bám radar & dấu báo đòn",
+        objRailReady = "PHÁO RAY SẴN SÀNG • Dùng [%s] phá giáp Boss",
+        objConvoy = "▰ ĐOÀN XE %d%% • Giữ quái xa tuyến xe & dùng trụ neo (%d/4)",
+        blackoutBanner = "⚡ MẤT ĐIỆN CẢNG  •  %ds",
 
         -- Threat & Alerts
         replayBadge = "● REC   ▶ REPLAY 1×",
@@ -7476,8 +7569,8 @@ local dict: { [string]: { [string]: string } } = {
         hotBanner = "🔥 QUÁ NHIỆT  •  TỰ LÀM MÁT",
         ventBanner = "💨 ĐANG XẢ NHIỆT",
         pinnedBanner = "⛓ ĐANG GHÌM  •  ĐÁNH ĐIỂM YẾU NGAY",
-        coreOpen = "◈ LỘ LÕI • BÙNG LÒ [J]",
-        lockPart = "B: Đổi điểm ngắm",
+        coreOpen = "◈ LỘ LÕI • BÙNG LÒ [%s]",
+        lockPart = "%s: Đổi điểm ngắm",
         armorLeft = "%d giáp",
         armorBroken = "VỠ GIÁP",
         rangeMelee = "CẬN CHIẾN",
@@ -7492,7 +7585,7 @@ local dict: { [string]: { [string]: string } } = {
         pinCostNone = "THIẾU PIN LƯỚT (20)",
 
         -- Feedback Popups
-        fbParry = "⛨ ĐỠ CHUẨN (PARRY) • PHẢN CÔNG [F / E]",
+        fbParry = "⛨ ĐỠ CHUẨN (PARRY) • PHẢN CÔNG [%s / %s]",
         fbBlock = "⛨ ĐÃ ĐỠ ĐÒN",
         fbBreak = "◈ PHÁ GIÁP THÀNH CÔNG!",
         fbCombo = "✦ PHỐI HỢP • %s",
@@ -7548,6 +7641,11 @@ local dict: { [string]: { [string]: string } } = {
         branchPump = "Nhánh Trạm Bơm",
         branchRail = "Nhánh Pháo Ray",
         branchNone = "Chưa chọn nhánh",
+        branchPumpImpact = "Đợt 3: Trạm Bơm — Đường khô ráo, mở vòng sửa chữa",
+        branchRailImpact = "Đợt 3: Pháo Ray — Hai mép ngập nước, cấp pháo phá giáp",
+        branchNoneImpact = "Đợt 3: Chưa tới thời điểm bỏ phiếu nguồn điện",
+        convoySaved = "đã cứu", convoyPin = "trúng trụ", convoyHit = "bị đánh", convoyIdle = "đã qua",
+        reportHarborLine = "Đoàn xe %s  •  Sơ tán %d/3  •  Trụ neo kích hoạt %d/%d",
         partnerTitle = "ĐỒNG LÁI",
         partnerLine = "%d sát thương  •  %d đỡ đòn  •  %d phá giáp",
         rewardTitle = "PHẦN THƯỞNG CHIẾN DỊCH",
@@ -7574,7 +7672,7 @@ local dict: { [string]: { [string]: string } } = {
         launchCancel = "CANCEL READY   /   %ds",
         launchBusy = "MATCH IN PROGRESS",
         bagBtn = "ARMORY",
-        photoBtn = "INSPECT / V",
+        photoBtn = "INSPECT",
         codexBtn = "CODEX",
         settingsBtn = "KEYS / ACCESS",
         codexTitle = "CODEX • TACTICAL ARCHIVE (%d/3)",
@@ -7595,8 +7693,8 @@ local dict: { [string]: { [string]: string } } = {
         refMapBody = "Gamepad: LS Move • RS Aim • RT Punch • LT Guard • RB Gun • LB Dash • X Pin/Pull • Y Sync/G • B Repair • D-Pad Cmd/Vent/Target/Ping\nMobile/Tablet: Left Stick Move • 4 Primary Buttons • Center Context Button • Left/Right Hand Swap.",
         cinSkip = "SKIP ✕",
         trainTitle = "PARRY TRAINING LAB",
-        trainSlowOn = "SPEED: 0.5x (SLOW) [T]",
-        trainSlowOff = "SPEED: 1.0x (NORMAL) [T]",
+        trainSlowOn = "SPEED: 0.5x (SLOW) [%s]",
+        trainSlowOff = "SPEED: 1.0x (NORMAL) [%s]",
         trainStreak = "Parry Streak: %d  •  Best: %d",
         trainWait = "Press Guard as the yellow ring closes (<0.45s)",
         parryPerfect = "✓ PERFECT PARRY (%dms)",
@@ -7618,13 +7716,15 @@ local dict: { [string]: { [string]: string } } = {
         handBtn = "Swap Mobile Hand",
         handLeft = "Mobile: Left Hand",
         handRight = "Mobile: Right Hand",
-        liteLabel = "LITE  /  L",
-        cinemaLabel = "CINEMA  /  L",
+        liteLabel = "LITE  /  %s",
+        cinemaLabel = "CINEMA  /  %s",
+        litePlain = "LITE",
+        cinemaPlain = "CINEMA",
         fxOn = "FX: FULL",
         fxOff = "FX: REDUCED",
         scaleLabel = "HUD SCALE: %d%%",
         langBtn = "EN",
-        backPhoto = "RETURN  /  V",
+        backPhoto = "RETURN",
         worldCloud = "COMMUNITY",
         worldLocal = "SESSION",
         worldBanner = "RIFT  /  %s  •  %d / %d",
@@ -7663,15 +7763,21 @@ local dict: { [string]: { [string]: string } } = {
         dualTakeover = "SOLO TAKEOVER",
         partsLine = "ARM %d%%  •  LEG %d%%  •  CORE %d%%",
         cdReady = "RDY",
-        cdLine = "H REPAIR: %s   •   K SKILL: %s",
+        cdLine = "%s REPAIR: %s   •   %s SKILL: %s",
         phaseFmt = "%s  •  HP %d / %d  •  PHASE 0%d",
         missionFmt = "%s  •  WAVE %d/5  •  CORE %d%%  •  %02d:%02d  •  SAVED %d/3",
-        radarLegend = "▲ Mech  ◆ Foe  ✚ Save  P Repair",
-        menuBtn = "TAB • CMD",
-        voteTitle = "WAVE 3 POWER ALLOCATION  •  %ds LEFT",
-        votePump = "1 • PUMP STATION\nDry ground + Repair zone",
-        voteRail = "2 • RAIL CANNON\nFlooded sides + Boss armor break",
+        radarLegend = "▲ Mech ◆ Foe ▰ Van ■ Pylon ✚ Save",
+        menuBtn = "CMD",
+        voteTitle = "WAVE 3 POWER VOTE  •  %ds LEFT (Tie: Pump)",
+        votePump = "%sPUMP STATION\nDry ground + Repair zone",
+        voteRail = "%sRAIL CANNON\nFlooded flanks (-44%% spd) + Boss armor break",
         voteChosen = "Voted: %s",
+        objAdd = "REINFORCEMENT • Fire [%s] within 110 studs (%d HP)",
+        objCrisis = "POWER CRISIS • Reach NE amber ring (%ds)",
+        objBlackout = "⚠ HARBOR BLACKOUT (%ds) • Lights out — watch radar & telegraphs",
+        objRailReady = "RAIL CANNON READY • Use [%s] to shatter Boss armor",
+        objConvoy = "▰ CONVOY %d%% • Keep foes off convoy lane & use pylons (%d/4)",
+        blackoutBanner = "⚡ HARBOR BLACKOUT  •  %ds",
 
         replayBadge = "● REC   ▶ REPLAY 1×",
         downedAlert = "DISABLED  •  RESCUE IN %ds",
@@ -7684,8 +7790,8 @@ local dict: { [string]: { [string]: string } } = {
         hotBanner = "🔥 OVERHEAT  •  AUTO COOLING",
         ventBanner = "💨 VENTING HEAT",
         pinnedBanner = "⛓ TARGET PINNED  •  STRIKE WEAK POINT",
-        coreOpen = "◈ CORE EXPOSED • BURST [J]",
-        lockPart = "B: Cycle Part",
+        coreOpen = "◈ CORE EXPOSED • BURST [%s]",
+        lockPart = "%s: Cycle Part",
         armorLeft = "%d armor",
         armorBroken = "BROKEN",
         rangeMelee = "MELEE RANGE",
@@ -7699,7 +7805,7 @@ local dict: { [string]: { [string]: string } } = {
         pinCostLow = "LOW PWR FOR GUN (30)",
         pinCostNone = "LOW PWR FOR DASH (20)",
 
-        fbParry = "⛨ PERFECT PARRY • COUNTER [F / E]",
+        fbParry = "⛨ PERFECT PARRY • COUNTER [%s / %s]",
         fbBlock = "⛨ GUARDED",
         fbBreak = "◈ ARMOR SHATTERED!",
         fbCombo = "✦ COMBO • %s",
@@ -7750,6 +7856,11 @@ local dict: { [string]: { [string]: string } } = {
         branchPump = "Pump Branch",
         branchRail = "Railgun Branch",
         branchNone = "Pre-Vote",
+        branchPumpImpact = "Wave 3: Pump Station — Dry lower dock + repair zone active",
+        branchRailImpact = "Wave 3: Rail Cannon — Flanks flooded, anti-armor rail shot ready",
+        branchNoneImpact = "Wave 3: Power allocation vote not yet reached",
+        convoySaved = "saved", convoyPin = "pylon", convoyHit = "hit", convoyIdle = "passed",
+        reportHarborLine = "Convoy %s  •  Evacuated %d/3  •  Pylons triggered %d/%d",
         partnerTitle = "CO-PILOT",
         partnerLine = "%d damage  •  %d guards  •  %d breaks",
         rewardTitle = "MISSION REWARD",
@@ -7780,6 +7891,13 @@ function HudLocale.fmt(lang: string, key: string, ...: any): string
         return template
     end
     return string.format(template, ...)
+end
+
+function HudLocale.convoyResult(lang: string, state: string?, percent: number): string
+    if state == "Saved" or state == "Hit" or state == "Pin" or state == "Idle" then
+        return HudLocale.t(lang, "convoy" .. state)
+    end
+    return tostring(percent) .. "%"
 end
 
 return HudLocale
@@ -8728,6 +8846,126 @@ end
 
 function Keybinds.keyFor(store: Store, action: string): string
     return Keybinds.shortKey(store.actionToKey[action] or "?")
+end
+
+local PC_FIXED: { [string]: string } = {
+    Drive = "C",
+    Context = "C",
+    Emergency = "G",
+    Menu = "Tab",
+    Pump = "1",
+    Rail = "2",
+    Left = "LMB",
+    Right = "RMB",
+}
+
+-- Chỉ ánh xạ các phím tay cầm THỰC SỰ CÓ trong Play.client.luau; hành động khác dẫn về D-Pad ↑ (Bảng lệnh).
+local GAMEPAD_REAL: { [string]: string } = {
+    Left = "RT",
+    Right = "RT",
+    Guard = "LT",
+    Gun = "RB",
+    Dash = "LB",
+    Pin = "X",
+    Pull = "X",
+    Repair = "B",
+    Drive = "Y",
+    Emergency = "Y",
+    Context = "Y",
+    Menu = "D-Pad ↑",
+    Target = "D-Pad →",
+    Vent = "D-Pad ←",
+    Ping = "D-Pad ↓",
+}
+
+local TOUCH_VI: { [string]: string } = {
+    Left = "ĐẤM TRÁI",
+    Right = "ĐẤM PHẢI",
+    Guard = "ĐỠ",
+    Dash = "LƯỚT",
+    Pin = "GHÌM",
+    Pull = "KÉO",
+    Gun = "PHÁO",
+    Target = "ĐIỂM YẾU",
+    Menu = "LỆNH",
+}
+
+local TOUCH_EN: { [string]: string } = {
+    Left = "L-PUNCH",
+    Right = "R-PUNCH",
+    Guard = "GUARD",
+    Dash = "DASH",
+    Pin = "PIN",
+    Pull = "PULL",
+    Gun = "CANNON",
+    Target = "TARGET",
+    Menu = "CMD",
+}
+
+function Keybinds.inputLabel(store: Store, action: string, device: string, lang: string): string
+    if device == "gamepad" then
+        return GAMEPAD_REAL[action] or "D-Pad ↑"
+    elseif device == "touch" then
+        local map = if lang == "en" then TOUCH_EN else TOUCH_VI
+        return map[action] or (if lang == "en" then "CMD" else "LỆNH")
+    end
+    if store.actionToKey[action] then
+        return Keybinds.keyFor(store, action)
+    end
+    if action == "Pull" then
+        return Keybinds.keyFor(store, "Pin")
+    end
+    return PC_FIXED[action] or "?"
+end
+
+function Keybinds.formatRoleCard(store: Store, seat: string, device: string, lang: string): string
+    local en = lang == "en"
+    local gun = Keybinds.inputLabel(store, "Gun", device, lang)
+    local pin = Keybinds.inputLabel(store, "Pin", device, lang)
+    local target = Keybinds.inputLabel(store, "Target", device, lang)
+    local fin = Keybinds.inputLabel(store, "Finish", device, lang)
+    local burst = Keybinds.inputLabel(store, "Burst", device, lang)
+    local guard = Keybinds.inputLabel(store, "Guard", device, lang)
+    local dash = Keybinds.inputLabel(store, "Dash", device, lang)
+    local punch = if device == "gamepad" then "RT" else (if en then "LMB" else "Chuột trái")
+
+    if seat == "Right" then
+        if en then
+            return string.format("RIGHT SEAT • WEAPONS\n%s Gun • %s Pull • %s Target\n%s Finish • %s Burst", gun, pin, target, fin, burst)
+        end
+        return string.format("GHẾ PHẢI • HỎA LỰC\n%s Pháo • %s Kéo • %s Điểm yếu\n%s Kết liễu • %s Bùng lò", gun, pin, target, fin, burst)
+    elseif seat == "Left" then
+        if en then
+            return string.format("LEFT SEAT • DEFENSE\nKeep <38 studs • %s Guard\n%s Dash • %s Pin • %s Punch", guard, dash, pin, punch)
+        end
+        return string.format("GHẾ TRÁI • PHÒNG THỦ\nGiữ tầm <38 studs • %s Đỡ\n%s Lướt • %s Ghìm • %s Đấm", guard, dash, pin, punch)
+    end
+    if en then
+        return string.format("SOLO COMBO CHAINS\n%s Pin → Punch (Armor Break)\n%s Parry → %s/%s Counter\n%s Target • %s Burst", pin, guard, pin, gun, target, burst)
+    end
+    return string.format("CHUỖI PHỐI HỢP SOLO\n%s Ghìm → Đấm (Phá giáp)\n%s Đỡ chuẩn → %s/%s Phản công\n%s Khóa điểm • %s Bùng lò", pin, guard, pin, gun, target, burst)
+end
+
+function Keybinds.formatReportTip(store: Store, blocks: number, breaks: number, device: string, lang: string): string
+    local en = lang == "en"
+    local guard = Keybinds.inputLabel(store, "Guard", device, lang)
+    local target = Keybinds.inputLabel(store, "Target", device, lang)
+    local pin = Keybinds.inputLabel(store, "Pin", device, lang)
+    if blocks < 2 then
+        if en then
+            return string.format("Tip: Press %s as the warning ring closes to trigger Parry and open a counter window.", guard)
+        end
+        return string.format("Mẹo: Nhấn %s khi vòng cảnh báo vàng khép gần tâm để kích hoạt Parry và mở phản công.", guard)
+    elseif breaks < 1 then
+        if en then
+            return string.format("Tip: Press %s to cycle parts and chain %s Pin + Punch to shatter armor quickly.", target, pin)
+        end
+        return string.format("Mẹo: Nhấn %s chuyển mục tiêu sang Ngực/Chân và dùng %s Ghìm + Đấm để phá giáp nhanh.", target, pin)
+    end
+    if en then
+        return string.format("Tip: Chain %s Parry → %s Pull → Aerial Strike to build Sync rapidly for Overdrive.", guard, pin)
+    end
+    return string.format("Mẹo: Duy trì chuỗi %s Đỡ chuẩn → %s Kéo ngược → Đấm trên không để tối đa hóa Sync & Overdrive.", guard, pin)
 end
 
 function Keybinds.formatPcHint(store: Store, lang: string): string

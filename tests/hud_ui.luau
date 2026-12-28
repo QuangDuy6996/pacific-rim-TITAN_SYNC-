@@ -23,6 +23,23 @@ for _, lang in ipairs({ "vi", "en" }) do
     assert(Locale.fmt(lang, "unblockableFmt", "Shock", "Shift", 1.1) ~= "")
     assert(Locale.fmt(lang, "partnerLine", 320, 4, 2) ~= "")
     assert(Locale.fmt(lang, "fbCombo", "Pin & Execute") ~= "")
+    assert(Locale.fmt(lang, "cdLine", "U", "RDY", "K", "5s") ~= "")
+    assert(Locale.fmt(lang, "coreOpen", "J") ~= "")
+    assert(Locale.fmt(lang, "lockPart", "B") ~= "")
+    assert(Locale.fmt(lang, "fbParry", "F", "E") ~= "")
+    assert(Locale.fmt(lang, "votePump", "1 • ") ~= "")
+    assert(Locale.fmt(lang, "voteRail", "2 • ") ~= "")
+    assert(Locale.fmt(lang, "objAdd", "E", 90) ~= "")
+    assert(Locale.fmt(lang, "objCrisis", 15) ~= "")
+    assert(Locale.fmt(lang, "objBlackout", 10) ~= "")
+    assert(Locale.fmt(lang, "objRailReady", "Y") ~= "")
+    assert(Locale.fmt(lang, "objConvoy", 55, 3) ~= "")
+    local hit = Locale.convoyResult(lang, "Hit", 100)
+    assert(hit == (if lang == "en" then "hit" else "bị đánh"))
+    assert(Locale.convoyResult(lang, nil, 75) == "75%")
+    assert(string.find(Locale.fmt(lang, "reportHarborLine", hit, 3, 2, 4), hit, 1, true))
+    assert(Locale.fmt(lang, "trainSlowOn", "T") ~= "")
+    assert(Locale.fmt(lang, "liteLabel", "L") ~= "")
 end
 
 -- 2. Kiểm tra hướng dẫn 90 giây đầu theo thời gian, tình huống, ghế và thiết bị

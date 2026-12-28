@@ -494,15 +494,16 @@ local function make(callback: any, beginHold: any, keyStore: any?)
     threatArrow.ZIndex = 5
 
     local marks: { TextLabel } = {}
-    for i, v in ipairs({ "•", "•", "•", "•", "✚", "P", "!", "▰", "◆", "×", "▲" }) do
+    for i, v in ipairs({ "•", "•", "•", "•", "✚", "P", "!", "▰", "◆", "×", "▲", "■", "■", "■", "■" }) do
         local mcol = if i == 11
             then col.light
             elseif i == 9 or i == 10 then col.red
+            elseif i >= 12 then col.amber
             elseif i == 7 or i == 8 then col.amber
             elseif i == 5 or i == 6 then col.emerald
             else col.cyan
-        marks[i] = label(chart, 0, 0, 22, 22, v, if i == 11 then 17 else 18, mcol, "center")
-        marks[i].ZIndex = if i >= 9 then 4 else 3
+        marks[i] = label(chart, 0, 0, 22, 22, v, if i >= 12 then 13 elseif i == 11 then 17 else 18, mcol, "center")
+        marks[i].ZIndex = if i >= 9 and i <= 11 then 4 else 3
     end
     local function mark(i: number, x: number, z: number, on: boolean)
         marks[i].Visible = on
@@ -590,33 +591,35 @@ local function make(callback: any, beginHold: any, keyStore: any?)
         main[j] = mb
     end
 
-    -- Bảng Lệnh nhanh (TAB / D-Pad Up)
+    -- Bảng Lệnh nhanh (TAB / D-Pad Up) — nhãn động theo ánh xạ phím thực & thiết bị
     local menu = panel(hud, 330, 198, 620, 326, col.cyan, 0.05, 10, "top")
     local menuClose = button(menu, 582, 6, 30, 24, "✕", "Menu", 0, "ghost")
     menuClose.TextSize = 12
     menuClose.ZIndex = 4
     local actions = {
-        { "Đấm trái", "Left" },
-        { "Đấm phải", "Right" },
-        { "Đỡ [Q]", "Guard" },
-        { "Lướt [Shift]", "Dash" },
-        { "Ghìm [F]", "Pin" },
-        { "Kéo [F]", "Pull" },
-        { "Pháo [E]", "Gun" },
-        { "Kết liễu [R]", "Finish" },
-        { "Tản nhiệt [X]", "Vent" },
-        { "Sửa [H]", "Repair" },
-        { "Kỹ năng [K]", "Skill" },
-        { "Đổi đích [B]", "Target" },
-        { "Overdrive [C]", "Drive" },
-        { "Khẩn cấp [G]", "Emergency" },
-        { "Burst [J]", "Burst" },
-        { "Pháo ray [Y]", "Cannon" },
-        { "Liên lạc [Z]", "Ping" },
-        { "Chậm [T]", "Slow" },
-        { "Buồng lái [V]", "Cockpit" },
-        { "Về sảnh", "Home" },
+        { "Đấm trái", "L-Punch", "Left", false },
+        { "Đấm phải", "R-Punch", "Right", false },
+        { "Đỡ", "Guard", "Guard", true },
+        { "Lướt", "Dash", "Dash", true },
+        { "Ghìm", "Pin", "Pin", true },
+        { "Kéo", "Pull", "Pull", true },
+        { "Pháo", "Cannon", "Gun", true },
+        { "Kết liễu", "Finish", "Finish", true },
+        { "Tản nhiệt", "Vent", "Vent", true },
+        { "Sửa", "Repair", "Repair", true },
+        { "Kỹ năng", "Skill", "Skill", true },
+        { "Đổi đích", "Target", "Target", true },
+        { "Overdrive", "Overdrive", "Drive", true },
+        { "Khẩn cấp", "Emergency", "Emergency", true },
+        { "Burst", "Burst", "Burst", true },
+        { "Pháo ray", "Railgun", "Cannon", true },
+        { "Liên lạc", "Ping", "Ping", true },
+        { "Chậm", "Slow-Mo", "Slow", true },
+        { "Buồng lái", "Cockpit", "Cockpit", true },
+        { "Về sảnh", "Hangar", "Home", false },
     }
+    ui.menuActions = actions
+    ui.menuBtns = {}
     for j, a in ipairs(actions) do
         local ab = button(
             menu,
@@ -625,11 +628,12 @@ local function make(callback: any, beginHold: any, keyStore: any?)
             142,
             44,
             a[1],
-            a[2],
+            a[3],
             0,
-            if a[2] == "Home" then "danger" else "secondary"
+            if a[3] == "Home" then "danger" else "secondary"
         )
         ab.TextSize = 13
+        ui.menuBtns[j] = ab
     end
     -- Dải chỉnh nhanh trong menu chiến đấu (gồm nút mở Đổi phím & Trợ năng)
     local mFxBtn = button(menu, 14, 276, 144, 36, T("fxOn"), "UiFx", 0, "ghost")
@@ -856,12 +860,18 @@ local function make(callback: any, beginHold: any, keyStore: any?)
             ui.settingsNote
         )
 
+        local padNow = UIS.TouchEnabled and not UIS.KeyboardEnabled
+        local devNow = if padNow then "touch" elseif UIS.GamepadEnabled then "gamepad" else "pc"
+
         options.Visible = not state.photo and not state.watch
         langBtn.Visible = options.Visible
         fpsBox.Visible = options.Visible
-        setText(options, if state.lite then T("liteLabel") else T("cinemaLabel"))
+        local liteText = if devNow == "pc"
+            then TF(if state.lite then "liteLabel" else "cinemaLabel", boundKey("Lite"))
+            else T(if state.lite then "litePlain" else "cinemaPlain")
+        setText(options, liteText)
         setText(langBtn, T("langBtn"))
-        setText(back, T("backPhoto"))
+        setText(back, if devNow == "pc" then T("backPhoto") .. "  /  " .. boundKey("Cockpit") else T("backPhoto"))
 
         -- Cập nhật nhãn đa ngôn ngữ các nút tùy chọn (có dirty-check)
         local fxText = if ui.reduceFx then T("fxOff") else T("fxOn")
@@ -884,7 +894,7 @@ local function make(callback: any, beginHold: any, keyStore: any?)
             lobbyTitle.Text = T("title")
             presetBtn.Text = T("presetBtn")
             setText(bagBtn, T("bagBtn"))
-            setText(photoBtn, T("photoBtn"))
+            setText(photoBtn, if devNow == "pc" then T("photoBtn") .. " / " .. boundKey("Cockpit") else T("photoBtn"))
             setText(codexBtn, T("codexBtn"))
             setText(settingsBtn, T("settingsBtn"))
             profileTitle.Text = T("profileTitle")
@@ -1011,6 +1021,22 @@ local function make(callback: any, beginHold: any, keyStore: any?)
                 then T("branchPump")
                 elseif s.branch == "Rail" then T("branchRail")
                 else T("branchNone")
+            local branchImpact = if s.branch == "Pump"
+                then T("branchPumpImpact")
+                elseif s.branch == "Rail" then T("branchRailImpact")
+                else T("branchNoneImpact")
+            local missionPins = C.missions[s.mode] and C.missions[s.mode].pins
+            local startPins, triggeredPins = 0, 0
+            for j = 1, 4 do
+                local hadPin = if missionPins then missionPins[j] == true else true
+                if hadPin then
+                    startPins += 1
+                    if s.pins and s.pins[j] == false then
+                        triggeredPins += 1
+                    end
+                end
+            end
+            local convoyPct = math.clamp(math.floor(((s.cart or -86) + 86) / 176 * 100 + 0.5), 0, 100)
             resultMeta.Text = string.format(
                 "%s  •  %d/5  •  %s  •  %02d:%02d",
                 C.modes[s.mode] .. " (" .. (if ui.lang == "en" then C.tiers[s.tier].en else C.tiers[s.tier].name) .. ")",
@@ -1038,10 +1064,11 @@ local function make(callback: any, beginHold: any, keyStore: any?)
                     then "\n" .. (if s.side.ok and won then "✦ " else "✕ ") .. (if ui.lang == "en" then C.missions[s.mode].en else C.missions[s.mode].text)
                     else "")
             tipTitle.Text = T("tipTitle")
-            tipText.Text = if st.block < 2
-                then T("tipLowBlock")
-                elseif st.breaks < 1 then T("tipLowBreak")
-                else T("tipGood")
+            tipText.Text = branchImpact
+                .. "\n"
+                .. TF("reportHarborLine", Locale.convoyResult(ui.lang, if s.mode == 1 and s.convoy then s.convoy.state else nil, convoyPct), s.saved or 0, triggeredPins, startPins)
+                .. "\n"
+                .. Keybinds.formatReportTip(keysStore, st.block, st.breaks, devNow, ui.lang)
 
             swap.Visible = d.dual
             swap.Text = if d.swap then T("btnSwapWait") else T("btnSwap")
@@ -1108,7 +1135,14 @@ local function make(callback: any, beginHold: any, keyStore: any?)
                 triggerFeedback(T("fbBreak"), col.amber)
             elseif st.block > ui.prevBlock then
                 if (m.counter or 0) > t then
-                    triggerFeedback(T("fbParry"), col.cyan)
+                    triggerFeedback(
+                        TF(
+                            "fbParry",
+                            Keybinds.inputLabel(keysStore, "Pin", device, ui.lang),
+                            Keybinds.inputLabel(keysStore, "Gun", device, ui.lang)
+                        ),
+                        col.cyan
+                    )
                 else
                     triggerFeedback(T("fbBlock"), col.emerald)
                 end
@@ -1136,6 +1170,10 @@ local function make(callback: any, beginHold: any, keyStore: any?)
         mark(10, if s.add then s.add.x else 0, if s.add then s.add.z else 0, s.add ~= nil)
         mark(11, m.x, m.z, true)
         marks[11].Rotation = math.deg(m.yaw)
+        local pinCoords = { { -62, -55 }, { 62, -55 }, { -62, 55 }, { 62, 55 } }
+        for j = 1, 4 do
+            mark(11 + j, pinCoords[j][1], pinCoords[j][2], s.pins ~= nil and s.pins[j] == true)
+        end
         radarLegend.Text = T("radarLegend")
         sweep.Visible = not ui.lite and not ui.reduceFx
 
@@ -1161,18 +1199,39 @@ local function make(callback: any, beginHold: any, keyStore: any?)
         keysBox.Visible = not pad and not state.watch
         hintBar.Visible = not pad and not state.watch
         menuKey.Visible = not state.watch
-        menuKey.Text = T("menuBtn")
+        setText(
+            menuKey,
+            if device == "pc"
+                then "TAB • " .. T("menuBtn")
+                elseif device == "gamepad" then "D-Pad ↑ • " .. T("menuBtn")
+                else T("menuBtn")
+        )
         readout.Position = if pad then UDim2.fromOffset(18, 56) else UDim2.fromOffset(24, 444)
         tutBox.Position = if pad then UDim2.fromOffset(18, 266) else UDim2.fromOffset(24, 58)
         trainUi.box.Position = tutBox.Position
         menu.Visible = state.menu and not state.watch and not ui.settingsOpen
+        if menu.Visible then
+            local isEn = ui.lang == "en"
+            for j, a in ipairs(ui.menuActions) do
+                local cap = if isEn then a[2] else a[1]
+                if a[4] and device == "pc" then
+                    setText(ui.menuBtns[j], cap .. " [" .. Keybinds.inputLabel(keysStore, a[3], "pc", ui.lang) .. "]")
+                elseif a[4] and device == "gamepad" then
+                    local gKey = Keybinds.inputLabel(keysStore, a[3], "gamepad", ui.lang)
+                    setText(ui.menuBtns[j], if gKey ~= "D-Pad ↑" then cap .. " [" .. gKey .. "]" else cap)
+                else
+                    setText(ui.menuBtns[j], cap)
+                end
+            end
+        end
         signals.Visible = state.signals and not state.watch and not ui.settingsOpen
 
         -- Phòng tập phản đòn & Máy đo độ lệch nhịp Parry (Mục 08)
         trainUi.box.Visible = s.mode == 9 and not state.watch and not state.menu and not state.signals and not ui.settingsOpen
         if trainUi.box.Visible then
             setText(trainUi.title, T("trainTitle"))
-            setText(trainUi.speedBtn, if s.slow then T("trainSlowOn") else T("trainSlowOff"))
+            local slowTag = Keybinds.inputLabel(keysStore, "Slow", device, ui.lang)
+            setText(trainUi.speedBtn, TF(if s.slow then "trainSlowOn" else "trainSlowOff", slowTag))
             setText(trainUi.streak, TF("trainStreak", ui.parryStreak, ui.parryBest))
             setText(trainUi.timing, if ui.parryMsg ~= "" then ui.parryMsg else T("trainWait"))
             trainUi.timing.TextColor3 = ui.parryColor
@@ -1199,8 +1258,8 @@ local function make(callback: any, beginHold: any, keyStore: any?)
             local left = math.max(0, s.voting - t)
             vtitle.Text = TF("voteTitle", math.ceil(left))
             vfill.Size = UDim2.fromOffset(math.floor(532 * math.clamp(left / C.tune.vote, 0, 1)), 6)
-            vPump.Text = T("votePump")
-            vRail.Text = T("voteRail")
+            vPump.Text = TF("votePump", if device == "pc" then "1 • " else "")
+            vRail.Text = TF("voteRail", if device == "pc" then "2 • " else "")
             vStatus.Text = if d.vote then TF("voteChosen", d.vote) else ""
             if not wasVoting and UIS.GamepadEnabled then
                 Gui.SelectedObject = vPump
@@ -1221,11 +1280,22 @@ local function make(callback: any, beginHold: any, keyStore: any?)
             math.floor(t % 60),
             s.saved
         )
+        local livePins = 0
+        if s.pins then
+            for j = 1, 4 do
+                if s.pins[j] == true then
+                    livePins += 1
+                end
+            end
+        end
+        local convoyPct = math.clamp(math.floor(((s.cart or -86) + 86) / 176 * 100 + 0.5), 0, 100)
         objective.Text = if s.add
-            then "VIỆN BINH • Bắn E trong 110 studs (" .. math.ceil(s.add.hp) .. " HP)"
-            elseif s.crisis > t then "SỰ CỐ ĐIỆN • Đến vòng cam Đông Bắc (" .. math.ceil(s.crisis - t) .. "s)"
-            elseif s.rail and s.wave == 5 then "PHÁO RAY SẴN SÀNG • Nhấn [Y] để bắn phá giáp Boss"
+            then TF("objAdd", Keybinds.inputLabel(keysStore, "Gun", device, ui.lang), math.ceil(s.add.hp))
+            elseif s.crisis > t then TF("objCrisis", math.ceil(s.crisis - t))
+            elseif (s.blackout or 0) > t then TF("objBlackout", math.ceil(s.blackout - t))
+            elseif s.rail and s.wave == 5 then TF("objRailReady", Keybinds.inputLabel(keysStore, "Cannon", device, ui.lang))
             elseif s.expiry > t then s.notice
+            elseif (s.mode == 5 or (s.mode == 1 and s.wave == 1)) and (s.cart or 90) < 90 then TF("objConvoy", convoyPct, livePins)
             else C.info[s.mode]
                 .. (if C.missions[s.mode].side
                     then "  ✦ "
@@ -1288,6 +1358,11 @@ local function make(callback: any, beginHold: any, keyStore: any?)
             alertMsg = T("pinnedBanner")
             alertCol = col.emerald
             alertRatio = math.clamp((m.pinned - t) / 1.5, 0, 1)
+        elseif (s.blackout or 0) > t then
+            local rem = math.max(0, s.blackout - t)
+            alertMsg = TF("blackoutBanner", math.ceil(rem))
+            alertCol = col.amber
+            alertRatio = math.clamp(rem / 12, 0, 1)
         end
 
         if ui.edgeMode == "" and m.hp > 0 and m.hp <= m.max * 0.2 then
@@ -1368,7 +1443,13 @@ local function make(callback: any, beginHold: any, keyStore: any?)
         local skillCd = math.max(0, math.ceil((m.skill or 0) - t))
         setText(
             cooldowns,
-            TF("cdLine", if aidCd == 0 then T("cdReady") else aidCd .. "s", if skillCd == 0 then T("cdReady") else skillCd .. "s")
+            TF(
+                "cdLine",
+                Keybinds.inputLabel(keysStore, "Repair", device, ui.lang),
+                if aidCd == 0 then T("cdReady") else aidCd .. "s",
+                Keybinds.inputLabel(keysStore, "Skill", device, ui.lang),
+                if skillCd == 0 then T("cdReady") else skillCd .. "s"
+            )
         )
         local pinMsg = if m.energy < 20
             then T("pinCostNone")
@@ -1398,7 +1479,9 @@ local function make(callback: any, beginHold: any, keyStore: any?)
             targetMeta,
             foeDist
                 .. " studs  •  "
-                .. (if e.opened > t then T("coreOpen") else rangeText)
+                .. (if e.opened > t
+                    then TF("coreOpen", Keybinds.inputLabel(keysStore, "Burst", device, ui.lang))
+                    else rangeText)
         )
         targetMeta.TextColor3 = if e.opened > t
             then col.cyan
@@ -1409,10 +1492,7 @@ local function make(callback: any, beginHold: any, keyStore: any?)
 
         -- Gợi ý phím PC (động theo bảng đổi phím) / Gamepad & thẻ vai trò
         setText(hint, if UIS.GamepadEnabled then T("hintGamepad") else Keybinds.formatPcHint(keysStore, ui.lang))
-        keys.Text = if d.seat == "Right"
-            then T("keysRight")
-            elseif d.seat == "Left" then T("keysLeft")
-            else T("keysSolo")
+        setText(keys, Keybinds.formatRoleCard(keysStore, d.seat, device, ui.lang))
 
         -- Bố cục Mobile cảm ứng (nhãn tiếng Việt/Anh rõ ràng + đổi tay)
         state.pads = if d.seat == "Right"
@@ -1474,11 +1554,16 @@ local function make(callback: any, beginHold: any, keyStore: any?)
 
         if context.Visible then
             local ctxName = T(ctxLocaleMap[state.use] or state.use)
-            local keyHint = if state.use == "Emergency"
-                then "G"
-                elseif state.use == "Finish" then "R"
-                else "C"
-            context.Text = "›  " .. ctxName .. "  [" .. keyHint .. "]"
+            if device == "touch" then
+                context.Text = "›  " .. ctxName
+            else
+                local keyHint = if device == "gamepad"
+                    then "Y"
+                    elseif state.use == "Emergency" then "G"
+                    elseif state.use == "Finish" then boundKey("Finish")
+                    else "C"
+                context.Text = "›  " .. ctxName .. "  [" .. keyHint .. "]"
+            end
         end
 
         -- Hướng dẫn 90 giây đầu (tự động thích nghi tình huống & thiết bị, ẩn khi đang bỏ phiếu hoặc menu)
