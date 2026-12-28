@@ -117,7 +117,7 @@ QA 5: Gemini M2 4161ddb + convoy outcome VI/EN instead of cart distance after Hi
 ## Claude • Alpha 0.4.0 • Cảng Đêm phía máy chủ
 - Nền 8cceb9f. bdac2e8: lựa chọn cứu đoàn xe giây 45, trụ neo đúng 75 cho mọi khung (Striker từng nhận 103). a82b97f: bài thử bỏ phiếu, Rail, thưởng, thua, tái đấu, mất ghế.
 - tools/build.py đạt; harbor040, pacing, stories, squad, combat, boss, missions đạt. Mô phỏng, chưa thử Studio.
-- Còn dở: Codex thêm harbor040 vào build, build lại place, thử Studio theo danh sách trong reports/CLAUDE_040.md. Gemini hiển thị s.convoy. Hunt + Rail không cộng s.breaks, chưa sửa vì ngoài phạm vi.
+- Còn dở: Codex thêm harbor040 vào build, build lại place, thử Studio theo danh sách trong reports/CLAUDE_040.md. Gemini hiển thị s.convoy. Hunt + Rail: đã sửa (`14bfdd3`), pháo ray cộng `s.breaks` theo số mảng còn nguyên, không cộng thống kê cá nhân (`tests/harbor040`).
 
 Alpha 0.4.0 • ai/codex • máy chủ Claude a82b97f và HUD Gemini 4161ddb, sửa báo cáo đoàn xe 46eb40f.
 Đạt build và 20 bộ Luau, Lune, 10 trận kiểm tra cấp phát. Xem reports/tests.txt. Chạy từ TITAN_CODEX với kit trong PATH, ../kit/python.exe -X utf8 tools/build.py.

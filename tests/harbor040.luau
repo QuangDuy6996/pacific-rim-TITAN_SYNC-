@@ -372,6 +372,73 @@ do
     print("PASS rail fires once, on the boss only")
 end
 
+-- Rail against armour: every plate still standing counts once for the team, never for a pilot.
+do
+    local function hunt(plates, breaks)
+        local s = match(7, 1, 2, 2)
+        s.nextCrisis, s.wave, s.remaining, s.enemy.hp = 1e9, 4, 1, 0
+        run(s, 4)
+        local e = s.enemy
+        assert(s.wave == 5 and e.kind == 3)
+        e.plates, e.ready, s.breaks, s.rail = table.clone(plates), 1e9, breaks, true
+        s.stats[1].breaks = breaks
+        return s, e
+    end
+    local cases = {
+        { "intact", { 130, 110, 105 }, 0, 3 },
+        { "scratched", { 1, 0.5, 105 }, 0, 3 },
+        { "one broken", { 0, 110, 105 }, 1, 3 },
+        { "two broken, one overkilled", { -40, 110, 0 }, 2, 3 },
+        { "all broken", { 0, -5, 0 }, 3, 3 },
+    }
+    for _, c in cases do
+        local s, e = hunt(c[2], c[3])
+        local own, bonus, hp = table.clone(s.stats[1]), s.bonus, e.hp
+        B.rail(s)
+        assert(s.breaks == c[4], c[1] .. ": counted " .. s.breaks)
+        for i = 1, 3 do
+            assert(e.plates[i] == 0)
+        end
+        -- Second press, and the ticks after it, add nothing.
+        B.rail(s)
+        run(s, 0.5)
+        assert(s.breaks == c[4], c[1] .. ": counted twice")
+        for k, v in own do
+            assert(s.stats[1][k] == v, c[1] .. ": changed pilot stat " .. k)
+        end
+        assert(s.stats[2].breaks == 0 and s.bonus == bonus)
+        -- Same shot as before: 16% and a 12 second opening, whatever armour was left.
+        assert(math.abs(hp - e.hp - e.max * 0.16) < 1e-6 and e.opened - s.t > 11)
+    end
+    -- A refused shot counts nothing.
+    for _, spoil in { "rail", "wave", "status", "hp" } do
+        local s, e = hunt({ 130, 110, 105 }, 0)
+        if spoil == "rail" then
+            s.rail = false
+        elseif spoil == "wave" then
+            s.wave = 4
+        elseif spoil == "status" then
+            s.status = "Loss"
+        else
+            e.hp = 0
+        end
+        B.rail(s)
+        assert(s.breaks == 0 and e.plates[1] == 130, spoil)
+    end
+    -- Hunt is winnable on the rail branch, and armour grown back in a new phase counts again.
+    local s, e = hunt({ 130, 110, 105 }, 0)
+    B.rail(s)
+    e.hp = 0
+    run(s, 0.1)
+    assert(s.status == "Win", s.tip)
+    s, e = hunt({ 130, 110, 105 }, 0)
+    e.hp = e.max * 0.72
+    B.rail(s)
+    run(s, 0.1)
+    assert(e.phase == 2 and e.plates[1] > 0 and s.breaks == 3, "regrown armour must wait for its own break")
+    print("PASS rail counts standing plates once, pilot stats and damage unchanged")
+end
+
 -- ------------------------------------------------------------ endings, budget, rematch
 local function pay(s, id)
     local p = I.new()
