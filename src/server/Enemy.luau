@@ -160,7 +160,7 @@ return function(C: any)
         e.tx = if spec.self then e.x else a.x
         e.tz = if spec.self then e.z else a.z
         e.radius = spec.radius
-        e.duration = if s.mode == 9 then 2 else spec.wind
+        e.duration = if s.mode == 9 then 2 else math.max(math.min(spec.wind, C.windFloor), spec.wind * C.tiers[s.tier].wind)
         e.untilAt = t + e.duration
         e.state = if name == "Dive" then "Dive" else "Wind"
     end

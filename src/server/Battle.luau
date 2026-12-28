@@ -43,6 +43,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
                         elseif s.serial == 0 then 1
                         else T.hpScale
                 )
+                * C.tiers[s.tier].hp
         )
         s.serial += 1
         s.enemy = {
@@ -84,10 +85,18 @@ return function(C: any, R: any, Enemy: any, Boss: any)
         s.respawn = 0
         s.add = nil
     end
-    function B.new(specs: any, mode: number, seed: number): any
+    function B.new(specs: any, mode: number, seed: number, tier: number?): any
+        local mission = C.missions[mode]
+        local level = if mode == 9 then 1 else math.clamp(tier or 1, 1, #C.tiers)
         local s: any = {
             t = 0,
             mode = mode,
+            tier = level,
+            side = { now = 0, ok = false },
+            failed = 0,
+            leaks = 0,
+            downs = 0,
+            flood = mission.flood == true,
             seed = seed,
             mechs = {},
             wave = 1,
@@ -109,7 +118,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
             saved = 0,
             breaks = 0,
             leak = 0,
-            blackout = 0,
+            blackout = mission.dark or 0,
             rescue = { x = -85, z = 12 },
             slow = false,
             stats = {},
@@ -117,7 +126,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
             crisis = 0,
             bonus = 0,
             tip = "",
-            pins = { true, true, true, true },
+            pins = table.clone(mission.pins),
             rng = seed % 2147483646 + 1,
         }
         for i, p in ipairs(specs) do
@@ -209,14 +218,32 @@ return function(C: any, R: any, Enemy: any, Boss: any)
         spawn(s)
         note(s, "TẬP LẠI  /  " .. missed.attack .. " • Đỡ sạch 2 lần để về tốc độ chuẩn")
     end
+    -- Bonus ceiling in Credits for this mission and difficulty.
+    function B.cap(s: any): number
+        return math.floor(C.missions[s.mode].cap * C.tiers[s.tier].cap)
+    end
     function B.register(s: any, id: number)
         if not s.stats[id] then
             s.stats[id] = { damage = 0, block = 0, aid = 0, combo = 0, breaks = 0, active = 0, dodge = 0, parry = 0 }
         end
     end
+    -- Progress of the mission's optional goal. Failing it never ends the match.
+    function B.side(s: any)
+        local goal = C.missions[s.mode]
+        if not goal.side then
+            return
+        end
+        local now = if goal.side == "time" then s.t else s[goal.side]
+        s.side.now = now
+        s.side.ok = if goal.atMost then now <= goal.need else now >= goal.need
+    end
     local function finish(s: any, result: string, reason: string)
         s.status = result
         s.tip = reason
+        B.side(s)
+        if result == "Win" and s.side.ok then
+            s.bonus += 2
+        end
         for _, m in ipairs(s.mechs :: { any }) do
             R.stop(m)
             m.pending = false
@@ -348,6 +375,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
             m.pending = false
             m.bufKey = ""
             m.revive = t + T.rescue
+            s.downs += 1
         end
         R.check(m, t)
         return if blockable and m.guard > t then "block" else "hit"
@@ -818,7 +846,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
         local landed = false
         for _, m in ipairs(s.mechs :: { any }) do
             if (m.x - e.tx) ^ 2 + (m.z - e.tz) ^ 2 <= e.radius ^ 2 then
-                local result = hurt(s, m, f.damage * spec.power * T.foeDamage, not spec.unblockable)
+                local result = hurt(s, m, f.damage * spec.power * T.foeDamage * C.tiers[s.tier].damage, not spec.unblockable)
                 if result == "dodge" then
                     dodged(s, m)
                 elseif result ~= "none" then
@@ -942,7 +970,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
             if m.mode == "Vent" or m.leg < 25 or m.guard > t then
                 speed *= 0.6
             end
-            if s.branch == "Rail" and math.abs(m.x) > 70 then
+            if (s.flood or s.branch == "Rail") and math.abs(m.x) > 70 then
                 speed *= 0.56
             end
             if m.pending then
@@ -1021,11 +1049,12 @@ return function(C: any, R: any, Enemy: any, Boss: any)
                     note(s, "Đã khôi phục điện")
                 elseif t >= s.crisis then
                     s.crisis = 0
+                    s.failed += 1
                     s.core -= 13
                     note(s, "Trạm điện hỏng  /  -13%")
                 end
             elseif t > s.nextCrisis and e.state == "Chase" and t > s.blackout and e.hp > 0 then
-                s.nextCrisis = t + T.crisisEvery
+                s.nextCrisis = t + T.crisisEvery * C.tiers[s.tier].crisis
                 if e.kind == 3 and e.turn % 2 == 0 and not s.add then
                     s.add = {
                         x = if nearest.x > 0 then -95 else 95,
@@ -1056,6 +1085,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
                     s.bonus += 1
                     note(s, "Đã chặn viện binh")
                 elseif a.z > 123 or t > a.expires then
+                    s.leaks += 1
                     s.core -= 10
                     s.add = nil
                 end
@@ -1065,6 +1095,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
                 return
             end
         end
+        B.side(s)
         if e.poise > 0 and t - e.poiseAt > FT.poiseDelay then
             e.poise = math.max(0, e.poise - FT.poiseRegen * dt)
         end

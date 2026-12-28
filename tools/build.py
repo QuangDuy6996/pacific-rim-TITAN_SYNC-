@@ -14,12 +14,12 @@ def call(*args,export=False):
     results.append('$ '+' '.join(args)+'\n'+out)
     p.check_returncode()
 def group(jobs):
-    """Independent checks side by side, four at a time. Every job is reported before failing."""
+    """Independent checks side by side, six at a time. Every job is reported before failing."""
     def one(job):
         env=os.environ.copy()
         if job[1]: env['EXPORT_SCENE']='1'
         return subprocess.run(job[0],capture_output=True,env=env,encoding='utf8')
-    with ThreadPoolExecutor(4) as pool: done=list(pool.map(one,jobs))
+    with ThreadPoolExecutor(6) as pool: done=list(pool.map(one,jobs))
     for (args,_),p in zip(jobs,done):
         out=p.stdout+p.stderr
         print(out,end='',flush=True)
@@ -32,7 +32,7 @@ place='build/TitanSync.rbxlx'
 Path('build').mkdir(exist_ok=True)
 Path('reports').mkdir(exist_ok=True)
 call('rojo','build','-o',place)
-suites=['pacing','stories','squad','sim','boss','enemy','combat','ledger','highlights','hud_ui','anim_fx','client_systems']
+suites=['pacing','stories','tiers','missions','squad','sim','boss','enemy','combat','ledger','highlights','hud_ui','anim_fx','client_systems']
 group([(['lune','run','tests/check'],True)]+[(['luau',f'tests/{n}.luau'],False) for n in suites])
 call('lune','run','tools/stage')
 files={Path(path).name.split('.')[0]:Path(path).read_text(encoding='utf-8') for path in paths}

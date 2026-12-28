@@ -110,6 +110,28 @@ C.info = {
     "Giữ quái xa lõi để tránh vỡ đê",
     "Q đỡ đúng nhịp • T đổi tốc độ • Không thưởng",
 }
+-- Room difficulty. Harder rooms raise the bonus ceiling only, never the item roll.
+-- wind shortens telegraphs but C.windFloor always leaves time to react.
+C.tiers = {
+    { name = "Thường", en = "Normal", hp = 1, damage = 1, wind = 1, crisis = 1, cap = 1 },
+    { name = "Khó", en = "Hard", hp = 1.15, damage = 1.35, wind = 0.92, crisis = 0.9, cap = 1.5 },
+    { name = "Ác mộng", en = "Nightmare", hp = 1.3, damage = 1.75, wind = 0.85, crisis = 0.8, cap = 2 },
+}
+C.windFloor = 1.1
+-- One optional goal, a terrain variant and a bonus ceiling (Credits) per mission.
+-- side: see Battle.side. need is a minimum unless atMost is set.
+-- pins: anchor pylons standing at the start. flood: both edges under water. dark: opening blackout.
+C.missions = {
+    { side = "saved", need = 3, text = "Cứu đủ 3 điểm sơ tán", en = "Save all 3 evacuation points", cap = 30, pins = { true, true, true, true } },
+    { side = "time", need = 420, atMost = true, text = "Hoàn thành trước 07:00", en = "Finish before 07:00", cap = 40, pins = { true, true, true, true }, dark = 20 },
+    { side = "core", need = 80, text = "Giữ lõi trên 80%", en = "Keep the core above 80%", cap = 40, pins = { false, false, true, true } },
+    { side = "failed", need = 0, atMost = true, text = "Không để trạm điện hỏng", en = "Lose no power station", cap = 30, pins = { true, true, true, true }, dark = 45 },
+    { side = "leaks", need = 0, atMost = true, text = "Chặn hết viện binh", en = "Stop every reinforcement", cap = 35, pins = { true, true, false, false } },
+    { side = "downs", need = 0, atMost = true, text = "Không máy nào gục", en = "No chassis goes down", cap = 40, pins = { true, false, false, true }, flood = true },
+    { side = "breaks", need = 6, text = "Phá 6 mảng giáp", en = "Break 6 armour plates", cap = 35, pins = { true, true, true, true }, dark = 30 },
+    { side = "leak", need = 10, atMost = true, text = "Áp lực lên lõi dưới 10 giây", en = "Under 10 s of core pressure", cap = 45, pins = { false, false, true, true }, flood = true },
+    { cap = 0, pins = { true, true, true, true } },
+}
 -- reach: start an attack inside this distance. orbit: distance kept while recovering.
 -- evade: base chance to hop away from a visible melee wind-up. moves[1] works at any range.
 C.foes = {

@@ -59,7 +59,7 @@ function I.apply(p: any, event: any): string
             p.week = event.week
             p.weekly = 0
         end
-        local n = if event.win then 120 + math.min(30, 10 * event.bonus) else 20
+        local n = if event.win then 120 + math.min(event.cap or 30, 10 * event.bonus) else 20
         p.credits += n
         p.scrap += if event.win then 12 else 3
         msg = "+" .. n .. " CR"

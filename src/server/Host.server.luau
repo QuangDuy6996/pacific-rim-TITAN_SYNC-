@@ -18,6 +18,7 @@ local users: { [number]: any } = {}
 local match: any = nil
 local launch = 0
 local contract = 1
+local tier = 1
 local epoch = 0
 local elapsed = 0
 local function tell(u: any, msg: string)
@@ -138,7 +139,7 @@ local function start()
             end
         end
     end
-    match = B.new(specs, contract, math.random(1, 99999))
+    match = B.new(specs, contract, math.random(1, 99999), tier)
     match.uid = P.guid()
     for _, u in ipairs(roster) do
         if u.index > 0 and u.missed then
@@ -188,6 +189,7 @@ local function settle()
             id = match.uid .. "/" .. u.id,
             win = match.status == "Win",
             bonus = match.bonus,
+            cap = B.cap(match),
             partner = if u.partner then tostring(u.partner) else nil,
             week = math.floor(os.time() / 604800),
             foe = match.enemy.kind,
@@ -227,6 +229,8 @@ local function lobby(u: any, k: string, v: number)
         u.role = u.role % 4 + 1
     elseif k == "Contract" and launch == 0 and not match then
         contract = contract % #C.modes + 1
+    elseif k == "Tier" and launch == 0 and not match then
+        tier = tier % #C.tiers + 1
     elseif k == "Kit" and v >= 1 and v <= 6 and v % 1 == 0 then
         local kit = bit32.bxor(u.kit, 2 ^ (v - 1))
         if C.costOf(kit) <= C.frames[u.frame].mass then
@@ -442,6 +446,7 @@ local function broadcast()
             kit = u.kit,
             role = u.role,
             contract = contract,
+            tier = tier,
             transient = not P.persist or u.readonly,
             countdown = math.max(0, math.ceil(launch - elapsed)),
             busy = match ~= nil,

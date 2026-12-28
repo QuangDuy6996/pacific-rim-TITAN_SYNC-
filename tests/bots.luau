@@ -13,10 +13,10 @@ Bots.profiles = {
     gioi = { every = 8, guard = 0.95, lead = 0.35, combo = true },
 }
 
-function Bots.run(profile: string, frame: number, seed: number, role: number?, vote: string?)
+function Bots.run(profile: string, frame: number, seed: number, role: number?, vote: string?, tier: number?)
     local P = Bots.profiles[profile]
     local spec = role or 4
-    local s = B.new({ { frame = frame, kit = 0 } }, 1, seed)
+    local s = B.new({ { frame = frame, kit = 0 } }, 1, seed, tier)
     B.register(s, 1)
     local m = s.mechs[1]
     local roll = seed * 7919 % 2147483646 + 1

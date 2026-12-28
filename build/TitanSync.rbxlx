@@ -140,6 +140,28 @@ C.info = {
     "Giữ quái xa lõi để tránh vỡ đê",
     "Q đỡ đúng nhịp • T đổi tốc độ • Không thưởng",
 }
+-- Room difficulty. Harder rooms raise the bonus ceiling only, never the item roll.
+-- wind shortens telegraphs but C.windFloor always leaves time to react.
+C.tiers = {
+    { name = "Thường", en = "Normal", hp = 1, damage = 1, wind = 1, crisis = 1, cap = 1 },
+    { name = "Khó", en = "Hard", hp = 1.15, damage = 1.35, wind = 0.92, crisis = 0.9, cap = 1.5 },
+    { name = "Ác mộng", en = "Nightmare", hp = 1.3, damage = 1.75, wind = 0.85, crisis = 0.8, cap = 2 },
+}
+C.windFloor = 1.1
+-- One optional goal, a terrain variant and a bonus ceiling (Credits) per mission.
+-- side: see Battle.side. need is a minimum unless atMost is set.
+-- pins: anchor pylons standing at the start. flood: both edges under water. dark: opening blackout.
+C.missions = {
+    { side = "saved", need = 3, text = "Cứu đủ 3 điểm sơ tán", en = "Save all 3 evacuation points", cap = 30, pins = { true, true, true, true } },
+    { side = "time", need = 420, atMost = true, text = "Hoàn thành trước 07:00", en = "Finish before 07:00", cap = 40, pins = { true, true, true, true }, dark = 20 },
+    { side = "core", need = 80, text = "Giữ lõi trên 80%", en = "Keep the core above 80%", cap = 40, pins = { false, false, true, true } },
+    { side = "failed", need = 0, atMost = true, text = "Không để trạm điện hỏng", en = "Lose no power station", cap = 30, pins = { true, true, true, true }, dark = 45 },
+    { side = "leaks", need = 0, atMost = true, text = "Chặn hết viện binh", en = "Stop every reinforcement", cap = 35, pins = { true, true, false, false } },
+    { side = "downs", need = 0, atMost = true, text = "Không máy nào gục", en = "No chassis goes down", cap = 40, pins = { true, false, false, true }, flood = true },
+    { side = "breaks", need = 6, text = "Phá 6 mảng giáp", en = "Break 6 armour plates", cap = 35, pins = { true, true, true, true }, dark = 30 },
+    { side = "leak", need = 10, atMost = true, text = "Áp lực lên lõi dưới 10 giây", en = "Under 10 s of core pressure", cap = 45, pins = { false, false, true, true }, flood = true },
+    { cap = 0, pins = { true, true, true, true } },
+}
 -- reach: start an attack inside this distance. orbit: distance kept while recovering.
 -- evade: base chance to hop away from a visible melee wind-up. moves[1] works at any range.
 C.foes = {
@@ -375,6 +397,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
                         elseif s.serial == 0 then 1
                         else T.hpScale
                 )
+                * C.tiers[s.tier].hp
         )
         s.serial += 1
         s.enemy = {
@@ -416,10 +439,18 @@ return function(C: any, R: any, Enemy: any, Boss: any)
         s.respawn = 0
         s.add = nil
     end
-    function B.new(specs: any, mode: number, seed: number): any
+    function B.new(specs: any, mode: number, seed: number, tier: number?): any
+        local mission = C.missions[mode]
+        local level = if mode == 9 then 1 else math.clamp(tier or 1, 1, #C.tiers)
         local s: any = {
             t = 0,
             mode = mode,
+            tier = level,
+            side = { now = 0, ok = false },
+            failed = 0,
+            leaks = 0,
+            downs = 0,
+            flood = mission.flood == true,
             seed = seed,
             mechs = {},
             wave = 1,
@@ -441,7 +472,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
             saved = 0,
             breaks = 0,
             leak = 0,
-            blackout = 0,
+            blackout = mission.dark or 0,
             rescue = { x = -85, z = 12 },
             slow = false,
             stats = {},
@@ -449,7 +480,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
             crisis = 0,
             bonus = 0,
             tip = "",
-            pins = { true, true, true, true },
+            pins = table.clone(mission.pins),
             rng = seed % 2147483646 + 1,
         }
         for i, p in ipairs(specs) do
@@ -541,14 +572,32 @@ return function(C: any, R: any, Enemy: any, Boss: any)
         spawn(s)
         note(s, "TẬP LẠI  /  " .. missed.attack .. " • Đỡ sạch 2 lần để về tốc độ chuẩn")
     end
+    -- Bonus ceiling in Credits for this mission and difficulty.
+    function B.cap(s: any): number
+        return math.floor(C.missions[s.mode].cap * C.tiers[s.tier].cap)
+    end
     function B.register(s: any, id: number)
         if not s.stats[id] then
             s.stats[id] = { damage = 0, block = 0, aid = 0, combo = 0, breaks = 0, active = 0, dodge = 0, parry = 0 }
         end
     end
+    -- Progress of the mission's optional goal. Failing it never ends the match.
+    function B.side(s: any)
+        local goal = C.missions[s.mode]
+        if not goal.side then
+            return
+        end
+        local now = if goal.side == "time" then s.t else s[goal.side]
+        s.side.now = now
+        s.side.ok = if goal.atMost then now <= goal.need else now >= goal.need
+    end
     local function finish(s: any, result: string, reason: string)
         s.status = result
         s.tip = reason
+        B.side(s)
+        if result == "Win" and s.side.ok then
+            s.bonus += 2
+        end
         for _, m in ipairs(s.mechs :: { any }) do
             R.stop(m)
             m.pending = false
@@ -680,6 +729,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
             m.pending = false
             m.bufKey = ""
             m.revive = t + T.rescue
+            s.downs += 1
         end
         R.check(m, t)
         return if blockable and m.guard > t then "block" else "hit"
@@ -1150,7 +1200,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
         local landed = false
         for _, m in ipairs(s.mechs :: { any }) do
             if (m.x - e.tx) ^ 2 + (m.z - e.tz) ^ 2 <= e.radius ^ 2 then
-                local result = hurt(s, m, f.damage * spec.power * T.foeDamage, not spec.unblockable)
+                local result = hurt(s, m, f.damage * spec.power * T.foeDamage * C.tiers[s.tier].damage, not spec.unblockable)
                 if result == "dodge" then
                     dodged(s, m)
                 elseif result ~= "none" then
@@ -1274,7 +1324,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
             if m.mode == "Vent" or m.leg < 25 or m.guard > t then
                 speed *= 0.6
             end
-            if s.branch == "Rail" and math.abs(m.x) > 70 then
+            if (s.flood or s.branch == "Rail") and math.abs(m.x) > 70 then
                 speed *= 0.56
             end
             if m.pending then
@@ -1353,11 +1403,12 @@ return function(C: any, R: any, Enemy: any, Boss: any)
                     note(s, "Đã khôi phục điện")
                 elseif t >= s.crisis then
                     s.crisis = 0
+                    s.failed += 1
                     s.core -= 13
                     note(s, "Trạm điện hỏng  /  -13%")
                 end
             elseif t > s.nextCrisis and e.state == "Chase" and t > s.blackout and e.hp > 0 then
-                s.nextCrisis = t + T.crisisEvery
+                s.nextCrisis = t + T.crisisEvery * C.tiers[s.tier].crisis
                 if e.kind == 3 and e.turn % 2 == 0 and not s.add then
                     s.add = {
                         x = if nearest.x > 0 then -95 else 95,
@@ -1388,6 +1439,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
                     s.bonus += 1
                     note(s, "Đã chặn viện binh")
                 elseif a.z > 123 or t > a.expires then
+                    s.leaks += 1
                     s.core -= 10
                     s.add = nil
                 end
@@ -1397,6 +1449,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
                 return
             end
         end
+        B.side(s)
         if e.poise > 0 and t - e.poiseAt > FT.poiseDelay then
             e.poise = math.max(0, e.poise - FT.poiseRegen * dt)
         end
@@ -1718,7 +1771,7 @@ return function(C: any)
         e.tx = if spec.self then e.x else a.x
         e.tz = if spec.self then e.z else a.z
         e.radius = spec.radius
-        e.duration = if s.mode == 9 then 2 else spec.wind
+        e.duration = if s.mode == 9 then 2 else math.max(math.min(spec.wind, C.windFloor), spec.wind * C.tiers[s.tier].wind)
         e.untilAt = t + e.duration
         e.state = if name == "Dive" then "Dive" else "Wind"
     end
@@ -1837,6 +1890,7 @@ local users: { [number]: any } = {}
 local match: any = nil
 local launch = 0
 local contract = 1
+local tier = 1
 local epoch = 0
 local elapsed = 0
 local function tell(u: any, msg: string)
@@ -1957,7 +2011,7 @@ local function start()
             end
         end
     end
-    match = B.new(specs, contract, math.random(1, 99999))
+    match = B.new(specs, contract, math.random(1, 99999), tier)
     match.uid = P.guid()
     for _, u in ipairs(roster) do
         if u.index > 0 and u.missed then
@@ -2007,6 +2061,7 @@ local function settle()
             id = match.uid .. "/" .. u.id,
             win = match.status == "Win",
             bonus = match.bonus,
+            cap = B.cap(match),
             partner = if u.partner then tostring(u.partner) else nil,
             week = math.floor(os.time() / 604800),
             foe = match.enemy.kind,
@@ -2046,6 +2101,8 @@ local function lobby(u: any, k: string, v: number)
         u.role = u.role % 4 + 1
     elseif k == "Contract" and launch == 0 and not match then
         contract = contract % #C.modes + 1
+    elseif k == "Tier" and launch == 0 and not match then
+        tier = tier % #C.tiers + 1
     elseif k == "Kit" and v >= 1 and v <= 6 and v % 1 == 0 then
         local kit = bit32.bxor(u.kit, 2 ^ (v - 1))
         if C.costOf(kit) <= C.frames[u.frame].mass then
@@ -2261,6 +2318,7 @@ local function broadcast()
             kit = u.kit,
             role = u.role,
             contract = contract,
+            tier = tier,
             transient = not P.persist or u.readonly,
             countdown = math.max(0, math.ceil(launch - elapsed)),
             busy = match ~= nil,
@@ -2383,7 +2441,7 @@ function I.apply(p: any, event: any): string
             p.week = event.week
             p.weekly = 0
         end
-        local n = if event.win then 120 + math.min(30, 10 * event.bonus) else 20
+        local n = if event.win then 120 + math.min(event.cap or 30, 10 * event.bonus) else 20
         p.credits += n
         p.scrap += if event.win then 12 else 3
         msg = "+" .. n .. " CR"
@@ -3634,12 +3692,12 @@ local ENTRIES: { Entry } = {
         code = "KAIJU-03 // BOSS CẤP V",
         titleVi = "LEVIATHAN • THỦY QUÁI BA PHA",
         titleEn = "LEVIATHAN • THREE-PHASE APEX",
-        threatVi = "3400 HP • 3 PHA (100% / 70% / 35%) • LẶN & QUÉT ĐUÔI",
-        threatEn = "3400 HP • 3 PHASES (100% / 70% / 35%) • DIVE & TAIL SWEEP",
+        threatVi = "BA PHA (100% / 70% / 35%) • LẶN, QUÉT ĐUÔI & KHE NỨT NGHIỀN",
+        threatEn = "THREE PHASES (100% / 70% / 35%) • DIVE, TAIL SWEEP & RIFT CRUSH",
         summaryVi = "Siêu quái vật đầu đàn tại Khe Nứt Đông Hải. Tái tạo giáp khi sang Pha 02 (70% HP) và Pha 03 (35% HP), gọi viện binh đe dọa lõi cảng và lặn miễn thương tạm thời.",
         summaryEn = "Apex threat emerging from the Dong Hai Rift. Regenerates armor plates at 70% and 35% HP, summons flank adds, and dives underwater.",
-        weaknessVi = "• PHA 01: Phá ĐUÔI để khóa đòn quét 54 studs.\n• PHA 02 (≤70%): Tránh vòng sóng khi lặn/trồi.\n• PHA 03 (≤35%): Lộ lõi sau mỗi đợt công kích — xả Reactor Burst [J]!",
-        weaknessEn = "• PHASE 01: Break TAIL to curb 54-stud sweeps.\n• PHASE 02 (≤70%): Evade Dive splash ring.\n• PHASE 03 (≤35%): Core opens after attacks — fire Reactor Burst [J]!",
+        weaknessVi = "• PHA 01: Phá ĐUÔI để khóa đòn quét 54 studs.\n• PHA 02 (≤70%): Tránh vòng sóng khi lặn/trồi. Đòn Nghiền: một tay giữ khiên trong vòng đỏ, một tay bắn lõi vừa lộ.\n• PHA 03 (≤35%): Lộ lõi sau mỗi đợt công kích — xả Reactor Burst [J]!",
+        weaknessEn = "• PHASE 01: Break TAIL to curb 54-stud sweeps.\n• PHASE 02 (≤70%): Evade Dive splash ring. Rift Crush: one arm shields inside the red ring, the other shoots the exposed core.\n• PHASE 03 (≤35%): Core opens after attacks — fire Reactor Burst [J]!",
         counterVi = "Nếu chọn Pháo Ray ở Đợt 3, nhấn [Y] để thổi bay giáp ngay. Diệt viện binh nhanh bằng Pháo E trong tầm 110 studs. Giữ Emergency [G] cho Pha 03.",
         counterEn = "If Rail Cannon was powered in Wave 3, press [Y] to shatter armor. Clear adds quickly with Cannon within 110 studs. Save Emergency [G] for Phase 03.",
     },
@@ -4552,7 +4610,7 @@ local function make(callback: any, beginHold: any, keyStore: any?)
     screen.Parent = game.Players.LocalPlayer:WaitForChild("PlayerGui")
 
     -- Tùy chọn UI cục bộ (không làm thay đổi giao thức server)
-    local ui = {
+    local ui: any = {
         lang = keysStore.settings.lang,
         reduceFx = keysStore.settings.reduceFx,
         subtitles = keysStore.settings.subtitles,
@@ -4768,7 +4826,8 @@ local function make(callback: any, beginHold: any, keyStore: any?)
     local frameAccent = box(frameBtn, 0, 6, 5, 36, col.cyan, 0, 2)
     local seatBtn = button(lobby, 22, 178, 210, 44, "", "Seat", 0, "secondary")
     local specBtn = button(lobby, 244, 178, 210, 44, "", "Role", 0, "secondary")
-    local modeBtn = button(lobby, 22, 230, 432, 42, "", "Contract", 0, "secondary")
+    local modeBtn = button(lobby, 22, 230, 300, 42, "", "Contract", 0, "secondary")
+    ui.tierBtn = button(lobby, 330, 230, 124, 42, "", "Tier", 0, "secondary")
 
     local infoBox = box(lobby, 22, 276, 432, 50, col.glass, 0.35, 6)
     Theme.stroke(infoBox, col.amber, 1, 0.72)
@@ -5427,7 +5486,13 @@ local function make(callback: any, beginHold: any, keyStore: any?)
             seatBtn.Text = d.pref .. "  ›"
             specBtn.Text = C.roles[d.role] .. "  ›"
             modeBtn.Text = "0" .. d.contract .. "  /  " .. C.modes[d.contract] .. "   ›"
-            setText(info, C.info[d.contract] .. " • " .. C.perk[d.frame])
+            local level = C.tiers[d.tier or 1]
+            ui.tierBtn.Text = (if ui.lang == "en" then level.en else level.name) .. "  ›"
+            local goal = C.missions[d.contract]
+            setText(
+                info,
+                C.info[d.contract] .. " • " .. (if goal.side then "✦ " .. (if ui.lang == "en" then goal.en else goal.text) else C.perk[d.frame])
+            )
             local specRatios = {
                 math.clamp(f.hp / 670, 0.2, 1),
                 math.clamp(f.speed / 39, 0.2, 1),
@@ -5513,7 +5578,7 @@ local function make(callback: any, beginHold: any, keyStore: any?)
                 else T("branchNone")
             resultMeta.Text = string.format(
                 "%s  •  %d/5  •  %s  •  %02d:%02d",
-                C.modes[s.mode],
+                C.modes[s.mode] .. " (" .. (if ui.lang == "en" then C.tiers[s.tier].en else C.tiers[s.tier].name) .. ")",
                 s.wave,
                 branchLabel,
                 math.floor(s.t / 60),
@@ -5533,7 +5598,10 @@ local function make(callback: any, beginHold: any, keyStore: any?)
             end
 
             rewardTitle.Text = T("rewardTitle")
-            rewardText.Text = if d.reward and d.reward ~= "" then d.reward else "..."
+            rewardText.Text = (if d.reward and d.reward ~= "" then d.reward else "...")
+                .. (if C.missions[s.mode].side
+                    then "\n" .. (if s.side.ok and won then "✦ " else "✕ ") .. (if ui.lang == "en" then C.missions[s.mode].en else C.missions[s.mode].text)
+                    else "")
             tipTitle.Text = T("tipTitle")
             tipText.Text = if st.block < 2
                 then T("tipLowBlock")
@@ -5724,6 +5792,11 @@ local function make(callback: any, beginHold: any, keyStore: any?)
             elseif s.rail and s.wave == 5 then "PHÁO RAY SẴN SÀNG • Nhấn [Y] để bắn phá giáp Boss"
             elseif s.expiry > t then s.notice
             else C.info[s.mode]
+                .. (if C.missions[s.mode].side
+                    then "  ✦ "
+                        .. (if ui.lang == "en" then C.missions[s.mode].en else C.missions[s.mode].text)
+                        .. (if s.side.ok then " ✓" else "")
+                    else "")
 
         -- Alert Banner & Trạng thái Overdrive / Emergency / Lock / Threat
         local alertMsg = ""
@@ -8251,7 +8324,7 @@ function W.build()
             p.Parent = if not s or s.pins[i] then root else nil
         end
         for _, p in ipairs(floods) do
-            p.Transparency = if s and s.branch == "Rail" then 0.34 else 1
+            p.Transparency = if s and (s.flood or s.branch == "Rail") then 0.34 else 1
         end
         for _, p in ipairs(bridge) do
             p.Transparency = if s and s.branch == "Rail" then 1 else 0

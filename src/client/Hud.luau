@@ -35,7 +35,7 @@ local function make(callback: any, beginHold: any, keyStore: any?)
     screen.Parent = game.Players.LocalPlayer:WaitForChild("PlayerGui")
 
     -- Tùy chọn UI cục bộ (không làm thay đổi giao thức server)
-    local ui = {
+    local ui: any = {
         lang = keysStore.settings.lang,
         reduceFx = keysStore.settings.reduceFx,
         subtitles = keysStore.settings.subtitles,
@@ -251,7 +251,8 @@ local function make(callback: any, beginHold: any, keyStore: any?)
     local frameAccent = box(frameBtn, 0, 6, 5, 36, col.cyan, 0, 2)
     local seatBtn = button(lobby, 22, 178, 210, 44, "", "Seat", 0, "secondary")
     local specBtn = button(lobby, 244, 178, 210, 44, "", "Role", 0, "secondary")
-    local modeBtn = button(lobby, 22, 230, 432, 42, "", "Contract", 0, "secondary")
+    local modeBtn = button(lobby, 22, 230, 300, 42, "", "Contract", 0, "secondary")
+    ui.tierBtn = button(lobby, 330, 230, 124, 42, "", "Tier", 0, "secondary")
 
     local infoBox = box(lobby, 22, 276, 432, 50, col.glass, 0.35, 6)
     Theme.stroke(infoBox, col.amber, 1, 0.72)
@@ -910,7 +911,13 @@ local function make(callback: any, beginHold: any, keyStore: any?)
             seatBtn.Text = d.pref .. "  ›"
             specBtn.Text = C.roles[d.role] .. "  ›"
             modeBtn.Text = "0" .. d.contract .. "  /  " .. C.modes[d.contract] .. "   ›"
-            setText(info, C.info[d.contract] .. " • " .. C.perk[d.frame])
+            local level = C.tiers[d.tier or 1]
+            ui.tierBtn.Text = (if ui.lang == "en" then level.en else level.name) .. "  ›"
+            local goal = C.missions[d.contract]
+            setText(
+                info,
+                C.info[d.contract] .. " • " .. (if goal.side then "✦ " .. (if ui.lang == "en" then goal.en else goal.text) else C.perk[d.frame])
+            )
             local specRatios = {
                 math.clamp(f.hp / 670, 0.2, 1),
                 math.clamp(f.speed / 39, 0.2, 1),
@@ -996,7 +1003,7 @@ local function make(callback: any, beginHold: any, keyStore: any?)
                 else T("branchNone")
             resultMeta.Text = string.format(
                 "%s  •  %d/5  •  %s  •  %02d:%02d",
-                C.modes[s.mode],
+                C.modes[s.mode] .. " (" .. (if ui.lang == "en" then C.tiers[s.tier].en else C.tiers[s.tier].name) .. ")",
                 s.wave,
                 branchLabel,
                 math.floor(s.t / 60),
@@ -1016,7 +1023,10 @@ local function make(callback: any, beginHold: any, keyStore: any?)
             end
 
             rewardTitle.Text = T("rewardTitle")
-            rewardText.Text = if d.reward and d.reward ~= "" then d.reward else "..."
+            rewardText.Text = (if d.reward and d.reward ~= "" then d.reward else "...")
+                .. (if C.missions[s.mode].side
+                    then "\n" .. (if s.side.ok and won then "✦ " else "✕ ") .. (if ui.lang == "en" then C.missions[s.mode].en else C.missions[s.mode].text)
+                    else "")
             tipTitle.Text = T("tipTitle")
             tipText.Text = if st.block < 2
                 then T("tipLowBlock")
@@ -1207,6 +1217,11 @@ local function make(callback: any, beginHold: any, keyStore: any?)
             elseif s.rail and s.wave == 5 then "PHÁO RAY SẴN SÀNG • Nhấn [Y] để bắn phá giáp Boss"
             elseif s.expiry > t then s.notice
             else C.info[s.mode]
+                .. (if C.missions[s.mode].side
+                    then "  ✦ "
+                        .. (if ui.lang == "en" then C.missions[s.mode].en else C.missions[s.mode].text)
+                        .. (if s.side.ok then " ✓" else "")
+                    else "")
 
         -- Alert Banner & Trạng thái Overdrive / Emergency / Lock / Threat
         local alertMsg = ""
