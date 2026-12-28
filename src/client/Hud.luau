@@ -43,6 +43,7 @@ local function make(callback: any, beginHold: any, keyStore: any?)
         reduceFx = keysStore.settings.reduceFx,
         subtitles = keysStore.settings.subtitles,
         holdRepeat = keysStore.settings.holdRepeat,
+        highContrast = false,
         hudScale = keysStore.settings.hudScale,
         codexOpen = false,
         codexTab = 1,
@@ -56,9 +57,11 @@ local function make(callback: any, beginHold: any, keyStore: any?)
         lastEpoch = -1,
         prevDamage = 0,
         prevBlock = 0,
+        prevDodge = 0,
         prevCombo = 0,
         prevBreaks = 0,
         prevNotice = "",
+        lastConvoyState = "",
         feedbackText = "",
         feedbackColor = col.cyan,
         feedbackTimer = 0,
@@ -149,6 +152,12 @@ local function make(callback: any, beginHold: any, keyStore: any?)
             ui.holdRepeat = not ui.holdRepeat
             keysStore.settings.holdRepeat = ui.holdRepeat
             callback("SaveOption", 3)
+            if ui.lastData and ui.lastState then
+                paint(ui.lastData, ui.lastState)
+            end
+            return
+        elseif k == "UiContrast" then
+            ui.highContrast = not ui.highContrast
             if ui.lastData and ui.lastState then
                 paint(ui.lastData, ui.lastState)
             end
@@ -374,31 +383,33 @@ local function make(callback: any, beginHold: any, keyStore: any?)
     local replayFill = box(replayTrack, 0, 0, 0, 8, col.cyan, 0, 4)
     local replayClock = label(replayBot, 1014, 10, 160, 28, "00:00", 14, col.light)
 
-    -- Header Boss & Nhiệm vụ (Top Center)
-    local header, headerStroke = panel(hud, 325, 14, 630, 98, col.cyan, 0.14, 8, "top")
-    local enemy = label(header, 16, 8, 598, 24, "", 18, col.light, "center")
-    local bossGauge = gauge(header, 18, 36, 594, 10, col.red, nil)
+    -- Header Boss & Nhiệm vụ (Top Center, gồm thanh Poise mất thăng bằng)
+    local header, headerStroke = panel(hud, 325, 12, 630, 106, col.cyan, 0.14, 8, "top")
+    local enemy = label(header, 16, 6, 598, 22, "", 18, col.light, "center")
+    local bossGauge = gauge(header, 18, 32, 594, 10, col.red, nil)
     local phaseTick70 = box(bossGauge.bg, math.floor(594 * 0.7), -1, 2, 12, col.light, 0.35)
     local phaseTick35 = box(bossGauge.bg, math.floor(594 * 0.35), -1, 2, 12, col.amber, 0.25)
     phaseTick70.ZIndex = 3
     phaseTick35.ZIndex = 3
-    local mission = label(header, 12, 52, 606, 20, "", 13, col.muted, "center")
-    local objective = label(header, 12, 73, 606, 20, "", 14, col.amber, "center")
+    ui.poiseGauge = gauge(header, 18, 45, 594, 4, col.amber, nil)
+    ui.poiseGauge.bg.Visible = false
+    local mission = label(header, 12, 54, 606, 20, "", 13, col.muted, "center")
+    local objective = label(header, 12, 76, 606, 24, "", 14, col.amber, "center")
 
-    -- Banner Cảnh báo Đòn / Overdrive / Emergency Critical / Lock
-    local alertPanel, alertStroke = panel(hud, 350, 118, 580, 48, col.cyan, 0.14, 8)
-    local alert = label(alertPanel, 12, 5, 556, 28, "", 20, col.cyan, "center")
+    -- Banner Cảnh báo Đòn / Overdrive / Emergency Critical / Lock / Đoàn xe
+    local alertPanel, alertStroke = panel(hud, 350, 124, 580, 48, col.cyan, 0.14, 8)
+    local alert = label(alertPanel, 12, 5, 556, 28, "", 19, col.cyan, "center")
     alert.TextStrokeTransparency = 0.28
     local alertTrack = box(alertPanel, 18, 36, 544, 6, col.glass, 0.4, 3)
     local alertFill = box(alertTrack, 0, 0, 0, 6, col.amber, 0, 3)
 
-    -- Pop-up Phản hồi Chiến đấu (Parry / Combo / Phá giáp / Phản công)
-    local feedbackBox, feedbackStroke = panel(hud, 410, 172, 460, 34, col.cyan, 0.12, 6)
-    local feedbackLabel = label(feedbackBox, 10, 3, 440, 28, "", 16, col.cyan, "center")
+    -- Pop-up Phản hồi Chiến đấu (Parry / Perfect Dodge / Combo / Phá giáp / Đoàn xe)
+    local feedbackBox, feedbackStroke = panel(hud, 410, 178, 460, 34, col.cyan, 0.12, 6)
+    local feedbackLabel = label(feedbackBox, 10, 3, 440, 28, "", 15, col.cyan, "center")
     feedbackLabel.TextStrokeTransparency = 0.25
 
     -- Thanh Phụ đề Âm thanh / Biến cố (Mục 04 Trợ năng — đặt dưới feedbackBox, không chồng lấn)
-    local subBar = panel(hud, 340, 212, 600, 28, col.cyan, 0.22, 6)
+    local subBar = panel(hud, 340, 218, 600, 28, col.cyan, 0.22, 6)
     local subLabel = label(subBar, 10, 2, 580, 24, "", 12, col.light, "center")
     subBar.Visible = false
 
@@ -446,7 +457,8 @@ local function make(callback: any, beginHold: any, keyStore: any?)
     local readout, readoutStroke = panel(hud, 24, 444, 300, 204, col.cyan, 0.12, 8, "left")
     local roleBadge, roleBadgeText, roleBadgeStroke = badge(readout, 14, 10, 96, 22, "SOLO", col.cyan, col.ink)
     local callsign = label(readout, 116, 10, 172, 22, "", 13, col.light)
-    local linkStatus = label(readout, 14, 33, 272, 16, "", 11, col.muted)
+    local linkStatus = label(readout, 14, 33, 146, 16, "", 11, col.muted)
+    ui.combatExtra = label(readout, 160, 33, 128, 16, "", 11, col.amber, "right")
 
     local barNames = { "barHp", "barEnergy", "barHeat", "barSync" }
     local barColors = { col.emerald, col.blue, col.amber, col.cyan }
@@ -734,6 +746,9 @@ local function make(callback: any, beginHold: any, keyStore: any?)
     toast.TextStrokeTransparency = 0.22
     toast.ZIndex = 10
 
+    ui.contrastPanels = { lobby, right, pilotsPanel, header, alertPanel, readout, targetBox, keysBox, vote, emergency, report }
+    ui.contrastStrokes = { headerStroke, alertStroke, readoutStroke, targetStroke, keysStroke, emgStroke, reportStroke }
+
     -- =========================================================================
     -- HELPERS CẬP NHẬT THANH GAUGE & HOẠT ẢNH MƯỢT (ZERO-ALLOCATION)
     -- =========================================================================
@@ -826,9 +841,11 @@ local function make(callback: any, beginHold: any, keyStore: any?)
             ui.lastEpoch = d.epoch
             ui.prevDamage = 0
             ui.prevBlock = 0
+            ui.prevDodge = 0
             ui.prevCombo = 0
             ui.prevBreaks = 0
             ui.prevNotice = ""
+            ui.lastConvoyState = ""
             ui.feedbackTimer = 0
             ui.dmgPopTimer = 0
             ui.subTimer = 0
@@ -855,10 +872,25 @@ local function make(callback: any, beginHold: any, keyStore: any?)
             ui.subtitles,
             ui.holdRepeat,
             ui.reduceFx,
+            ui.highContrast,
             ui.hudScale,
             ui.listeningAction,
             ui.settingsNote
         )
+
+        -- Áp dụng chế độ Tương phản cao cục bộ (Accessibility — chỉ ghi khi thay đổi)
+        if ui.appliedContrast ~= ui.highContrast then
+            ui.appliedContrast = ui.highContrast
+            local alpha = if ui.highContrast then 0.02 else 0.12
+            local thick = if ui.highContrast then 2.0 else 1.2
+            for _, p in ipairs(ui.contrastPanels) do
+                p.BackgroundTransparency = alpha
+            end
+            for _, st in ipairs(ui.contrastStrokes) do
+                st.Thickness = thick
+                st.Transparency = if ui.highContrast then 0.1 else 0.55
+            end
+        end
 
         local padNow = UIS.TouchEnabled and not UIS.KeyboardEnabled
         local devNow = if padNow then "touch" elseif UIS.GamepadEnabled then "gamepad" else "pc"
@@ -934,9 +966,14 @@ local function make(callback: any, beginHold: any, keyStore: any?)
                 .. (if aim.side then "\n✦ " .. (if ui.lang == "en" then aim.en else aim.text) else "")
             local level = C.tiers[d.tier or 1]
             ui.tierBtn.Text = (if ui.lang == "en" then level.en else level.name) .. "  ›"
+            local roleTradeoff = if d.role == 1
+                then (if ui.lang == "en" then "+20% dmg / +15% taken" else "+20% công / +15% sát thương nhận")
+                elseif d.role == 2 then (if ui.lang == "en" then "-45% taken / -15% dmg" else "-45% sát thương nhận / -15% công")
+                elseif d.role == 3 then (if ui.lang == "en" then "Expose core 6s / 20 PWR" else "Mở lõi 6s / tốn 20 PIN")
+                else (if ui.lang == "en" then "-30 Heat +55 HP / 30s CD" else "-30 Nhiệt +55 HP / hồi 30s")
             setText(
                 info,
-                C.info[d.contract] .. " • " .. C.perk[d.frame]
+                C.info[d.contract] .. " • " .. C.perk[d.frame] .. " • " .. C.roles[d.role] .. " (" .. roleTradeoff .. ")"
             )
             local specRatios = {
                 math.clamp(f.hp / 670, 0.2, 1),
@@ -1066,7 +1103,13 @@ local function make(callback: any, beginHold: any, keyStore: any?)
             tipTitle.Text = T("tipTitle")
             tipText.Text = branchImpact
                 .. "\n"
-                .. TF("reportHarborLine", convoyPct, s.saved or 0, triggeredPins, startPins)
+                .. TF(
+                    "reportHarborLine",
+                    Locale.convoyResult(ui.lang, if s.mode == 1 and s.convoy then s.convoy.state else nil, convoyPct),
+                    s.saved or 0,
+                    triggeredPins,
+                    startPins
+                )
                 .. "\n"
                 .. Keybinds.formatReportTip(keysStore, st.block, st.breaks, devNow, ui.lang)
 
@@ -1146,14 +1189,30 @@ local function make(callback: any, beginHold: any, keyStore: any?)
                 else
                     triggerFeedback(T("fbBlock"), col.emerald)
                 end
+            elseif (st.dodge or 0) > ui.prevDodge then
+                triggerFeedback(T("fbPerfectDodge"), col.overdrive)
             elseif (m.counter or 0) > t and ui.feedbackTimer <= 0.1 then
                 triggerFeedback(TF("fbCounter", math.max(0, m.counter - t)), col.cyan)
             end
             ui.prevDamage = st.damage
             ui.prevBlock = st.block
+            ui.prevDodge = st.dodge or 0
             ui.prevCombo = st.combo
             ui.prevBreaks = st.breaks
             ui.prevNotice = s.notice or ""
+        end
+        -- Phản hồi tức thì theo trạng thái đoàn xe xác thực từ server (s.convoy.state)
+        local convoy = s.convoy
+        local cState = if convoy then convoy.state else ""
+        if not state.watch and cState ~= "" and cState ~= ui.lastConvoyState then
+            if cState == "Saved" then
+                triggerFeedback(T("fbConvoySaved"), col.emerald)
+            elseif cState == "Pin" then
+                triggerFeedback(T("fbConvoyPin"), col.amber)
+            elseif cState == "Hit" then
+                triggerFeedback(T("fbConvoyHit"), col.red)
+            end
+            ui.lastConvoyState = cState
         end
         feedbackBox.Visible = ui.feedbackTimer > 0 and not state.watch and not state.menu and not state.signals
 
@@ -1180,14 +1239,24 @@ local function make(callback: any, beginHold: any, keyStore: any?)
         local threat = e.hp > 0 and (e.state == "Wind" or e.state == "Dive")
         local hazardThreat = s.hazard and s.hazard.expire > t
         local addThreat = s.add ~= nil
-        if threat or hazardThreat or addThreat then
-            local tx = if threat then (e.tx or e.x) elseif addThreat then s.add.x else s.hazard.x
-            local tz = if threat then (e.tz or e.z) elseif addThreat then s.add.z else s.hazard.z
+        local convoyThreat = convoy ~= nil and (cState == "Come" or cState == "Threat")
+        if threat or hazardThreat or addThreat or convoyThreat then
+            local tx = if threat
+                then (e.tx or e.x)
+                elseif convoyThreat then (convoy.x or s.cart or 0)
+                elseif addThreat then s.add.x
+                else s.hazard.x
+            local tz = if threat
+                then (e.tz or e.z)
+                elseif convoyThreat then (convoy.z or 90)
+                elseif addThreat then s.add.z
+                else s.hazard.z
             local ang = math.atan2(tx - m.x, -(tz - m.z))
             threatArrow.Visible = true
             threatArrow.Position = UDim2.fromOffset(82 + math.sin(ang) * 82, 82 - math.cos(ang) * 82)
             threatArrow.Rotation = math.deg(ang)
-            threatArrow.TextColor3 = if (threat and e.attack == "Shock") or hazardThreat then col.critical else col.amber
+            local isUnblock = threat and (e.attack == "Shock" or e.unblockable == true)
+            threatArrow.TextColor3 = if isUnblock or hazardThreat then col.critical else col.amber
             chartStroke.Color = threatArrow.TextColor3
         else
             threatArrow.Visible = false
@@ -1233,8 +1302,12 @@ local function make(callback: any, beginHold: any, keyStore: any?)
             local slowTag = Keybinds.inputLabel(keysStore, "Slow", device, ui.lang)
             setText(trainUi.speedBtn, TF(if s.slow then "trainSlowOn" else "trainSlowOff", slowTag))
             setText(trainUi.streak, TF("trainStreak", ui.parryStreak, ui.parryBest))
-            setText(trainUi.timing, if ui.parryMsg ~= "" then ui.parryMsg else T("trainWait"))
-            trainUi.timing.TextColor3 = ui.parryColor
+            local drillText = if s.drill
+                then TF("trainDrillFmt", s.drill.attack or "Rush", s.clean or 0)
+                elseif ui.parryMsg ~= "" then ui.parryMsg
+                else T("trainWait")
+            setText(trainUi.timing, drillText)
+            trainUi.timing.TextColor3 = if s.drill then col.cyan else ui.parryColor
             trainUi.stroke.Color = if ui.parryStreak >= 3 then col.emerald else col.cyan
         end
 
@@ -1266,9 +1339,15 @@ local function make(callback: any, beginHold: any, keyStore: any?)
             end
         end
 
-        -- Header Boss & Nhiệm vụ
+        -- Header Boss & Nhiệm vụ (kèm thanh Poise mất thăng bằng)
         enemy.Text = TF("phaseFmt", C.foes[e.kind].name, math.max(0, math.ceil(e.hp)), math.ceil(e.max), e.phase)
         setGaugeTarget(bossGauge, e.hp / math.max(1, e.max), if e.opened > t then col.amber else col.red)
+        local hasPoise = e.poiseMax ~= nil and e.poiseMax > 0 and e.hp > 0
+        ui.poiseGauge.bg.Visible = hasPoise
+        if hasPoise then
+            local pRatio = (e.poise or 0) / math.max(1, e.poiseMax)
+            setGaugeTarget(ui.poiseGauge, pRatio, if pRatio >= 0.75 then col.overdrive else col.amber)
+        end
         phaseTick70.Visible = e.kind == 3
         phaseTick35.Visible = e.kind == 3
         mission.Text = TF(
@@ -1289,8 +1368,10 @@ local function make(callback: any, beginHold: any, keyStore: any?)
             end
         end
         local convoyPct = math.clamp(math.floor(((s.cart or -86) + 86) / 176 * 100 + 0.5), 0, 100)
-        objective.Text = if s.add
-            then TF("objAdd", Keybinds.inputLabel(keysStore, "Gun", device, ui.lang), math.ceil(s.add.hp))
+        objective.Text = if cState == "Threat"
+            then TF("objConvoyThreat", math.max(0, math.ceil((convoy.untilAt or t) - t)))
+            elseif cState == "Come" then TF("objConvoyCome", math.max(0, math.ceil((convoy.untilAt or t) - t)))
+            elseif s.add then TF("objAdd", Keybinds.inputLabel(keysStore, "Gun", device, ui.lang), math.ceil(s.add.hp))
             elseif s.crisis > t then TF("objCrisis", math.ceil(s.crisis - t))
             elseif (s.blackout or 0) > t then TF("objBlackout", math.ceil(s.blackout - t))
             elseif s.rail and s.wave == 5 then TF("objRailReady", Keybinds.inputLabel(keysStore, "Cannon", device, ui.lang))
@@ -1303,7 +1384,7 @@ local function make(callback: any, beginHold: any, keyStore: any?)
                         .. (if s.side.ok then " ✓" else "")
                     else "")
 
-        -- Alert Banner & Trạng thái Overdrive / Emergency / Lock / Threat
+        -- Alert Banner & Trạng thái Overdrive / Emergency / Lock / Threat / Convoy
         local alertMsg = ""
         local alertCol = col.cyan
         local alertRatio = 0
@@ -1318,15 +1399,27 @@ local function make(callback: any, beginHold: any, keyStore: any?)
         elseif threat then
             local rem = math.max(0, (e.untilAt or 0) - t)
             local dur = math.max(0.5, e.duration or 1.65)
-            local unblockable = e.attack == "Shock"
-            alertMsg = if e.attack == "Crush"
-                then (if ui.lang == "en" then "CRUSH " else "NGHIỀN ") .. Tutorial.crush(ui.lang == "en", d.seat, device, e.exposed, e.struck, boundKey) .. string.format(" %.1fs", rem)
-                elseif unblockable
-                then TF("unblockableFmt", e.attack, if device == "pc" then boundKey("Dash") elseif device == "gamepad" then "LB" else T("padDash"), rem)
-                else TF("blockableFmt", e.attack, if device == "pc" then boundKey("Guard") elseif device == "gamepad" then "LT" else T("padGuard"), rem)
-            alertCol = if unblockable then col.critical else col.amber
+            local unblockable = e.attack == "Shock" or e.unblockable == true
+            if e.attack == "Crush" then
+                alertMsg = (if ui.lang == "en" then "CRUSH " else "NGHIỀN ")
+                    .. Tutorial.crush(ui.lang == "en", d.seat, device, e.exposed, e.struck, boundKey)
+                    .. string.format(" %.1fs", rem)
+                alertCol = if e.struck then col.emerald elseif e.exposed then col.overdrive else col.critical
+                ui.edgeMode = if e.struck then "Overdrive" else "Danger"
+            elseif unblockable then
+                alertMsg = TF("unblockableFmt", e.attack, if device == "pc" then boundKey("Dash") elseif device == "gamepad" then "LB" else T("padDash"), rem)
+                alertCol = col.critical
+                ui.edgeMode = "Danger"
+            else
+                alertMsg = TF("blockableFmt", e.attack, if device == "pc" then boundKey("Guard") elseif device == "gamepad" then "LT" else T("padGuard"), rem)
+                alertCol = col.amber
+            end
             alertRatio = math.clamp(1 - rem / dur, 0, 1)
-            ui.edgeMode = if unblockable then "Danger" else ""
+        elseif cState == "Threat" or cState == "Come" then
+            local rem = math.max(0, (convoy.untilAt or t) - t)
+            alertMsg = TF(if cState == "Threat" then "convoyBannerThreat" else "convoyBannerCome", math.ceil(rem))
+            alertCol = if cState == "Threat" then col.critical else col.amber
+            alertRatio = math.clamp(rem / (if cState == "Threat" then 12 else 9), 0, 1)
         elseif m.mode == "Critical" then
             local rem = math.max(0, (m.untilAt or 0) - t)
             alertMsg = TF("criticalBanner", rem)
@@ -1408,6 +1501,29 @@ local function make(callback: any, beginHold: any, keyStore: any?)
             else "● " .. T("seatSolo")
         linkStatus.Text = linkText
         linkStatus.TextColor3 = if d.dual then col.emerald elseif d.other then col.amber else col.muted
+
+        -- Chỉ thị trạng thái chiến đấu bổ sung từ dữ liệu thực: Khựng (reel), Tên lửa Bastion (load), Chuỗi 3 đòn (chain)
+        local extraText = ""
+        local extraCol = col.amber
+        local arms = C.arms and C.arms[m.frame]
+        if (m.reel or 0) > t then
+            extraText = T("reelTag")
+            extraCol = col.red
+        elseif arms and arms.missiles then
+            local loaded = math.clamp(m.load or 0, 0, arms.load or 3)
+            local maxLoad = arms.load or 3
+            local pips = string.rep("●", loaded) .. string.rep("○", maxLoad - loaded)
+            extraText = TF("missileReady", pips, loaded, maxLoad)
+            extraCol = if loaded >= maxLoad then col.overdrive elseif loaded > 0 then col.amber else col.muted
+        elseif (m.chain or 0) >= 3 then
+            extraText = T("chainFinisher")
+            extraCol = col.overdrive
+        elseif (m.chain or 0) == 2 then
+            extraText = TF("chainTag", 2)
+            extraCol = col.cyan
+        end
+        setText(ui.combatExtra, extraText)
+        ui.combatExtra.TextColor3 = extraCol
 
         -- 4 thanh chỉ số (HP / Energy / Heat / Sync)
         local hpRatio = m.hp / math.max(1, m.max)
@@ -1627,6 +1743,9 @@ local function make(callback: any, beginHold: any, keyStore: any?)
 
         if not ui.lite and not ui.reduceFx then
             stepGauge(bossGauge, dt)
+            if ui.poiseGauge.bg.Visible then
+                stepGauge(ui.poiseGauge, dt)
+            end
             stepGauge(armorGauge, dt)
             for i = 1, 4 do
                 stepGauge(barGauges[i], dt)

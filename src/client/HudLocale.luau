@@ -63,6 +63,8 @@ local dict: { [string]: { [string]: string } } = {
         cinemaPlain = "CINEMA",
         fxOn = "HIỆU ỨNG: BẬT",
         fxOff = "HIỆU ỨNG: GIẢM",
+        contrastOn = "TƯƠNG PHẢN: CAO",
+        contrastOff = "TƯƠNG PHẢN: CHUẨN",
         scaleLabel = "CỠ HUD: %d%%",
         langBtn = "VI",
         backPhoto = "TRỞ VỀ",
@@ -119,6 +121,28 @@ local dict: { [string]: { [string]: string } } = {
         objBlackout = "⚠ MẤT ĐIỆN CẢNG (%ds) • Đèn tắt — bám radar & dấu báo đòn",
         objRailReady = "PHÁO RAY SẴN SÀNG • Dùng [%s] phá giáp Boss",
         objConvoy = "▰ ĐOÀN XE %d%% • Giữ quái xa tuyến xe & dùng trụ neo (%d/4)",
+        objConvoyCome = "⚠ QUÁI NHẮM ĐOÀN XE • Chặn ngay trên làn xe vàng (%ds)",
+        objConvoyThreat = "⚠ ĐOÀN XE BỊ CHẶN (%ds) • Đấm đẩy ra xa hoặc dồn vào trụ neo!",
+        convoyBannerCome = "⚠ QUÁI TIẾN TỚI ĐOÀN XE  •  %ds",
+        convoyBannerThreat = "⚠ CỨU ĐOÀN XE NGAY  •  ĐẨY RA XA / TRỤ NEO  •  %ds",
+        fbConvoySaved = "✦ ĐOÀN XE AN TOÀN  •  +45 HP • +25 PIN",
+        fbConvoyPin = "◈ TRỤ NEO +75  •  ĐÃ CẮT ĐƯỜNG QUÁI!",
+        fbConvoyHit = "⚠ ĐOÀN XE TRÚNG ĐÒN  •  Trận vẫn tiếp tục",
+        fbPerfectDodge = "⚡ NÉ HOÀN HẢO  •  +10 PIN • +5 SYNC",
+        missileReady = "🚀 TÊN LỬA: %s (%d/%d)",
+        chainTag = "CHUỖI ×%d",
+        chainFinisher = "ĐÒN KẾT ×3!",
+        reelTag = "⚠ KHỰNG (Lệnh đã vào đệm)",
+        poiseLabel = "THẾ",
+        trainDrillFmt = "Bài tập: %s • Đỡ sạch %d/2 để về 1,0×",
+        crushStepExposed = "LÕI ĐANG MỞ — Bắn [%s] + Giữ [%s] trong vòng",
+        crushStepStruck = "✓ ĐÃ TRÚNG LÕI — Giữ khiên [%s] trong vòng!",
+        subConvoyCome = "[ĐOÀN XE] Quái vật đang lao tới chặn làn đường sơ tán!",
+        subConvoyThreat = "[KHẨN CẤP] Đoàn xe bị chặn — đẩy quái ra xa hoặc vào trụ neo!",
+        subConvoySaved = "[ĐOÀN XE] Đoàn xe đã thoát an toàn! (+45 HP, +25 PIN)",
+        subConvoyHit = "[ĐOÀN XE] Đoàn xe trúng đòn và tạm dừng — trận vẫn tiếp diễn!",
+        subPerfectDodge = "[PHẢN XẠ] Né hoàn hảo — mở cửa sổ phản công!",
+        subBossPhase = "[BOSS] Leviathan gầm chuyển pha — giáp phục hồi một phần!",
         blackoutBanner = "⚡ MẤT ĐIỆN CẢNG  •  %ds",
 
         -- Threat & Alerts
@@ -208,7 +232,11 @@ local dict: { [string]: { [string]: string } } = {
         branchPumpImpact = "Đợt 3: Trạm Bơm — Đường khô ráo, mở vòng sửa chữa",
         branchRailImpact = "Đợt 3: Pháo Ray — Hai mép ngập nước, cấp pháo phá giáp",
         branchNoneImpact = "Đợt 3: Chưa tới thời điểm bỏ phiếu nguồn điện",
-        reportHarborLine = "Đoàn xe %d%%  •  Sơ tán %d/3  •  Trụ neo kích hoạt %d/%d",
+        convoySaved = "đã cứu",
+        convoyPin = "trúng trụ",
+        convoyHit = "bị đánh",
+        convoyIdle = "đã qua",
+        reportHarborLine = "Đoàn xe %s  •  Sơ tán %d/3  •  Trụ neo kích hoạt %d/%d",
         partnerTitle = "ĐỒNG LÁI",
         partnerLine = "%d sát thương  •  %d đỡ đòn  •  %d phá giáp",
         rewardTitle = "PHẦN THƯỞNG CHIẾN DỊCH",
@@ -285,6 +313,8 @@ local dict: { [string]: { [string]: string } } = {
         cinemaPlain = "CINEMA",
         fxOn = "FX: FULL",
         fxOff = "FX: REDUCED",
+        contrastOn = "CONTRAST: HIGH",
+        contrastOff = "CONTRAST: STD",
         scaleLabel = "HUD SCALE: %d%%",
         langBtn = "EN",
         backPhoto = "RETURN",
@@ -340,6 +370,28 @@ local dict: { [string]: { [string]: string } } = {
         objBlackout = "⚠ HARBOR BLACKOUT (%ds) • Lights out — watch radar & telegraphs",
         objRailReady = "RAIL CANNON READY • Use [%s] to shatter Boss armor",
         objConvoy = "▰ CONVOY %d%% • Keep foes off convoy lane & use pylons (%d/4)",
+        objConvoyCome = "⚠ FOE TARGETING CONVOY • Intercept on yellow lane (%ds)",
+        objConvoyThreat = "⚠ CONVOY BLOCKED (%ds) • Shove foe clear or into a pylon!",
+        convoyBannerCome = "⚠ HOSTILE HEADING FOR CONVOY  •  %ds",
+        convoyBannerThreat = "⚠ PROTECT CONVOY NOW  •  SHOVE CLEAR / PYLON  •  %ds",
+        fbConvoySaved = "✦ CONVOY SAVED  •  +45 HP • +25 PWR",
+        fbConvoyPin = "◈ PYLON +75  •  HOSTILE INTERCEPTED!",
+        fbConvoyHit = "⚠ CONVOY HIT  •  Match continues",
+        fbPerfectDodge = "⚡ PERFECT DODGE  •  +10 PWR • +5 SYNC",
+        missileReady = "🚀 MISSILES: %s (%d/%d)",
+        chainTag = "CHAIN ×%d",
+        chainFinisher = "FINISHER ×3!",
+        reelTag = "⚠ HITSTUN (Input buffered)",
+        poiseLabel = "POISE",
+        trainDrillFmt = "Drill: %s • %d/2 clean guards for 1.0x",
+        crushStepExposed = "CORE OPEN — Fire [%s] + Hold [%s] in ring",
+        crushStepStruck = "✓ CORE HIT — Hold guard [%s] inside ring!",
+        subConvoyCome = "[CONVOY] Hostile breaking off toward the evacuation lane!",
+        subConvoyThreat = "[URGENT] Convoy blocked — shove the kaiju clear or into a pylon!",
+        subConvoySaved = "[CONVOY] Evacuation convoy safe! (+45 HP, +25 PWR)",
+        subConvoyHit = "[CONVOY] Convoy took a blow and stalled — battle continues!",
+        subPerfectDodge = "[REFLEX] Perfect Dodge — counter window open!",
+        subBossPhase = "[BOSS] Leviathan roars into next phase — scarred armor regrown!",
         blackoutBanner = "⚡ HARBOR BLACKOUT  •  %ds",
 
         replayBadge = "● REC   ▶ REPLAY 1×",
@@ -422,7 +474,11 @@ local dict: { [string]: { [string]: string } } = {
         branchPumpImpact = "Wave 3: Pump Station — Dry lower dock + repair zone active",
         branchRailImpact = "Wave 3: Rail Cannon — Flanks flooded, anti-armor rail shot ready",
         branchNoneImpact = "Wave 3: Power allocation vote not yet reached",
-        reportHarborLine = "Convoy %d%%  •  Evacuated %d/3  •  Pylons triggered %d/%d",
+        convoySaved = "saved",
+        convoyPin = "pylon",
+        convoyHit = "hit",
+        convoyIdle = "passed",
+        reportHarborLine = "Convoy %s  •  Evacuated %d/3  •  Pylons triggered %d/%d",
         partnerTitle = "CO-PILOT",
         partnerLine = "%d damage  •  %d guards  •  %d breaks",
         rewardTitle = "MISSION REWARD",
@@ -453,6 +509,29 @@ function HudLocale.fmt(lang: string, key: string, ...: any): string
         return template
     end
     return string.format(template, ...)
+end
+
+-- Khớp chính xác hợp đồng convoyResult của Codex (46eb40f) để không trùng lặp hay xung đột khi gộp.
+function HudLocale.convoyResult(lang: string, state: string?, percent: number): string
+    if state == "Saved" or state == "Hit" or state == "Pin" or state == "Idle" then
+        return HudLocale.t(lang, "convoy" .. state)
+    end
+    return tostring(percent) .. "%"
+end
+
+function HudLocale.keys(lang: string): { string }
+    local bucket = dict[lang] or dict.vi
+    local out: { string } = {}
+    for k in pairs(bucket) do
+        table.insert(out, k)
+    end
+    table.sort(out)
+    return out
+end
+
+function HudLocale.hasKey(lang: string, key: string): boolean
+    local bucket = dict[lang]
+    return bucket ~= nil and bucket[key] ~= nil
 end
 
 return HudLocale
