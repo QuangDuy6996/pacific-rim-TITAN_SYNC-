@@ -72,6 +72,13 @@ C.perk = {
     "Khống chế • Ghìm lâu hơn",
 }
 C.roles = { "Assault", "Defensive", "Tactical", "Technical" }
+-- Every specialisation buys its active skill with a drawback (MASTER_PROMPT 06).
+C.skills = {
+    { cooldown = 24, time = 7, damage = 1.2, taken = 1.15 },
+    { cooldown = 24, time = 9, damage = 0.85, taken = 0.55 },
+    { cooldown = 24, time = 6, mark = 12, energy = 20 },
+    { cooldown = 30, heat = 30, repair = 55 },
+}
 C.slots = {
     { "Pháo", "Xuyên", "Tản xạ" },
     { "Phụ", "Móc", "Chấn động" },

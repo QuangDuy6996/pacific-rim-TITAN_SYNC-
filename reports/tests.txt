@@ -1,5 +1,5 @@
 $ luau-compile --null src/client/Effects.luau src/client/Highlights.luau src/client/Hud.luau src/client/HudLocale.luau src/client/HudTheme.luau src/client/HudTutorial.luau src/client/Play.client.luau src/client/Port.luau src/client/Rig.luau src/server/Battle.luau src/server/Boss.luau src/server/Enemy.luau src/server/Host.server.luau src/server/Inventory.luau src/server/Journal.luau src/server/Operations.luau src/server/Profiles.luau src/server/Reactor.luau src/server/Season.luau src/shared/Config.luau
-Compiled 6 KLOC into 203 KB bytecode (read 0.01s, parse 0.01s, compile 0.02s)
+Compiled 6 KLOC into 203 KB bytecode (read 0.05s, parse 0.01s, compile 0.02s)
 
 $ luau-analyze src/client/Highlights.luau src/client/HudLocale.luau src/client/HudTutorial.luau src/server/Battle.luau src/server/Boss.luau src/server/Enemy.luau src/server/Inventory.luau src/server/Journal.luau src/server/Reactor.luau src/server/Season.luau src/shared/Config.luau
 
@@ -40,6 +40,7 @@ PASS poise stagger interrupts, Venomjaw sac rupture
 PASS dash cancels recovery only
 PASS Solo and Dual produce identical outcomes for identical intents	336	409.00000000000006
 PASS Aerial Punisher shockwave reaches only nearby foes
+PASS every specialisation skill has a cost
 PASS target choice: distance, threat, throttling and fallen chassis
 PASS approach and telegraphed attacks of at least 1.1 s
 PASS varied move sets without long repeats
@@ -48,7 +49,7 @@ PASS stays inside the arena and slides off walls
 PASS one short retreat when badly hurt
 PASS delayed, limited, deterministic evasion	63/200
 PASS guard breaker is marked unblockable and rate limited
-PASS step cost 11.7 us per foe (CLI, not Studio)
+PASS step cost 11.1 us per foe (CLI, not Studio)
 PASS Razorback skids only after a missed charge
 PASS practice drill repeats the missed blow, slow then full speed
 PASS three phases by health, roar, scarred armour
@@ -65,10 +66,11 @@ PASS Solo boss clear without counter	5	691	421
 PASS Solo boss clear without counter	6	699	553
 PASS Crush waits for crises and rescues to clear
 PASS hud_ui: HudLocale (VI/EN) and HudTutorial (90s, devices, situations, skip)
-     moi     thang 23/24  p10 813  giua 983  p90 1058  boss 454
-     thuong  thang 24/24  p10 518  giua 730  p90 791  boss 328
+     moi     thang 21/24  p10 813  giua 990  p90 1057  boss 458
+     thuong  thang 24/24  p10 518  giua 730  p90 791  boss 332
      gioi    thang 24/24  p10 400  giua 511  p90 548  boss 219
 PASS pacing: average pilot 10-15 minutes, new pilots mostly win
+PASS all 24 frame and specialisation pairs finish
 
 $ rojo build -o build/TitanSync.rbxlx
 Building project 'TitanSync'
@@ -82,7 +84,7 @@ PASS unattended defeat + report 140
 PASS practice rehearses the missed blow Rush
 PASS preserved Solo hold on rejoin, immediate G release before Heartbeat
 PASS dual pairing, cross-seat damage, NaN rejection, dropout and rejoin
-Win 5 +140 CR  /  Epic  A 532.3666666668398
+Win 5 +130 CR  /  Rare  C 531.8000000001737
 PASS five-wave client/server bridge, reward receipt, rematch
 
 $ lune run tools/stage
@@ -97,5 +99,5 @@ PASS unattended defeat + report 140
 PASS practice rehearses the missed blow Rush
 PASS preserved Solo hold on rejoin, immediate G release before Heartbeat
 PASS dual pairing, cross-seat damage, NaN rejection, dropout and rejoin
-Win 5 +120 CR  /  Common  B 523.8666666668476
+Win 5 +140 CR  /  Rare  C 531.2333333335075
 PASS five-wave client/server bridge, reward receipt, rematch

@@ -305,3 +305,34 @@ do
     assert(slam(FT.shockRadius + 30) == 200)
     print("PASS Aerial Punisher shockwave reaches only nearby foes")
 end
+
+-- Each specialisation pays for its skill.
+do
+    local function hit(role)
+        local s, m, e = arena()
+        if role then
+            assert(B.act(s, 1, 1, "Solo", "Skill", role) == C.roles[role])
+        end
+        e.opened = 0
+        B.act(s, 1, 1, "Solo", "Right", role or 1)
+        untilFree(s, m)
+        local dealt = e.max - e.hp
+        e.poise = 0
+        local hp = m.hp
+        blow(s, e, m)
+        return dealt, hp - m.hp, m
+    end
+    local dealt, taken = hit()
+    local d1, t1 = hit(1)
+    assert(d1 > dealt and t1 > taken, "Assault trades armour for damage")
+    local d2, t2 = hit(2)
+    assert(d2 < dealt and t2 < taken, "Defensive trades damage for armour")
+    local _, _, m3 = hit(3)
+    assert(m3.energy < 100, "Tactical pays energy")
+    local _, _, m4 = hit(4)
+    assert(m4.skill > 25, "Technical waits longer")
+    local s, m = arena()
+    m.energy = 5
+    assert(B.act(s, 1, 1, "Solo", "Skill", 3) == "Thiếu pin" and m.skill == 0)
+    print("PASS every specialisation skill has a cost")
+end

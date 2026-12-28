@@ -335,7 +335,10 @@ return function(C: any, R: any, Enemy: any, Boss: any)
             end
             answered(s, false)
         end
-        local n = dmg * C.frames[m.frame].armor * (if m.boost > t then 0.55 else 1)
+        local n = dmg
+            * C.frames[m.frame].armor
+            * (if m.boost > t then C.skills[2].taken else 1)
+            * (if m.pulse > t then C.skills[1].taken else 1)
         m.hp = if s.mode == 9 then math.max(1, m.hp - n) else math.max(0, m.hp - n)
         m.hit = t
         local turn = e.turn % 3
@@ -456,7 +459,10 @@ return function(C: any, R: any, Enemy: any, Boss: any)
             damage += 15
         end
         if m.pulse > t then
-            damage *= 1.2
+            damage *= C.skills[1].damage
+        end
+        if m.boost > t then
+            damage *= C.skills[2].damage
         end
         if m.mark > t or C.alt(m.kit, 6) then
             damage *= 1.08
@@ -583,17 +589,24 @@ return function(C: any, R: any, Enemy: any, Boss: any)
             return "Đã sửa"
         end
         if k == "Skill" and t >= m.skill then
-            m.skill = t + 24
+            local skill = C.skills[spec]
+            if not skill then
+                return ""
+            end
+            if skill.energy and not R.spend(m, t, skill.energy, 0) then
+                return "Thiếu pin"
+            end
+            m.skill = t + skill.cooldown
             if spec == 1 then
-                m.pulse = t + 7
+                m.pulse = t + skill.time
             elseif spec == 2 then
-                m.boost = t + 9
+                m.boost = t + skill.time
             elseif spec == 3 then
-                m.mark = t + 12
-                e.opened = t + 6
+                m.mark = t + skill.mark
+                e.opened = t + skill.time
             else
-                m.heat = math.max(0, m.heat - 30)
-                m.hp = math.min(m.max, m.hp + 55)
+                m.heat = math.max(0, m.heat - skill.heat)
+                m.hp = math.min(m.max, m.hp + skill.repair)
             end
             st.aid += 1
             return C.roles[spec]
