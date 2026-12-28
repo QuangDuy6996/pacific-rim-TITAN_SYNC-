@@ -3,6 +3,16 @@
 return function(C: any, R: any)
     local B: any = {}
     local T = C.tune
+    local FT = T.fight
+    local PUNCH: { [string]: boolean } = { Left = true, Right = true }
+    local BUFFERED: { [string]: boolean } =
+        { Left = true, Right = true, Pin = true, Pull = true, Gun = true, Finish = true, Dash = true }
+    -- Park-Miller generator stored in the match so a seed replays the same fight.
+    local function rng(s: any): number
+        s.rng = s.rng * 48271 % 2147483647
+        return s.rng / 2147483647
+    end
+    B.rng = rng
     local function dist(a: any, b: any): number
         return math.sqrt((a.x - b.x) ^ 2 + (a.z - b.z) ^ 2)
     end
@@ -61,6 +71,10 @@ return function(C: any, R: any)
             air = 0,
             step = 0,
             slow = 0,
+            poise = 0,
+            poiseMax = f.poise,
+            poiseAt = 0,
+            unblockable = false,
         }
         s.hazard = nil
         s.respawn = 0
@@ -100,6 +114,7 @@ return function(C: any, R: any)
             bonus = 0,
             tip = "",
             pins = { true, true, true, true },
+            rng = seed % 2147483646 + 1,
         }
         for i, p in ipairs(specs) do
             local f = C.frames[p.frame]
@@ -157,6 +172,21 @@ return function(C: any, R: any)
                 pulse = 0,
                 boost = 0,
                 mark = 0,
+                commit = 0,
+                chain = 0,
+                countered = false,
+                chainKey = "",
+                chainAt = 0,
+                bufKey = "",
+                bufBy = 0,
+                bufUntil = 0,
+                bufGuard = 0,
+                bufGuardBy = 0,
+                reel = 0,
+                threat = 0,
+                brace = 0,
+                dodgeAt = 0,
+                feints = 0,
             }
             table.insert(s.mechs, m)
         end
@@ -166,7 +196,7 @@ return function(C: any, R: any)
     end
     function B.register(s: any, id: number)
         if not s.stats[id] then
-            s.stats[id] = { damage = 0, block = 0, aid = 0, combo = 0, breaks = 0, active = 0 }
+            s.stats[id] = { damage = 0, block = 0, aid = 0, combo = 0, breaks = 0, active = 0, dodge = 0, parry = 0 }
         end
     end
     local function finish(s: any, result: string, reason: string)
@@ -177,50 +207,134 @@ return function(C: any, R: any)
             m.pending = false
         end
     end
-    local function stun(e: any, t: number, d: number)
-        if e.immune <= t then
-            e.stun = t + d
-            e.immune = e.stun + 3
-            e.state = "Stun"
-            e.ready = e.stun + 0.8
+    -- Returns true when the control effect applied. Bosses resist longer after each one.
+    local function stun(e: any, t: number, d: number, force: boolean?): boolean
+        if e.immune > t and not force then
+            return false
         end
+        e.stun = math.max(e.stun, t + d)
+        e.immune = e.stun + (if e.kind == 3 then FT.bossImmune else 3)
+        e.state = "Stun"
+        e.plan = "Approach"
+        e.unblockable = false
+        e.ready = e.stun + 0.8
+        return true
     end
-    local function hurt(s: any, m: any, dmg: number, blockable: boolean)
-        local t, e = s.t, s.enemy
-        if m.hp <= 0 or m.dash > t then
+    B.stun = stun
+    -- Stagger meter. A full bar interrupts any wind-up, so aggression is a defence too.
+    local function poise(s: any, e: any, amount: number)
+        local t = s.t
+        if amount <= 0 or e.hp <= 0 or not e.poiseMax or e.stun > t then
             return
         end
+        if e.immune > t then
+            amount *= 0.5
+        end
+        e.poise += amount
+        e.poiseAt = t
+        if e.poise < e.poiseMax then
+            return
+        end
+        e.poise = 0
+        local sac = e.kind == 2 and e.state == "Wind" and e.attack == "Acid"
+        stun(e, t, if e.kind == 3 then FT.bossStagger else FT.stagger, true)
+        if e.kind == 3 then
+            e.opened = math.max(e.opened, t + 3)
+            note(s, "LEVIATHAN LOẠNG CHOẠNG  /  Lõi lộ")
+        elseif sac then
+            e.hp = math.max(1, e.hp - FT.sac)
+            note(s, "VỠ TÚI ĐỘC  /  +" .. FT.sac)
+        else
+            note(s, "MẤT THĂNG BẰNG  /  Dồn đòn")
+        end
+    end
+    B.poise = poise
+    local function push(m: any, e: any, n: number)
+        local x, z = unit(m.x - e.x, m.z - e.z)
+        move(m, x * n, z * n)
+    end
+    -- Result: "none", "dodge", "parry", "block", "cover" or "hit". Damage is decided here only.
+    local function hurt(s: any, m: any, dmg: number, blockable: boolean, src: any?): string
+        local t = s.t
+        local e = src or s.enemy
+        if m.hp <= 0 then
+            return "none"
+        end
+        if m.dash > t then
+            return "dodge"
+        end
+        local heavy = dmg >= 10
         if blockable and m.guard > t then
             local stat = s.stats[m.defender]
             if stat then
                 stat.block += 1
             end
             if m.parry > t then
+                -- Poise first: poise() ignores an already stunned foe.
+                poise(s, e, FT.parryPoise)
                 stun(e, t, 1.1)
                 m.counter = t + 1
                 m.shove = t + 1.2
                 R.sync(m, 8)
+                m.energy = math.min(100, m.energy + FT.parryEnergy)
+                m.heat = math.max(0, m.heat - FT.parryCool)
+                if stat then
+                    stat.parry += 1
+                end
                 note(s, "PARRY  •  F kéo ngược hoặc E phá giáp")
-                return
+                return "parry"
             end
             dmg *= if C.alt(m.kit, 3) then 0.4 else 0.18
             e.blocks += 1
+            if heavy then
+                push(m, e, FT.blockPush)
+            end
         elseif s.serial == 1 and not m.cover and blockable then
             m.cover = true
             note(s, "Đã che đòn đầu • Giữ Q khi quái chuẩn bị húc")
-            return
+            return "cover"
+        elseif heavy then
+            -- Unguarded heavy hits shove the chassis and briefly stop new strikes.
+            push(m, e, FT.knock)
+            if m.boost <= t then
+                m.reel = t + FT.hitstun
+            end
         end
         local n = dmg * C.frames[m.frame].armor * (if m.boost > t then 0.55 else 1)
         m.hp = if s.mode == 9 then math.max(1, m.hp - n) else math.max(0, m.hp - n)
         m.hit = t
-        local part = ({ "arm", "leg", "chest" })[1 + e.turn % 3]
+        local turn = e.turn % 3
+        local part = if turn == 0 then "arm" elseif turn == 1 then "leg" else "chest"
         m[part] = math.max(0, m[part] - n * 0.58)
         if m.hp == 0 then
             m.pending = false
+            m.bufKey = ""
             m.revive = t + T.rescue
         end
         R.check(m, t)
+        return if blockable and m.guard > t then "block" else "hit"
     end
+    -- Dash i-frames covering an impact: refund half the dash and open a counter window.
+    local function dodged(s: any, m: any)
+        local t = s.t
+        if m.dodgeAt == t then
+            return
+        end
+        m.dodgeAt = t
+        -- The read was correct, so the rest of the dash recovery is forgiven.
+        if not m.pending then
+            m.ready = math.min(m.ready, t)
+        end
+        m.counter = t + FT.dodgeCounter
+        m.energy = math.min(100, m.energy + FT.dodgeEnergy)
+        R.sync(m, FT.dodgeSync)
+        local st = s.stats[m.dasher]
+        if st then
+            st.dodge += 1
+        end
+        note(s, "NÉ HOÀN HẢO  •  F phản công")
+    end
+    B.dodged = dodged
     local function strike(s: any, m: any)
         local e, t, k = s.enemy, s.t, m.action
         local st = s.stats[m.by]
@@ -239,6 +353,8 @@ return function(C: any, R: any)
         end
         local reach = if ranged then 230 elseif k == "Pull" then 78 else 38
         if d > reach or e.state == "Dive" then
+            m.chain = 0
+            m.chainKey = ""
             note(s, "Ngoài tầm • Áp sát mục tiêu")
             return
         end
@@ -251,11 +367,14 @@ return function(C: any, R: any)
             return
         end
         local combo = 0
+        local finisher = PUNCH[k] and m.chain >= 3
         if k == "Pin" then
-            local length = if m.frame == 6 then 2.25 else 1.5
-            stun(e, t, length)
-            m.pinned = t + length
-        elseif k == "Pull" and m.counter > t then
+            local length = (if m.frame == 6 then 2.25 else 1.5) * (if e.kind == 3 then FT.bossPin else 1)
+            -- Pin & Execute needs a grapple that actually held, not one shrugged off by immunity.
+            if stun(e, t, length) then
+                m.pinned = t + length
+            end
+        elseif k == "Pull" and m.countered then
             combo = 3
             m.counter = 0
             e.air = t + 1.3
@@ -304,6 +423,9 @@ return function(C: any, R: any)
         if m.mark > t or C.alt(m.kit, 6) then
             damage *= 1.08
         end
+        if finisher then
+            damage *= FT.finisher
+        end
         if e.plates[i] > 0 then
             e.plates[i] -= if combo == 1 then 1000 else damage * power
             if e.plates[i] <= 0 then
@@ -332,7 +454,7 @@ return function(C: any, R: any)
         end
         if k == "Left" or k == "Right" or k == "Finish" then
             local x, z = unit(e.x - m.x, e.z - m.z)
-            local push = if e.kind == 3 then 2 else 7
+            local push = 7 / (C.foes[e.kind].mass or 1) * (if finisher then 2 else 1)
             move(e, x * push, z * push)
             for j, p in ipairs({ { -62, -55 }, { 62, -55 }, { -62, 55 }, { 62, 55 } }) do
                 if s.pins[j] and (e.x - p[1]) ^ 2 + (e.z - p[2]) ^ 2 < 18 ^ 2 then
@@ -348,10 +470,13 @@ return function(C: any, R: any)
         e.hp -= dealt
         e.hit = t
         m.impact = t
+        m.threat = math.min(T.ai.threatCap, m.threat + dealt)
         s.fx += 1
         if k ~= "Burst" then
             R.sync(m, 3)
         end
+        local hit = (FT.poise[k] or 0) * (if finisher then 2.1 else 1) * (if combo > 0 then 1.5 else 1)
+        poise(s, e, hit * math.min(power, 1.25))
         if e.kind == 3 then
             while e.phase < 3 and e.hp <= e.max * (if e.phase == 1 then 0.70 else 0.35) do
                 e.phase += 1
@@ -435,39 +560,114 @@ return function(C: any, R: any)
             return R.emergency(m, t, id, seat, k, token, dir)
         end
         if k == "Drive" or k == "Burst" then
-            if k == "Burst" and (t < m.ready or e.hp <= 0) then
+            if k == "Burst" and (t < m.ready or m.pending or e.hp <= 0) then
                 return ""
             end
             local ans = R.request(m, t, id, k, seat == "Solo", e.opened > t)
             if ans ~= "OK" or k ~= "Burst" then
                 return ans
             end
+            return B.begin(s, m, id, k)
         end
-        if k == "Guard" and t >= m.shieldReady and not m.pending then
-            m.guard = t + 1.3
-            m.parry = t + 0.45
-            m.defender = id
-            m.shieldReady = t + 1.7
-            if C.alt(m.kit, 3) then
-                m.shove = t + 1.2
-            end
-            return ""
+        if k == "Guard" then
+            return B.guard(s, m, id)
         end
         if k == "Vent" and m.mode == "Normal" and not m.pending then
             m.mode = "Vent"
             m.untilAt = t + 1.5
             return ""
         end
-        if t < m.ready or m.pending then
+        if not BUFFERED[k] then
             return ""
         end
+        return B.try(s, m, id, k)
+    end
+    -- Defence wins the tick: a guard before the commit point cancels the wind-up (feint).
+    -- After commit it is queued and raised the moment the strike lands. The cannon arm never
+    -- lowers the shield, so Left can hold Q while Right fires in the same beat.
+    function B.guard(s: any, m: any, id: number): string
+        local t = s.t
+        if m.pending and m.action ~= "Gun" then
+            if t < m.commit then
+                m.pending = false
+                m.action = ""
+                m.ready = t
+                m.chain = 0
+                m.chainKey = ""
+                m.feints += 1
+            else
+                m.bufGuard = t + FT.buffer
+                m.bufGuardBy = id
+                B.braced(s, m)
+                return ""
+            end
+        end
+        if t < m.shieldReady then
+            if m.shieldReady - t <= FT.buffer then
+                m.bufGuard = m.shieldReady + FT.buffer
+                m.bufGuardBy = id
+            end
+            return ""
+        end
+        m.bufGuard = 0
+        m.guard = t + 1.3
+        m.parry = t + 0.45
+        m.defender = id
+        m.shieldReady = t + 1.7
+        if C.alt(m.kit, 3) then
+            m.shove = t + 1.2
+        end
+        B.braced(s, m)
+        return ""
+    end
+    -- Hook for the boss duo counter. Replaced by the Boss module when it is attached.
+    function B.braced(_s: any, _m: any) end
+    -- Busy chassis keep the newest input for FT.buffer seconds instead of dropping it.
+    function B.try(s: any, m: any, id: number, k: string): string
+        local t = s.t
+        if m.hp <= 0 or s.status ~= "Play" then
+            return ""
+        end
+        if m.mode == "Lock" and not PUNCH[k] then
+            return "Khóa làm mát"
+        end
+        if k == "Dash" and not m.pending and t < m.ready and t >= m.cd then
+            -- Dash may cut the recovery of a landed strike, never a committed wind-up.
+            m.ready = t
+        elseif k == "Dash" and m.pending and m.action ~= "Gun" and t < m.commit and t >= m.cd then
+            m.pending = false
+            m.action = ""
+            m.ready = t
+            m.feints += 1
+        end
+        local free = math.max(m.ready, if k == "Dash" then 0 else m.reel, if m.pending then m.when else 0)
+        if t < free then
+            -- Presses made during hitstun are kept for the whole of it.
+            if free - t <= (if free == m.reel then FT.hitstun else FT.buffer) + 1e-6 then
+                m.bufKey = k
+                m.bufBy = id
+                m.bufUntil = free + 0.05
+            end
+            return ""
+        end
+        return B.begin(s, m, id, k)
+    end
+    function B.begin(s: any, m: any, id: number, k: string): string
+        local t, e = s.t, s.enemy
         local weak = m.mode ~= "Normal" and m.mode ~= "Critical"
-        if k == "Dash" and not weak and m.leg >= 25 and t >= m.cd then
+        if k == "Dash" then
+            if weak or m.leg < 25 or t < m.cd then
+                return ""
+            end
             if not R.spend(m, t, T.dash, 0) then
                 return "Thiếu pin"
             end
             m.cd = t + 1.6
             m.dash = t + (if C.alt(m.kit, 4) then 0.17 else 0.26)
+            m.dasher = id
+            m.ready = math.max(m.ready, m.dash + FT.dashRecover)
+            m.chain = 0
+            m.chainKey = ""
             local x, z = m.dx, m.dz
             if x * x + z * z < 0.1 then
                 x = math.cos(m.yaw)
@@ -477,7 +677,7 @@ return function(C: any, R: any)
             m.vz = z * 108
             return ""
         end
-        if e.hp <= 0 or not (C.left[k] or C.right[k] or k == "Burst") or k == "Guard" or k == "Dash" then
+        if e.hp <= 0 or not (C.left[k] or C.right[k] or k == "Burst") or k == "Guard" then
             return ""
         end
         if weak and k ~= "Left" and k ~= "Right" and k ~= "Burst" then
@@ -486,20 +686,37 @@ return function(C: any, R: any)
         if k == "Finish" and (e.hp > e.max * 0.12 or dist(m, e) > 38) then
             return "Áp sát khi HP quái ≤ 12%"
         end
+        -- Alternating Left/Right inside the chain window builds a three-hit string.
+        local step = 0
+        if PUNCH[k] then
+            step = if m.chain > 0 and m.chain < 3 and m.chainKey ~= k and t <= m.chainAt then m.chain + 1 else 1
+        end
         if k == "Gun" then
             if not R.spend(m, t, T.gun, T.gunHeat) then
                 return "Cần 30 pin"
             end
         elseif not weak and k ~= "Burst" then
-            R.spend(m, t, 0, T.punchHeat)
+            R.spend(m, t, 0, T.punchHeat + (if step == 3 then FT.finisherHeat else 0))
         end
+        m.chain = step
+        m.chainKey = if step > 0 then k else ""
+        -- The counter window is judged when the arm is thrown, not when it lands.
+        m.countered = k == "Pull" and m.counter > t
         m.action = k
         m.by = id
         m.pending = true
-        m.guard = 0
+        if k ~= "Gun" then
+            m.guard = 0
+        end
         m.start = t
-        m.when = t + (if k == "Gun" then 0.23 elseif k == "Pin" then 0.22 else 0.45)
-        m.ready = m.when + (if k == "Pin" then 0.24 elseif m.frame == 2 then 0.5 else 0.61)
+        local wind = (if k == "Gun" then 0.23 elseif k == "Pin" then 0.22 else 0.45)
+            * (if step > 0 then FT.chainWind[step] else 1)
+        m.when = t + wind
+        m.commit = t + wind * FT.commit
+        m.ready = m.when
+            + (if k == "Pin" then 0.24 elseif m.frame == 2 then 0.5 else 0.61)
+            + (if step == 3 then FT.finisherRecover else 0)
+        m.chainAt = m.ready + FT.chain
         return ""
     end
     B.hurt = hurt
@@ -574,7 +791,9 @@ return function(C: any, R: any)
             end
             for _, m in ipairs(s.mechs :: { any }) do
                 if (m.x - e.tx) ^ 2 + (m.z - e.tz) ^ 2 <= e.radius ^ 2 then
-                    hurt(s, m, f.damage, e.attack ~= "Shock")
+                    if hurt(s, m, f.damage, e.attack ~= "Shock") == "dodge" then
+                        dodged(s, m)
+                    end
                 end
             end
             if e.state ~= "Stun" then
@@ -665,9 +884,24 @@ return function(C: any, R: any)
                 m.pending = false
                 strike(s, m)
             end
+            if m.bufGuard > 0 and not m.pending then
+                if m.bufGuard >= t and t >= m.shieldReady then
+                    B.guard(s, m, m.bufGuardBy)
+                elseif m.bufGuard < t then
+                    m.bufGuard = 0
+                end
+            end
+            if m.bufKey ~= "" and t > (m.bufUntil or 0) then
+                m.bufKey = ""
+            elseif m.bufKey ~= "" and not m.pending and t >= m.ready and t >= m.reel then
+                local k = m.bufKey
+                m.bufKey = ""
+                B.try(s, m, m.bufBy, k)
+            end
             if t >= m.ready then
                 m.action = ""
             end
+            m.threat -= m.threat * T.ai.threatDecay * dt
             local speed = C.frames[m.frame].speed
             if m.mode == "Vent" or m.leg < 25 or m.guard > t then
                 speed *= 0.6
@@ -794,6 +1028,9 @@ return function(C: any, R: any)
                 finish(s, "Loss", "Lõi cảng thất thủ • Dẫn quái ra xa")
                 return
             end
+        end
+        if e.poise > 0 and t - e.poiseAt > FT.poiseDelay then
+            e.poise = math.max(0, e.poise - FT.poiseRegen * dt)
         end
         if e.hp <= 0 then
             wave(s)
