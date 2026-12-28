@@ -130,7 +130,7 @@ C.windFloor = 1.1
 -- pins: anchor pylons standing at the start. flood: both edges under water. dark: opening blackout.
 C.missions = {
     { side = "saved", need = 3, text = "Cứu đủ 3 điểm sơ tán", en = "Save all 3 evacuation points", cap = 30, pins = { true, true, true, true } },
-    { side = "time", need = 420, atMost = true, text = "Hoàn thành trước 07:00", en = "Finish before 07:00", cap = 40, pins = { true, true, true, true }, dark = 20 },
+    { side = "time", need = 420, atMost = true, text = "Hoàn thành trước 07:00", en = "Finish before 07:00", cap = 40, limit = 660, pins = { true, true, true, true }, dark = 20 },
     { side = "core", need = 80, text = "Giữ lõi trên 80%", en = "Keep the core above 80%", cap = 40, pins = { false, false, true, true } },
     { side = "failed", need = 0, atMost = true, text = "Không để trạm điện hỏng", en = "Lose no power station", cap = 30, pins = { true, true, true, true }, dark = 45 },
     { side = "leaks", need = 0, atMost = true, text = "Chặn hết viện binh", en = "Stop every reinforcement", cap = 35, pins = { true, true, false, false } },
@@ -249,12 +249,14 @@ C.tune = {
         commit = 0.55,
         chain = 0.6,
         chainWind = { 1, 0.82, 1.05 },
-        finisher = 1.35,
+        finisher = 1.65,
+        finisherSync = 4,
         finisherRecover = 0.14,
         finisherHeat = 3,
         hitstun = 0.3,
         knock = 6,
         blockPush = 3,
+        planted = 0.35,
         parryEnergy = 10,
         parryCool = 8,
         dodgeCounter = 0.9,
@@ -283,6 +285,9 @@ C.tune = {
         threatDecay = 0.2,
         weak = 20,
         sticky = 25,
+        -- Every blow aimed at a chassis makes it less interesting for a while, so attention rotates.
+        tire = 22,
+        tireKeep = 0.7,
         react = 0.2,
         hop = 16,
         hopTime = 0.2,
@@ -301,6 +306,7 @@ C.tune = {
         strafe = 0.45,
         stuckReset = 5,
         skid = 2.4,
+        crash = 16,
     },
 }
 function C.costOf(kit: number): number

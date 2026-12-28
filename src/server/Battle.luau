@@ -18,6 +18,11 @@ return function(C: any, R: any, Enemy: any, Boss: any)
     local function dist(a: any, b: any): number
         return math.sqrt((a.x - b.x) ^ 2 + (a.z - b.z) ^ 2)
     end
+    -- Fixed places, kept as tables once instead of one per chassis per tick.
+    local PUMP, STATION, CORE = { x = -87, z = 95 }, { x = 80, z = -85 }, { x = 0, z = 144 }
+    local function toCart(s: any, a: any): number
+        return math.sqrt((a.x - s.cart) ^ 2 + (a.z - 90) ^ 2)
+    end
     local function unit(x: number, z: number)
         local d = math.max(0.001, math.sqrt(x * x + z * z))
         return x / d, z / d
@@ -25,6 +30,18 @@ return function(C: any, R: any, Enemy: any, Boss: any)
     local function move(a: any, x: number, z: number)
         a.x = math.clamp(a.x + x, -138, 138)
         a.z = math.clamp(a.z + z, -147, 147)
+    end
+    -- Strikes move a foe through here. One about to charge has its feet planted: it gives less
+    -- ground, but the charge starts from where it was shoved to instead of snapping back.
+    local function shift(e: any, x: number, z: number)
+        if e.state == "Wind" and e.attack == "Rush" then
+            local ox, oz = e.x, e.z
+            move(e, x * FT.planted, z * FT.planted)
+            e.ax += e.x - ox
+            e.az += e.z - oz
+        else
+            move(e, x, z)
+        end
     end
     local function note(s: any, msg: string)
         s.notice = msg
@@ -146,7 +163,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
                     convoyPass(s)
                 end
             elseif t >= c.untilAt then
-                if dist(e, { x = s.cart, z = 90 }) <= CONVOY.radius then
+                if toCart(s, e) <= CONVOY.radius then
                     convoyEnd(s, "Hit", "ĐOÀN XE TRÚNG ĐÒN  /  Trận vẫn tiếp tục")
                 else
                     convoyPass(s)
@@ -377,6 +394,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
         end
     end
     B.poise = poise
+    local PYLONS = { { -62, -55 }, { 62, -55 }, { -62, 55 }, { 62, 55 } }
     local function push(m: any, e: any, n: number)
         local x, z = unit(m.x - e.x, m.z - e.z)
         move(m, x * n, z * n)
@@ -472,6 +490,11 @@ return function(C: any, R: any, Enemy: any, Boss: any)
         if m.hp == 0 then
             m.pending = false
             m.bufKey = ""
+            m.bufGuard = 0
+            m.echo = nil
+            m.pinned = 0
+            m.chain = 0
+            m.chainKey = ""
             m.revive = t + T.rescue
             s.downs += 1
         end
@@ -607,7 +630,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
         elseif k == "Gun" and (if shot then shot.shove else m.shove > t - m.comp) then
             combo = 2
             m.shove = 0
-        elseif m.pinned > t - m.comp then
+        elseif m.pinned > t - m.comp and e.stun > t - m.comp then
             m.pinned = 0
             combo = 1
         end
@@ -617,11 +640,11 @@ return function(C: any, R: any, Enemy: any, Boss: any)
             st.combo += 1
             damage *= if m.sync >= 70 then 1.85 else 1.45
         end
-        local road = { x = s.cart, z = 90 }
-        local blocking = s.convoy and s.convoy.state == "Threat" and dist(e, road) <= CONVOY.radius
+        local blocking = s.convoy and s.convoy.state == "Threat" and toCart(s, e) <= CONVOY.radius
         if k == "Pull" then
             local x, z = unit(m.x - e.x, m.z - e.z)
-            move(e, x * math.min(d - 19, 23), z * math.min(d - 19, 23))
+            local haul = math.clamp(d - 19, 0, 23)
+            shift(e, x * haul, z * haul)
         end
         local f = C.frames[m.frame]
         local i = m.target
@@ -664,7 +687,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
                 s.breaks += 1
                 st.breaks += 1
                 if i == 1 then
-                    e.opened = t + 7
+                    e.opened = math.max(e.opened, t + 7)
                 elseif i == 2 then
                     e.limp = t + 12
                 else
@@ -681,15 +704,15 @@ return function(C: any, R: any, Enemy: any, Boss: any)
             damage *= 1.22
         end
         if combo == 2 then
-            e.opened = t + 5
+            e.opened = math.max(e.opened, t + 5)
         end
         -- Flat, outside chassis power and the second cut, so every frame gets the same pylon.
         local pylon = 0
         if k == "Left" or k == "Right" or k == "Finish" then
             local x, z = unit(e.x - m.x, e.z - m.z)
             local push = 7 / (C.foes[e.kind].mass or 1) * (if finisher then 2 else 1)
-            move(e, x * push, z * push)
-            for j, p in ipairs({ { -62, -55 }, { 62, -55 }, { -62, 55 }, { 62, 55 } }) do
+            shift(e, x * push, z * push)
+            for j, p in ipairs(PYLONS) do
                 if s.pins[j] and (e.x - p[1]) ^ 2 + (e.z - p[2]) ^ 2 < 18 ^ 2 then
                     s.pins[j] = false
                     pylon = 75
@@ -704,7 +727,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
         if raiding(s) and (PUNCH[k] or k == "Pull") then
             s.convoy.shoved = true
         end
-        if blocking and raiding(s) and dist(e, road) > CONVOY.radius then
+        if blocking and raiding(s) and toCart(s, e) > CONVOY.radius then
             convoyEnd(s, "Saved", "ĐOÀN XE AN TOÀN  /  +45 HP • +25 pin")
         end
         if combo == 4 then
@@ -724,7 +747,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
         m.threat = math.min(T.ai.threatCap, m.threat + dealt)
         s.fx += 1
         if k ~= "Burst" then
-            R.sync(m, 3)
+            R.sync(m, 3 + (if finisher then FT.finisherSync else 0))
         end
         local hit = (FT.poise[k] or 0) * (if finisher then 2.1 else 1) * (if combo > 0 then 1.5 else 1)
         poise(s, e, hit * math.min(power, 1.25))
@@ -764,15 +787,13 @@ return function(C: any, R: any, Enemy: any, Boss: any)
         if k == "Repair" and t >= m.aid then
             local b: any = m
             for _, a in ipairs(s.mechs :: { any }) do
-                if a ~= m and a.hp < a.max and dist(a, m) < 46 and a.hp / a.max < b.hp / b.max then
+                local lost = a.hp <= 0 and t > a.revive
+                if a ~= m and not lost and a.hp < a.max and dist(a, m) < 46 and a.hp / a.max < b.hp / b.max then
                     b = a
                 end
             end
             if b.hp == b.max and math.min(b.arm, b.leg, b.chest) >= 100 then
                 return "Máy nguyên vẹn"
-            end
-            if b.hp == 0 and t > b.revive then
-                return "Đã hết thời gian"
             end
             if m.frame == 5 then
                 for _, ally in ipairs(s.mechs :: { any }) do
@@ -804,7 +825,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
                 m.boost = t + skill.time
             elseif spec == 3 then
                 m.mark = t + skill.mark
-                e.opened = t + skill.time
+                e.opened = math.max(e.opened, t + skill.time)
             else
                 m.heat = math.max(0, m.heat - skill.heat)
                 m.hp = math.min(m.max, m.hp + skill.repair)
@@ -816,7 +837,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
             return R.emergency(m, t, id, seat, k, token, dir)
         end
         if k == "Drive" or k == "Burst" then
-            if k == "Burst" and (t < m.ready or m.pending or e.hp <= 0) then
+            if k == "Burst" and (t < m.ready or t < m.reel or m.pending or e.hp <= 0) then
                 return ""
             end
             local ans = R.request(m, t, id, k, seat == "Solo", e.opened > t)
@@ -879,6 +900,20 @@ return function(C: any, R: any, Enemy: any, Boss: any)
     end
     -- Hook for the boss duo counter. Replaced by the Boss module when it is attached.
     function B.braced(_s: any, _m: any) end
+    -- A seat changed hands: whatever its pilot had queued goes with them.
+    function B.detach(s: any, i: number, id: number)
+        local m = s.mechs[i]
+        R.detach(m, id)
+        if m.bufBy == id then
+            m.bufKey = ""
+        end
+        if m.bufGuardBy == id then
+            m.bufGuard = 0
+        end
+    end
+    local function canDash(m: any, t: number): boolean
+        return (m.mode == "Normal" or m.mode == "Critical") and m.leg >= 25 and t >= m.cd and m.energy >= T.dash
+    end
     -- Busy chassis keep the newest input for FT.buffer seconds instead of dropping it.
     function B.try(s: any, m: any, id: number, k: string): string
         local t = s.t
@@ -888,10 +923,12 @@ return function(C: any, R: any, Enemy: any, Boss: any)
         if m.mode == "Lock" and not PUNCH[k] then
             return "Khóa làm mát"
         end
-        if k == "Dash" and not m.pending and t < m.ready and t >= m.cd then
-            -- Dash may cut the recovery of a landed strike, never a committed wind-up.
+        local dash = k == "Dash" and canDash(m, t)
+        if dash and not m.pending and t < m.ready then
+            -- Dash may cut the recovery of a landed strike, never a committed wind-up. A dash that
+            -- would be refused cuts nothing, or it would skip recoveries for free.
             m.ready = t
-        elseif k == "Dash" and m.pending and m.action ~= "Gun" and t < m.commit and t >= m.cd then
+        elseif dash and m.pending and m.action ~= "Gun" and t < m.commit then
             m.pending = false
             m.action = ""
             m.ready = t
@@ -979,6 +1016,27 @@ return function(C: any, R: any, Enemy: any, Boss: any)
         return ""
     end
     B.hurt = hurt
+    -- A Razorback that charges into empty ground slides and is open to punishment.
+    local function skid(s: any, e: any)
+        e.slip = false
+        e.skidUntil = s.t + T.ai.skid
+        e.untilAt = e.skidUntil
+        note(s, "RAZORBACK TRƯỢT ĐÀ  /  Phản công")
+        -- Baited into a mooring pylon: it breaks on the foe. Leaves one point for a pilot to finish.
+        for j, p in ipairs(PYLONS) do
+            if s.pins[j] and dist(e, { x = p[1], z = p[2] }) < T.ai.crash then
+                s.pins[j] = false
+                e.hp = math.max(1, e.hp - 75)
+                e.hit = s.t
+                stun(e, s.t, 1.6)
+                if raiding(s) then
+                    convoyEnd(s, "Pin", "")
+                end
+                note(s, "HÚC VÀO TRỤ NEO  /  +75")
+                break
+            end
+        end
+    end
     local function enemyStep(s: any, dt: number)
         local e, t = s.enemy, s.t
         local f = C.foes[e.kind]
@@ -1019,14 +1077,14 @@ return function(C: any, R: any, Enemy: any, Boss: any)
             s.hazard = { x = e.tx, z = e.tz, expire = t + 5 }
         end
         local spec = C.attacks[e.attack]
-        local landed = false
+        local landed, held = false, false
         for _, m in ipairs(s.mechs :: { any }) do
             if (m.x - e.tx) ^ 2 + (m.z - e.tz) ^ 2 <= e.radius ^ 2 then
                 local dmg, blockable = f.damage * spec.power * T.foeDamage * C.tiers[s.tier].damage, not spec.unblockable
                 if m.hp > 0 and m.lagLeft > 0 and m.dash <= t and not (blockable and m.guard > t) then
                     -- The answer may still be on the wire. Hold this one blow for the pilot's own delay.
                     m.late = { by = t + m.lagLeft, damage = dmg, blockable = blockable, serial = s.serial }
-                    landed = true
+                    held = true
                     continue
                 end
                 local result = hurt(s, m, dmg, blockable)
@@ -1042,15 +1100,18 @@ return function(C: any, R: any, Enemy: any, Boss: any)
             e.state = "Recover"
             e.untilAt = t + 1.35
         end
-        -- A Razorback that charges into empty ground slides and is open to punishment.
+        e.slip = false
         if e.kind == 1 and e.attack == "Rush" and not landed and e.state == "Recover" then
-            e.skidUntil = t + T.ai.skid
-            e.untilAt = e.skidUntil
-            note(s, "RAZORBACK TRƯỢT ĐÀ  /  Phản công")
+            if held then
+                -- Decided when the held blow resolves, so a slow link earns the same opening.
+                e.slip = true
+            else
+                skid(s, e)
+            end
         end
         e.ready = t + (if e.kind == 3 then C.boss.ready[e.phase] else 3.7 - e.phase * 0.33)
         if e.phase == 3 then
-            e.opened = t + 2.8
+            e.opened = math.max(e.opened, t + 2.8)
         end
     end
     local function wave(s: any)
@@ -1127,8 +1188,13 @@ return function(C: any, R: any, Enemy: any, Boss: any)
             local late = m.late
             if late and (t >= late.by or m.dash > t or (late.blockable and m.guard > t) or late.serial ~= s.serial) then
                 m.late = nil
-                if late.serial == s.serial and hurt(s, m, late.damage, late.blockable) == "dodge" then
-                    dodged(s, m)
+                if late.serial == s.serial then
+                    local result = hurt(s, m, late.damage, late.blockable)
+                    if result == "dodge" then
+                        dodged(s, m)
+                    elseif result ~= "none" then
+                        e.slip = false
+                    end
                 end
             end
             if m.hp <= 0 then
@@ -1187,7 +1253,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
             if s.hazard and s.hazard.expire > t and dist(m, s.hazard) < 23 then
                 hurt(s, m, 9 * dt, false)
             end
-            if s.branch == "Pump" and dist(m, { x = -87, z = 95 }) < 18 then
+            if s.branch == "Pump" and dist(m, PUMP) < 18 then
                 m.hp = math.min(m.max, m.hp + 20 * dt)
             end
             if s.saved < 3 and dist(m, s.rescue) < 19 then
@@ -1196,11 +1262,23 @@ return function(C: any, R: any, Enemy: any, Boss: any)
                 s.rescue = { x = if s.saved == 1 then 87 else 0, z = if s.saved == 1 then 55 else -96 }
                 note(s, "SƠ TÁN  /  " .. s.saved .. " • 3")
             end
-            if dist(m, { x = s.cart, z = 90 }) < 45 then
+            if toCart(s, m) < 45 then
                 escort = true
             end
             if m.hp > 0 and (not nearest or dist(nearest, e) > d) then
                 nearest = m
+            end
+        end
+        if e.slip then
+            local waiting = false
+            for _, m in ipairs(s.mechs :: { any }) do
+                waiting = waiting or m.late ~= nil
+            end
+            if not waiting then
+                if e.state == "Recover" then
+                    skid(s, e)
+                end
+                e.slip = false
             end
         end
         for j = #s.shots, 1, -1 do
@@ -1216,6 +1294,13 @@ return function(C: any, R: any, Enemy: any, Boss: any)
             s.cart = math.min(90, s.cart + dt * (if s.mode == 5 then 8 else 2))
         end
         if not nearest then
+            -- The last blow may land as its pilot falls. A finished job is still finished.
+            if e.hp <= 0 and s.wave == 5 and s.respawn == 0 then
+                wave(s)
+                if s.status ~= "Play" then
+                    return
+                end
+            end
             if s.loss == 0 then
                 s.loss = t + T.rescue
             end
@@ -1230,18 +1315,18 @@ return function(C: any, R: any, Enemy: any, Boss: any)
                 finish(s, "Win", "Tiếp viện đã đến")
                 return
             end
-            if t > (if s.mode == 2 then 540 else T.limit) then
+            if t > (C.missions[s.mode].limit or T.limit) then
                 finish(s, "Loss", "Hết thời gian")
                 return
             end
-            if e.hp > 0 and dist(e, { x = 0, z = 144 }) < 52 then
+            if e.hp > 0 and dist(e, CORE) < 52 then
                 s.core -= dt * 1.2
                 s.leak += dt
             end
             if s.crisis > 0 then
                 local secured = false
                 for _, a in ipairs(s.mechs :: { any }) do
-                    if a.hp > 0 and dist(a, { x = 80, z = -85 }) < 23 then
+                    if a.hp > 0 and dist(a, STATION) < 23 then
                         secured = true
                     end
                 end
@@ -1292,6 +1377,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
                     s.add = nil
                 end
             end
+            s.core = math.max(0, s.core)
             if s.core <= (if s.mode == 3 then 35 else 0) or (s.mode == 8 and s.leak >= 22) then
                 finish(s, "Loss", "Lõi cảng thất thủ • Dẫn quái ra xa")
                 return

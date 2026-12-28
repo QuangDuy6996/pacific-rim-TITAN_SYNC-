@@ -106,7 +106,7 @@ end
 local function detachPilot(u: any)
     if not match or u.index == 0 then return end
     local m = match.mechs[u.index]
-    R.detach(m, u.id)
+    B.detach(match, u.index, u.id)
     if u.seat == "Left" then m.dx, m.dz = 0, 0 end
     local other = u.partner and users[u.partner]
     if other and other.player and other.index == u.index then
