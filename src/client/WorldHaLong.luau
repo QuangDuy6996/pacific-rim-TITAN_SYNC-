@@ -36,12 +36,12 @@ function WorldHaLong.build(parent: Instance, qaMode: boolean?)
 
     local emeraldWater = rgb("0e5a63")
     local shallowChannel = rgb("167c82")
-    local limestoneNear = rgb("4c5658")
-    local limestoneMid = rgb("5c6e73")
-    local limestoneFar = rgb("6c8890")
-    local foliageNear = rgb("265936")
-    local foliageMid = rgb("37694b")
-    local foliageFar = rgb("4e7c6c")
+    local limestoneNear = rgb("465154")
+    local limestoneMid = rgb("5c757d")
+    local limestoneFar = rgb("7fa1ab")
+    local foliageNear = rgb("1f5230")
+    local foliageMid = rgb("2f6647")
+    local foliageFar = rgb("4e8074")
     local dockSteel = rgb("253645")
     local dockWood = rgb("7d5c3e")
     local white = rgb("eef7fa")
@@ -97,8 +97,8 @@ function WorldHaLong.build(parent: Instance, qaMode: boolean?)
         Kit.box(dockModel, V(10, 4.2, 8), F(s * 58, 2.8, 116), white, steel)
         Kit.box(dockModel, V(10.6, 0.8, 8.6), F(s * 58, 5.2, 116), rgb("1f698a"), steel)
     end
-    -- Hai tàu dịch vụ vịnh gỗ/trắng đặc trưng Hạ Long neo bên ngoài luồng tạo mốc kích thước cực mạnh!
-    for _, boat in ipairs({ { -62, 114, 0.25 }, { 58, 66, -0.35 }, { -66, -12, 0.15 } }) do
+    -- 2 tàu dịch vụ vịnh gỗ/trắng đặc trưng Hạ Long (1 chiếc ngay gần luồng tiền cảnh tạo tỷ lệ robot khổng lồ!)
+    for _, boat in ipairs({ { -26, 46, 0.32 }, { 56, 62, -0.35 }, { -62, 114, 0.25 }, { -64, -14, 0.15 } }) do
         local bx, bz, rotY = boat[1], boat[2], boat[3]
         local bcf = F(bx, 1.2, bz) * A(0, rotY, 0)
         Kit.box(root, V(4.6, 2.0, 14.0), bcf, dockWood, Enum.Material.Wood)
@@ -107,13 +107,13 @@ function WorldHaLong.build(parent: Instance, qaMode: boolean?)
     end
 
     -- -------------------------------------------------------------------------
-    -- 3. BA HỌ HÌNH KHỐI ĐẢO ĐÁ VÔI KARST (CHÂN KHOÉT LÕM + CÂY BÁM VÁCH + 3 LỚP SƯƠNG)
+    -- 3. BA HỌ HÌNH KHỐI ĐẢO ĐÁ VÔI KARST CHÂN THỰC (CHÂN KHOÉT LÕM + ĐỈNH GÃY NGHIÊNG + CÂY RỪNG BÁM VÁCH)
     -- -------------------------------------------------------------------------
     local islands = Instance.new("Model")
     islands.Name = "HaLong_Karst_Islands"
     islands.Parent = root
 
-    -- Helper dựng 1 khối đảo đá vôi có chân đá bị nước khoét lõm (wave-cut notch) & tán cây xanh bám đỉnh/vách
+    -- Helper dựng 1 núi đá vôi karst đa diện (nghiêng tầng, chóp gãy bất đối xứng, chân bị sóng khoét lõm 28%, phủ rừng xanh)
     local function buildKarstMonolith(
         cx: number,
         cz: number,
@@ -123,67 +123,86 @@ function WorldHaLong.build(parent: Instance, qaMode: boolean?)
         rockCol: Color3,
         leafCol: Color3,
         yaw: number,
-        collide: boolean
+        collide: boolean,
+        style: string? -- "ridge" | "gate" | "pillar"
     )
         local cf = F(cx, 0, cz) * A(0, yaw, 0)
-        -- Chân đá thắt cổ chai bị sóng khoét lõm sát mực nước (hẹp hơn thân trên 22%!)
-        Kit.box(islands, V(w * 0.78, 8, d * 0.78), cf * F(0, 3.5, 0), rgb("374042"), slate, nil, nil, collide)
-        -- Thân vách đá vôi vươn phình lên trên mặt nước
-        Kit.box(islands, V(w, h * 0.58, d), cf * F(0, 7 + h * 0.29, 0), rockCol, slate, nil, nil, collide)
-        -- Đỉnh gãy lệch tạo đường mái karst tự nhiên + mảng cây xanh phủ đỉnh & bám sườn vách
-        Kit.box(islands, V(w * 0.74, h * 0.34, d * 0.72), cf * F(-w * 0.08, 7 + h * 0.66, d * 0.06), rockCol, slate)
-        Kit.box(islands, V(w * 0.44, h * 0.24, d * 0.46), cf * F(w * 0.16, 7 + h * 0.74, -d * 0.08), rockCol, slate)
-        -- Thảm cây xanh bám đỉnh và gờ vách đá
-        Kit.box(islands, V(w * 0.78, 4.5, d * 0.76), cf * F(-w * 0.08, 7 + h * 0.84, d * 0.06), leafCol, grass)
-        Kit.box(islands, V(w * 0.48, 3.8, d * 0.50), cf * F(w * 0.16, 7 + h * 0.87, -d * 0.08), leafCol, grass)
-        Kit.box(islands, V(w * 0.52, 3.0, d * 0.28), cf * F(0, 7 + h * 0.42, d * 0.42), leafCol, grass)
-        -- Vành bọt sóng trắng rất mảnh quanh chân đá khoét lõm
-        Kit.box(islands, V(w * 0.86, 0.25, d * 0.86), cf * F(0, 0.12, 0), white, glow, nil, 0.72)
+        local baseCol = rgb("303a3d")
+        -- (a) Chân đá thắt cổ chai bị sóng triều khoét lõm sát mặt nước (rõ undercut!)
+        Kit.box(islands, V(w * 0.70, 9.5, d * 0.70), cf * F(0, 4.2, 0), baseCol, slate, nil, nil, collide)
+        -- (b) Thân núi gồ ghề bằng 2 khối xoay lệch góc (phá vỡ hoàn toàn dáng hộp vuông tòa nhà!)
+        Kit.box(islands, V(w * 0.96, h * 0.50, d * 0.90), cf * F(0, 8 + h * 0.24, 0) * A(0.06, 0.22, -0.07), rockCol, slate, nil, nil, collide)
+        Kit.box(islands, V(w * 0.84, h * 0.44, d * 0.86), cf * F(w * 0.08, 9 + h * 0.22, -d * 0.06) * A(-0.08, -0.35, 0.09), rockCol, slate)
+        -- (c) Đường đỉnh gãy theo từng họ đảo (vách dài / cụm tạo khe / trụ đá nhọn đơn)
+        if style == "pillar" then
+            Kit.box(islands, V(w * 0.62, h * 0.38, d * 0.58), cf * F(0, 8 + h * 0.60, 0) * A(0.09, 0.45, -0.11), rockCol, slate)
+            Kit.box(islands, V(w * 0.34, h * 0.28, d * 0.34), cf * F(w * 0.05, 8 + h * 0.80, 0) * A(-0.14, 0.8, 0.12), rockCol, slate)
+            Kit.box(islands, V(w * 0.46, 5.5, d * 0.44), cf * F(w * 0.04, 8 + h * 0.90, 0) * A(0.08, 0.3, -0.10), leafCol, grass)
+        elseif style == "ridge" then
+            -- Vách dài với 3 chóp đỉnh gãy bậc thang không đều
+            Kit.box(islands, V(w * 0.48, h * 0.38, d * 0.64), cf * F(-w * 0.24, 8 + h * 0.60, 0) * A(0.06, 0.18, -0.14), rockCol, slate)
+            Kit.box(islands, V(w * 0.42, h * 0.48, d * 0.58), cf * F(w * 0.04, 8 + h * 0.66, d * 0.05) * A(-0.08, -0.25, 0.12), rockCol, slate)
+            Kit.box(islands, V(w * 0.34, h * 0.32, d * 0.52), cf * F(w * 0.28, 8 + h * 0.56, -d * 0.05) * A(0.08, 0.32, 0.16), rockCol, slate)
+            Kit.box(islands, V(w * 0.52, 6.0, d * 0.68), cf * F(-w * 0.22, 8 + h * 0.78, 0) * A(0.05, 0.2, -0.10), leafCol, grass)
+            Kit.box(islands, V(w * 0.44, 6.5, d * 0.60), cf * F(w * 0.05, 8 + h * 0.88, d * 0.05) * A(-0.06, -0.2, 0.08), leafCol, grass)
+            Kit.box(islands, V(w * 0.38, 5.0, d * 0.54), cf * F(w * 0.27, 8 + h * 0.71, -d * 0.05) * A(0.06, 0.28, 0.12), leafCol, grass)
+        else
+            -- Cụm đảo tạo khe nước có sườn dốc gãy & vòm cây rậm phủ đỉnh + sườn
+            Kit.box(islands, V(w * 0.68, h * 0.38, d * 0.66), cf * F(-w * 0.12, 8 + h * 0.58, d * 0.05) * A(0.10, 0.35, -0.14), rockCol, slate)
+            Kit.box(islands, V(w * 0.44, h * 0.30, d * 0.46), cf * F(w * 0.18, 8 + h * 0.66, -d * 0.08) * A(-0.12, -0.40, 0.16), rockCol, slate)
+            Kit.box(islands, V(w * 0.72, 6.0, d * 0.68), cf * F(-w * 0.10, 8 + h * 0.76, d * 0.05) * A(0.08, 0.35, -0.12), leafCol, grass)
+            Kit.box(islands, V(w * 0.48, 5.2, d * 0.50), cf * F(w * 0.18, 8 + h * 0.80, -d * 0.08) * A(-0.09, -0.35, 0.12), leafCol, grass)
+        end
+        -- Mảng cây bụi bám tự nhiên ở hốc đá sườn vách (xoay chéo, không phải thanh ngang cứng!)
+        Kit.box(islands, V(w * 0.44, 5.2, d * 0.34), cf * F(-w * 0.15, 10 + h * 0.36, d * 0.38) * A(0.16, 0.25, -0.18), leafCol, grass)
+        -- Vành bọt sóng trắng mảnh quanh chân đá bị sóng khoét
+        Kit.box(islands, V(w * 0.78, 0.22, d * 0.78), cf * F(0, 0.12, 0), white, glow, nil, 0.74)
     end
 
     -- HỌ 1: Cụm đảo đôi tạo KHE NƯỚC HẸP (khớp collider WorldMeta tại X=±108, Z=-44 & X=±118, Z=+64)
-    buildKarstMonolith(-108, -44, 52, 72, 44, limestoneNear, foliageNear, 0.22, true)
-    buildKarstMonolith(-146, -54, 42, 54, 38, limestoneNear, foliageNear, -0.35, false)
-    buildKarstMonolith(108, -44, 52, 80, 44, limestoneNear, foliageNear, -0.18, true)
-    buildKarstMonolith(148, -50, 40, 58, 36, limestoneNear, foliageNear, 0.40, false)
-    buildKarstMonolith(-118, 64, 44, 58, 42, limestoneNear, foliageNear, 0.30, true)
-    buildKarstMonolith(118, 64, 44, 62, 42, limestoneNear, foliageNear, -0.28, true)
+    buildKarstMonolith(-108, -44, 52, 72, 44, limestoneNear, foliageNear, 0.22, true, "gate")
+    buildKarstMonolith(-152, -58, 44, 54, 38, limestoneNear, foliageNear, -0.35, false, "gate")
+    buildKarstMonolith(108, -44, 52, 78, 44, limestoneNear, foliageNear, -0.18, true, "gate")
+    buildKarstMonolith(154, -52, 42, 58, 36, limestoneNear, foliageNear, 0.40, false, "gate")
+    buildKarstMonolith(-118, 64, 44, 58, 42, limestoneNear, foliageNear, 0.30, true, "gate")
+    buildKarstMonolith(118, 64, 44, 62, 42, limestoneNear, foliageNear, -0.28, true, "gate")
 
     -- HỌ 2: Vách đảo dài với đường đỉnh gãy (bao quanh vịnh mở trận Boss ở tầng trung cảnh)
-    buildKarstMonolith(-225, -145, 92, 96, 48, limestoneMid, foliageMid, 0.42, false)
-    buildKarstMonolith(-165, -245, 110, 108, 52, limestoneMid, foliageMid, 0.12, false)
-    buildKarstMonolith(220, -175, 96, 102, 50, limestoneMid, foliageMid, -0.36, false)
-    buildKarstMonolith(168, -268, 108, 92, 48, limestoneMid, foliageMid, -0.14, false)
+    buildKarstMonolith(-225, -150, 98, 92, 46, limestoneMid, foliageMid, 0.42, false, "ridge")
+    buildKarstMonolith(-155, -255, 118, 102, 48, limestoneMid, foliageMid, 0.14, false, "ridge")
+    buildKarstMonolith(228, -182, 102, 96, 48, limestoneMid, foliageMid, -0.36, false, "ridge")
+    buildKarstMonolith(168, -278, 114, 88, 46, limestoneMid, foliageMid, -0.16, false, "ridge")
 
-    -- HỌ 3: Trụ đá đơn ở xa (3 lớp chiều sâu sương mờ tách biệt đường chân trời!)
+    -- HỌ 3: Trụ đá đơn ở xa (lớp sương mờ tách biệt chiều sâu vịnh!)
     for _, pillar in ipairs({
-        { -68, -265, 28, 86, 26, limestoneMid, foliageMid },
-        { 18, -310, 34, 112, 30, limestoneFar, foliageFar },
-        { -135, -355, 48, 126, 42, limestoneFar, foliageFar },
-        { 112, -365, 44, 118, 38, limestoneFar, foliageFar },
-        { 265, -310, 52, 98, 44, limestoneFar, foliageFar },
-        { -275, -295, 56, 106, 46, limestoneFar, foliageFar },
+        { -62, -268, 28, 78, 26, limestoneMid, foliageMid },
+        { 14, -325, 34, 98, 30, limestoneFar, foliageFar },
+        { -138, -370, 48, 114, 40, limestoneFar, foliageFar },
+        { 108, -380, 46, 106, 38, limestoneFar, foliageFar },
+        { 268, -320, 52, 92, 42, limestoneFar, foliageFar },
+        { -275, -305, 56, 98, 44, limestoneFar, foliageFar },
     }) do
-        buildKarstMonolith(pillar[1], pillar[2], pillar[3], pillar[4], pillar[5], pillar[6], pillar[7], 0.25, false)
+        buildKarstMonolith(pillar[1], pillar[2], pillar[3], pillar[4], pillar[5], pillar[6], pillar[7], 0.25, false, "pillar")
     end
 
-    -- MỐC ĐỊA DANH ĐẶC TRƯNG: HÒN TRỐNG MÁI (X = +104, Z = -82) — 2 khối đá đối đầu trên chân thắt cổ chai!
+    -- MỐC ĐỊA DANH ĐẶC TRƯNG: HÒN TRỐNG MÁI (X = +50, Z = -142) — LỘ TOÀN THÂN RÕ MỒN MỘT QUA KHE ĐẢO!
+    -- Hai hòn đá chọi đầu đối xứng trên 2 chân đá bị sóng khoét cực hẹp (tỷ lệ chuẩn Hòn Trống Mái Hạ Long!)
     local htm = Instance.new("Model")
     htm.Name = "Landmark_HonTrongMai"
     htm.Parent = islands
-    local hcf = F(104, 0, -82) * A(0, -0.52, 0)
-    -- Hòn Trống (trái, lớn hơn, nghiêng đầu sang phải)
-    Kit.box(htm, V(5.5, 7, 5.5), hcf * F(-7.5, 3.2, 0), rgb("384346"), slate)
-    Kit.box(htm, V(13.5, 16, 9.5), hcf * F(-8.0, 14.5, 0) * A(0, 0, -0.22), limestoneNear, slate)
-    Kit.box(htm, V(7.5, 6.5, 7.0), hcf * F(-4.2, 23.0, 0) * A(0, 0, -0.35), limestoneNear, slate)
-    Kit.box(htm, V(6.5, 2.2, 6.0), hcf * F(-6.8, 25.4, 0), foliageNear, grass)
-    -- Hòn Mái (phải, thanh hơn, nghiêng đầu đối diện Hòn Trống tạo khe chữ V ở giữa!)
-    Kit.box(htm, V(5.0, 7, 5.0), hcf * F(7.5, 3.2, 0), rgb("384346"), slate)
-    Kit.box(htm, V(12.0, 14.5, 8.8), hcf * F(8.0, 13.8, 0) * A(0, 0, 0.24), limestoneNear, slate)
-    Kit.box(htm, V(6.5, 5.8, 6.4), hcf * F(4.5, 21.5, 0) * A(0, 0, 0.36), limestoneNear, slate)
-    Kit.box(htm, V(5.8, 2.0, 5.5), hcf * F(6.8, 23.8, 0), foliageNear, grass)
-    local htmTagPart = Kit.box(htm, V(26, 0.25, 16), hcf * F(0, 0.14, 0), white, glow, nil, 0.65)
-    Kit.tag3d(htm, htmTagPart, "◈ HÒN TRỐNG MÁI", amber, 28, 280)
+    local hcf = F(50, 0, -142) * A(0, -0.32, 0)
+    -- Hòn Trống (bên trái, lớn hơn, vươn đầu mỏ sang phải)
+    Kit.box(htm, V(5.2, 8.5, 5.2), hcf * F(-10.5, 3.8, 0), rgb("303a3d"), slate)
+    Kit.box(htm, V(15.5, 18.0, 10.5), hcf * F(-11.0, 16.5, 0) * A(0, 0, -0.26), limestoneNear, slate)
+    Kit.box(htm, V(9.0, 8.0, 8.2), hcf * F(-5.2, 26.8, 0) * A(0, 0, -0.44), limestoneNear, slate)
+    Kit.box(htm, V(8.5, 3.2, 7.2), hcf * F(-9.2, 29.8, 0) * A(0, 0, -0.18), foliageNear, grass)
+    -- Hòn Mái (bên phải, thanh hơn, vươn đầu mỏ đối diện tạo khe chữ V rõ nét!)
+    Kit.box(htm, V(4.8, 8.5, 4.8), hcf * F(10.5, 3.8, 0), rgb("303a3d"), slate)
+    Kit.box(htm, V(14.0, 16.5, 9.6), hcf * F(11.0, 15.8, 0) * A(0, 0, 0.28), limestoneNear, slate)
+    Kit.box(htm, V(8.2, 7.2, 7.6), hcf * F(5.4, 25.0, 0) * A(0, 0, 0.45), limestoneNear, slate)
+    Kit.box(htm, V(7.6, 3.0, 6.6), hcf * F(9.0, 28.0, 0) * A(0, 0, 0.20), foliageNear, grass)
+    local htmTagPart = Kit.box(htm, V(30, 0.22, 16), hcf * F(0, 0.14, 0), white, glow, nil, 0.68)
+    Kit.tag3d(htm, htmTagPart, "◈ HÒN TRỐNG MÁI", amber, 32, 300)
 
     -- -------------------------------------------------------------------------
     -- 4. VỆT SÓNG LỘ HƯỚNG LEVIATHAN QUA KHE ĐẢO (Z = -88, nhìn thấy rõ từ Z=+52 trước khi thấy Boss!)
@@ -231,10 +250,10 @@ function WorldHaLong.build(parent: Instance, qaMode: boolean?)
     end
 
     if qaMode then
-        -- Đặt khối robot tối màu nhìn qua khe đảo & 1 khối vây lưng Leviathan đại diện ở phía sau dấu sóng!
-        Kit.buildDarkRobotProxy(root, 4, 0, 72, -0.15)
-        Kit.box(root, V(14, 10, 26), F(0, 4.5, -114), rgb("1c2938"), slate)
-        Kit.box(root, V(2.4, 5.0, 16), F(0, 10.5, -114), rgb("ff5296"), glow)
+        -- Đặt robot màu tối gọn lệch trái nhìn qua khe đảo tới dấu sóng Leviathan + Hòn Trống Mái!
+        Kit.buildDarkRobotProxy(root, -11, 0, 70, 0.10)
+        Kit.box(root, V(14, 9, 24), F(0, 4.2, -122), rgb("1c2938"), slate)
+        Kit.box(root, V(2.4, 4.8, 16), F(0, 10.2, -122), rgb("ff5296"), glow)
         cart.setPos(-36, 1.6, 90)
     end
 
