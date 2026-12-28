@@ -10,3 +10,11 @@ Riftborn 5/10.000. S+ 2/100 và đặc tính 5/100 độc lập. Giao ba điều
 Xem reports/economy.csv. 3 quy mô DAU × 3 seed × 3 kịch bản tiêu × 4 tình huống × 2 mốc = 216 dòng. Giả định nhóm mới/thường/chơi nhiều 45/45/10%, số trận mỗi ngày 1/3/8, tỷ lệ thắng 42/62/79%. Tổng theo DAU ổn định. Mẫu cá nhân giả định 6% nghỉ ngày, theo dõi tối đa 5.000 người đại diện. Kịch bản double tăng gấp đôi lượt, slump giảm nửa nhu cầu, hoard còn 25%. Giả lập chỉ đo độ nhạy, không mô phỏng sổ lệnh hay toàn bộ lựa chọn craft. Chỉ số giá là đại lượng quy ước theo cung và nhu cầu. Chưa có giá giao dịch thật.
 
 Với 10.000 DAU, seed 17, điều kiện thường ngày 90, kịch bản tiêu thấp / vừa / cao cho tồn kho mỗi người 7,125 / 3,676 / 2,152 và dư CR toàn hệ thống khoảng 112,69 / 51,55 / 0 triệu. Chọn mức vừa để thử kín. Dư CR vẫn dương nên thử thêm tùy chỉnh sơn hấp dẫn trước khi tăng phí. Mức cao hút cạn CR theo giả định. Không bật chợ. Khi đủ mẫu trong tương lai, cảnh báo nếu tồn kho/người tăng trên 20% và giá trung vị giảm trên 15% trong 7 ngày. Điều tra nguồn bất thường trước khi đổi giá.
+
+## Cảm giác chiến đấu (Config.tune.fight)
+- Đệm lệnh 0,25 giây ở cuối hồi đòn. Trong hitstun (0,3 giây) lệnh được giữ suốt thời gian khựng.
+- Chuỗi Trái → Phải → Trái trong 0,6 giây: đòn hai nhanh hơn (×0,82), đòn ba mạnh ×1,35, thêm 3 nhiệt và 0,14 giây hồi.
+- Đỡ trước mốc commit (55% thời gian vung) hủy đòn. Sau mốc đó khiên được xếp hàng. Pháo không hạ khiên. Lướt cắt được hồi đòn, không cắt đòn đã commit.
+- Đòn nặng không đỡ đẩy lùi 6 studs và khựng 0,3 giây. Đỡ thường chỉ bị đẩy 3 studs.
+- Parry hồi 10 pin, giảm 8 nhiệt, +35 poise. Né hoàn hảo hồi 10 pin, +5 Sync, bỏ phần hồi lướt và mở cửa sổ phản công 0,9 giây. Cửa sổ Counter Launch tính lúc bấm.
+- Poise đầy thì quái loạng choạng, cắt đòn đang vung. Boss khó ghìm hơn (thời gian ×0,5, miễn khống chế 5 giây).

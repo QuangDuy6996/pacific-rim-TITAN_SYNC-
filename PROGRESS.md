@@ -24,3 +24,8 @@ Mục 07. Tái hiện lỗi quá nhiệt ở giây 12,9 kéo dài cơ hội đã
 3. tools/drop_studio.py tạo riêng DropQA cho Studio, kiểm tra cú pháp Host và Play đạt. Chưa đánh dấu kết quả trước khi có log.
 4. Lượt Studio đầu chỉ hai client kịp vào trước hạn xuất kích, chưa thử được ngắt kết nối. Bộ QA nay chờ đủ bốn client. Không thay đổi thời gian ghép đội của bản chính.
 5. Studio 4 client. Cả hai hướng chuyển Dual sang Solo đạt, dữ liệu ở reports/drop-studio.txt. Claude Code chưa xác thực sau hai lần thử. Đã dừng phiên QA.
+
+## Claude • Phần A chiến đấu • 28/12/2026
+- Commit 032504e. Tệp: src/server/Battle.luau, src/shared/Config.luau, tests/combat.luau (mới), tools/build.py (thêm combat.luau), BALANCE.md.
+- Đã sửa khi kiểm thử: poise của parry không bao giờ được cộng; né hoàn hảo gần như không kịp Counter Launch; lệnh bấm đầu hitstun bị bỏ.
+- tools/build.py đạt (mô phỏng Luau/Lune, chưa thử Studio). Không đổi giao thức mạng, Reactor hoặc client.
