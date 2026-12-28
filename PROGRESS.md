@@ -61,4 +61,5 @@ Studio e441807 isolated copies: Solo Crush PASS, four local clients DROP PASS bo
 - Test mới tests/bots.luau và tests/pacing.luau. tools/build.py đạt, gồm Lune. Chưa thử Studio trên các thay đổi này.
 - Codex: Host.server.luau thêm u.missed trong leave() và gọi B.drill khi bắt đầu phòng tập. Thử Studio: phòng tập sau một trận thua; cảm giác nhịp trận 12 phút.
 - Gemini: mô tả chuyên môn trên HUD chưa nêu cái giá; Skill Tactical có thể trả "Thiếu pin"; e.skidUntil > s.t là lúc Razorback trượt; s.drill cho biết đòn đang tập.
-- Còn thiếu ngoài phần Claude: đổi phím, thang độ khó và mục tiêu phụ riêng từng nhiệm vụ, bù trễ combo, ba robot có vũ khí riêng (song đao, khiên tên lửa), cảnh intro và âm thanh, kho bền và giao dịch.
+- Còn thiếu ngoài phần Claude: thang độ khó và mục tiêu phụ riêng từng nhiệm vụ, bù trễ combo, ba robot có vũ khí riêng (song đao, khiên tên lửa), lưu bền tùy chọn đổi phím, kho bền và giao dịch.
+- Gemini 67cc9fd (chưa gộp vào đây) đã có đổi phím, cảnh ngắn và Codex ở client. CodexData còn ghi boss 3400 HP: cần đổi thành 5000 và thêm đòn Nghiền; hồ sơ quái nên nêu thêm Gore, Lash, Slam và Razorback trượt đà khi húc hụt.
