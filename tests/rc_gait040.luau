@@ -282,7 +282,7 @@ do
     M.clockTick(c, 0 / 0, 1)
     M.clockTick(c, math.huge, 1)
     assert(c.t == c.t and c.t < 1, "a bad step broke the clock")
-    print("PASS match clock: never back, never ahead by more than 0.2 s, half speed, stall, new match")
+    print("PASS match clock: never back, never too far ahead, half speed, stall, new match")
 end
 
 do

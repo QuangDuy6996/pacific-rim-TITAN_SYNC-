@@ -64,6 +64,10 @@ local function join(p: Player)
         }
         users[id] = u
     end
+    if u.player and u.player ~= p and match and u.index ~= 0 then
+        -- The old session is gone although nobody said so yet. What it still held or had queued goes with it.
+        B.detach(match, u.index, id)
+    end
     u.player = p
     u.seq = 0
     u.rate = 32
@@ -450,7 +454,8 @@ local function advance(dt: number)
         B.lag(match, u.index, u.controls, u.ping + C.tune.lag.net)
     end
     for _, m in ipairs(match.mechs :: { any }) do
-        if elapsed - (m.control or 0) > 0.4 then
+        -- A walk order counts until the next one. One lost packet at 250 ms holds the next back for half a second.
+        if elapsed - (m.control or 0) > 0.6 then
             m.dx = 0
             m.dz = 0
         end

@@ -481,7 +481,10 @@ end
 -- between them, never falls behind the newest frame, never turns back, and slows down for a moment when a late
 -- frame shows it ran ahead.
 export type MatchClock = { t: number, stamp: number, owed: number, ready: boolean }
-AnimMath.lead = 0.2 -- furthest the clock may run past the newest frame, seconds
+-- A lost packet holds up everything behind it for about one and a half round trips. The clock runs on over such a
+-- gap, so an attack ring closes on time, and a chassis keeps walking for most of it.
+AnimMath.lead = 0.45 -- furthest the clock may run past the newest frame, seconds
+AnimMath.reach = 0.3 -- furthest a chassis is drawn ahead of the newest frame, seconds
 
 function AnimMath.clockNew(): MatchClock
     return { t = 0, stamp = 0, owed = 0, ready = false }
@@ -574,7 +577,7 @@ function AnimMath.trackStep(
         end
         k.stamp, k.sx, k.sz, k.syaw, k.sstep = stamp, x, z, yaw, step
     end
-    local lead = AnimMath.clamp(t - stamp, 0, AnimMath.lead)
+    local lead = AnimMath.clamp(t - stamp, 0, AnimMath.reach)
     local px, pz = x + k.gx * lead, z + k.gz * lead
     local pyaw, pstep = yaw + k.gyaw * lead, step + k.gstep * lead
     local far = (px - k.x) ^ 2 + (pz - k.z) ^ 2 > 45 * 45

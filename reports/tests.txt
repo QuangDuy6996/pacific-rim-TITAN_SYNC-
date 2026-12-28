@@ -1,5 +1,5 @@
 $ luau-compile --null src/client/AnimMath.luau src/client/CameraRig.luau src/client/Cinematic.luau src/client/CodexData.luau src/client/Dock.luau src/client/Effects.luau src/client/Gait.luau src/client/HeroParts.luau src/client/HeroRig.luau src/client/Highlights.luau src/client/Hud.luau src/client/HudLocale.luau src/client/HudModals.luau src/client/HudTheme.luau src/client/HudTutorial.luau src/client/Keybinds.luau src/client/Play.client.luau src/client/Port.luau src/client/Rig.luau src/client/WaterFx.luau src/server/Battle.luau src/server/Boss.luau src/server/Deals.luau src/server/Enemy.luau src/server/Host.server.luau src/server/Inventory.luau src/server/Journal.luau src/server/Operations.luau src/server/Profiles.luau src/server/Reactor.luau src/server/Record.luau src/server/Season.luau src/server/Trade.luau src/shared/Config.luau
-Compiled 12 KLOC into 428 KB bytecode (read 0.01s, parse 0.01s, compile 0.02s)
+Compiled 13 KLOC into 428 KB bytecode (read 0.00s, parse 0.01s, compile 0.02s)
 
 $ luau-analyze src/client/AnimMath.luau src/client/Cinematic.luau src/client/CodexData.luau src/client/Gait.luau src/client/Highlights.luau src/client/HudLocale.luau src/client/HudTutorial.luau src/client/Keybinds.luau src/server/Battle.luau src/server/Boss.luau src/server/Deals.luau src/server/Enemy.luau src/server/Inventory.luau src/server/Journal.luau src/server/Reactor.luau src/server/Record.luau src/server/Season.luau src/server/Trade.luau src/shared/Config.luau
 
@@ -40,17 +40,46 @@ PASS five-wave client/server bridge, reward receipt, rematch
 $ lune run tests/perf_leak
 PASS perf_leak: 10 rounds Lite/Cinema, 0 runtime Instance.new in 300f combat, parts=883/960, connections=121
 
+$ lune run tests/rc_hero040
+PASS hero model: accepted wherever it stands and at any scale, 8 kinds of broken model refused, built-in chassis instead
+PASS hero on the move: a touching corner slides at most 0.26 studs a frame, 0.15 studs under at most (wreck, TS01_Shin_L at 3.13 s), joints closed, pistons joined by 0.08 and out by -0.57 at most
+PASS hero lamps: energy lines, headlights and navigation lights follow the reactor, the wreck, Lite and the cockpit
+PASS hero in a match: same fight to the last digit, no parts made, cockpit window loses at most 0.0% of the attack rings, punches included
+
+$ lune run tests/rc_soak040 dual
+     Elimination in Dual: won in 347 s, 40 s of work
+PASS whole matches through the real client: dual
+
+$ lune run tests/rc_soak040 1
+     Cảng Đêm: won in 510 s, 32 s of work
+PASS whole matches through the real client: 1
+
+$ lune run tests/rc_soak040 4
+     Rescue: won in 579 s, 30 s of work
+PASS whole matches through the real client: 4
+
 $ lune run tests/rc_legs040
 PASS drawn legs: slip at most 1.2% of the way, sole at most 0.11 studs under, ankles closed, arms opposite, detail switches invisible
 PASS no part sinks more than 0.29 studs in strafe, guard, vent, limp, dash, turn or wreck
 PASS a wreck kneels on the ground whenever it goes down, at most 0.53 studs under
 PASS first steps: hips never below 10.2, moving at most 27 studs/s
 
-$ lune run tests/rc_hero040
-PASS hero model: accepted wherever it stands and at any scale, 8 kinds of broken model refused, built-in chassis instead
-PASS hero on the move: a touching corner slides at most 0.26 studs a frame, 0.15 studs under at most (wreck, TS01_Shin_L at 3.13 s), joints closed, pistons joined by 0.08 and out by -0.57 at most
-PASS hero lamps: energy lines, headlights and navigation lights follow the reactor, the wreck, Lite and the cockpit
-PASS hero in a match: same fight to the last digit, no parts made, cockpit window loses at most 0.0% of the attack rings, punches included
+$ lune run tests/rc_launch040
+PASS launch shot: feet, locks and foe in frame, locks clear of the legs, over before the first wind-up
+
+$ lune run tests/rc_net040 clean
+       0 ms, mat 0%: mat lenh di 0.0%, dong ho dung 0.0%, hinh khung 0.0%, ra don 12/12, do hoan hao 8/8, giu G true
+      50 ms, mat 0%: mat lenh di 0.0%, dong ho dung 0.0%, hinh khung 0.0%, ra don 12/12, do hoan hao 8/8, giu G true
+     150 ms, mat 0%: mat lenh di 0.0%, dong ho dung 0.0%, hinh khung 0.0%, ra don 12/12, do hoan hao 8/8, giu G true
+     250 ms, mat 0%: mat lenh di 0.0%, dong ho dung 0.0%, hinh khung 0.0%, ra don 12/12, do hoan hao 8/8, giu G true
+PASS 0, 50, 150 and 250 ms: steady orders and clock, every press one strike, parry and emergency hold as drawn
+
+$ lune run tests/rc_net040 bad
+     250 ms, mat 3%: mat lenh di 0.0%, dong ho dung 0.7%, hinh khung 3.4%, ra don 12/12, do hoan hao 8/8, giu G true
+     250 ms, mat 3%: mat lenh di 0.0%, dong ho dung 0.7%, hinh khung 1.8%, ra don 12/12, do hoan hao 7/8, giu G true
+     150 ms, mat 3%, goi lap: mat lenh di 0.0%, dong ho dung 0.0%, hinh khung 0.0%, ra don 12/12, do hoan hao 8/8, giu G true
+     150 ms, mat 3%, dao thu tu: mat lenh di 0.0%, dong ho dung 0.0%, hinh khung 0.0%, ra don 12/12, do hoan hao 8/8, giu G true
+PASS 3% loss at 250 ms, doubled and overtaken packets: no lost walk, no second strike
 
 $ lune run tests/rc_client040
 PASS lamps: wreck, empty battery, Lite, cockpit and hangar; navigation lights stay red and green
@@ -63,8 +92,10 @@ PASS rejoin: chassis in its place at once, no stale cinematic
 PASS replay glides, no cinematic on top
 PASS frames out of order never pull the chassis back
 
-$ lune run tests/rc_launch040
-PASS launch shot: feet, locks and foe in frame, locks clear of the legs, over before the first wind-up
+$ lune run tests/rc_play040
+PASS both seats drop while holding G: hold gone at once, both may hold again, nothing left behind
+PASS a replaced session drops what it held and keeps its seat
+PASS 198 matches of dodging, hiding and running: at most 5.0 s between two blows, never stuck
 
 $ lune run tests/rc_motion040
 PASS steady walk in Lite, studs/s on screen: W 29-31, D 29-31, S 29-31, A 29-31
@@ -72,7 +103,7 @@ PASS steady walk in Cinema, studs/s on screen: W 29-31, D 29-31, S 29-31, A 29-3
 PASS wall 0.17 studs past, foe kept 16.0 away, settles on the server's spot, dash drawn at 119 studs/s
      mang 50 ms: than may 29-32 studs/s, rung 0.19 px/khung^2
      mang 150 ms: than may 28-39 studs/s, rung 0.45 px/khung^2
-     mang 250 ms, 3% mat goi: than may 1-82 studs/s, rung 3.46 px/khung^2
+     mang 250 ms, 3% mat goi: than may 4-57 studs/s, rung 2.23 px/khung^2
 PASS even motion at 50 and 150 ms, 30 and 144 Hz
 PASS odd render steps keep chassis and camera in place
 
@@ -140,7 +171,7 @@ PASS even stride: lands 5.7 ahead, leaves 5.9 behind, 12 alternating steps
 PASS start, stop (1.02 s to stand still), reverse, turn on the spot, dash and brace without a sliding foot
 PASS gathering speed: the standing foot is never left more than 1.13 strides behind
 PASS odd frame times, stall, teleport, not a number, 30/60/144 Hz
-PASS match clock: never back, never ahead by more than 0.2 s, half speed, stall, new match
+PASS match clock: never back, never too far ahead, half speed, stall, new match
 PASS shoves, charges and dives never overshoot
 
 $ luau tests/claude_ai040.luau
@@ -295,7 +326,7 @@ PASS stays inside the arena and slides off walls
 PASS one short retreat when badly hurt
 PASS delayed, limited, deterministic evasion	63/200
 PASS guard breaker is marked unblockable and rate limited
-PASS step cost 18.8 us per foe (CLI, not Studio)
+PASS step cost 12.1 us per foe (CLI, not Studio)
 PASS Razorback skids only after a missed charge
 PASS practice drill repeats the missed blow, slow then full speed
 
