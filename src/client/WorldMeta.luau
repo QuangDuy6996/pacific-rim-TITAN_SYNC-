@@ -61,9 +61,9 @@ local MAPS: { [MapId]: MapSpec } = {
         convoyZ = 90,
         bossSpawn = { x = 0, y = 0, z = -111 },
         markers = {
-            { name = "SH_HangarDoor_PivotL", map = "Shanghai", x = -22, y = 14, z = 144, dirX = -1, dirY = 0, dirZ = 0, note = "Trục trượt cánh cửa Hangar trái (hành trình mở -26 studs)" },
-            { name = "SH_HangarDoor_PivotR", map = "Shanghai", x = 22, y = 14, z = 144, dirX = 1, dirY = 0, dirZ = 0, note = "Trục trượt cánh cửa Hangar phải (hành trình mở +26 studs)" },
-            { name = "SH_DeployPad", map = "Shanghai", x = 0, y = 0.2, z = 154, dirX = 0, dirY = 0, dirZ = -1, note = "Điểm đứng robot trong sàn Hangar nhìn thẳng ra sông Hoàng Phố & Lục Gia Chủy" },
+            { name = "SH_HangarDoor_PivotL", map = "Shanghai", x = -22, y = 20.5, z = 132, dirX = -1, dirY = 0, dirZ = 0, note = "Trục trượt cánh cửa Hangar trái (mở về X=-36, hành trình 22 studs)" },
+            { name = "SH_HangarDoor_PivotR", map = "Shanghai", x = 22, y = 20.5, z = 132, dirX = 1, dirY = 0, dirZ = 0, note = "Trục trượt cánh cửa Hangar phải (mở về X=+36, hành trình 22 studs)" },
+            { name = "SH_DeployPad", map = "Shanghai", x = 0, y = 0.2, z = 148, dirX = 0, dirY = 0, dirZ = -1, note = "Điểm đứng robot trong sàn Hangar nhìn thẳng qua cổng Z=132 ra sông Hoàng Phố & Lục Gia Chủy" },
             { name = "SH_MechSpawn", map = "Shanghai", x = 0, y = 0, z = 47, dirX = 0, dirY = 0, dirZ = -1, note = "Tọa độ spawn chiến đấu khớp Battle.luau" },
             { name = "SH_ConvoyChoke", map = "Shanghai", x = 22, y = 0, z = 90, dirX = 1, dirY = 0, dirZ = 0, note = "Điểm đoàn xe bị chặn; tầm nhìn thoáng thấy xe, hướng quái (-Z) và đường né" },
             { name = "SH_HuangpuWater", map = "Shanghai", x = 0, y = -2.2, z = -190, dirX = 1, dirY = 0, dirZ = 0, note = "Mặt sông Hoàng Phố (luồng chảy từ phải sang trái khi nhìn về Lục Gia Chủy)" },
@@ -72,9 +72,9 @@ local MAPS: { [MapId]: MapSpec } = {
             { name = "SH_SafeCam_Convoy", map = "Shanghai", x = -28, y = 22, z = 122, dirX = 0.65, dirY = -0.12, dirZ = -0.75, note = "Vùng camera sau vai an toàn tại điểm đoàn xe" },
         },
         colliders = {
-            -- 2 trụ cổng Hangar ngoài làn xuất kích (cửa mở rộng 44 studs ở giữa [-22..+22])
-            { name = "SH_HangarWallL", cx = -58, cy = 22, cz = 152, sx = 72, sy = 44, sz = 16 },
-            { name = "SH_HangarWallR", cx = 58, cy = 22, cz = 152, sx = 72, sy = 44, sz = 16 },
+            -- 2 trụ cổng Hangar ngoài làn xuất kích (cửa mở rộng 44 studs ở giữa [-22..+22] tại Z=132)
+            { name = "SH_HangarWallL", cx = -50, cy = 23, cz = 134, sx = 56, sy = 46, sz = 12 },
+            { name = "SH_HangarWallR", cx = 50, cy = 23, cz = 134, sx = 56, sy = 46, sz = 12 },
             -- Kho cảng sát mép ngoài (|x| >= 156, hoàn toàn ngoài biên chiến đấu [-138..138])
             { name = "SH_WarehouseW", cx = -168, cy = 18, cz = 20, sx = 24, sy = 36, sz = 120 },
             { name = "SH_WarehouseE", cx = 168, cy = 18, cz = 20, sx = 24, sy = 36, sz = 120 },
@@ -123,7 +123,7 @@ local MAPS: { [MapId]: MapSpec } = {
             { name = "HL_ChannelGap", map = "HaLong", x = 0, y = 0, z = -42, dirX = 0, dirY = 0, dirZ = -1, note = "Khe luồng hẹp giữa 2 đảo karst (-78,-44) và (+78,-44), tầm nhìn thẳng tới sóng Boss" },
             { name = "HL_BossWaveReveal", map = "HaLong", x = 0, y = 0.4, z = -88, dirX = 0.25, dirY = 0, dirZ = 0.96, note = "Điểm lộ vệt sóng Leviathan qua khe đảo (nhìn thấy trước 2.4-3.2s trước khi lộ toàn thân ở Z=-111)" },
             { name = "HL_BossArenaBay", map = "HaLong", x = 0, y = 0, z = -111, dirX = 0, dirY = 0, dirZ = 1, note = "Vịnh mở rộng cho trận Boss Leviathan" },
-            { name = "HL_HonTrongMai", map = "HaLong", x = 104, y = 0, z = -82, dirX = -0.78, dirY = 0, dirZ = 0.62, note = "Mốc địa danh Hòn Trống Mái (hướng nhìn Tây-Nam -> Đông-Bắc có tham chiếu)" },
+            { name = "HL_HonTrongMai", map = "HaLong", x = 50, y = 0, z = -142, dirX = -0.31, dirY = 0, dirZ = 0.95, note = "Mốc địa danh Hòn Trống Mái lộ toàn thân rõ nét qua khe đảo từ hướng Tây-Nam -> Đông-Bắc" },
             { name = "HL_DeepWaterEdgeW", map = "HaLong", x = -70, y = 0, z = 0, dirX = 1, dirY = 0, dirZ = 0, note = "Ranh giới nước sâu/nguy hiểm bờ Tây khớp |x|>=70 của gameplay" },
             { name = "HL_DeepWaterEdgeE", map = "HaLong", x = 70, y = 0, z = 0, dirX = -1, dirY = 0, dirZ = 0, note = "Ranh giới nước sâu/nguy hiểm bờ Đông khớp |x|>=70 của gameplay" },
             { name = "HL_SafeCam_Reveal", map = "HaLong", x = 18, y = 18, z = 52, dirX = -0.18, dirY = -0.06, dirZ = -0.98, note = "Vị trí nhìn thấy vệt sóng đi qua khe đảo trước khi thấy toàn thân Leviathan" },

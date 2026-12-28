@@ -45,9 +45,9 @@ function WorldShanghai.build(parent: Instance, qaMode: boolean?)
     root.Name = "World_Shanghai_Dock07"
     root.Parent = parent
 
-    local dark = rgb("142234")
-    local slate = rgb("25374a")
-    local deckCol = rgb("2b3c4d")
+    local dark = rgb("162230")
+    local slate = rgb("2a3440")
+    local deckCol = rgb("3b4046")
     local pale = rgb("8ba3ba")
     local white = rgb("eef7ff")
     local cyan = rgb("2ce6ff")
@@ -79,51 +79,52 @@ function WorldShanghai.build(parent: Instance, qaMode: boolean?)
     end
 
     -- -------------------------------------------------------------------------
-    -- 2. HANGAR DOCK 07 PHÍA NAM (Z = 144..186) — Cửa bản lề trượt, cửa công nhân 1.4 studs,
-    --    thang xuống bến, cầu bảo trì, đèn sàn & đệm chống va tàu dọc bờ kè!
+    -- 2. HANGAR DOCK 07 PHÍA NAM (Z = 128..182) — Cổng Hangar tại Z=132 để camera từ sàn Hangar (Z=152)
+    --    nhìn qua vai robot thấy trọn: cửa công nhân 1.45 studs, thang xuống bến, cầu bảo trì, mặt sông Hoàng Phố & Lục Gia Chủy!
     -- -------------------------------------------------------------------------
     local hangarGroup = Instance.new("Model")
     hangarGroup.Name = "Dock07_Hangar"
     hangarGroup.Parent = root
 
-    -- Khung vòm cửa Hangar khổng lồ (mở rộng 44 studs ở giữa [-22..+22] nhìn thẳng ra Lục Gia Chủy!)
+    -- Khung vòm cửa Hangar khổng lồ (mở rộng 44 studs ở giữa [-22..+22] tại Z=132 để cam1 Z=152 nhìn thấy TRỌN cửa công nhân, thang & cầu bảo trì 2 bên rìa!)
     for _, s in ipairs({ -1, 1 }) do
-        Kit.box(hangarGroup, V(68, 44, 14), F(s * 56, 22, 152), dark, steel, nil, nil, true)
-        Kit.box(hangarGroup, V(4.2, 42, 16), F(s * 23.5, 21, 145), slate)
+        Kit.box(hangarGroup, V(56, 46, 12), F(s * 50, 23, 134), dark, steel, nil, nil, true)
+        Kit.box(hangarGroup, V(4.4, 44, 14), F(s * 23.5, 22, 132), slate)
         -- Dải đèn viền cửa Hangar tách silhouette robot màu tối!
-        Kit.box(hangarGroup, V(0.9, 36, 0.9), F(s * 21.8, 19, 143.5), cyan, glow)
-        Kit.box(hangarGroup, V(2.4, 2.2, 2.4), F(s * 23.5, 38, 142.8), amber, glow)
-        -- Cửa công nhân nhỏ ngay dưới chân robot (cao 1.45 studs, rộng 1.0 stud -> tạo cảm giác cao 75m tức thì!)
-        Kit.box(hangarGroup, V(1.3, 1.7, 0.4), F(s * 24.5, 0.85, 143.4), pale)
-        Kit.box(hangarGroup, V(0.95, 1.45, 0.5), F(s * 24.5, 0.75, 143.2), warmWin, glow)
-        -- Cầu bảo trì trên cao & thang xuống bến ngay sát ngưỡng cửa
-        Kit.box(hangarGroup, V(18, 0.65, 3.6), F(s * 32, 11.5, 141.5), slate)
-        Kit.box(hangarGroup, V(18, 0.25, 0.25), F(s * 32, 12.6, 139.8), amber, glow)
-        -- Thang thép đi bộ xuống bến (các bậc nhỏ đúng tỷ lệ người)
-        for stepI = 0, 7 do
-            Kit.box(hangarGroup, V(1.8, 0.22, 0.7), F(s * 29, 0.6 + stepI * 1.35, 142.2 - stepI * 0.25), pale)
+        Kit.box(hangarGroup, V(0.9, 36, 0.9), F(s * 21.1, 19, 138.8), cyan, glow)
+        Kit.box(hangarGroup, V(0.9, 36, 0.9), F(s * 21.1, 19, 125.2), cyan, glow)
+        Kit.box(hangarGroup, V(2.2, 2.2, 2.2), F(s * 23.5, 39, 139.2), amber, glow)
+        -- Cửa công nhân nhỏ ngay cạnh trụ cửa (cao 1.45 studs, rộng 1.0 stud -> nhìn rõ ngay trong khung hình cam1!)
+        Kit.box(hangarGroup, V(1.5, 1.9, 0.5), F(s * 20.5, 0.95, 139.2), pale)
+        Kit.box(hangarGroup, V(1.05, 1.45, 0.6), F(s * 20.5, 0.80, 139.5), warmWin, glow)
+        -- Cầu bảo trì trên cao & thang thép đi bộ xuống bến nằm gọn hai bên khung cửa Hangar!
+        Kit.box(hangarGroup, V(11, 0.65, 3.6), F(s * 17.5, 9.8, 137.2), slate)
+        Kit.box(hangarGroup, V(11, 0.28, 0.28), F(s * 17.5, 10.9, 139.0), amber, glow)
+        for stepI = 0, 6 do
+            Kit.box(hangarGroup, V(1.8, 0.24, 0.75), F(s * 19.2, 0.6 + stepI * 1.45, 141.4 - stepI * 0.52), pale)
         end
-        -- Vạch vàng dẫn hướng chân robot từ sàn Hangar ra ngưỡng cửa
-        Kit.box(hangarGroup, V(0.7, 0.08, 36), F(s * 12, 0.24, 154), amber, glow)
-        -- Thanh dẫn trượt & đèn rọi sàn trong khoang Hangar
-        Kit.box(hangarGroup, V(2.2, 24, 42), F(s * 42, 12, 166), dark)
-        Kit.box(hangarGroup, V(0.6, 16, 1.2), F(s * 40.5, 12, 160), cyan, glow)
-        Kit.box(hangarGroup, V(0.6, 16, 1.2), F(s * 40.5, 12, 174), warmWin, glow)
+        -- Vạch vàng dẫn hướng chân robot từ sàn Hangar (Z=156) qua ngưỡng cửa (Z=132)
+        Kit.box(hangarGroup, V(0.8, 0.08, 38), F(s * 12, 0.24, 142), amber, glow)
+        -- Khung sườn vòm Hangar bên trong (Z=146..176)
+        Kit.box(hangarGroup, V(3.0, 32, 44), F(s * 38, 16, 158), dark)
+        Kit.box(hangarGroup, V(0.7, 18, 1.4), F(s * 36.2, 16, 148), cyan, glow)
+        Kit.box(hangarGroup, V(0.7, 18, 1.4), F(s * 36.2, 16, 166), warmWin, glow)
     end
-    -- Dầm mái cổng Hangar (cao Y=42..50 để không bao giờ chắn góc nhìn sang Lục Gia Chủy!)
-    Kit.box(hangarGroup, V(156, 8, 18), F(0, 46, 152), dark)
-    Kit.box(hangarGroup, V(46, 1.2, 1.2), F(0, 41.6, 142.8), amber, glow)
-    local signBoard = Kit.box(hangarGroup, V(28, 3.6, 0.8), F(0, 46.5, 142.6), slate)
+    -- Dầm mái cổng Hangar (cao Y=43..50 -> khung cửa điện ảnh mà không chắn bất kỳ đỉnh tháp Lục Gia Chủy nào!)
+    Kit.box(hangarGroup, V(156, 7.5, 14), F(0, 46.5, 134), dark)
+    Kit.box(hangarGroup, V(44, 1.2, 1.2), F(0, 42.4, 139.2), amber, glow)
+    Kit.box(hangarGroup, V(44, 1.2, 1.2), F(0, 42.4, 126.8), amber, glow)
+    local signBoard = Kit.box(hangarGroup, V(26, 3.6, 0.8), F(0, 46.5, 126.5), slate)
     Kit.tag3d(hangarGroup, signBoard, "DOCK 07  •  HUANGPU WEST", cyan, 0, 260)
 
-    -- Hai cánh cửa trượt cơ khí (có trục bản lề/trượt rõ, mở mặc định sang 2 bên [-36, +36] để Claude điều khiển đóng/mở)
-    local doorL = Kit.box(hangarGroup, V(21.5, 39, 2.2), F(-36, 19.5, 144.2), slate)
+    -- Hai cánh cửa trượt cơ khí (mở sang 2 bên [-36, +36] tại Z=132, Claude đóng/mở theo trục X!)
+    local doorL = Kit.box(hangarGroup, V(22.5, 41, 2.2), F(-36, 20.5, 132.0), slate)
     doorL.Name = "HangarDoor_L"
-    local doorR = Kit.box(hangarGroup, V(21.5, 39, 2.2), F(36, 19.5, 144.2), slate)
+    local doorR = Kit.box(hangarGroup, V(22.5, 41, 2.2), F(36, 20.5, 132.0), slate)
     doorR.Name = "HangarDoor_R"
     -- Bệ triển khai tròn dưới chân robot trong Hangar
-    Kit.box(hangarGroup, V(0.25, 22, 22), F(0, 0.16, 154) * A(0, 0, math.pi / 2), slate, steel, "Tube")
-    Kit.box(hangarGroup, V(0.28, 23.5, 23.5), F(0, 0.12, 154) * A(0, 0, math.pi / 2), amber, glow, "Tube")
+    Kit.box(hangarGroup, V(0.25, 22, 22), F(0, 0.16, 148) * A(0, 0, math.pi / 2), slate, steel, "Tube")
+    Kit.box(hangarGroup, V(0.28, 23.5, 23.5), F(0, 0.12, 148) * A(0, 0, math.pi / 2), amber, glow, "Tube")
 
     -- Đệm cao su chống va tàu (Quay Fenders) dọc bờ kè phía Bắc (giáp sông Hoàng Phố Z=-158) và hai mạn
     for fx = -132, 132, 22 do
@@ -213,105 +214,99 @@ function WorldShanghai.build(parent: Instance, qaMode: boolean?)
     end
 
     -- -------------------------------------------------------------------------
-    -- 4. ĐƯỜNG CHÂN TRỜI LỤC GIA CHỦY BÊN KIA SÔNG HOÀNG PHỐ (Z = -280 .. -410)
-    --    Thứ tự ĐÚNG ĐỊA LÝ Trái -> Phải khi đứng ở Bến Thượng Hải nhìn sang Đông (-Z):
-    --    (1) Tháp Đông Phương Minh Châu  ->  (2) Tháp Kim Mậu  ->  (3) SWFC (mở chai)  ->  (4) Shanghai Tower (xoắn cao nhất)
+    -- 4. ĐƯỜNG CHÂN TRỜI LỤC GIA CHỦY BÊN KIA SÔNG HOÀNG PHỐ (Z = -410 .. -460)
+    --    Mở rộng mặt sông Hoàng Phố & cân tỷ lệ chiều cao để TRỌN 4 SIÊU THÁP (kể cả chóp kim
+    --    Đông Phương Minh Châu, ô mở chai SWFC & đỉnh xoắn Shanghai Tower) nằm gọn trong khung hình!
+    --    Thứ tự ĐÚNG ĐỊA LÝ Trái -> Phải từ Bến Thượng Hải nhìn sang Đông (-Z):
+    --    (1) Đông Phương Minh Châu (-136) -> (2) Kim Mậu (-26) -> (3) SWFC mở chai (+42) -> (4) Shanghai Tower (+128)
     -- -------------------------------------------------------------------------
     local pudong = Instance.new("Model")
     pudong.Name = "Lujiazui_Skyline"
     pudong.Parent = root
 
-    -- Đê bờ Đông sông Hoàng Phố + Dải đèn phản chiếu mặt nước (thấy rõ đèn bờ sông phản xuống nước sau mưa!)
-    Kit.box(pudong, V(1100, 10, 140), F(0, 1, -350), rgb("182738"))
+    -- Đê bờ Đông sông Hoàng Phố + dải đèn phản chiếu mảnh thanh lịch trên mặt sông Hoàng Phố
+    Kit.box(pudong, V(1300, 10, 140), F(0, 1, -445), rgb("182738"))
     local waterReflections: { Part } = {}
-    for lx = -380, 380, 38 do
-        local col = if (lx % 76 == 0) then cyan else warmWin
-        Kit.box(pudong, V(26, 1.4, 2.0), F(lx, 6.2, -280), col, glow)
-        -- Phản chiếu dài dọc mặt sông Hoàng Phố (Z=-205..-268)
-        local ref = Kit.box(pudong, V(14, 0.14, 54), F(lx, -2.08, -242), col, glow, nil, 0.56)
+    for lx = -380, 380, 44 do
+        local col = if (lx % 88 == 0) then cyan else warmWin
+        Kit.box(pudong, V(28, 1.5, 2.0), F(lx, 6.4, -375), col, glow)
+        local ref = Kit.box(pudong, V(7.5, 0.12, 42), F(lx, -2.08, -335), col, glow, nil, 0.66)
         table.insert(waterReflections, ref)
     end
-    -- Vệt phản chiếu hồng/cyan đặc trưng của Đông Phương Minh Châu, SWFC & Shanghai Tower trên sông Hoàng Phố
     for _, rc in ipairs({
-        { -152, -225, 22, 82, pearlPink },
-        { -28, -230, 18, 76, warmWin },
-        { 52, -225, 20, 80, cyan },
-        { 148, -220, 24, 90, cyan },
+        { -136, -315, 11, 76, pearlPink },
+        { -26, -322, 9, 68, warmWin },
+        { 42, -318, 10, 72, cyan },
+        { 128, -312, 12, 84, cyan },
     }) do
-        local ref = Kit.box(pudong, V(rc[3], 0.16, rc[4]), F(rc[1], -2.05, rc[2]), rc[5], glow, nil, 0.48)
+        local ref = Kit.box(pudong, V(rc[3], 0.14, rc[4]), F(rc[1], -2.05, rc[2]), rc[5], glow, nil, 0.58)
         table.insert(waterReflections, ref)
     end
 
-    -- (1) THÁP ĐÔNG PHƯƠNG MINH CHÂU (Oriental Pearl Tower) — Bên Trái (X = -152, Z = -312)
-    local opX, opZ = -152, -312
-    -- 3 chân chống nghiêng chụm về thân
+    -- (1) THÁP ĐÔNG PHƯƠNG MINH CHÂU (Oriental Pearl Tower) — Bên Trái (X = -136, Z = -402), tổng cao 194 studs!
+    local opX, opZ = -136, -402
     for _, ang in ipairs({ 0, 2.094, 4.188 }) do
-        local lx = opX + math.cos(ang) * 18
-        local lz = opZ + math.sin(ang) * 18
-        Kit.box(pudong, V(4.8, 66, 4.8), CFrame.lookAt(V((opX + lx) * 0.5, 30, (opZ + lz) * 0.5), V(opX, 68, opZ)) * A(math.pi / 2, 0, 0), pale)
+        local lx = opX + math.cos(ang) * 16
+        local lz = opZ + math.sin(ang) * 16
+        Kit.box(pudong, V(4.2, 56, 4.2), CFrame.lookAt(V((opX + lx) * 0.5, 26, (opZ + lz) * 0.5), V(opX, 58, opZ)) * A(math.pi / 2, 0, 0), pale)
     end
-    -- Thân trục giữa + 3 trụ cột đứng
-    Kit.box(pudong, V(12, 165, 12), F(opX, 82, opZ), rgb("4a6178"))
-    -- Quả cầu lớn dưới (Y=66), quả cầu lớn trên (Y=136), quả cầu nhỏ đỉnh (Y=176) phát sáng hồng/tím đặc trưng!
-    Kit.box(pudong, V(34, 34, 34), F(opX, 66, opZ), pearlPink, glow, "Ball")
-    Kit.box(pudong, V(37, 2.6, 37), F(opX, 66, opZ), white, glow, "Tube")
-    Kit.box(pudong, V(26, 26, 26), F(opX, 136, opZ), pearlPurp, glow, "Ball")
-    Kit.box(pudong, V(29, 2.2, 29), F(opX, 136, opZ), pearlPink, glow, "Tube")
-    Kit.box(pudong, V(13, 13, 13), F(opX, 176, opZ), pearlPink, glow, "Ball")
-    -- Chóp kim ăng-ten vươn tới Y=230
-    Kit.box(pudong, V(2.4, 52, 2.4), F(opX, 204, opZ), white, glow)
+    Kit.box(pudong, V(10, 134, 10), F(opX, 68, opZ), rgb("4a6178"))
+    Kit.box(pudong, V(30, 30, 30), F(opX, 54, opZ), pearlPink, glow, "Ball")
+    Kit.box(pudong, V(33, 2.2, 33), F(opX, 54, opZ), white, glow, "Tube")
+    Kit.box(pudong, V(22, 22, 22), F(opX, 112, opZ), pearlPurp, glow, "Ball")
+    Kit.box(pudong, V(25, 2.0, 25), F(opX, 112, opZ), pearlPink, glow, "Tube")
+    Kit.box(pudong, V(11, 11, 11), F(opX, 144, opZ), pearlPink, glow, "Ball")
+    Kit.box(pudong, V(2.4, 44, 2.4), F(opX, 170, opZ), white, glow)
 
-    -- (2) THÁP KIM MẬU (Jin Mao Tower) — Giữa-trái (X = -28, Z = -342), giật cấp kiểu bảo tháp
-    local jmX, jmZ = -28, -342
+    -- (2) THÁP KIM MẬU (Jin Mao Tower) — Giữa-trái (X = -26, Z = -430), giật cấp kiểu bảo tháp, đỉnh 166 studs
+    local jmX, jmZ = -26, -430
     for tier = 0, 5 do
-        local w = 36 - tier * 4.5
-        local h = 28
-        local y = 14 + tier * 27
+        local w = 32 - tier * 4.0
+        local h = 23
+        local y = 12 + tier * 22
         Kit.box(pudong, V(w, h, w), F(jmX, y, jmZ), rgb("3a4f66"))
-        Kit.box(pudong, V(w + 0.8, 1.4, w + 0.8), F(jmX, y + h * 0.45, jmZ), warmWin, glow)
+        Kit.box(pudong, V(w + 0.8, 1.3, w + 0.8), F(jmX, y + h * 0.44, jmZ), warmWin, glow)
     end
-    Kit.box(pudong, V(3.2, 28, 3.2), F(jmX, 188, jmZ), warmWin, glow)
+    Kit.box(pudong, V(3.0, 24, 3.0), F(jmX, 154, jmZ), warmWin, glow)
 
-    -- (3) SHANGHAI WORLD FINANCIAL CENTER (SWFC) — Giữa-phải (X = +52, Z = -328), ô mở chai chữ nhật trên đỉnh!
-    local swX, swZ = 52, -328
-    Kit.box(pudong, V(42, 168, 34), F(swX, 84, swZ), glassBlue)
-    -- Hai vách bên của ô khoét "mở chai" (Y=168..214) + thanh ngang mái đỉnh (Y=214..228) -> nhìn thấy bầu trời xuyên qua lỗ!
-    Kit.box(pudong, V(10, 48, 28), F(swX - 15, 192, swZ), glassBlue)
-    Kit.box(pudong, V(10, 48, 28), F(swX + 15, 192, swZ), glassBlue)
-    Kit.box(pudong, V(40, 14, 24), F(swX, 222, swZ), rgb("426f96"))
-    -- Viền đèn cyan/trắng dọc ô khoét mở chai đặc trưng ban đêm
-    Kit.box(pudong, V(22, 1.6, 29), F(swX, 169, swZ), cyan, glow)
-    Kit.box(pudong, V(22, 1.6, 29), F(swX, 214, swZ), cyan, glow)
-    for row = 1, 7 do
-        Kit.box(pudong, V(36, 1.2, 35), F(swX, row * 21, swZ), warmWin, glow)
+    -- (3) SHANGHAI WORLD FINANCIAL CENTER (SWFC) — Giữa-phải (X = +42, Z = -414), ô mở chai thấy trời xuyên qua ở Y=126..162!
+    local swX, swZ = 42, -414
+    Kit.box(pudong, V(38, 126, 30), F(swX, 63, swZ), glassBlue)
+    Kit.box(pudong, V(9, 38, 24), F(swX - 14, 145, swZ), glassBlue)
+    Kit.box(pudong, V(9, 38, 24), F(swX + 14, 145, swZ), glassBlue)
+    Kit.box(pudong, V(36, 12, 22), F(swX, 170, swZ), rgb("426f96"))
+    Kit.box(pudong, V(20, 1.6, 25), F(swX, 127, swZ), cyan, glow)
+    Kit.box(pudong, V(20, 1.6, 25), F(swX, 163, swZ), cyan, glow)
+    for row = 1, 6 do
+        Kit.box(pudong, V(32, 1.2, 31), F(swX, row * 19, swZ), warmWin, glow)
     end
 
-    -- (4) SHANGHAI TOWER — Bên phải & CAO NHẤT (X = +148, Z = -332), khối xoắn giật bậc cao 290 studs!
-    local stX, stZ = 148, -332
+    -- (4) SHANGHAI TOWER — Bên phải & CAO NHẤT (X = +128, Z = -418), thân xoắn 7 tầng cao 198 studs (trọn đỉnh không cắt!)
+    local stX, stZ = 128, -418
     for seg = 0, 6 do
-        local w = 48 - seg * 4.4
-        local h = 42
-        local y = 21 + seg * 38
-        local twist = seg * 0.16
+        local w = 42 - seg * 4.0
+        local h = 27
+        local y = 14 + seg * 25.5
+        local twist = seg * 0.17
         Kit.box(pudong, V(w, h, w), F(stX, y, stZ) * A(0, twist, 0), rgb("3a6282"))
-        Kit.box(pudong, V(w + 1.0, 1.5, 2.2), F(stX, y + 14, stZ) * A(0, twist, 0), cyan, glow)
+        Kit.box(pudong, V(w + 1.0, 1.4, 2.2), F(stX, y + 9, stZ) * A(0, twist, 0), cyan, glow)
     end
-    Kit.box(pudong, V(22, 14, 22), F(stX, 286, stZ) * A(0, 1.12, 0), white, glow)
+    Kit.box(pudong, V(18, 10, 18), F(stX, 193, stZ) * A(0, 1.15, 0), white, glow)
 
     -- Các cao ốc tài chính phụ hai bên Lục Gia Chủy tạo chiều sâu đường chân trời
     local fillers = {
-        { -290, -320, 44, 125, 38 },
-        { -230, -345, 40, 152, 40 },
-        { -88, -355, 38, 138, 36 },
-        { 8, -365, 34, 118, 34 },
-        { 98, -360, 38, 136, 36 },
-        { 222, -335, 44, 148, 40 },
-        { 288, -325, 48, 112, 42 },
+        { -295, -425, 44, 102, 38 },
+        { -225, -440, 40, 122, 40 },
+        { -82, -450, 34, 108, 36 },
+        { 8, -455, 30, 96, 34 },
+        { 86, -452, 34, 110, 36 },
+        { 208, -430, 42, 124, 40 },
+        { 280, -422, 46, 94, 42 },
     }
     for idx, fb in ipairs(fillers) do
         Kit.box(pudong, V(fb[3], fb[4], fb[5]), F(fb[1], fb[4] * 0.5, fb[2]), rgb("1d3147"))
         for r = 1, 5 do
-            Kit.box(pudong, V(fb[3] * 0.82, 1.4, fb[5] + 0.6), F(fb[1], fb[4] * r / 6, fb[2]), if (idx + r) % 3 == 0 then cyan else warmWin, glow)
+            Kit.box(pudong, V(fb[3] * 0.82, 1.3, fb[5] + 0.6), F(fb[1], fb[4] * r / 6, fb[2]), if (idx + r) % 3 == 0 then cyan else warmWin, glow)
         end
     end
 
@@ -337,10 +332,11 @@ function WorldShanghai.build(parent: Instance, qaMode: boolean?)
         Kit.addMarker(markerFolder, mk.name, mk.x, mk.y, mk.z, mk.dirX, mk.dirY, mk.dirZ)
     end
 
-    -- Khi ở chế độ QA snapshot, đặt sẵn 1 khối robot màu tối đứng ở điểm đoàn xe để kiểm chứng silhouette & 3 tín hiệu!
+    -- Khi ở chế độ QA snapshot, đặt ĐÚNG 1 ROBOT TỐI MÀU duy nhất tại (-8, 0, 102)
+    -- -> cam1 (Z=152) nhìn qua cổng Hangar + cửa công nhân + thang + cầu bảo trì thấy vai robot, đoàn xe & trọn 4 tháp Lục Gia Chủy!
+    -- -> cam2_convoy (-28,22,122) nhìn qua vai trái robot thấy trọn 3 tín hiệu (đoàn xe, hướng quái -Z, đường né)!
     if qaMode then
-        Kit.buildDarkRobotProxy(root, -4, 0, 108, -0.35)
-        Kit.buildDarkRobotProxy(root, 0, 0.2, 148, 0)
+        Kit.buildDarkRobotProxy(root, -8, 0, 102, -0.18)
         cart.setPos(22, 2.0, 90)
     end
 
@@ -374,8 +370,8 @@ function WorldShanghai.build(parent: Instance, qaMode: boolean?)
         for _, p in ipairs(emergencyLamps) do
             p.Transparency = 0.85
         end
-        doorL.CFrame = F(-36, 19.5, 144.2)
-        doorR.CFrame = F(36, 19.5, 144.2)
+        doorL.CFrame = F(-36, 20.5, 132.0)
+        doorR.CFrame = F(36, 20.5, 132.0)
         cart.setPos(-40, 2.0, 90)
         syncReflections(preset, false)
         WorldShanghai.applyLighting(preset, false, false)
