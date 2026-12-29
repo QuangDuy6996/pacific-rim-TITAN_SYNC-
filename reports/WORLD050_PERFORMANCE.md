@@ -1,32 +1,53 @@
-# BÁO CÁO HIỆU NĂNG MÔI TRƯỜNG — WORLD050 (NHÓM Q: Q01–Q10)
+# TITAN SYNC — WORLD050: BÁO CÁO HIỆU NĂNG, NGÂN SÁCH 3 MỨC & KẾT QUẢ STRESS TEST 15 KỊCH BẢN
 
-> **Tuyên bố trung thực:** Các số liệu dưới đây đo trực tiếp bằng công cụ CLI/Lune (`tools/build.py`, `tests/perf_leak.luau`, `tests/world_matrix050.luau`, `tools/export_world050_qa.luau`). **Chưa đo FPS thực tế / frame time p95 trên PC hoặc Mobile Emulator trong Roblox Studio** do phiên làm việc không kết nối Roblox MCP (Studio đang mở tiến trình riêng).
+> **Tuyên bố trung thực:** Mọi số liệu bên dưới đo từ **Lune Headless Simulation (`tests/world050_destruction_stress.luau`)**, **Blender 5.3 Mesh Audit**, và tệp **`build/QA_Shanghai_LivingDestruction.rbxlx`**. **KHÔNG sử dụng kết quả CLI này làm bằng chứng FPS thực tế trên Roblox Studio** — mục tiêu 30/45/60 FPS cần đo bằng Roblox Studio Live MicroProfiler trên Intel i5-12450H / Intel UHD Graphics.
 
-## 1. Ngân sách 3 Preset Đồ họa (`src/client/WorldOptimizer.luau`)
+---
 
-| Thông số | `Cinema` | `Balanced` | `Lite` |
-| :--- | :---: | :---: | :---: |
-| Distance Culling (`Q02`) | `620u` | `440u` | `300u` |
-| LOD Near / Mid (Hysteresis `±18u`, `Q03`) | `180u / 340u` | `135u / 260u` | `95u / 190u` |
-| Trần Debris / Khói Pool (`Q05`) | `40 / 14` | `22 / 8` | `8 / 3` |
-| Trần Vòng sóng / Vệt nước Pool (`Q05`) | `16 / 12` | `10 / 8` | `6 / 4` |
-| Tỷ lệ Particle mưa (`Q06`) | `100%` | `55%` | `0%` (tắt mưa giữ rõ đòn) |
-| Đèn đổ bóng `Shadows=true` (`Q07`) | **0** | **0** | **0** |
-| Phương tiện / Nhóm dân cư / Đơn vị bay | `8 / 6 / 4` | `5 / 4 / 2` | `3 / 2 / 1` |
-| Kênh âm thanh ambient đồng thời | `≤ 4` | `≤ 3` | `≤ 2` |
+## 1. Ngân Sách Mesh Pre-Fractured Xuất Cho Roblox (`art/world050_cities/exports/`)
 
-## 2. Kiểm đếm Thực tế Các Bản QA (CLI / Lune)
+| Bộ tài sản | LOD0 (tris) | LOD1 (tris) | Giảm LOD1 | Đạt ngưỡng ≤10k Roblox |
+|---|---:|---:|---:|---|
+| `ShanghaiTower_State0` (Intact) | **1,784** | 688 | -61.4% | **ĐẠT** |
+| `ShanghaiTower_State1` (Damaged) | **1,916** | 742 | -61.3% | **ĐẠT** |
+| `ShanghaiTower_State2` (Heavy — lộ khung thép) | **2,312** | 878 | -62.0% | **ĐẠT** |
+| `ShanghaiTower_State3` (Partial Collapse 22°) | **2,052** | 816 | -60.2% | **ĐẠT** |
+| `ShanghaiTower_State4` (Collapsed Rubble) | **2,796** | 1,258 | -55.0% | **ĐẠT** |
+| `NYC_Brick_State0 / 2 / 4` (Gạch + thang thoát hiểm + bồn nước) | **1,084 – 1,568** | — | — | **ĐẠT** |
+| `HaLong_HeroKarst_Sample` (Đảo đá vôi điêu khắc hữu cơ) | **1,280** | — | — | **ĐẠT** |
 
-| Bản đồ / Place QA | Part hiển thị | `CastShadow=true` | Đèn đổ bóng | Rò rỉ `Instance.new` (Rematch / Stress) | So với Dock 07 gốc (`780` Parts) |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| **Dock 07 gốc (`225e0fd`)** | `780` | `0` | `0` | — | Gốc |
-| **Thượng Hải + CitySim** (`QA_Shanghai` / `WorldLab050`) | `~555` | `0` | `0` | **0** (100× reset & 10 vòng `perf_leak`) | **-29%** |
-| **New York + CitySim** (`QA_NewYork`) | `~558` | `0` | `0` | **0** | **-28%** |
-| **Vịnh Hạ Long 20 đảo + Làng nổi** (`QA_HaLong`) | `330` | `0` | `0` | **0** | **-58%** |
-| **Hangar 3D + 10 Phòng Căn cứ** (`QA_Hangar`) | `< 220` | `0` | `0` | **0** | Siêu nhẹ |
-| **Sandbox Phá hủy + Pool 54 mảnh vỡ** (`QA_Destruction`) | `~609` | `0` | `0` | **0** (50× sụp đổ + reset) | **-22%** |
-| **10 Prototype Nhóm D (`D01`–`D10`)** | `35 – 65 / map` | `0` | `0` | **0** (build + `Destroy` sạch) | Prototype siêu nhẹ |
+---
 
-## 3. Chiến lược tối ưu khi lên bản sản xuất
-- Cụm tốn Part nhất là dải cửa sổ trên `Manhattan_Building` (New York) và `Lujiazui_Skyline` (Thượng Hải): đã chuẩn bị sẵn **Texture Atlas PBR** (`art/world050/textures/ts_glass_tower_albedo.png` & `emissive.png`) và **150 module `.glb`** để sau khi người dùng cho phép upload asset, mỗi tòa nhà giảm từ ~25 Part xuống **1 MeshPart duy nhất**.
-- Trạng thái đo FPS mục tiêu (PC 60 FPS / Mobile 30 FPS): **NOT TESTED** (chờ chạy thực tế trên Roblox Studio & Mobile Emulator).
+## 2. Ngân Sách Runtime 3 Mức Chất Lượng (`DestructionConfig.TIER_BUDGETS`)
+
+| Thông số | `Lite` (Mục tiêu 30 FPS*) | `Balanced` (Mục tiêu 45 FPS*) | `Cinema` (Mục tiêu 60 FPS*) |
+|---|---:|---:|---:|
+| Phương tiện hoạt động (`TrafficController`) | 24 | 56 | **108** |
+| Bán kính mô phỏng chi tiết xe (đèn đỏ, giữ khoảng cách) | 80 studs | 140 studs | 220 studs |
+| Bể mảnh vỡ / Bể đám cháy / Bể khói | 28 / 4 / 8 | 56 / 8 / 16 | 96 / 14 / 24 |
+| Bể vết nứt bàn chân (`EnvironmentalFX`) | 8 | 14 | 22 |
+| Đèn cháy động (`PointLight`, `Shadows=false`) | 2 | 4 | 6 |
+| Khoảng cách culling (`cullDistance`) | 260 studs | 420 studs | 680 studs |
+
+*Ghi chú: Dynamic Quality Scaling (`StepDynamicQuality(avgFrameMs)`) tự động hạ bậc `Cinema → Balanced` khi `avgFrameMs > 20ms` và xuống `Lite` khi `> 30ms`. Cần đo kiểm thực tế trên Studio Live Profiler.*
+
+---
+
+## 3. Kết Quả Stress Test 15 Kịch Bản Giai Đoạn 13 (`lune run tests/world050_destruction_stress` — 10/10 PASS)
+
+Nguồn dữ liệu máy đọc: `reports/world050/performance/destruction_stress_results.json`
+
+| Nhóm kiểm thử | Kịch bản Giai đoạn 13 được kiểm chứng | Kết quả | Bằng chứng đo thực tế |
+|---|---|---|---|
+| `S01_S02_WalkAndIntersectionSprint` | Robot đi bộ xuyên đô thị + chạy qua giao lộ giờ cao điểm | **PASS** | `lampsShaken=42`, `crushed=9`, `traffic=108` |
+| `S03_S04_DualCombatAndKnockback` | 2 robot giao chiến + vai cọ + đánh văng + đấm xuyên cao ốc | **PASS** | `scrape=1`, `knockback=3`, `punch=1` |
+| `S05_S06_TailSweepAndVehicleDamage` | Quái quét đuôi qua đoàn xe + 10 va chạm xe liên tiếp | **PASS** | `damagedVeh=36` (`crumpled=33`, `fire=3` ~8.3%), `propsKnocked=2` |
+| `S07_S08_5CollapsedAnd20Damaged_ZeroGhosts` | 5+ nhà sập gần nhau + 20+ nhà hư hỏng đồng thời | **PASS** | `collapsed=12`, `totalDamaged=24`, **`ghostColliders=0`**, `detours=19` |
+| `S09_S10_BlackoutAndFallDebounce` | Mất điện toàn khu + mưa/cháy + robot ngã đa điểm (debounce) | **PASS** | `blackout=true`, `debouncedFallHits=1` |
+| `S11_HaLongSeaDropAndKarstNoFire` | Robot rơi xuống biển Hạ Long + va vách đá vôi (không cháy!) | **PASS** | `waterHit=true`, `karstHit=3`, **`fires=0`**, `waves=4` |
+| `S12_S13_30xRematchAndQualityScaling` | Tái đấu 30 lần + chuyển nóng `Lite/Balanced/Cinema` + Dynamic Scale | **PASS** | `30xRematchClean=true`, `dynamicScale34ms=Lite` |
+| `S14_S15_TwoClientSyncAndLateRejoin` | 2 Client quan sát cùng phá hủy + người chơi Rejoin muộn | **PASS** | `applied=24`, `c1_col=13 == c2_col=13`, `c2_ghost=0` |
+| `INV_ZeroRuntimeAlloc` | Kiểm toán tạo `Instance.new` xuyên suốt toàn bộ 15 kịch bản | **PASS** | **`runtime Instance.new delta = 0`** |
+| `INV_ZeroLeakAndTrafficStop` | Dừng sạch giao thông khi unload + kiểm toán rò rỉ bộ nhớ | **PASS** | `runningAfterStop=false`, `created=1819`, `destroyed=1818`, **`leaked=0`** |
+
+- **Place QA xuất cho Studio (`build/QA_Shanghai_LivingDestruction.rbxlx`):** `515 Parts` hiển thị, `6` lights, `8` Luau modules nhúng sẵn, dung lượng `368 KB`.

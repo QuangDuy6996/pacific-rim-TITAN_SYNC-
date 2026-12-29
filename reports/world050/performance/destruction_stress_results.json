@@ -1,0 +1,61 @@
+{
+  "checks": [
+    {
+      "detail": "lampsShaken=42 crushed=9 traffic=108",
+      "id": "S01_S02_WalkAndIntersectionSprint",
+      "status": "PASS"
+    },
+    {
+      "detail": "scrape=1 knockback=3 punch=1",
+      "id": "S03_S04_DualCombatAndKnockback",
+      "status": "PASS"
+    },
+    {
+      "detail": "damagedVeh=36 (crumpled=33 fire=3) propsKnocked=2",
+      "id": "S05_S06_TailSweepAndVehicleDamage",
+      "status": "PASS"
+    },
+    {
+      "detail": "collapsed=12 totalDamaged=24 ghostColliders=0 detours=19",
+      "id": "S07_S08_5CollapsedAnd20Damaged_ZeroGhosts",
+      "status": "PASS"
+    },
+    {
+      "detail": "blackout=true debouncedFallHits=1",
+      "id": "S09_S10_BlackoutAndFallDebounce",
+      "status": "PASS"
+    },
+    {
+      "detail": "applied=24 c1_col=13 c2_col=13 c2_ghost=0",
+      "id": "S14_S15_TwoClientSyncAndLateRejoin",
+      "status": "PASS"
+    },
+    {
+      "detail": "waterHit=true karstHit=3 fires=0 waves=4",
+      "id": "S11_HaLongSeaDropAndKarstNoFire",
+      "status": "PASS"
+    },
+    {
+      "detail": "30xRematchClean=true dynamicScale34ms=Lite",
+      "id": "S12_S13_30xRematchAndQualityScaling",
+      "status": "PASS"
+    },
+    {
+      "detail": "runtime Instance.new delta=0",
+      "id": "INV_ZeroRuntimeAlloc",
+      "status": "PASS"
+    },
+    {
+      "detail": "runningAfterStop=false created=1819 destroyed=1818 leaked=0 (c1Init=606)",
+      "id": "INV_ZeroLeakAndTrafficStop",
+      "status": "PASS"
+    }
+  ],
+  "environment": "Lune Headless Simulation (NOT Roblox Studio Live Profiler)",
+  "failed": 0,
+  "leakedAfterDestroy": 0,
+  "passed": 10,
+  "runtimeAllocDelta": 0,
+  "shanghaiInitInstances": 606,
+  "total": 10
+}
