@@ -12,6 +12,14 @@ local B = require(script.Parent.Battle)(C, R, require(script.Parent.Enemy), requ
 local I = require(script.Parent.Inventory)
 local P = require(script.Parent.Profiles)
 local O = require(script.Parent.Operations)
+local BD = require(script.Parent.BattleDamage)(require(RS.Titan.MechParts))
+local books: { [any]: any } = {} -- the damage of each chassis of the running match, part by part
+B.struck = function(s: any, m: any, n: number, group: string, from: any, blocked: boolean, steady: boolean)
+    local book = books[m]
+    if book then
+        BD.hit(book, { amount = n, max = m.max, group = group, attack = from.attack, blocked = blocked, steady = steady, last = m.hp <= 0, x = from.x, z = from.z, mx = m.x, mz = m.z, yaw = m.yaw })
+    end
+end
 local input = RS.Command
 local output = RS.Frame
 local users: { [number]: any } = {}
@@ -196,6 +204,10 @@ local function start()
     end
     match = B.new(specs, contract, math.random(1, 99999), tier)
     match.uid = P.guid()
+    table.clear(books)
+    for i, m in ipairs(match.mechs :: { any }) do
+        books[m] = BD.new(epoch * 97 + i)
+    end
     for _, u in ipairs(roster) do
         if u.index > 0 and u.missed then
             B.drill(match, u.missed)
@@ -212,10 +224,36 @@ local function start()
             u.controls = u.seat
             u.last = elapsed
             u.engaged = 0
+            u.bay = nil -- the crew finishes beside the launch; an open job never holds a pilot back
         end
     end
 end
+-- Once per pilot and match, before the match is cleared: what the chassis looks like now. Practice leaves no marks.
+local function record(u: any, result: string)
+    local m = match and u.index ~= 0 and match.mechs[u.index]
+    local book = m and books[m]
+    if not book or match.mode == 9 or (u.bay and u.bay.snap.MatchId == match.uid) then
+        return
+    end
+    local pilots = {}
+    for _, a in pairs(users) do
+        if a.index == u.index then
+            table.insert(pilots, a.id)
+        end
+    end
+    table.sort(pilots)
+    local snap = BD.snapshot(book, { MatchId = match.uid, MechId = m.frame, PilotIds = pilots, MissionId = match.mode, MapId = C.map[match.mode], MatchResult = result })
+    u.bays = (u.bays or 0) + 1
+    u.bay = { rev = u.bays, snap = snap, sends = 2 }
+    u.repairs = u.repairs or {} -- kept for this visit only, never written to the record
+    table.insert(u.repairs, 1, { MatchId = snap.MatchId, MechId = snap.MechId, Overall = snap.Overall, Jobs = #snap.RepairRequirements.Jobs })
+    u.repairs[9] = nil
+end
 local function leave(u: any)
+    record(u, if match and match.status ~= "Play" then match.status else "Left")
+    if u.bay and not u.bay.from then
+        u.bay.from, u.bay.sends = elapsed, 2 -- back in the bay: the repair clock starts
+    end
     if match and u.index ~= 0 then
         u.missed = match.mechs[u.index].missed or u.missed
     end
@@ -229,6 +267,9 @@ local function leave(u: any)
 end
 local function settle()
     match.closed = elapsed
+    for _, u in pairs(users) do
+        record(u, match.status)
+    end
     O.complete(match)
     for _, u in pairs(users) do
         if u.index == 0 then
@@ -261,6 +302,14 @@ end
 local function lobby(u: any, k: string, v: number)
     if k == "Unready" then
         u.ready = false
+        return
+    end
+    if k == "Bay" then -- 1: finish the repair now. 0: the client asks to see the report again
+        if u.bay and v == 1 and u.bay.from then
+            u.bay.from = -1e6
+        elseif u.bay then
+            u.bay.sends = 1
+        end
         return
     end
     if u.ready or u.writing then
@@ -467,6 +516,10 @@ local function advance(dt: number)
     end
     if match.status == "Play" then
         B.step(match, dt)
+        local wet = if C.map[match.mode] == "HaLong" then 1 elseif match.flood or match.branch == "Rail" then 0.6 else 0
+        for m, book in pairs(books) do
+            BD.tick(book, m, dt, { wet = if wet == 1 or math.abs(m.x) > 70 then wet else 0, city = C.map[match.mode] == "NewYork" })
+        end
         if match.status ~= "Play" then
             settle()
         end
@@ -487,6 +540,7 @@ local function advance(dt: number)
             end
         end
         match = nil
+        table.clear(books)
         epoch += 1
         if again then
             launch = elapsed + 2
@@ -496,6 +550,9 @@ end
 local function broadcast()
     local scene: any = nil
     if match then
+        for m, book in pairs(books) do
+            m.dmg = BD.pack(book)
+        end
         scene = table.clone(match)
         scene.stats = nil
         scene.votes = nil
@@ -528,6 +585,14 @@ local function broadcast()
             sync = u.sync,
             countdown = math.max(0, math.ceil(launch - elapsed)),
             busy = match ~= nil,
+            bay = if u.bay
+                then {
+                    rev = u.bay.rev,
+                    at = if u.bay.from then math.max(0, elapsed - u.bay.from) else -1,
+                    long = u.bay.snap.RepairRequirements.Seconds,
+                    snap = if u.bay.sends > 0 then u.bay.snap else nil, -- a few thousand letters: twice, and again when the client asks
+                }
+                else nil,
             team = team,
         }
         if match and u.index > 0 then
@@ -566,6 +631,9 @@ local function broadcast()
             data.bond = bond
         end
         output:FireClient(u.player, data)
+        if u.bay and u.bay.sends > 0 then
+            u.bay.sends -= 1
+        end
     end
 end
 local bank, net = 0, 0

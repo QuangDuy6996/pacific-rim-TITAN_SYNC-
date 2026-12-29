@@ -487,6 +487,9 @@ return function(C: any, R: any, Enemy: any, Boss: any)
         local turn = e.turn % 3
         local part = if turn == 0 then "arm" elseif turn == 1 then "leg" else "chest"
         m[part] = math.max(0, m[part] - n * 0.58)
+        if B.struck then
+            B.struck(s, m, n, part, e, blockable and m.guard > t, not heavy and dmg < 2) -- the books of BattleDamage; nothing comes back
+        end
         if m.hp == 0 then
             m.pending = false
             m.bufKey = ""

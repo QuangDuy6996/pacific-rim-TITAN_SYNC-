@@ -61,7 +61,7 @@ local function boot()
     end
     env.require = function(item)
         local name = item.name
-        local m = load(name, if name == "Config" then "src/shared/Config.luau" else "src/server/" .. name .. ".luau")
+        local m = load(name, if name == "Config" or name == "MechParts" then "src/shared/" .. name .. ".luau" else "src/server/" .. name .. ".luau")
         if name == "Battle" then
             -- Keep the live match in reach of the test.
             return function(...)
