@@ -1,0 +1,390 @@
+{
+ "video": "9346",
+ "size": "1024x576",
+ "container_fps": 23.976,
+ "frames": 1739,
+ "seconds": 72.53,
+ "shots": [
+  {
+   "start_s": 0.0,
+   "long_s": 1.33,
+   "mean_change": 0.0213,
+   "peak_change": 0.0311
+  },
+  {
+   "start_s": 1.33,
+   "long_s": 1.42,
+   "mean_change": 0.0127,
+   "peak_change": 0.0161
+  },
+  {
+   "start_s": 2.75,
+   "long_s": 0.54,
+   "mean_change": 0.0818,
+   "peak_change": 0.1662
+  },
+  {
+   "start_s": 3.29,
+   "long_s": 0.46,
+   "mean_change": 0.0237,
+   "peak_change": 0.0777
+  },
+  {
+   "start_s": 3.75,
+   "long_s": 0.92,
+   "mean_change": 0.021,
+   "peak_change": 0.0302
+  },
+  {
+   "start_s": 4.67,
+   "long_s": 0.21,
+   "mean_change": 0.0806,
+   "peak_change": 0.0997
+  },
+  {
+   "start_s": 4.88,
+   "long_s": 2.38,
+   "mean_change": 0.0168,
+   "peak_change": 0.0442
+  },
+  {
+   "start_s": 7.26,
+   "long_s": 1.04,
+   "mean_change": 0.0522,
+   "peak_change": 0.1161
+  },
+  {
+   "start_s": 8.3,
+   "long_s": 1.42,
+   "mean_change": 0.0126,
+   "peak_change": 0.0161
+  },
+  {
+   "start_s": 9.72,
+   "long_s": 1.42,
+   "mean_change": 0.0261,
+   "peak_change": 0.0378
+  },
+  {
+   "start_s": 11.14,
+   "long_s": 0.21,
+   "mean_change": 0.1331,
+   "peak_change": 0.2022
+  },
+  {
+   "start_s": 11.34,
+   "long_s": 1.42,
+   "mean_change": 0.0262,
+   "peak_change": 0.0562
+  },
+  {
+   "start_s": 12.76,
+   "long_s": 3.04,
+   "mean_change": 0.0267,
+   "peak_change": 0.0876
+  },
+  {
+   "start_s": 15.81,
+   "long_s": 0.21,
+   "mean_change": 0.0502,
+   "peak_change": 0.0893
+  },
+  {
+   "start_s": 16.02,
+   "long_s": 1.17,
+   "mean_change": 0.0155,
+   "peak_change": 0.1372
+  },
+  {
+   "start_s": 17.18,
+   "long_s": 0.42,
+   "mean_change": 0.0486,
+   "peak_change": 0.0662
+  },
+  {
+   "start_s": 17.6,
+   "long_s": 0.67,
+   "mean_change": 0.0399,
+   "peak_change": 0.0773
+  },
+  {
+   "start_s": 18.27,
+   "long_s": 0.54,
+   "mean_change": 0.0552,
+   "peak_change": 0.1117
+  },
+  {
+   "start_s": 18.81,
+   "long_s": 0.21,
+   "mean_change": 0.1014,
+   "peak_change": 0.1895
+  },
+  {
+   "start_s": 19.02,
+   "long_s": 0.79,
+   "mean_change": 0.0177,
+   "peak_change": 0.0281
+  },
+  {
+   "start_s": 19.81,
+   "long_s": 0.42,
+   "mean_change": 0.0571,
+   "peak_change": 0.1308
+  },
+  {
+   "start_s": 20.23,
+   "long_s": 0.79,
+   "mean_change": 0.0313,
+   "peak_change": 0.1332
+  },
+  {
+   "start_s": 21.02,
+   "long_s": 0.25,
+   "mean_change": 0.0462,
+   "peak_change": 0.0567
+  },
+  {
+   "start_s": 21.27,
+   "long_s": 0.75,
+   "mean_change": 0.0247,
+   "peak_change": 0.0583
+  },
+  {
+   "start_s": 22.02,
+   "long_s": 0.25,
+   "mean_change": 0.0204,
+   "peak_change": 0.0268
+  },
+  {
+   "start_s": 22.27,
+   "long_s": 0.54,
+   "mean_change": 0.0713,
+   "peak_change": 0.1303
+  },
+  {
+   "start_s": 22.81,
+   "long_s": 0.25,
+   "mean_change": 0.0525,
+   "peak_change": 0.0604
+  },
+  {
+   "start_s": 23.06,
+   "long_s": 0.63,
+   "mean_change": 0.022,
+   "peak_change": 0.0415
+  },
+  {
+   "start_s": 23.69,
+   "long_s": 0.21,
+   "mean_change": 0.0386,
+   "peak_change": 0.0646
+  },
+  {
+   "start_s": 23.9,
+   "long_s": 0.63,
+   "mean_change": 0.0267,
+   "peak_change": 0.1651
+  },
+  {
+   "start_s": 24.52,
+   "long_s": 0.33,
+   "mean_change": 0.1833,
+   "peak_change": 0.303
+  },
+  {
+   "start_s": 24.86,
+   "long_s": 1.79,
+   "mean_change": 0.026,
+   "peak_change": 0.083
+  },
+  {
+   "start_s": 26.65,
+   "long_s": 0.42,
+   "mean_change": 0.0054,
+   "peak_change": 0.0066
+  },
+  {
+   "start_s": 27.07,
+   "long_s": 0.25,
+   "mean_change": 0.0819,
+   "peak_change": 0.117
+  },
+  {
+   "start_s": 27.32,
+   "long_s": 0.38,
+   "mean_change": 0.0499,
+   "peak_change": 0.1601
+  },
+  {
+   "start_s": 27.69,
+   "long_s": 1.67,
+   "mean_change": 0.0054,
+   "peak_change": 0.0077
+  },
+  {
+   "start_s": 29.36,
+   "long_s": 0.25,
+   "mean_change": 0.0272,
+   "peak_change": 0.0425
+  },
+  {
+   "start_s": 29.61,
+   "long_s": 0.38,
+   "mean_change": 0.0266,
+   "peak_change": 0.1056
+  },
+  {
+   "start_s": 29.99,
+   "long_s": 0.79,
+   "mean_change": 0.01,
+   "peak_change": 0.0159
+  },
+  {
+   "start_s": 30.78,
+   "long_s": 1.96,
+   "mean_change": 0.0288,
+   "peak_change": 0.0736
+  },
+  {
+   "start_s": 32.74,
+   "long_s": 11.51,
+   "mean_change": 0.018,
+   "peak_change": 0.0351
+  },
+  {
+   "start_s": 44.25,
+   "long_s": 1.84,
+   "mean_change": 0.0326,
+   "peak_change": 0.0822
+  },
+  {
+   "start_s": 46.09,
+   "long_s": 1.42,
+   "mean_change": 0.0135,
+   "peak_change": 0.0174
+  },
+  {
+   "start_s": 47.51,
+   "long_s": 1.5,
+   "mean_change": 0.0255,
+   "peak_change": 0.0496
+  },
+  {
+   "start_s": 49.01,
+   "long_s": 0.96,
+   "mean_change": 0.0444,
+   "peak_change": 0.0561
+  },
+  {
+   "start_s": 49.97,
+   "long_s": 1.75,
+   "mean_change": 0.0271,
+   "peak_change": 0.0506
+  },
+  {
+   "start_s": 51.72,
+   "long_s": 4.46,
+   "mean_change": 0.0223,
+   "peak_change": 0.0356
+  },
+  {
+   "start_s": 56.18,
+   "long_s": 2.42,
+   "mean_change": 0.0107,
+   "peak_change": 0.0189
+  },
+  {
+   "start_s": 58.6,
+   "long_s": 3.17,
+   "mean_change": 0.0065,
+   "peak_change": 0.0406
+  },
+  {
+   "start_s": 61.77,
+   "long_s": 1.17,
+   "mean_change": 0.0293,
+   "peak_change": 0.0962
+  },
+  {
+   "start_s": 62.94,
+   "long_s": 0.75,
+   "mean_change": 0.0124,
+   "peak_change": 0.0303
+  },
+  {
+   "start_s": 63.69,
+   "long_s": 0.29,
+   "mean_change": 0.0356,
+   "peak_change": 0.043
+  },
+  {
+   "start_s": 63.98,
+   "long_s": 0.46,
+   "mean_change": 0.0037,
+   "peak_change": 0.025
+  },
+  {
+   "start_s": 64.44,
+   "long_s": 0.29,
+   "mean_change": 0.0117,
+   "peak_change": 0.0207
+  },
+  {
+   "start_s": 64.73,
+   "long_s": 0.33,
+   "mean_change": 0.0368,
+   "peak_change": 0.0914
+  },
+  {
+   "start_s": 65.07,
+   "long_s": 0.58,
+   "mean_change": 0.0536,
+   "peak_change": 0.1553
+  },
+  {
+   "start_s": 65.65,
+   "long_s": 0.88,
+   "mean_change": 0.0759,
+   "peak_change": 0.2975
+  },
+  {
+   "start_s": 66.52,
+   "long_s": 2.0,
+   "mean_change": 0.019,
+   "peak_change": 0.0339
+  },
+  {
+   "start_s": 68.53,
+   "long_s": 4.0,
+   "mean_change": 0.0022,
+   "peak_change": 0.0345
+  }
+ ],
+ "measured": [
+  {
+   "from_s": 1.33,
+   "to_s": 3.67,
+   "what": "Robot chạy (cùng cảnh)",
+   "result": "Trùng số đo với 9291"
+  },
+  {
+   "from_s": 17.18,
+   "to_s": 17.6,
+   "what": "Bàn chân đáp",
+   "result": "Rơi 0,17–0,35 s, lắng khoảng 0,5 s"
+  },
+  {
+   "from_s": 26.8,
+   "to_s": 30.0,
+   "what": "Bệ tên lửa ngực",
+   "result": "Đèn khoảng 27,07; tấm giáp chạy từ 27,32; dãy đèn 27,49–27,65; ống nhô 27,74–28,3; giữ tới 29,9"
+  },
+  {
+   "from_s": 53.05,
+   "to_s": 55.9,
+   "what": "Tia plasma và lưỡi kiếm",
+   "result": "Tia đầy sau 0,55 s, giữ 0,45 s, tắt dần khoảng 1,9 s; tay giật chậm lên trên; kiếm trượt ra 54,5–55,7"
+  }
+ ],
+ "method": "Sai khác độ sáng giữa hai khung liền nhau tìm chỗ cắt cảnh; mốc thời gian đọc bằng mắt trên từng khung."
+}
