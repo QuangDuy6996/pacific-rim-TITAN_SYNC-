@@ -334,17 +334,18 @@ function HollywoodVFX060.addWindImpulse(self: Controller, pos: Vec3, radius: num
 	})
 end
 
-function HollywoodVFX060.sampleWind(self: Controller, pos: Vec3): Vec3
+-- Zero-table-allocation hot-loop wind sampler (M4: eliminates up to 420 table allocs/frame in Cinema!)
+function HollywoodVFX060.sampleWindXYZ(self: Controller, x: number, y: number, z: number): (number, number, number)
 	local wp = WEATHER_PARAMS[self.weather]
-	local gust = 1.0 + 0.22 * math.sin(self.simTime * 1.7 + pos.X * 0.02)
+	local gust = 1.0 + 0.22 * math.sin(self.simTime * 1.7 + x * 0.02)
 	local wx = self.ambientWindDir.X * wp.windSpeed * gust
 	local wy = self.ambientWindDir.Y * wp.windSpeed
 	local wz = self.ambientWindDir.Z * wp.windSpeed * gust
 
 	for _, imp in ipairs(self.windImpulses) do
-		local dx = pos.X - imp.pos.X
-		local dy = pos.Y - imp.pos.Y
-		local dz = pos.Z - imp.pos.Z
+		local dx = x - imp.pos.X
+		local dy = y - imp.pos.Y
+		local dz = z - imp.pos.Z
 		local d = math.sqrt(dx * dx + dy * dy + dz * dz)
 		if d < imp.radius and d > 0.001 then
 			local falloff = (1 - d / imp.radius) * (imp.ttl / math.max(imp.maxTtl, 0.01))
@@ -354,6 +355,11 @@ function HollywoodVFX060.sampleWind(self: Controller, pos: Vec3): Vec3
 			wz += (dz / d) * mag
 		end
 	end
+	return wx, wy, wz
+end
+
+function HollywoodVFX060.sampleWind(self: Controller, pos: Vec3): Vec3
+	local wx, wy, wz = self:sampleWindXYZ(pos.X, pos.Y, pos.Z)
 	return makeVec3(wx, wy, wz)
 end
 
@@ -505,26 +511,30 @@ end
 
 -- === Simulation Step ===
 function HollywoodVFX060.step(self: Controller, dt: number)
-	self.simTime += dt
+	if type(dt) ~= "number" or dt ~= dt or dt <= 0 or math.abs(dt) >= 1e9 then
+		return
+	end
+	local safeDt = math.min(0.1, dt)
+	self.simTime += safeDt
 	local wp = WEATHER_PARAMS[self.weather]
 
 	-- Decay wind impulses
 	for i = #self.windImpulses, 1, -1 do
 		local imp = self.windImpulses[i]
-		imp.ttl -= dt
+		imp.ttl -= safeDt
 		if imp.ttl <= 0 then
 			table.remove(self.windImpulses, i)
 		end
 	end
 
-	-- Update VFX pool
+	-- Update VFX pool (zero-table scalar wind sampling!)
 	local activeVfx = 0
 	for _, v in ipairs(self.vfxPool) do
 		if v.active then
-			v.age += dt
+			v.age += safeDt
 			-- Rain extinguishes/dampens Fire & converts into steamy Smoke
 			if v.group == "Fire" and wp.fireDampRate > 0 then
-				v.intensity = math.max(0, v.intensity - wp.fireDampRate * dt * 0.45)
+				v.intensity = math.max(0, v.intensity - wp.fireDampRate * safeDt * 0.45)
 				if not v.rainDamped and wp.rainIntensity >= 0.5 then
 					v.rainDamped = true
 					self.stats.firesDampedByRain += 1
@@ -535,11 +545,11 @@ function HollywoodVFX060.step(self: Controller, dt: number)
 				end
 			end
 
-			local wind = self:sampleWind(v.pos)
+			local wx, wy, wz = self:sampleWindXYZ(v.pos.X, v.pos.Y, v.pos.Z)
 			local windScale = if v.group == "Smoke" or v.group == "DustCloud" then 0.28 else 0.08
-			v.pos.X += (v.vel.X + wind.X * windScale) * dt
-			v.pos.Y += (v.vel.Y + wind.Y * windScale) * dt
-			v.pos.Z += (v.vel.Z + wind.Z * windScale) * dt
+			v.pos.X += (v.vel.X + wx * windScale) * safeDt
+			v.pos.Y += (v.vel.Y + wy * windScale) * safeDt
+			v.pos.Z += (v.vel.Z + wz * windScale) * safeDt
 			v.phase = HollywoodVFX060._computePhase(v.age, v.maxLife)
 
 			if v.age >= v.maxLife or v.phase == "Cleanup" then
@@ -556,7 +566,7 @@ function HollywoodVFX060.step(self: Controller, dt: number)
 	for _, id in ipairs(self.districtOrder) do
 		local d = self.districts[id]
 		if d.state == "FLICKERING" then
-			d.flickerTimer -= dt
+			d.flickerTimer -= safeDt
 			local progress = 1 - math.clamp(d.flickerTimer / 1.2, 0, 1)
 			d.staggeredOffCount = math.floor(d.totalFixtures * progress)
 			if d.flickerTimer <= 0 then
@@ -564,7 +574,7 @@ function HollywoodVFX060.step(self: Controller, dt: number)
 				d.staggeredOffCount = d.totalFixtures
 			end
 		elseif d.state == "OUTAGE" then
-			d.backupDelay -= dt
+			d.backupDelay -= safeDt
 			if d.backupDelay <= 0 then
 				d.state = "EMERGENCY_BACKUP"
 			end
@@ -574,8 +584,8 @@ function HollywoodVFX060.step(self: Controller, dt: number)
 	-- Update Ocean displacement waves
 	for i = #self.waves, 1, -1 do
 		local w = self.waves[i]
-		w.age += dt
-		w.radius += w.speed * dt
+		w.age += safeDt
+		w.radius += w.speed * safeDt
 		if w.radius >= w.maxRadius then
 			table.remove(self.waves, i)
 		end
@@ -586,12 +596,12 @@ function HollywoodVFX060.step(self: Controller, dt: number)
 	for _, a in ipairs(self.audioPool) do
 		if a.active then
 			if not a.playing then
-				a.delayRemaining -= dt
+				a.delayRemaining -= safeDt
 				if a.delayRemaining <= 0 then
 					a.playing = true
 				end
 			else
-				a.age += dt
+				a.age += safeDt
 				if a.age >= a.duration then
 					a.active = false
 					a.playing = false

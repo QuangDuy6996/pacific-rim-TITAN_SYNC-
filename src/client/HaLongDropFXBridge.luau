@@ -38,6 +38,33 @@ local ALL_STAGES: { DropStage } = {
 	"DeploymentComplete",
 }
 
+-- Hoisted constant drip offsets (M4: eliminates 6 table allocations per frame during MechRecovery!)
+local RECOVERY_DRIP_OFFSETS = {
+	{ -5.2, 20.5, 0.0 },
+	{  5.2, 20.5, 0.0 },
+	{ -7.0, 13.5, 1.5 },
+	{  7.0, 13.5, 1.5 },
+	{  0.0, 16.5, -2.5 },
+}
+
+local function finiteNum(v: number?, fallback: number): number
+	if type(v) ~= "number" or v ~= v or math.abs(v) >= 1e12 then
+		return fallback
+	end
+	return v
+end
+
+local function finiteVec(v: Vector3?, fx: number, fy: number, fz: number): Vector3
+	if not v then
+		return Vector3.new(fx, fy, fz)
+	end
+	local x, y, z = v.X, v.Y, v.Z
+	if x ~= x or y ~= y or z ~= z or math.abs(x) >= 1e12 or math.abs(y) >= 1e12 or math.abs(z) >= 1e12 then
+		return Vector3.new(fx, fy, fz)
+	end
+	return v
+end
+
 local HaLongDropFXBridge = {}
 HaLongDropFXBridge.__index = HaLongDropFXBridge
 HaLongDropFXBridge.CONTRACT_STAGES = ALL_STAGES
@@ -81,10 +108,13 @@ function HaLongDropFXBridge:onDropEvent(payload: DropEventPayload): (boolean, st
 	self.currentStage = payload.stage
 	self.stats.eventsReceived += 1
 
-	local pos = payload.position
-	local mass = math.clamp(payload.mass or 1.0, 0.5, 2.0)
-	local bathy = self.bathymetry:sample(pos.X, pos.Z)
-	local effDepth = if payload.depth and payload.depth > 0 then payload.depth else bathy.depthStuds
+	local pos = finiteVec(payload.position, 0, self.ocean.waterY, 0)
+	local dirVec = finiteVec(payload.direction, 0, 0, -1)
+	local velVec = finiteVec(payload.velocity, 0, -38, 0)
+	local mass = math.clamp(finiteNum(payload.mass, 1.0), 0.5, 2.0)
+	local depthStuds = self.bathymetry:sampleFast(pos.X, pos.Z)
+	local rawDepth = finiteNum(payload.depth, 0)
+	local effDepth = if rawDepth > 0 then rawDepth else depthStuds
 	local depthScale = math.clamp(effDepth / 9.0, 0.55, 1.8)
 
 	if payload.stage == "DeploymentStart" then
@@ -104,10 +134,10 @@ function HaLongDropFXBridge:onDropEvent(payload: DropEventPayload): (boolean, st
 	elseif payload.stage == "WaterEntry" then
 		-- Stage VI WaterEntry: Dual-leg massive columns + arched splash crown curtain + dense center foam + large droplets + shockwave rocking nearby ships!
 		self.downwashActive = false
-		local speedFactor = math.clamp(math.abs(payload.velocity.Y) / 38.0, 0.7, 2.2)
+		local speedFactor = math.clamp(math.abs(velVec.Y) / 38.0, 0.7, 2.2)
 		local energy = 95.0 * mass * speedFactor * depthScale
 		-- Dual foot offset (+/- 3.8 studs laterally)
-		local dir = if payload.direction.Magnitude > 0.05 then Vector3.new(payload.direction.X, 0, payload.direction.Z).Unit else Vector3.new(0, 0, -1)
+		local dir = if dirVec.Magnitude > 0.05 then Vector3.new(dirVec.X, 0, dirVec.Z).Unit else Vector3.new(0, 0, -1)
 		local right = Vector3.new(-dir.Z, 0, dir.X)
 		local leftFoot = pos - right * 3.8
 		local rightFoot = pos + right * 3.8
@@ -127,7 +157,7 @@ function HaLongDropFXBridge:onDropEvent(payload: DropEventPayload): (boolean, st
 		-- Stage VI HeavyLanding: Second surge wave when Titan kneels & absorbs impact on seabed!
 		local surgeAmp = math.min(5.2, 2.8 * mass * depthScale)
 		self.ocean:spawnRing(pos.X, pos.Z, surgeAmp, 88, 20)
-		self.ocean:onRobotImpact(pos, payload.direction, 72.0 * mass * depthScale, "Fall")
+		self.ocean:onRobotImpact(pos, dirVec, 72.0 * mass * depthScale, "Fall")
 		self.stats.heavyLandingSurges += 1
 
 	elseif payload.stage == "MechRecovery" then
@@ -137,6 +167,7 @@ function HaLongDropFXBridge:onDropEvent(payload: DropEventPayload): (boolean, st
 
 	elseif payload.stage == "DeploymentComplete" then
 		self.downwashActive = false
+		self.downwashPulse = 0.0
 		self.recoveryDripRemaining = 0.0
 	end
 
@@ -160,18 +191,21 @@ function HaLongDropFXBridge:_emitDownwashBurst(pos: Vector3, mass: number)
 end
 
 function HaLongDropFXBridge:step(dt: number)
+	if type(dt) ~= "number" or dt ~= dt or dt <= 0 or math.abs(dt) >= 1e9 then
+		return
+	end
+	local safeDt = math.min(0.1, dt)
 	if self.downwashActive then
-		self.downwashPulse += dt
+		self.downwashPulse += safeDt
 		if self.downwashPulse >= 0.45 then
 			self.downwashPulse = 0
 			self:_emitDownwashBurst(self.downwashPos, 1.0)
 		end
 	end
 	if self.recoveryDripRemaining > 0 then
-		self.recoveryDripRemaining = math.max(0, self.recoveryDripRemaining - dt)
+		self.recoveryDripRemaining = math.max(0, self.recoveryDripRemaining - safeDt)
 		-- Streams of water cascading off shoulders (Y=21), arms (Y=14), chest (Y=17) down into bay!
-		local offsets = { { -5.2, 20.5, 0 }, { 5.2, 20.5, 0 }, { -7.0, 13.5, 1.5 }, { 7.0, 13.5, 1.5 }, { 0, 16.5, -2.5 } }
-		local pick = offsets[(self.stats.armorDripsSpawned % #offsets) + 1]
+		local pick = RECOVERY_DRIP_OFFSETS[(self.stats.armorDripsSpawned % #RECOVERY_DRIP_OFFSETS) + 1]
 		self.ocean:spawnFoamNode(
 			"ArmorDrip",
 			self.recoveryPos.X + pick[1],

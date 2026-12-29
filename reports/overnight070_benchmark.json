@@ -1,0 +1,52 @@
+{
+  "failed": 0,
+  "framesPerTier": 300,
+  "leaked": 0,
+  "passed": 8,
+  "runtimeAlloc": 0,
+  "tag": "CLI_BENCHMARK_LUNE_NOT_STUDIO",
+  "tiers": {
+    "Balanced": {
+      "halong": {
+        "meanMs": 0.7553,
+        "p50Ms": 0.6476,
+        "p95Ms": 1.2321,
+        "p99Ms": 1.4413
+      },
+      "shanghai": {
+        "meanMs": 0.0696,
+        "p50Ms": 0.0578,
+        "p95Ms": 0.1387,
+        "p99Ms": 0.3184
+      }
+    },
+    "Cinema": {
+      "halong": {
+        "meanMs": 0.9449,
+        "p50Ms": 0.8729,
+        "p95Ms": 1.5185,
+        "p99Ms": 1.7411
+      },
+      "shanghai": {
+        "meanMs": 0.1052,
+        "p50Ms": 0.0958,
+        "p95Ms": 0.1727,
+        "p99Ms": 0.2227
+      }
+    },
+    "Lite": {
+      "halong": {
+        "meanMs": 0.6572,
+        "p50Ms": 0.6436,
+        "p95Ms": 1,
+        "p99Ms": 1.2926
+      },
+      "shanghai": {
+        "meanMs": 0.0454,
+        "p50Ms": 0.0456,
+        "p95Ms": 0.0662,
+        "p99Ms": 0.1878
+      }
+    }
+  }
+}

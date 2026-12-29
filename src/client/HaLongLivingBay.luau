@@ -393,7 +393,10 @@ function HaLongLivingBay:triggerBayEvacuation()
 end
 
 function HaLongLivingBay:step(dt: number)
-	local safeDt = math.min(0.1, math.max(0, dt))
+	if type(dt) ~= "number" or dt ~= dt or dt <= 0 or math.abs(dt) >= 1e9 then
+		return
+	end
+	local safeDt = math.min(0.1, dt)
 	self.simTime += safeDt
 
 	-- Step vessels with far-object physics sleep optimization (Stage X!)
@@ -406,10 +409,10 @@ function HaLongLivingBay:step(dt: number)
 			continue
 		end
 
-		-- Wave buoyancy + damped roll/pitch spring
-		local surfY, surfN = self.ocean:sampleSurface(v.position.X, v.position.Z)
-		local targetRoll = surfN.X * 0.45 + (if v.state == "LISTING" then 0.34 elseif v.state == "SINKING" then 0.62 else 0)
-		local targetPitch = surfN.Z * 0.35
+		-- Wave buoyancy + damped roll/pitch spring (zero-table fast scalar path!)
+		local surfY, surfNX, surfNZ = self.ocean:sampleHeightFast(v.position.X, v.position.Z)
+		local targetRoll = surfNX * 0.45 + (if v.state == "LISTING" then 0.34 elseif v.state == "SINKING" then 0.62 else 0)
+		local targetPitch = surfNZ * 0.35
 		v.rollVel += ((targetRoll - v.roll) * 14.0 - v.rollVel * 2.6) * safeDt
 		v.pitchVel += ((targetPitch - v.pitch) * 14.0 - v.pitchVel * 2.6) * safeDt
 		v.roll = math.clamp(v.roll + v.rollVel * safeDt, -0.95, 0.95)
@@ -463,7 +466,7 @@ function HaLongLivingBay:step(dt: number)
 				d.active = false
 				if d.part then d.part.Transparency = 1 end
 			else
-				local surfY = self.ocean:sampleSurface(d.pos.X, d.pos.Z)
+				local surfY = self.ocean:sampleHeightFast(d.pos.X, d.pos.Z)
 				if d.buoyancy == "Float" then
 					if d.pos.Y > surfY + 0.15 then
 						d.vel += Vector3.new(0, -18 * safeDt, 0)

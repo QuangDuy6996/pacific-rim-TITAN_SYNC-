@@ -10129,6 +10129,13 @@ local function lerp(a: number, b: number, t: number): number
 	return a + (b - a) * t
 end
 
+local function sanitizeCoord(v: number): number
+	if type(v) ~= "number" or v ~= v or math.abs(v) >= 1e12 then
+		return 0.0
+	end
+	return v
+end
+
 local HaLongBathymetry = {}
 HaLongBathymetry.__index = HaLongBathymetry
 HaLongBathymetry.ROBOT_HEIGHT_STUDS = ROBOT_HEIGHT_STUDS
@@ -10190,12 +10197,18 @@ function HaLongBathymetry.setKaijuTrench(self: Bathymetry, x: number, z: number,
 	}
 end
 
-function HaLongBathymetry.sample(self: Bathymetry, x: number, z: number): BathymetrySample
+-- Zero-table-allocation hot-loop bathymetry query (M4 Intel UHD optimization + NaN/+-inf safe!)
+function HaLongBathymetry.sampleFast(self: Bathymetry, rawX: number, rawZ: number): (number, number, number, number)
+	local x = sanitizeCoord(rawX)
+	local z = sanitizeCoord(rawZ)
+
 	-- 1. Find nearest island coastline distance & shoal blend factor
 	local nearestEdge = math.huge
 	local shoalBlend = 1.0
 	for _, isl in ipairs(self.islands) do
-		local d = math.sqrt((x - isl.x) * (x - isl.x) + (z - isl.z) * (z - isl.z)) - isl.radius
+		local dx = x - isl.x
+		local dz = z - isl.z
+		local d = math.sqrt(dx * dx + dz * dz) - isl.radius
 		if d < nearestEdge then
 			nearestEdge = d
 		end
@@ -10210,13 +10223,14 @@ function HaLongBathymetry.sample(self: Bathymetry, x: number, z: number): Bathym
 	-- 2. Base combat channel (25%–40% of robot height) smoothly transitioning to deep outer channel (40%–55%)
 	local radialCenter = math.sqrt(x * x + (z - 8.0) * (z - 8.0))
 	local deepFactor = smoothstep(32.0, 92.0, radialCenter)
-	-- Gentle organic seabed undulation (±2.5%)
 	local seabedRipple = 0.024 * math.sin(x * 0.032 + z * 0.025)
 	local openRatio = lerp(0.32, 0.48, deepFactor) + seabedRipple
 
 	-- 3. Kaiju deep pelagic trench (65%–85% of robot height)
 	local tk = self.kaijuTrench
-	local dTrench = math.sqrt((x - tk.x) * (x - tk.x) + (z - tk.z) * (z - tk.z))
+	local tx = x - tk.x
+	local tz = z - tk.z
+	local dTrench = math.sqrt(tx * tx + tz * tz)
 	local trenchBlend = 1.0 - smoothstep(tk.radius * 0.35, tk.radius * 1.45, dTrench)
 	local channelRatio = lerp(openRatio, tk.maxRatio, trenchBlend)
 
@@ -10227,6 +10241,11 @@ function HaLongBathymetry.sample(self: Bathymetry, x: number, z: number): Bathym
 
 	local depthStuds = finalRatio * self.robotHeight
 	local seafloorY = self.waterY - depthStuds
+	return depthStuds, finalRatio, seafloorY, nearestEdge
+end
+
+function HaLongBathymetry.sample(self: Bathymetry, x: number, z: number): BathymetrySample
+	local depthStuds, finalRatio, seafloorY, nearestEdge = self:sampleFast(x, z)
 
 	local zone: DepthZone
 	if finalRatio <= 0.22 then
@@ -10255,9 +10274,10 @@ function HaLongBathymetry.sample(self: Bathymetry, x: number, z: number): Bathym
 	}
 end
 
--- Exact floor query helper compatible with Claude's loco.ground(x, z)
+-- Exact floor query helper compatible with Claude's loco.ground(x, z) (zero table alloc!)
 function HaLongBathymetry.groundY(self: Bathymetry, x: number, z: number): number
-	return self:sample(x, z).seafloorY
+	local _, _, seafloorY = self:sampleFast(x, z)
+	return seafloorY
 end
 
 -- Depth-graded emerald Ha Long Bay water color (shallow turquoise -> mid emerald -> deep pelagic teal)
@@ -10350,6 +10370,24 @@ local GERSTNER_WAVES = {
 	{ dx =  0.32, dz = -0.95, freq = 0.270, amp = 0.14, speed = 2.80 },
 	{ dx = -0.92, dz = -0.39, freq = 0.520, amp = 0.07, speed = 3.60 },
 }
+
+local function finiteOr(v: number?, fallback: number): number
+	if type(v) ~= "number" or v ~= v or math.abs(v) >= 1e12 then
+		return fallback
+	end
+	return v
+end
+
+local function finiteVec3(v: Vector3?, fx: number, fy: number, fz: number): Vector3
+	if not v then
+		return Vector3.new(fx, fy, fz)
+	end
+	local x, y, z = v.X, v.Y, v.Z
+	if x ~= x or y ~= y or z ~= z or math.abs(x) >= 1e12 or math.abs(y) >= 1e12 or math.abs(z) >= 1e12 then
+		return Vector3.new(fx, fy, fz)
+	end
+	return v
+end
 
 local HaLongOceanEngine = {}
 HaLongOceanEngine.__index = HaLongOceanEngine
@@ -10509,17 +10547,19 @@ function HaLongOceanEngine:spawnFoamNode(
 	return node
 end
 
--- === Stage IV: Multi-Layer Ocean Height, Normal & Current Query ===
-function HaLongOceanEngine:sampleSurface(x: number, z: number): (number, Vector3, Vector3)
+-- === Stage IV: Zero-Allocation Scalar Fast Path (M4 Intel UHD optimization + NaN/+-inf safe) ===
+function HaLongOceanEngine:sampleHeightFast(rawX: number, rawZ: number): (number, number, number)
+	local x = finiteOr(rawX, 0.0)
+	local z = finiteOr(rawZ, 0.0)
 	local octaves = TIER_BUDGETS[self.quality].waveOctaves
 	local h = self.waterY
 	local dhdx = 0.0
 	local dhdz = 0.0
 	local t = self.simTime
 
-	-- Damp wave height softly on ultra-shallow shoals
-	local bathy = self.bathymetry:sample(x, z)
-	local shoalDamp = math.clamp(0.45 + bathy.depthRatio * 1.4, 0.45, 1.15)
+	-- Zero-table bathymetry depth query
+	local _, depthRatio = self.bathymetry:sampleFast(x, z)
+	local shoalDamp = math.clamp(0.45 + depthRatio * 1.4, 0.45, 1.15)
 
 	for i = 1, octaves do
 		local w = GERSTNER_WAVES[i]
@@ -10553,6 +10593,26 @@ function HaLongOceanEngine:sampleSurface(x: number, z: number): (number, Vector3
 		end
 	end
 
+	for _, wp in ipairs(self.whirlpools) do
+		local dx = x - wp.x
+		local dz = z - wp.z
+		local d = math.sqrt(dx * dx + dz * dz)
+		if d < wp.radius and d > 0.1 then
+			h -= 0.45 * (1.0 - d / wp.radius)
+		end
+	end
+
+	local invLen = 1.0 / math.sqrt(dhdx * dhdx + 1.0 + dhdz * dhdz)
+	return h, -dhdx * invLen, -dhdz * invLen
+end
+
+-- === Stage IV: Multi-Layer Ocean Height, Normal & Current Query ===
+function HaLongOceanEngine:sampleSurface(rawX: number, rawZ: number): (number, Vector3, Vector3)
+	local x = finiteOr(rawX, 0.0)
+	local z = finiteOr(rawZ, 0.0)
+	local h, nx, nz = self:sampleHeightFast(x, z)
+	local ny = math.sqrt(math.max(0.0, 1.0 - nx * nx - nz * nz))
+
 	-- Surface current + whirlpool swirl velocity
 	local curX = self.currentDirX * self.currentSpeed
 	local curZ = self.currentDirZ * self.currentSpeed
@@ -10564,21 +10624,21 @@ function HaLongOceanEngine:sampleSurface(x: number, z: number): (number, Vector3
 			local falloff = 1.0 - d / wp.radius
 			curX += (-dz / d) * wp.spinStrength * falloff
 			curZ += ( dx / d) * wp.spinStrength * falloff
-			h -= 0.45 * falloff
 		end
 	end
 
-	local normal = Vector3.new(-dhdx, 1.0, -dhdz).Unit
-	return h, normal, Vector3.new(curX, 0, curZ)
+	return h, Vector3.new(nx, ny, nz), Vector3.new(curX, 0, curZ)
 end
 
 -- === Stage V: Robot <-> Water Interaction ===
-function HaLongOceanEngine:onRobotStep(pos: Vector3, velocity: Vector3, liftingFoot: boolean)
-	local b = self.bathymetry:sample(pos.X, pos.Z)
-	if b.depthStuds <= 0.2 then
+function HaLongOceanEngine:onRobotStep(rawPos: Vector3, rawVelocity: Vector3, liftingFoot: boolean)
+	local pos = finiteVec3(rawPos, 0, self.waterY, 0)
+	local velocity = finiteVec3(rawVelocity, 0, 0, 0)
+	local depthStuds, depthRatio = self.bathymetry:sampleFast(pos.X, pos.Z)
+	if depthStuds <= 0.2 then
 		return
 	end
-	local depthScale = math.clamp(b.depthRatio * 2.6, 0.35, 1.55)
+	local depthScale = math.clamp(depthRatio * 2.6, 0.35, 1.55)
 	self.stats.stepSplashes += 1
 
 	if liftingFoot then
@@ -10595,16 +10655,19 @@ function HaLongOceanEngine:onRobotStep(pos: Vector3, velocity: Vector3, liftingF
 		local rightZ = if velocity.Magnitude > 0.2 then  velocity.X / velocity.Magnitude else 0
 		self:spawnFoamNode("Footstep", pos.X + rightX * 2.2, self.waterY + 0.6, pos.Z + rightZ * 2.2, 2.6 * depthScale, 3.6, rightX * 6.5, 4.5 * depthScale, rightZ * 6.5)
 		self:spawnFoamNode("Footstep", pos.X - rightX * 2.2, self.waterY + 0.6, pos.Z - rightZ * 2.2, 2.6 * depthScale, 3.6, -rightX * 6.5, 4.5 * depthScale, -rightZ * 6.5)
-		self:spawnFoamNode("UnderwaterBubble", pos.X, self.waterY - math.min(4.0, b.depthStuds * 0.5), pos.Z, 1.4, 2.8, 0, 1.6, 0)
+		self:spawnFoamNode("UnderwaterBubble", pos.X, self.waterY - math.min(4.0, depthStuds * 0.5), pos.Z, 1.4, 2.8, 0, 1.6, 0)
 		self:_emitVesselImpulse(pos.X, pos.Z, 0.65 * depthScale, 36, rightX, rightZ)
 	end
 end
 
-function HaLongOceanEngine:onRobotSprint(pos: Vector3, forwardDir: Vector3, speed: number)
-	local b = self.bathymetry:sample(pos.X, pos.Z)
+function HaLongOceanEngine:onRobotSprint(rawPos: Vector3, rawForwardDir: Vector3, rawSpeed: number)
+	local pos = finiteVec3(rawPos, 0, self.waterY, 0)
+	local forwardDir = finiteVec3(rawForwardDir, 0, 0, -1)
+	local speed = finiteOr(rawSpeed, 18.0)
+	local _, depthRatio = self.bathymetry:sampleFast(pos.X, pos.Z)
 	local fwd = if forwardDir.Magnitude > 0.05 then Vector3.new(forwardDir.X, 0, forwardDir.Z).Unit else Vector3.new(0, 0, -1)
 	local right = Vector3.new(-fwd.Z, 0, fwd.X)
-	local spdScale = math.clamp(speed / 18.0, 0.4, 2.2) * math.clamp(b.depthRatio * 2.4, 0.4, 1.5)
+	local spdScale = math.clamp(speed / 18.0, 0.4, 2.2) * math.clamp(depthRatio * 2.4, 0.4, 1.5)
 	self.stats.sprintWakes += 1
 
 	-- Kelvin V-bow wave arms (~19.5 deg each side) + long turbulent stern foam wake
@@ -10623,10 +10686,13 @@ function HaLongOceanEngine:onRobotSprint(pos: Vector3, forwardDir: Vector3, spee
 	self:_emitVesselImpulse(pos.X, pos.Z, 1.05 * spdScale, 48, fwd.X, fwd.Z)
 end
 
-function HaLongOceanEngine:onRobotImpact(pos: Vector3, dir: Vector3, force: number, kind: "Punch" | "Fall" | "Knockback" | "KaijuBreach")
-	local b = self.bathymetry:sample(pos.X, pos.Z)
+function HaLongOceanEngine:onRobotImpact(rawPos: Vector3, rawDir: Vector3, rawForce: number, kind: "Punch" | "Fall" | "Knockback" | "KaijuBreach")
+	local pos = finiteVec3(rawPos, 0, self.waterY, 0)
+	local dir = finiteVec3(rawDir, 0, 0, 1)
+	local force = finiteOr(rawForce, 45.0)
+	local depthStuds, depthRatio = self.bathymetry:sampleFast(pos.X, pos.Z)
 	local d = if dir.Magnitude > 0.05 then Vector3.new(dir.X, 0, dir.Z).Unit else Vector3.new(0, 0, 1)
-	local scale = math.clamp(force / 45.0, 0.5, 3.2) * math.clamp(0.5 + b.depthRatio * 1.6, 0.5, 1.8)
+	local scale = math.clamp(force / 45.0, 0.5, 3.2) * math.clamp(0.5 + depthRatio * 1.6, 0.5, 1.8)
 	self.stats.impactPlumes += 1
 
 	-- Directional water column plume + turbulent boil + underwater bubbles + shockwave to nearby vessels
@@ -10639,7 +10705,7 @@ function HaLongOceanEngine:onRobotImpact(pos: Vector3, dir: Vector3, force: numb
 		self:spawnFoamNode("ImpactBoil", pos.X + math.cos(ang) * 2.5, self.waterY + 0.5, pos.Z + math.sin(ang) * 2.5, 2.4 * scale, 4.8, vx, vy, vz)
 	end
 	for i = 1, (if self.quality == "Lite" then 2 else 5) do
-		self:spawnFoamNode("UnderwaterBubble", pos.X + (i - 3) * 1.4, self.waterY - math.min(6.0, b.depthStuds * 0.65), pos.Z, 1.6, 3.8, 0, 2.2, 0)
+		self:spawnFoamNode("UnderwaterBubble", pos.X + (i - 3) * 1.4, self.waterY - math.min(6.0, depthStuds * 0.65), pos.Z, 1.6, 3.8, 0, 2.2, 0)
 	end
 	self:spawnRing(pos.X, pos.Z, math.min(6.5, 2.4 * scale), 55 + scale * 32, 22)
 	self:_emitVesselImpulse(pos.X, pos.Z, math.min(4.8, 1.9 * scale), 75 + scale * 25, d.X, d.Z)
@@ -10647,7 +10713,10 @@ end
 
 -- === Per-Frame Pooled Update with Frustum/Distance Culling (Zero Allocation!) ===
 function HaLongOceanEngine:step(dt: number)
-	local safeDt = math.min(0.1, math.max(0, dt))
+	if type(dt) ~= "number" or dt ~= dt or dt <= 0 or math.abs(dt) >= 1e9 then
+		return
+	end
+	local safeDt = math.min(0.1, dt)
 	self.simTime += safeDt
 	local cullDist = TIER_BUDGETS[self.quality].cullDist
 
@@ -10790,6 +10859,33 @@ local ALL_STAGES: { DropStage } = {
 	"DeploymentComplete",
 }
 
+-- Hoisted constant drip offsets (M4: eliminates 6 table allocations per frame during MechRecovery!)
+local RECOVERY_DRIP_OFFSETS = {
+	{ -5.2, 20.5, 0.0 },
+	{  5.2, 20.5, 0.0 },
+	{ -7.0, 13.5, 1.5 },
+	{  7.0, 13.5, 1.5 },
+	{  0.0, 16.5, -2.5 },
+}
+
+local function finiteNum(v: number?, fallback: number): number
+	if type(v) ~= "number" or v ~= v or math.abs(v) >= 1e12 then
+		return fallback
+	end
+	return v
+end
+
+local function finiteVec(v: Vector3?, fx: number, fy: number, fz: number): Vector3
+	if not v then
+		return Vector3.new(fx, fy, fz)
+	end
+	local x, y, z = v.X, v.Y, v.Z
+	if x ~= x or y ~= y or z ~= z or math.abs(x) >= 1e12 or math.abs(y) >= 1e12 or math.abs(z) >= 1e12 then
+		return Vector3.new(fx, fy, fz)
+	end
+	return v
+end
+
 local HaLongDropFXBridge = {}
 HaLongDropFXBridge.__index = HaLongDropFXBridge
 HaLongDropFXBridge.CONTRACT_STAGES = ALL_STAGES
@@ -10833,10 +10929,13 @@ function HaLongDropFXBridge:onDropEvent(payload: DropEventPayload): (boolean, st
 	self.currentStage = payload.stage
 	self.stats.eventsReceived += 1
 
-	local pos = payload.position
-	local mass = math.clamp(payload.mass or 1.0, 0.5, 2.0)
-	local bathy = self.bathymetry:sample(pos.X, pos.Z)
-	local effDepth = if payload.depth and payload.depth > 0 then payload.depth else bathy.depthStuds
+	local pos = finiteVec(payload.position, 0, self.ocean.waterY, 0)
+	local dirVec = finiteVec(payload.direction, 0, 0, -1)
+	local velVec = finiteVec(payload.velocity, 0, -38, 0)
+	local mass = math.clamp(finiteNum(payload.mass, 1.0), 0.5, 2.0)
+	local depthStuds = self.bathymetry:sampleFast(pos.X, pos.Z)
+	local rawDepth = finiteNum(payload.depth, 0)
+	local effDepth = if rawDepth > 0 then rawDepth else depthStuds
 	local depthScale = math.clamp(effDepth / 9.0, 0.55, 1.8)
 
 	if payload.stage == "DeploymentStart" then
@@ -10856,10 +10955,10 @@ function HaLongDropFXBridge:onDropEvent(payload: DropEventPayload): (boolean, st
 	elseif payload.stage == "WaterEntry" then
 		-- Stage VI WaterEntry: Dual-leg massive columns + arched splash crown curtain + dense center foam + large droplets + shockwave rocking nearby ships!
 		self.downwashActive = false
-		local speedFactor = math.clamp(math.abs(payload.velocity.Y) / 38.0, 0.7, 2.2)
+		local speedFactor = math.clamp(math.abs(velVec.Y) / 38.0, 0.7, 2.2)
 		local energy = 95.0 * mass * speedFactor * depthScale
 		-- Dual foot offset (+/- 3.8 studs laterally)
-		local dir = if payload.direction.Magnitude > 0.05 then Vector3.new(payload.direction.X, 0, payload.direction.Z).Unit else Vector3.new(0, 0, -1)
+		local dir = if dirVec.Magnitude > 0.05 then Vector3.new(dirVec.X, 0, dirVec.Z).Unit else Vector3.new(0, 0, -1)
 		local right = Vector3.new(-dir.Z, 0, dir.X)
 		local leftFoot = pos - right * 3.8
 		local rightFoot = pos + right * 3.8
@@ -10879,7 +10978,7 @@ function HaLongDropFXBridge:onDropEvent(payload: DropEventPayload): (boolean, st
 		-- Stage VI HeavyLanding: Second surge wave when Titan kneels & absorbs impact on seabed!
 		local surgeAmp = math.min(5.2, 2.8 * mass * depthScale)
 		self.ocean:spawnRing(pos.X, pos.Z, surgeAmp, 88, 20)
-		self.ocean:onRobotImpact(pos, payload.direction, 72.0 * mass * depthScale, "Fall")
+		self.ocean:onRobotImpact(pos, dirVec, 72.0 * mass * depthScale, "Fall")
 		self.stats.heavyLandingSurges += 1
 
 	elseif payload.stage == "MechRecovery" then
@@ -10889,6 +10988,7 @@ function HaLongDropFXBridge:onDropEvent(payload: DropEventPayload): (boolean, st
 
 	elseif payload.stage == "DeploymentComplete" then
 		self.downwashActive = false
+		self.downwashPulse = 0.0
 		self.recoveryDripRemaining = 0.0
 	end
 
@@ -10912,18 +11012,21 @@ function HaLongDropFXBridge:_emitDownwashBurst(pos: Vector3, mass: number)
 end
 
 function HaLongDropFXBridge:step(dt: number)
+	if type(dt) ~= "number" or dt ~= dt or dt <= 0 or math.abs(dt) >= 1e9 then
+		return
+	end
+	local safeDt = math.min(0.1, dt)
 	if self.downwashActive then
-		self.downwashPulse += dt
+		self.downwashPulse += safeDt
 		if self.downwashPulse >= 0.45 then
 			self.downwashPulse = 0
 			self:_emitDownwashBurst(self.downwashPos, 1.0)
 		end
 	end
 	if self.recoveryDripRemaining > 0 then
-		self.recoveryDripRemaining = math.max(0, self.recoveryDripRemaining - dt)
+		self.recoveryDripRemaining = math.max(0, self.recoveryDripRemaining - safeDt)
 		-- Streams of water cascading off shoulders (Y=21), arms (Y=14), chest (Y=17) down into bay!
-		local offsets = { { -5.2, 20.5, 0 }, { 5.2, 20.5, 0 }, { -7.0, 13.5, 1.5 }, { 7.0, 13.5, 1.5 }, { 0, 16.5, -2.5 } }
-		local pick = offsets[(self.stats.armorDripsSpawned % #offsets) + 1]
+		local pick = RECOVERY_DRIP_OFFSETS[(self.stats.armorDripsSpawned % #RECOVERY_DRIP_OFFSETS) + 1]
 		self.ocean:spawnFoamNode(
 			"ArmorDrip",
 			self.recoveryPos.X + pick[1],
@@ -11347,7 +11450,10 @@ function HaLongLivingBay:triggerBayEvacuation()
 end
 
 function HaLongLivingBay:step(dt: number)
-	local safeDt = math.min(0.1, math.max(0, dt))
+	if type(dt) ~= "number" or dt ~= dt or dt <= 0 or math.abs(dt) >= 1e9 then
+		return
+	end
+	local safeDt = math.min(0.1, dt)
 	self.simTime += safeDt
 
 	-- Step vessels with far-object physics sleep optimization (Stage X!)
@@ -11360,10 +11466,10 @@ function HaLongLivingBay:step(dt: number)
 			continue
 		end
 
-		-- Wave buoyancy + damped roll/pitch spring
-		local surfY, surfN = self.ocean:sampleSurface(v.position.X, v.position.Z)
-		local targetRoll = surfN.X * 0.45 + (if v.state == "LISTING" then 0.34 elseif v.state == "SINKING" then 0.62 else 0)
-		local targetPitch = surfN.Z * 0.35
+		-- Wave buoyancy + damped roll/pitch spring (zero-table fast scalar path!)
+		local surfY, surfNX, surfNZ = self.ocean:sampleHeightFast(v.position.X, v.position.Z)
+		local targetRoll = surfNX * 0.45 + (if v.state == "LISTING" then 0.34 elseif v.state == "SINKING" then 0.62 else 0)
+		local targetPitch = surfNZ * 0.35
 		v.rollVel += ((targetRoll - v.roll) * 14.0 - v.rollVel * 2.6) * safeDt
 		v.pitchVel += ((targetPitch - v.pitch) * 14.0 - v.pitchVel * 2.6) * safeDt
 		v.roll = math.clamp(v.roll + v.rollVel * safeDt, -0.95, 0.95)
@@ -11417,7 +11523,7 @@ function HaLongLivingBay:step(dt: number)
 				d.active = false
 				if d.part then d.part.Transparency = 1 end
 			else
-				local surfY = self.ocean:sampleSurface(d.pos.X, d.pos.Z)
+				local surfY = self.ocean:sampleHeightFast(d.pos.X, d.pos.Z)
 				if d.buoyancy == "Float" then
 					if d.pos.Y > surfY + 0.15 then
 						d.vel += Vector3.new(0, -18 * safeDt, 0)

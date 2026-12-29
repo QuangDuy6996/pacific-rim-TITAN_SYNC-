@@ -200,7 +200,15 @@ function WorldCombatAdapter060:registerBuilding(spec: any)
 	return rec
 end
 
--- === Strict Payload Validation (14 Abstract Fields) ===
+local function isFinite(n: any): boolean
+	return type(n) == "number" and n == n and math.abs(n) < 1e300
+end
+
+local function isFiniteVec3(v: any): boolean
+	return v ~= nil and isFinite(v.X) and isFinite(v.Y) and isFinite(v.Z)
+end
+
+-- === Strict Payload Validation (14 Abstract Fields + M4 NaN/+-inf Guard) ===
 function WorldCombatAdapter060.validatePayload(payload: CombatWorldEventPayload): (boolean, string?)
 	if type(payload) ~= "table" then return false, "payload must be table" end
 	if not table.find(ALL_19_EVENTS, payload.EventType) then
@@ -208,15 +216,20 @@ function WorldCombatAdapter060.validatePayload(payload: CombatWorldEventPayload)
 	end
 	if type(payload.EntityId) ~= "string" or payload.EntityId == "" then return false, "missing EntityId" end
 	if type(payload.EntityClass) ~= "string" then return false, "missing EntityClass" end
-	if not payload.Position or not payload.Direction or not payload.Velocity then return false, "missing vector fields" end
+	if not isFiniteVec3(payload.Position) or not isFiniteVec3(payload.Direction) or not isFiniteVec3(payload.Velocity) then
+		return false, "missing or non-finite vector fields"
+	end
+	if payload.EndPosition ~= nil and not isFiniteVec3(payload.EndPosition) then
+		return false, "non-finite EndPosition"
+	end
 	if type(payload.MassClass) ~= "string" then return false, "missing MassClass" end
-	if type(payload.Energy) ~= "number" or payload.Energy < 0 then return false, "invalid Energy" end
-	if type(payload.Radius) ~= "number" or payload.Radius <= 0 then return false, "invalid Radius" end
-	if type(payload.ContactArea) ~= "number" or payload.ContactArea < 0 then return false, "invalid ContactArea" end
-	if type(payload.ThermalLevel) ~= "number" then return false, "invalid ThermalLevel" end
-	if type(payload.ElectricLevel) ~= "number" then return false, "invalid ElectricLevel" end
+	if not isFinite(payload.Energy) or payload.Energy < 0 then return false, "invalid Energy" end
+	if not isFinite(payload.Radius) or payload.Radius <= 0 then return false, "invalid Radius" end
+	if not isFinite(payload.ContactArea) or payload.ContactArea < 0 then return false, "invalid ContactArea" end
+	if not isFinite(payload.ThermalLevel) then return false, "invalid ThermalLevel" end
+	if not isFinite(payload.ElectricLevel) then return false, "invalid ElectricLevel" end
 	if type(payload.WaterInteraction) ~= "boolean" then return false, "invalid WaterInteraction" end
-	if type(payload.Timestamp) ~= "number" then return false, "invalid Timestamp" end
+	if not isFinite(payload.Timestamp) then return false, "invalid Timestamp" end
 	return true, nil
 end
 
@@ -447,12 +460,16 @@ function WorldCombatAdapter060.makeMockEvent(
 	}
 end
 
--- === Simulation Step + Adaptive Quality Scaling (G21) ===
+-- === Simulation Step + Adaptive Quality Scaling (G21 + M4 dt Sanitization) ===
 function WorldCombatAdapter060:step(dt: number)
+	if not isFinite(dt) or dt <= 0 then
+		return
+	end
+	local safeDt = math.min(0.1, dt)
 	local t0 = os.clock()
-	self.simTime += dt
+	self.simTime += safeDt
 
-	local newlyBlockedRoads = self.destruction:step(dt)
+	local newlyBlockedRoads = self.destruction:step(safeDt)
 	for _, roadEdge in ipairs(newlyBlockedRoads) do
 		-- Register collapse rubble into traffic + civilian detour systems
 		for _, bid in ipairs(self.destruction.buildingOrder) do
@@ -471,11 +488,11 @@ function WorldCombatAdapter060:step(dt: number)
 		end
 	end
 
-	self.props:step(dt)
-	self.vehicles:step(dt)
-	self.surface:step(dt)
-	self.civilians:step(dt)
-	self.vfx:step(dt)
+	self.props:step(safeDt)
+	self.vehicles:step(safeDt)
+	self.surface:step(safeDt)
+	self.civilians:step(safeDt)
+	self.vfx:step(safeDt)
 
 	local elapsedMs = (os.clock() - t0) * 1000
 	self.stats.lastFrameMs = elapsedMs

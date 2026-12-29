@@ -39,6 +39,13 @@ local function lerp(a: number, b: number, t: number): number
 	return a + (b - a) * t
 end
 
+local function sanitizeCoord(v: number): number
+	if type(v) ~= "number" or v ~= v or math.abs(v) >= 1e12 then
+		return 0.0
+	end
+	return v
+end
+
 local HaLongBathymetry = {}
 HaLongBathymetry.__index = HaLongBathymetry
 HaLongBathymetry.ROBOT_HEIGHT_STUDS = ROBOT_HEIGHT_STUDS
@@ -100,12 +107,18 @@ function HaLongBathymetry.setKaijuTrench(self: Bathymetry, x: number, z: number,
 	}
 end
 
-function HaLongBathymetry.sample(self: Bathymetry, x: number, z: number): BathymetrySample
+-- Zero-table-allocation hot-loop bathymetry query (M4 Intel UHD optimization + NaN/+-inf safe!)
+function HaLongBathymetry.sampleFast(self: Bathymetry, rawX: number, rawZ: number): (number, number, number, number)
+	local x = sanitizeCoord(rawX)
+	local z = sanitizeCoord(rawZ)
+
 	-- 1. Find nearest island coastline distance & shoal blend factor
 	local nearestEdge = math.huge
 	local shoalBlend = 1.0
 	for _, isl in ipairs(self.islands) do
-		local d = math.sqrt((x - isl.x) * (x - isl.x) + (z - isl.z) * (z - isl.z)) - isl.radius
+		local dx = x - isl.x
+		local dz = z - isl.z
+		local d = math.sqrt(dx * dx + dz * dz) - isl.radius
 		if d < nearestEdge then
 			nearestEdge = d
 		end
@@ -120,13 +133,14 @@ function HaLongBathymetry.sample(self: Bathymetry, x: number, z: number): Bathym
 	-- 2. Base combat channel (25%–40% of robot height) smoothly transitioning to deep outer channel (40%–55%)
 	local radialCenter = math.sqrt(x * x + (z - 8.0) * (z - 8.0))
 	local deepFactor = smoothstep(32.0, 92.0, radialCenter)
-	-- Gentle organic seabed undulation (±2.5%)
 	local seabedRipple = 0.024 * math.sin(x * 0.032 + z * 0.025)
 	local openRatio = lerp(0.32, 0.48, deepFactor) + seabedRipple
 
 	-- 3. Kaiju deep pelagic trench (65%–85% of robot height)
 	local tk = self.kaijuTrench
-	local dTrench = math.sqrt((x - tk.x) * (x - tk.x) + (z - tk.z) * (z - tk.z))
+	local tx = x - tk.x
+	local tz = z - tk.z
+	local dTrench = math.sqrt(tx * tx + tz * tz)
 	local trenchBlend = 1.0 - smoothstep(tk.radius * 0.35, tk.radius * 1.45, dTrench)
 	local channelRatio = lerp(openRatio, tk.maxRatio, trenchBlend)
 
@@ -137,6 +151,11 @@ function HaLongBathymetry.sample(self: Bathymetry, x: number, z: number): Bathym
 
 	local depthStuds = finalRatio * self.robotHeight
 	local seafloorY = self.waterY - depthStuds
+	return depthStuds, finalRatio, seafloorY, nearestEdge
+end
+
+function HaLongBathymetry.sample(self: Bathymetry, x: number, z: number): BathymetrySample
+	local depthStuds, finalRatio, seafloorY, nearestEdge = self:sampleFast(x, z)
 
 	local zone: DepthZone
 	if finalRatio <= 0.22 then
@@ -165,9 +184,10 @@ function HaLongBathymetry.sample(self: Bathymetry, x: number, z: number): Bathym
 	}
 end
 
--- Exact floor query helper compatible with Claude's loco.ground(x, z)
+-- Exact floor query helper compatible with Claude's loco.ground(x, z) (zero table alloc!)
 function HaLongBathymetry.groundY(self: Bathymetry, x: number, z: number): number
-	return self:sample(x, z).seafloorY
+	local _, _, seafloorY = self:sampleFast(x, z)
+	return seafloorY
 end
 
 -- Depth-graded emerald Ha Long Bay water color (shallow turquoise -> mid emerald -> deep pelagic teal)
