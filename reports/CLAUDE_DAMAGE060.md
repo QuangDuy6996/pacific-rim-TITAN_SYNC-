@@ -16,8 +16,8 @@
 4. Cuối cùng máy thử đúng phần vừa sửa. Bấm hoàn tất lúc nào cũng được, tối đa 45 giây, không tốn gì.
 
 ## Đã kiểm
-`repair060` và `hangar060` đạt trên bốn robot (mô phỏng). Studio Play với Gipsy: tay trái, lõi lò, tấm ngực, kiếm, nòng plasma.
+`repair060` và `hangar060` đạt trên bốn robot (mô phỏng). Studio Play: Gipsy (tay trái, lõi lò, tấm ngực, kiếm, nòng plasma); Striker, Atlas, Hunter (tay phải, lõi lò, tấm ngực, làm mát, thử máy).
 
 ## Chưa làm, chưa thử
-- Cảnh sửa của Striker, Atlas, Hunter trong Studio.
+- Atlas: có lúc một cột của khoang che nửa màn hình khi ráp tay.
 - Bản mẫu riêng cho từng mức `Scratched` tới `Critical` trong Blender: hiện mức hư được tạo bằng dịch, xoay tấm giáp, vết dán và hiệu ứng, không phải lưới riêng.
