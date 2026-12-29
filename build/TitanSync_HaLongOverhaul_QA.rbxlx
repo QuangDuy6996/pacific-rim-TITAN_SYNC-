@@ -245,6 +245,37 @@
             </Item>
             <Item class="Part" referent="13">
               <Properties>
+                <string name="Name">BarnacleRim</string>
+                <bool name="Anchored">true</bool>
+                <token name="BottomSurface">0</token>
+                <CoordinateFrame name="CFrame">
+                  <X>-70</X>
+                  <Y>0.44999695</Y>
+                  <Z>-6</Z>
+                  <R00>1</R00>
+                  <R01>0</R01>
+                  <R02>0</R02>
+                  <R10>0</R10>
+                  <R11>1</R11>
+                  <R12>0</R12>
+                  <R20>0</R20>
+                  <R21>0</R21>
+                  <R22>1</R22>
+                </CoordinateFrame>
+                <bool name="CanCollide">true</bool>
+                <Color3uint8 name="Color3uint8">9736324</Color3uint8>
+                <token name="Material">880</token>
+                <Vector3 name="size">
+                  <X>17.160004</X>
+                  <Y>1.199997</Y>
+                  <Z>18.720001</Z>
+                </Vector3>
+                <token name="TopSurface">0</token>
+                <float name="Transparency">0</float>
+              </Properties>
+            </Item>
+            <Item class="Part" referent="14">
+              <Properties>
                 <string name="Name">TidalNotch</string>
                 <bool name="Anchored">true</bool>
                 <token name="BottomSurface">0</token>
@@ -274,7 +305,7 @@
                 <float name="Transparency">0</float>
               </Properties>
             </Item>
-            <Item class="Part" referent="14">
+            <Item class="Part" referent="15">
               <Properties>
                 <string name="Name">CliffLower</string>
                 <bool name="Anchored">true</bool>
@@ -305,7 +336,7 @@
                 <float name="Transparency">0</float>
               </Properties>
             </Item>
-            <Item class="Part" referent="15">
+            <Item class="Part" referent="16">
               <Properties>
                 <string name="Name">CliffUpper</string>
                 <bool name="Anchored">true</bool>
@@ -336,7 +367,7 @@
                 <float name="Transparency">0</float>
               </Properties>
             </Item>
-            <Item class="Part" referent="16">
+            <Item class="Part" referent="17">
               <Properties>
                 <string name="Name">CliffButtress</string>
                 <bool name="Anchored">true</bool>
@@ -367,7 +398,7 @@
                 <float name="Transparency">0</float>
               </Properties>
             </Item>
-            <Item class="Part" referent="17">
+            <Item class="Part" referent="18">
               <Properties>
                 <string name="Name">Canopy_1</string>
                 <bool name="Anchored">true</bool>
@@ -399,7 +430,7 @@
                 <float name="Transparency">0</float>
               </Properties>
             </Item>
-            <Item class="Part" referent="18">
+            <Item class="Part" referent="19">
               <Properties>
                 <string name="Name">Canopy_2</string>
                 <bool name="Anchored">true</bool>
@@ -431,7 +462,7 @@
                 <float name="Transparency">0</float>
               </Properties>
             </Item>
-            <Item class="Part" referent="19">
+            <Item class="Part" referent="20">
               <Properties>
                 <string name="Name">Canopy_3</string>
                 <bool name="Anchored">true</bool>
@@ -463,7 +494,7 @@
                 <float name="Transparency">0</float>
               </Properties>
             </Item>
-            <Item class="Part" referent="20">
+            <Item class="Part" referent="21">
               <Properties>
                 <string name="Name">Canopy_4</string>
                 <bool name="Anchored">true</bool>
@@ -495,7 +526,7 @@
                 <float name="Transparency">0</float>
               </Properties>
             </Item>
-            <Item class="Part" referent="21">
+            <Item class="Part" referent="22">
               <Properties>
                 <string name="Name">Canopy_5</string>
                 <bool name="Anchored">true</bool>
@@ -527,7 +558,7 @@
                 <float name="Transparency">0</float>
               </Properties>
             </Item>
-            <Item class="Part" referent="22">
+            <Item class="Part" referent="23">
               <Properties>
                 <string name="Name">Canopy_6</string>
                 <bool name="Anchored">true</bool>
@@ -559,7 +590,7 @@
                 <float name="Transparency">0</float>
               </Properties>
             </Item>
-            <Item class="Part" referent="23">
+            <Item class="Part" referent="24">
               <Properties>
                 <string name="Name">Canopy_7</string>
                 <bool name="Anchored">true</bool>
@@ -591,7 +622,7 @@
                 <float name="Transparency">0</float>
               </Properties>
             </Item>
-            <Item class="Part" referent="24">
+            <Item class="Part" referent="25">
               <Properties>
                 <string name="Name">CreviceBush_1</string>
                 <bool name="Anchored">true</bool>
@@ -623,7 +654,7 @@
                 <float name="Transparency">0</float>
               </Properties>
             </Item>
-            <Item class="Part" referent="25">
+            <Item class="Part" referent="26">
               <Properties>
                 <string name="Name">CreviceBush_2</string>
                 <bool name="Anchored">true</bool>
@@ -655,7 +686,7 @@
                 <float name="Transparency">0</float>
               </Properties>
             </Item>
-            <Item class="Part" referent="26">
+            <Item class="Part" referent="27">
               <Properties>
                 <string name="Name">CreviceBush_3</string>
                 <bool name="Anchored">true</bool>
@@ -688,11 +719,11 @@
               </Properties>
             </Item>
           </Item>
-          <Item class="Model" referent="27">
+          <Item class="Model" referent="28">
             <Properties>
               <string name="Name">ArchPillarR</string>
             </Properties>
-            <Item class="Part" referent="28">
+            <Item class="Part" referent="29">
               <Properties>
                 <string name="Name">ShoalShelf</string>
                 <bool name="Anchored">true</bool>
@@ -723,7 +754,7 @@
                 <float name="Transparency">0</float>
               </Properties>
             </Item>
-            <Item class="Part" referent="29">
+            <Item class="Part" referent="30">
               <Properties>
                 <string name="Name">ShoreFoam</string>
                 <bool name="Anchored">true</bool>
@@ -755,7 +786,38 @@
                 <float name="Transparency">0.42</float>
               </Properties>
             </Item>
-            <Item class="Part" referent="30">
+            <Item class="Part" referent="31">
+              <Properties>
+                <string name="Name">BarnacleRim</string>
+                <bool name="Anchored">true</bool>
+                <token name="BottomSurface">0</token>
+                <CoordinateFrame name="CFrame">
+                  <X>-46</X>
+                  <Y>0.44999695</Y>
+                  <Z>-6</Z>
+                  <R00>1</R00>
+                  <R01>0</R01>
+                  <R02>0</R02>
+                  <R10>0</R10>
+                  <R11>1</R11>
+                  <R12>0</R12>
+                  <R20>0</R20>
+                  <R21>0</R21>
+                  <R22>1</R22>
+                </CoordinateFrame>
+                <bool name="CanCollide">true</bool>
+                <Color3uint8 name="Color3uint8">9736324</Color3uint8>
+                <token name="Material">880</token>
+                <Vector3 name="size">
+                  <X>17.160004</X>
+                  <Y>1.199997</Y>
+                  <Z>18.720001</Z>
+                </Vector3>
+                <token name="TopSurface">0</token>
+                <float name="Transparency">0</float>
+              </Properties>
+            </Item>
+            <Item class="Part" referent="32">
               <Properties>
                 <string name="Name">TidalNotch</string>
                 <bool name="Anchored">true</bool>
@@ -786,7 +848,7 @@
                 <float name="Transparency">0</float>
               </Properties>
             </Item>
-            <Item class="Part" referent="31">
+            <Item class="Part" referent="33">
               <Properties>
                 <string name="Name">CliffLower</string>
                 <bool name="Anchored">true</bool>
@@ -817,7 +879,7 @@
                 <float name="Transparency">0</float>
               </Properties>
             </Item>
-            <Item class="Part" referent="32">
+            <Item class="Part" referent="34">
               <Properties>
                 <string name="Name">CliffUpper</string>
                 <bool name="Anchored">true</bool>
@@ -848,7 +910,7 @@
                 <float name="Transparency">0</float>
               </Properties>
             </Item>
-            <Item class="Part" referent="33">
+            <Item class="Part" referent="35">
               <Properties>
                 <string name="Name">CliffButtress</string>
                 <bool name="Anchored">true</bool>
@@ -879,7 +941,7 @@
                 <float name="Transparency">0</float>
               </Properties>
             </Item>
-            <Item class="Part" referent="34">
+            <Item class="Part" referent="36">
               <Properties>
                 <string name="Name">Canopy_1</string>
                 <bool name="Anchored">true</bool>
@@ -911,7 +973,7 @@
                 <float name="Transparency">0</float>
               </Properties>
             </Item>
-            <Item class="Part" referent="35">
+            <Item class="Part" referent="37">
               <Properties>
                 <string name="Name">Canopy_2</string>
                 <bool name="Anchored">true</bool>
@@ -943,7 +1005,7 @@
                 <float name="Transparency">0</float>
               </Properties>
             </Item>
-            <Item class="Part" referent="36">
+            <Item class="Part" referent="38">
               <Properties>
                 <string name="Name">Canopy_3</string>
                 <bool name="Anchored">true</bool>
@@ -975,7 +1037,7 @@
                 <float name="Transparency">0</float>
               </Properties>
             </Item>
-            <Item class="Part" referent="37">
+            <Item class="Part" referent="39">
               <Properties>
                 <string name="Name">Canopy_4</string>
                 <bool name="Anchored">true</bool>
@@ -1007,7 +1069,7 @@
                 <float name="Transparency">0</float>
               </Properties>
             </Item>
-            <Item class="Part" referent="38">
+            <Item class="Part" referent="40">
               <Properties>
                 <string name="Name">Canopy_5</string>
                 <bool name="Anchored">true</bool>
@@ -1039,7 +1101,7 @@
                 <float name="Transparency">0</float>
               </Properties>
             </Item>
-            <Item class="Part" referent="39">
+            <Item class="Part" referent="41">
               <Properties>
                 <string name="Name">Canopy_6</string>
                 <bool name="Anchored">true</bool>
@@ -1071,7 +1133,7 @@
                 <float name="Transparency">0</float>
               </Properties>
             </Item>
-            <Item class="Part" referent="40">
+            <Item class="Part" referent="42">
               <Properties>
                 <string name="Name">Canopy_7</string>
                 <bool name="Anchored">true</bool>
@@ -1103,7 +1165,7 @@
                 <float name="Transparency">0</float>
               </Properties>
             </Item>
-            <Item class="Part" referent="41">
+            <Item class="Part" referent="43">
               <Properties>
                 <string name="Name">CreviceBush_1</string>
                 <bool name="Anchored">true</bool>
@@ -1135,7 +1197,7 @@
                 <float name="Transparency">0</float>
               </Properties>
             </Item>
-            <Item class="Part" referent="42">
+            <Item class="Part" referent="44">
               <Properties>
                 <string name="Name">CreviceBush_2</string>
                 <bool name="Anchored">true</bool>
@@ -1167,7 +1229,7 @@
                 <float name="Transparency">0</float>
               </Properties>
             </Item>
-            <Item class="Part" referent="43">
+            <Item class="Part" referent="45">
               <Properties>
                 <string name="Name">CreviceBush_3</string>
                 <bool name="Anchored">true</bool>
@@ -1200,7 +1262,7 @@
               </Properties>
             </Item>
           </Item>
-          <Item class="Part" referent="44">
+          <Item class="Part" referent="46">
             <Properties>
               <string name="Name">ArchSpanStone</string>
               <bool name="Anchored">true</bool>
@@ -1231,7 +1293,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="45">
+          <Item class="Part" referent="47">
             <Properties>
               <string name="Name">ArchSpanJungle</string>
               <bool name="Anchored">true</bool>
@@ -1264,11 +1326,11 @@
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="46">
+        <Item class="Model" referent="48">
           <Properties>
             <string name="Name">HL_Karst_02_SungSotSeaCave</string>
           </Properties>
-          <Item class="Part" referent="47">
+          <Item class="Part" referent="49">
             <Properties>
               <string name="Name">ShoalShelf</string>
               <bool name="Anchored">true</bool>
@@ -1299,7 +1361,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="48">
+          <Item class="Part" referent="50">
             <Properties>
               <string name="Name">ShoreFoam</string>
               <bool name="Anchored">true</bool>
@@ -1331,7 +1393,38 @@
               <float name="Transparency">0.42</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="49">
+          <Item class="Part" referent="51">
+            <Properties>
+              <string name="Name">BarnacleRim</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <CoordinateFrame name="CFrame">
+                <X>56</X>
+                <Y>0.44999695</Y>
+                <Z>-10</Z>
+                <R00>1</R00>
+                <R01>0</R01>
+                <R02>0</R02>
+                <R10>0</R10>
+                <R11>1</R11>
+                <R12>0</R12>
+                <R20>0</R20>
+                <R21>0</R21>
+                <R22>1</R22>
+              </CoordinateFrame>
+              <bool name="CanCollide">true</bool>
+              <Color3uint8 name="Color3uint8">9736324</Color3uint8>
+              <token name="Material">880</token>
+              <Vector3 name="size">
+                <X>31.199997</X>
+                <Y>1.199997</Y>
+                <Z>26.520004</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+              <float name="Transparency">0</float>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="52">
             <Properties>
               <string name="Name">TidalNotch</string>
               <bool name="Anchored">true</bool>
@@ -1362,7 +1455,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="50">
+          <Item class="Part" referent="53">
             <Properties>
               <string name="Name">CliffLower</string>
               <bool name="Anchored">true</bool>
@@ -1393,7 +1486,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="51">
+          <Item class="Part" referent="54">
             <Properties>
               <string name="Name">CliffUpper</string>
               <bool name="Anchored">true</bool>
@@ -1424,7 +1517,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="52">
+          <Item class="Part" referent="55">
             <Properties>
               <string name="Name">CliffButtress</string>
               <bool name="Anchored">true</bool>
@@ -1455,7 +1548,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="53">
+          <Item class="Part" referent="56">
             <Properties>
               <string name="Name">Canopy_1</string>
               <bool name="Anchored">true</bool>
@@ -1487,7 +1580,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="54">
+          <Item class="Part" referent="57">
             <Properties>
               <string name="Name">Canopy_2</string>
               <bool name="Anchored">true</bool>
@@ -1519,7 +1612,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="55">
+          <Item class="Part" referent="58">
             <Properties>
               <string name="Name">Canopy_3</string>
               <bool name="Anchored">true</bool>
@@ -1551,7 +1644,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="56">
+          <Item class="Part" referent="59">
             <Properties>
               <string name="Name">Canopy_4</string>
               <bool name="Anchored">true</bool>
@@ -1583,7 +1676,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="57">
+          <Item class="Part" referent="60">
             <Properties>
               <string name="Name">Canopy_5</string>
               <bool name="Anchored">true</bool>
@@ -1615,7 +1708,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="58">
+          <Item class="Part" referent="61">
             <Properties>
               <string name="Name">Canopy_6</string>
               <bool name="Anchored">true</bool>
@@ -1647,7 +1740,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="59">
+          <Item class="Part" referent="62">
             <Properties>
               <string name="Name">Canopy_7</string>
               <bool name="Anchored">true</bool>
@@ -1679,7 +1772,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="60">
+          <Item class="Part" referent="63">
             <Properties>
               <string name="Name">CreviceBush_1</string>
               <bool name="Anchored">true</bool>
@@ -1711,7 +1804,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="61">
+          <Item class="Part" referent="64">
             <Properties>
               <string name="Name">CreviceBush_2</string>
               <bool name="Anchored">true</bool>
@@ -1743,7 +1836,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="62">
+          <Item class="Part" referent="65">
             <Properties>
               <string name="Name">CreviceBush_3</string>
               <bool name="Anchored">true</bool>
@@ -1775,7 +1868,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="63">
+          <Item class="Part" referent="66">
             <Properties>
               <string name="Name">SeaCaveDarkMouth</string>
               <bool name="Anchored">true</bool>
@@ -1808,11 +1901,11 @@
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="64">
+        <Item class="Model" referent="67">
           <Properties>
             <string name="Name">HL_Karst_03_HonTrongMai_A</string>
           </Properties>
-          <Item class="Part" referent="65">
+          <Item class="Part" referent="68">
             <Properties>
               <string name="Name">ShoalShelf</string>
               <bool name="Anchored">true</bool>
@@ -1843,7 +1936,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="66">
+          <Item class="Part" referent="69">
             <Properties>
               <string name="Name">ShoreFoam</string>
               <bool name="Anchored">true</bool>
@@ -1875,7 +1968,38 @@
               <float name="Transparency">0.42</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="67">
+          <Item class="Part" referent="70">
+            <Properties>
+              <string name="Name">BarnacleRim</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <CoordinateFrame name="CFrame">
+                <X>28</X>
+                <Y>0.44999695</Y>
+                <Z>30</Z>
+                <R00>1</R00>
+                <R01>0</R01>
+                <R02>0</R02>
+                <R10>0</R10>
+                <R11>1</R11>
+                <R12>0</R12>
+                <R20>0</R20>
+                <R21>0</R21>
+                <R22>1</R22>
+              </CoordinateFrame>
+              <bool name="CanCollide">true</bool>
+              <Color3uint8 name="Color3uint8">9736324</Color3uint8>
+              <token name="Material">880</token>
+              <Vector3 name="size">
+                <X>10.139999</X>
+                <Y>1.199997</Y>
+                <Z>9.360001</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+              <float name="Transparency">0</float>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="71">
             <Properties>
               <string name="Name">TidalNotch</string>
               <bool name="Anchored">true</bool>
@@ -1906,7 +2030,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="68">
+          <Item class="Part" referent="72">
             <Properties>
               <string name="Name">CliffLower</string>
               <bool name="Anchored">true</bool>
@@ -1937,7 +2061,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="69">
+          <Item class="Part" referent="73">
             <Properties>
               <string name="Name">CliffUpper</string>
               <bool name="Anchored">true</bool>
@@ -1968,7 +2092,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="70">
+          <Item class="Part" referent="74">
             <Properties>
               <string name="Name">CliffButtress</string>
               <bool name="Anchored">true</bool>
@@ -1999,7 +2123,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="71">
+          <Item class="Part" referent="75">
             <Properties>
               <string name="Name">Canopy_1</string>
               <bool name="Anchored">true</bool>
@@ -2031,7 +2155,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="72">
+          <Item class="Part" referent="76">
             <Properties>
               <string name="Name">Canopy_2</string>
               <bool name="Anchored">true</bool>
@@ -2063,7 +2187,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="73">
+          <Item class="Part" referent="77">
             <Properties>
               <string name="Name">Canopy_3</string>
               <bool name="Anchored">true</bool>
@@ -2095,7 +2219,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="74">
+          <Item class="Part" referent="78">
             <Properties>
               <string name="Name">Canopy_4</string>
               <bool name="Anchored">true</bool>
@@ -2127,7 +2251,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="75">
+          <Item class="Part" referent="79">
             <Properties>
               <string name="Name">Canopy_5</string>
               <bool name="Anchored">true</bool>
@@ -2159,7 +2283,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="76">
+          <Item class="Part" referent="80">
             <Properties>
               <string name="Name">Canopy_6</string>
               <bool name="Anchored">true</bool>
@@ -2191,7 +2315,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="77">
+          <Item class="Part" referent="81">
             <Properties>
               <string name="Name">Canopy_7</string>
               <bool name="Anchored">true</bool>
@@ -2223,7 +2347,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="78">
+          <Item class="Part" referent="82">
             <Properties>
               <string name="Name">CreviceBush_1</string>
               <bool name="Anchored">true</bool>
@@ -2255,7 +2379,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="79">
+          <Item class="Part" referent="83">
             <Properties>
               <string name="Name">CreviceBush_2</string>
               <bool name="Anchored">true</bool>
@@ -2287,7 +2411,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="80">
+          <Item class="Part" referent="84">
             <Properties>
               <string name="Name">CreviceBush_3</string>
               <bool name="Anchored">true</bool>
@@ -2320,11 +2444,11 @@
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="81">
+        <Item class="Model" referent="85">
           <Properties>
             <string name="Name">HL_Karst_03_HonTrongMai_B</string>
           </Properties>
-          <Item class="Part" referent="82">
+          <Item class="Part" referent="86">
             <Properties>
               <string name="Name">ShoalShelf</string>
               <bool name="Anchored">true</bool>
@@ -2355,7 +2479,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="83">
+          <Item class="Part" referent="87">
             <Properties>
               <string name="Name">ShoreFoam</string>
               <bool name="Anchored">true</bool>
@@ -2387,7 +2511,38 @@
               <float name="Transparency">0.42</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="84">
+          <Item class="Part" referent="88">
+            <Properties>
+              <string name="Name">BarnacleRim</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <CoordinateFrame name="CFrame">
+                <X>40</X>
+                <Y>0.44999695</Y>
+                <Z>29</Z>
+                <R00>1</R00>
+                <R01>0</R01>
+                <R02>0</R02>
+                <R10>0</R10>
+                <R11>1</R11>
+                <R12>0</R12>
+                <R20>0</R20>
+                <R21>0</R21>
+                <R22>1</R22>
+              </CoordinateFrame>
+              <bool name="CanCollide">true</bool>
+              <Color3uint8 name="Color3uint8">9736324</Color3uint8>
+              <token name="Material">880</token>
+              <Vector3 name="size">
+                <X>11.231995</X>
+                <Y>1.199997</Y>
+                <Z>10.139999</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+              <float name="Transparency">0</float>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="89">
             <Properties>
               <string name="Name">TidalNotch</string>
               <bool name="Anchored">true</bool>
@@ -2418,7 +2573,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="85">
+          <Item class="Part" referent="90">
             <Properties>
               <string name="Name">CliffLower</string>
               <bool name="Anchored">true</bool>
@@ -2449,7 +2604,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="86">
+          <Item class="Part" referent="91">
             <Properties>
               <string name="Name">CliffUpper</string>
               <bool name="Anchored">true</bool>
@@ -2480,7 +2635,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="87">
+          <Item class="Part" referent="92">
             <Properties>
               <string name="Name">CliffButtress</string>
               <bool name="Anchored">true</bool>
@@ -2511,7 +2666,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="88">
+          <Item class="Part" referent="93">
             <Properties>
               <string name="Name">Canopy_1</string>
               <bool name="Anchored">true</bool>
@@ -2543,7 +2698,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="89">
+          <Item class="Part" referent="94">
             <Properties>
               <string name="Name">Canopy_2</string>
               <bool name="Anchored">true</bool>
@@ -2575,7 +2730,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="90">
+          <Item class="Part" referent="95">
             <Properties>
               <string name="Name">Canopy_3</string>
               <bool name="Anchored">true</bool>
@@ -2607,7 +2762,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="91">
+          <Item class="Part" referent="96">
             <Properties>
               <string name="Name">Canopy_4</string>
               <bool name="Anchored">true</bool>
@@ -2639,7 +2794,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="92">
+          <Item class="Part" referent="97">
             <Properties>
               <string name="Name">Canopy_5</string>
               <bool name="Anchored">true</bool>
@@ -2671,7 +2826,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="93">
+          <Item class="Part" referent="98">
             <Properties>
               <string name="Name">Canopy_6</string>
               <bool name="Anchored">true</bool>
@@ -2703,7 +2858,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="94">
+          <Item class="Part" referent="99">
             <Properties>
               <string name="Name">Canopy_7</string>
               <bool name="Anchored">true</bool>
@@ -2735,7 +2890,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="95">
+          <Item class="Part" referent="100">
             <Properties>
               <string name="Name">CreviceBush_1</string>
               <bool name="Anchored">true</bool>
@@ -2767,7 +2922,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="96">
+          <Item class="Part" referent="101">
             <Properties>
               <string name="Name">CreviceBush_2</string>
               <bool name="Anchored">true</bool>
@@ -2799,7 +2954,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="97">
+          <Item class="Part" referent="102">
             <Properties>
               <string name="Name">CreviceBush_3</string>
               <bool name="Anchored">true</bool>
@@ -2832,11 +2987,11 @@
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="98">
+        <Item class="Model" referent="103">
           <Properties>
             <string name="Name">HL_Karst_04_CathedralSpire</string>
           </Properties>
-          <Item class="Part" referent="99">
+          <Item class="Part" referent="104">
             <Properties>
               <string name="Name">ShoalShelf</string>
               <bool name="Anchored">true</bool>
@@ -2867,7 +3022,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="100">
+          <Item class="Part" referent="105">
             <Properties>
               <string name="Name">ShoreFoam</string>
               <bool name="Anchored">true</bool>
@@ -2899,7 +3054,38 @@
               <float name="Transparency">0.42</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="101">
+          <Item class="Part" referent="106">
+            <Properties>
+              <string name="Name">BarnacleRim</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <CoordinateFrame name="CFrame">
+                <X>-68</X>
+                <Y>0.44999695</Y>
+                <Z>-72</Z>
+                <R00>1</R00>
+                <R01>0</R01>
+                <R02>0</R02>
+                <R10>0</R10>
+                <R11>1</R11>
+                <R12>0</R12>
+                <R20>0</R20>
+                <R21>0</R21>
+                <R22>1</R22>
+              </CoordinateFrame>
+              <bool name="CanCollide">true</bool>
+              <Color3uint8 name="Color3uint8">9736324</Color3uint8>
+              <token name="Material">880</token>
+              <Vector3 name="size">
+                <X>23.399994</X>
+                <Y>1.199997</Y>
+                <Z>21.839996</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+              <float name="Transparency">0</float>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="107">
             <Properties>
               <string name="Name">TidalNotch</string>
               <bool name="Anchored">true</bool>
@@ -2930,7 +3116,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="102">
+          <Item class="Part" referent="108">
             <Properties>
               <string name="Name">CliffLower</string>
               <bool name="Anchored">true</bool>
@@ -2961,7 +3147,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="103">
+          <Item class="Part" referent="109">
             <Properties>
               <string name="Name">CliffUpper</string>
               <bool name="Anchored">true</bool>
@@ -2992,7 +3178,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="104">
+          <Item class="Part" referent="110">
             <Properties>
               <string name="Name">CliffButtress</string>
               <bool name="Anchored">true</bool>
@@ -3023,7 +3209,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="105">
+          <Item class="Part" referent="111">
             <Properties>
               <string name="Name">Canopy_1</string>
               <bool name="Anchored">true</bool>
@@ -3055,7 +3241,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="106">
+          <Item class="Part" referent="112">
             <Properties>
               <string name="Name">Canopy_2</string>
               <bool name="Anchored">true</bool>
@@ -3087,7 +3273,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="107">
+          <Item class="Part" referent="113">
             <Properties>
               <string name="Name">Canopy_3</string>
               <bool name="Anchored">true</bool>
@@ -3119,7 +3305,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="108">
+          <Item class="Part" referent="114">
             <Properties>
               <string name="Name">Canopy_4</string>
               <bool name="Anchored">true</bool>
@@ -3151,7 +3337,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="109">
+          <Item class="Part" referent="115">
             <Properties>
               <string name="Name">Canopy_5</string>
               <bool name="Anchored">true</bool>
@@ -3183,7 +3369,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="110">
+          <Item class="Part" referent="116">
             <Properties>
               <string name="Name">Canopy_6</string>
               <bool name="Anchored">true</bool>
@@ -3215,7 +3401,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="111">
+          <Item class="Part" referent="117">
             <Properties>
               <string name="Name">Canopy_7</string>
               <bool name="Anchored">true</bool>
@@ -3247,7 +3433,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="112">
+          <Item class="Part" referent="118">
             <Properties>
               <string name="Name">CreviceBush_1</string>
               <bool name="Anchored">true</bool>
@@ -3279,7 +3465,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="113">
+          <Item class="Part" referent="119">
             <Properties>
               <string name="Name">CreviceBush_2</string>
               <bool name="Anchored">true</bool>
@@ -3311,7 +3497,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="114">
+          <Item class="Part" referent="120">
             <Properties>
               <string name="Name">CreviceBush_3</string>
               <bool name="Anchored">true</bool>
@@ -3344,11 +3530,11 @@
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="115">
+        <Item class="Model" referent="121">
           <Properties>
             <string name="Name">HL_Karst_05_TwinDomeCitadel</string>
           </Properties>
-          <Item class="Part" referent="116">
+          <Item class="Part" referent="122">
             <Properties>
               <string name="Name">ShoalShelf</string>
               <bool name="Anchored">true</bool>
@@ -3379,7 +3565,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="117">
+          <Item class="Part" referent="123">
             <Properties>
               <string name="Name">ShoreFoam</string>
               <bool name="Anchored">true</bool>
@@ -3411,7 +3597,38 @@
               <float name="Transparency">0.42</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="118">
+          <Item class="Part" referent="124">
+            <Properties>
+              <string name="Name">BarnacleRim</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <CoordinateFrame name="CFrame">
+                <X>74</X>
+                <Y>0.44999695</Y>
+                <Z>-76</Z>
+                <R00>1</R00>
+                <R01>0</R01>
+                <R02>0</R02>
+                <R10>0</R10>
+                <R11>1</R11>
+                <R12>0</R12>
+                <R20>0</R20>
+                <R21>0</R21>
+                <R22>1</R22>
+              </CoordinateFrame>
+              <bool name="CanCollide">true</bool>
+              <Color3uint8 name="Color3uint8">9736324</Color3uint8>
+              <token name="Material">880</token>
+              <Vector3 name="size">
+                <X>29.64</X>
+                <Y>1.199997</Y>
+                <Z>24.960007</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+              <float name="Transparency">0</float>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="125">
             <Properties>
               <string name="Name">TidalNotch</string>
               <bool name="Anchored">true</bool>
@@ -3442,7 +3659,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="119">
+          <Item class="Part" referent="126">
             <Properties>
               <string name="Name">CliffLower</string>
               <bool name="Anchored">true</bool>
@@ -3473,7 +3690,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="120">
+          <Item class="Part" referent="127">
             <Properties>
               <string name="Name">CliffUpper</string>
               <bool name="Anchored">true</bool>
@@ -3504,7 +3721,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="121">
+          <Item class="Part" referent="128">
             <Properties>
               <string name="Name">CliffButtress</string>
               <bool name="Anchored">true</bool>
@@ -3535,7 +3752,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="122">
+          <Item class="Part" referent="129">
             <Properties>
               <string name="Name">Canopy_1</string>
               <bool name="Anchored">true</bool>
@@ -3567,7 +3784,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="123">
+          <Item class="Part" referent="130">
             <Properties>
               <string name="Name">Canopy_2</string>
               <bool name="Anchored">true</bool>
@@ -3599,7 +3816,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="124">
+          <Item class="Part" referent="131">
             <Properties>
               <string name="Name">Canopy_3</string>
               <bool name="Anchored">true</bool>
@@ -3631,7 +3848,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="125">
+          <Item class="Part" referent="132">
             <Properties>
               <string name="Name">Canopy_4</string>
               <bool name="Anchored">true</bool>
@@ -3663,7 +3880,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="126">
+          <Item class="Part" referent="133">
             <Properties>
               <string name="Name">Canopy_5</string>
               <bool name="Anchored">true</bool>
@@ -3695,7 +3912,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="127">
+          <Item class="Part" referent="134">
             <Properties>
               <string name="Name">Canopy_6</string>
               <bool name="Anchored">true</bool>
@@ -3727,7 +3944,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="128">
+          <Item class="Part" referent="135">
             <Properties>
               <string name="Name">Canopy_7</string>
               <bool name="Anchored">true</bool>
@@ -3759,7 +3976,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="129">
+          <Item class="Part" referent="136">
             <Properties>
               <string name="Name">CreviceBush_1</string>
               <bool name="Anchored">true</bool>
@@ -3791,7 +4008,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="130">
+          <Item class="Part" referent="137">
             <Properties>
               <string name="Name">CreviceBush_2</string>
               <bool name="Anchored">true</bool>
@@ -3823,7 +4040,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="131">
+          <Item class="Part" referent="138">
             <Properties>
               <string name="Name">CreviceBush_3</string>
               <bool name="Anchored">true</bool>
@@ -3856,11 +4073,11 @@
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="132">
+        <Item class="Model" referent="139">
           <Properties>
             <string name="Name">HL_Karst_06_MushroomOverhang</string>
           </Properties>
-          <Item class="Part" referent="133">
+          <Item class="Part" referent="140">
             <Properties>
               <string name="Name">ShoalShelf</string>
               <bool name="Anchored">true</bool>
@@ -3891,7 +4108,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="134">
+          <Item class="Part" referent="141">
             <Properties>
               <string name="Name">ShoreFoam</string>
               <bool name="Anchored">true</bool>
@@ -3923,7 +4140,38 @@
               <float name="Transparency">0.42</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="135">
+          <Item class="Part" referent="142">
+            <Properties>
+              <string name="Name">BarnacleRim</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <CoordinateFrame name="CFrame">
+                <X>-38</X>
+                <Y>0.44999695</Y>
+                <Z>34</Z>
+                <R00>1</R00>
+                <R01>0</R01>
+                <R02>0</R02>
+                <R10>0</R10>
+                <R11>1</R11>
+                <R12>0</R12>
+                <R20>0</R20>
+                <R21>0</R21>
+                <R22>1</R22>
+              </CoordinateFrame>
+              <bool name="CanCollide">true</bool>
+              <Color3uint8 name="Color3uint8">9736324</Color3uint8>
+              <token name="Material">880</token>
+              <Vector3 name="size">
+                <X>18.720001</X>
+                <Y>1.199997</Y>
+                <Z>17.160004</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+              <float name="Transparency">0</float>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="143">
             <Properties>
               <string name="Name">TidalNotch</string>
               <bool name="Anchored">true</bool>
@@ -3954,7 +4202,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="136">
+          <Item class="Part" referent="144">
             <Properties>
               <string name="Name">CliffLower</string>
               <bool name="Anchored">true</bool>
@@ -3985,7 +4233,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="137">
+          <Item class="Part" referent="145">
             <Properties>
               <string name="Name">CliffUpper</string>
               <bool name="Anchored">true</bool>
@@ -4016,7 +4264,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="138">
+          <Item class="Part" referent="146">
             <Properties>
               <string name="Name">CliffButtress</string>
               <bool name="Anchored">true</bool>
@@ -4047,7 +4295,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="139">
+          <Item class="Part" referent="147">
             <Properties>
               <string name="Name">Canopy_1</string>
               <bool name="Anchored">true</bool>
@@ -4079,7 +4327,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="140">
+          <Item class="Part" referent="148">
             <Properties>
               <string name="Name">Canopy_2</string>
               <bool name="Anchored">true</bool>
@@ -4111,7 +4359,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="141">
+          <Item class="Part" referent="149">
             <Properties>
               <string name="Name">Canopy_3</string>
               <bool name="Anchored">true</bool>
@@ -4143,7 +4391,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="142">
+          <Item class="Part" referent="150">
             <Properties>
               <string name="Name">Canopy_4</string>
               <bool name="Anchored">true</bool>
@@ -4175,7 +4423,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="143">
+          <Item class="Part" referent="151">
             <Properties>
               <string name="Name">Canopy_5</string>
               <bool name="Anchored">true</bool>
@@ -4207,7 +4455,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="144">
+          <Item class="Part" referent="152">
             <Properties>
               <string name="Name">Canopy_6</string>
               <bool name="Anchored">true</bool>
@@ -4239,7 +4487,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="145">
+          <Item class="Part" referent="153">
             <Properties>
               <string name="Name">Canopy_7</string>
               <bool name="Anchored">true</bool>
@@ -4271,7 +4519,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="146">
+          <Item class="Part" referent="154">
             <Properties>
               <string name="Name">CreviceBush_1</string>
               <bool name="Anchored">true</bool>
@@ -4303,7 +4551,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="147">
+          <Item class="Part" referent="155">
             <Properties>
               <string name="Name">CreviceBush_2</string>
               <bool name="Anchored">true</bool>
@@ -4335,7 +4583,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="148">
+          <Item class="Part" referent="156">
             <Properties>
               <string name="Name">CreviceBush_3</string>
               <bool name="Anchored">true</bool>
@@ -4368,11 +4616,11 @@
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="149">
+        <Item class="Model" referent="157">
           <Properties>
             <string name="Name">HL_Karst_07_LagoonBowl</string>
           </Properties>
-          <Item class="Part" referent="150">
+          <Item class="Part" referent="158">
             <Properties>
               <string name="Name">ShoalShelf</string>
               <bool name="Anchored">true</bool>
@@ -4403,7 +4651,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="151">
+          <Item class="Part" referent="159">
             <Properties>
               <string name="Name">ShoreFoam</string>
               <bool name="Anchored">true</bool>
@@ -4435,7 +4683,38 @@
               <float name="Transparency">0.42</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="152">
+          <Item class="Part" referent="160">
+            <Properties>
+              <string name="Name">BarnacleRim</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <CoordinateFrame name="CFrame">
+                <X>-98</X>
+                <Y>0.44999695</Y>
+                <Z>-26</Z>
+                <R00>1</R00>
+                <R01>0</R01>
+                <R02>0</R02>
+                <R10>0</R10>
+                <R11>1</R11>
+                <R12>0</R12>
+                <R20>0</R20>
+                <R21>0</R21>
+                <R22>1</R22>
+              </CoordinateFrame>
+              <bool name="CanCollide">true</bool>
+              <Color3uint8 name="Color3uint8">9736324</Color3uint8>
+              <token name="Material">880</token>
+              <Vector3 name="size">
+                <X>31.199997</X>
+                <Y>1.199997</Y>
+                <Z>28.080002</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+              <float name="Transparency">0</float>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="161">
             <Properties>
               <string name="Name">TidalNotch</string>
               <bool name="Anchored">true</bool>
@@ -4466,7 +4745,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="153">
+          <Item class="Part" referent="162">
             <Properties>
               <string name="Name">CliffLower</string>
               <bool name="Anchored">true</bool>
@@ -4497,7 +4776,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="154">
+          <Item class="Part" referent="163">
             <Properties>
               <string name="Name">CliffUpper</string>
               <bool name="Anchored">true</bool>
@@ -4528,7 +4807,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="155">
+          <Item class="Part" referent="164">
             <Properties>
               <string name="Name">CliffButtress</string>
               <bool name="Anchored">true</bool>
@@ -4559,7 +4838,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="156">
+          <Item class="Part" referent="165">
             <Properties>
               <string name="Name">Canopy_1</string>
               <bool name="Anchored">true</bool>
@@ -4591,7 +4870,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="157">
+          <Item class="Part" referent="166">
             <Properties>
               <string name="Name">Canopy_2</string>
               <bool name="Anchored">true</bool>
@@ -4623,7 +4902,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="158">
+          <Item class="Part" referent="167">
             <Properties>
               <string name="Name">Canopy_3</string>
               <bool name="Anchored">true</bool>
@@ -4655,7 +4934,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="159">
+          <Item class="Part" referent="168">
             <Properties>
               <string name="Name">Canopy_4</string>
               <bool name="Anchored">true</bool>
@@ -4687,7 +4966,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="160">
+          <Item class="Part" referent="169">
             <Properties>
               <string name="Name">Canopy_5</string>
               <bool name="Anchored">true</bool>
@@ -4719,7 +4998,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="161">
+          <Item class="Part" referent="170">
             <Properties>
               <string name="Name">Canopy_6</string>
               <bool name="Anchored">true</bool>
@@ -4751,7 +5030,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="162">
+          <Item class="Part" referent="171">
             <Properties>
               <string name="Name">Canopy_7</string>
               <bool name="Anchored">true</bool>
@@ -4783,7 +5062,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="163">
+          <Item class="Part" referent="172">
             <Properties>
               <string name="Name">CreviceBush_1</string>
               <bool name="Anchored">true</bool>
@@ -4815,7 +5094,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="164">
+          <Item class="Part" referent="173">
             <Properties>
               <string name="Name">CreviceBush_2</string>
               <bool name="Anchored">true</bool>
@@ -4847,7 +5126,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="165">
+          <Item class="Part" referent="174">
             <Properties>
               <string name="Name">CreviceBush_3</string>
               <bool name="Anchored">true</bool>
@@ -4880,11 +5159,11 @@
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="166">
+        <Item class="Model" referent="175">
           <Properties>
             <string name="Name">HL_Karst_08_SteppedTerrace</string>
           </Properties>
-          <Item class="Part" referent="167">
+          <Item class="Part" referent="176">
             <Properties>
               <string name="Name">ShoalShelf</string>
               <bool name="Anchored">true</bool>
@@ -4915,7 +5194,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="168">
+          <Item class="Part" referent="177">
             <Properties>
               <string name="Name">ShoreFoam</string>
               <bool name="Anchored">true</bool>
@@ -4947,7 +5226,38 @@
               <float name="Transparency">0.42</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="169">
+          <Item class="Part" referent="178">
+            <Properties>
+              <string name="Name">BarnacleRim</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <CoordinateFrame name="CFrame">
+                <X>102</X>
+                <Y>0.44999695</Y>
+                <Z>-24</Z>
+                <R00>1</R00>
+                <R01>0</R01>
+                <R02>0</R02>
+                <R10>0</R10>
+                <R11>1</R11>
+                <R12>0</R12>
+                <R20>0</R20>
+                <R21>0</R21>
+                <R22>1</R22>
+              </CoordinateFrame>
+              <bool name="CanCollide">true</bool>
+              <Color3uint8 name="Color3uint8">9736324</Color3uint8>
+              <token name="Material">880</token>
+              <Vector3 name="size">
+                <X>31.199997</X>
+                <Y>1.199997</Y>
+                <Z>24.960007</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+              <float name="Transparency">0</float>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="179">
             <Properties>
               <string name="Name">TidalNotch</string>
               <bool name="Anchored">true</bool>
@@ -4978,7 +5288,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="170">
+          <Item class="Part" referent="180">
             <Properties>
               <string name="Name">CliffLower</string>
               <bool name="Anchored">true</bool>
@@ -5009,7 +5319,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="171">
+          <Item class="Part" referent="181">
             <Properties>
               <string name="Name">CliffUpper</string>
               <bool name="Anchored">true</bool>
@@ -5040,7 +5350,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="172">
+          <Item class="Part" referent="182">
             <Properties>
               <string name="Name">CliffButtress</string>
               <bool name="Anchored">true</bool>
@@ -5071,7 +5381,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="173">
+          <Item class="Part" referent="183">
             <Properties>
               <string name="Name">Canopy_1</string>
               <bool name="Anchored">true</bool>
@@ -5103,7 +5413,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="174">
+          <Item class="Part" referent="184">
             <Properties>
               <string name="Name">Canopy_2</string>
               <bool name="Anchored">true</bool>
@@ -5135,7 +5445,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="175">
+          <Item class="Part" referent="185">
             <Properties>
               <string name="Name">Canopy_3</string>
               <bool name="Anchored">true</bool>
@@ -5167,7 +5477,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="176">
+          <Item class="Part" referent="186">
             <Properties>
               <string name="Name">Canopy_4</string>
               <bool name="Anchored">true</bool>
@@ -5199,7 +5509,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="177">
+          <Item class="Part" referent="187">
             <Properties>
               <string name="Name">Canopy_5</string>
               <bool name="Anchored">true</bool>
@@ -5231,7 +5541,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="178">
+          <Item class="Part" referent="188">
             <Properties>
               <string name="Name">Canopy_6</string>
               <bool name="Anchored">true</bool>
@@ -5263,7 +5573,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="179">
+          <Item class="Part" referent="189">
             <Properties>
               <string name="Name">Canopy_7</string>
               <bool name="Anchored">true</bool>
@@ -5295,7 +5605,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="180">
+          <Item class="Part" referent="190">
             <Properties>
               <string name="Name">CreviceBush_1</string>
               <bool name="Anchored">true</bool>
@@ -5327,7 +5637,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="181">
+          <Item class="Part" referent="191">
             <Properties>
               <string name="Name">CreviceBush_2</string>
               <bool name="Anchored">true</bool>
@@ -5359,7 +5669,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="182">
+          <Item class="Part" referent="192">
             <Properties>
               <string name="Name">CreviceBush_3</string>
               <bool name="Anchored">true</bool>
@@ -5392,11 +5702,11 @@
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="183">
+        <Item class="Model" referent="193">
           <Properties>
             <string name="Name">HL_Karst_09_SplitCleft</string>
           </Properties>
-          <Item class="Part" referent="184">
+          <Item class="Part" referent="194">
             <Properties>
               <string name="Name">ShoalShelf</string>
               <bool name="Anchored">true</bool>
@@ -5427,7 +5737,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="185">
+          <Item class="Part" referent="195">
             <Properties>
               <string name="Name">ShoreFoam</string>
               <bool name="Anchored">true</bool>
@@ -5459,7 +5769,38 @@
               <float name="Transparency">0.42</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="186">
+          <Item class="Part" referent="196">
+            <Properties>
+              <string name="Name">BarnacleRim</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <CoordinateFrame name="CFrame">
+                <X>-28</X>
+                <Y>0.44999695</Y>
+                <Z>-118</Z>
+                <R00>1</R00>
+                <R01>0</R01>
+                <R02>0</R02>
+                <R10>0</R10>
+                <R11>1</R11>
+                <R12>0</R12>
+                <R20>0</R20>
+                <R21>0</R21>
+                <R22>1</R22>
+              </CoordinateFrame>
+              <bool name="CanCollide">true</bool>
+              <Color3uint8 name="Color3uint8">9736324</Color3uint8>
+              <token name="Material">880</token>
+              <Vector3 name="size">
+                <X>24.960007</X>
+                <Y>1.199997</Y>
+                <Z>23.399994</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+              <float name="Transparency">0</float>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="197">
             <Properties>
               <string name="Name">TidalNotch</string>
               <bool name="Anchored">true</bool>
@@ -5490,7 +5831,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="187">
+          <Item class="Part" referent="198">
             <Properties>
               <string name="Name">CliffLower</string>
               <bool name="Anchored">true</bool>
@@ -5521,7 +5862,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="188">
+          <Item class="Part" referent="199">
             <Properties>
               <string name="Name">CliffUpper</string>
               <bool name="Anchored">true</bool>
@@ -5552,7 +5893,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="189">
+          <Item class="Part" referent="200">
             <Properties>
               <string name="Name">CliffButtress</string>
               <bool name="Anchored">true</bool>
@@ -5583,7 +5924,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="190">
+          <Item class="Part" referent="201">
             <Properties>
               <string name="Name">Canopy_1</string>
               <bool name="Anchored">true</bool>
@@ -5615,7 +5956,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="191">
+          <Item class="Part" referent="202">
             <Properties>
               <string name="Name">Canopy_2</string>
               <bool name="Anchored">true</bool>
@@ -5647,7 +5988,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="192">
+          <Item class="Part" referent="203">
             <Properties>
               <string name="Name">Canopy_3</string>
               <bool name="Anchored">true</bool>
@@ -5679,7 +6020,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="193">
+          <Item class="Part" referent="204">
             <Properties>
               <string name="Name">Canopy_4</string>
               <bool name="Anchored">true</bool>
@@ -5711,7 +6052,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="194">
+          <Item class="Part" referent="205">
             <Properties>
               <string name="Name">Canopy_5</string>
               <bool name="Anchored">true</bool>
@@ -5743,7 +6084,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="195">
+          <Item class="Part" referent="206">
             <Properties>
               <string name="Name">Canopy_6</string>
               <bool name="Anchored">true</bool>
@@ -5775,7 +6116,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="196">
+          <Item class="Part" referent="207">
             <Properties>
               <string name="Name">Canopy_7</string>
               <bool name="Anchored">true</bool>
@@ -5807,7 +6148,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="197">
+          <Item class="Part" referent="208">
             <Properties>
               <string name="Name">CreviceBush_1</string>
               <bool name="Anchored">true</bool>
@@ -5839,7 +6180,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="198">
+          <Item class="Part" referent="209">
             <Properties>
               <string name="Name">CreviceBush_2</string>
               <bool name="Anchored">true</bool>
@@ -5871,7 +6212,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="199">
+          <Item class="Part" referent="210">
             <Properties>
               <string name="Name">CreviceBush_3</string>
               <bool name="Anchored">true</bool>
@@ -5904,11 +6245,11 @@
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="200">
+        <Item class="Model" referent="211">
           <Properties>
             <string name="Name">HL_Karst_10_RockslideCliff</string>
           </Properties>
-          <Item class="Part" referent="201">
+          <Item class="Part" referent="212">
             <Properties>
               <string name="Name">ShoalShelf</string>
               <bool name="Anchored">true</bool>
@@ -5939,7 +6280,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="202">
+          <Item class="Part" referent="213">
             <Properties>
               <string name="Name">ShoreFoam</string>
               <bool name="Anchored">true</bool>
@@ -5971,7 +6312,38 @@
               <float name="Transparency">0.42</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="203">
+          <Item class="Part" referent="214">
+            <Properties>
+              <string name="Name">BarnacleRim</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <CoordinateFrame name="CFrame">
+                <X>38</X>
+                <Y>0.44999695</Y>
+                <Z>-112</Z>
+                <R00>1</R00>
+                <R01>0</R01>
+                <R02>0</R02>
+                <R10>0</R10>
+                <R11>1</R11>
+                <R12>0</R12>
+                <R20>0</R20>
+                <R21>0</R21>
+                <R22>1</R22>
+              </CoordinateFrame>
+              <bool name="CanCollide">true</bool>
+              <Color3uint8 name="Color3uint8">9736324</Color3uint8>
+              <token name="Material">880</token>
+              <Vector3 name="size">
+                <X>28.080002</X>
+                <Y>1.199997</Y>
+                <Z>23.399994</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+              <float name="Transparency">0</float>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="215">
             <Properties>
               <string name="Name">TidalNotch</string>
               <bool name="Anchored">true</bool>
@@ -6002,7 +6374,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="204">
+          <Item class="Part" referent="216">
             <Properties>
               <string name="Name">CliffLower</string>
               <bool name="Anchored">true</bool>
@@ -6033,7 +6405,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="205">
+          <Item class="Part" referent="217">
             <Properties>
               <string name="Name">CliffUpper</string>
               <bool name="Anchored">true</bool>
@@ -6064,7 +6436,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="206">
+          <Item class="Part" referent="218">
             <Properties>
               <string name="Name">CliffButtress</string>
               <bool name="Anchored">true</bool>
@@ -6095,7 +6467,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="207">
+          <Item class="Part" referent="219">
             <Properties>
               <string name="Name">Canopy_1</string>
               <bool name="Anchored">true</bool>
@@ -6127,7 +6499,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="208">
+          <Item class="Part" referent="220">
             <Properties>
               <string name="Name">Canopy_2</string>
               <bool name="Anchored">true</bool>
@@ -6159,7 +6531,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="209">
+          <Item class="Part" referent="221">
             <Properties>
               <string name="Name">Canopy_3</string>
               <bool name="Anchored">true</bool>
@@ -6191,7 +6563,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="210">
+          <Item class="Part" referent="222">
             <Properties>
               <string name="Name">Canopy_4</string>
               <bool name="Anchored">true</bool>
@@ -6223,7 +6595,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="211">
+          <Item class="Part" referent="223">
             <Properties>
               <string name="Name">Canopy_5</string>
               <bool name="Anchored">true</bool>
@@ -6255,7 +6627,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="212">
+          <Item class="Part" referent="224">
             <Properties>
               <string name="Name">Canopy_6</string>
               <bool name="Anchored">true</bool>
@@ -6287,7 +6659,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="213">
+          <Item class="Part" referent="225">
             <Properties>
               <string name="Name">Canopy_7</string>
               <bool name="Anchored">true</bool>
@@ -6319,7 +6691,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="214">
+          <Item class="Part" referent="226">
             <Properties>
               <string name="Name">CreviceBush_1</string>
               <bool name="Anchored">true</bool>
@@ -6351,7 +6723,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="215">
+          <Item class="Part" referent="227">
             <Properties>
               <string name="Name">CreviceBush_2</string>
               <bool name="Anchored">true</bool>
@@ -6383,7 +6755,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="216">
+          <Item class="Part" referent="228">
             <Properties>
               <string name="Name">CreviceBush_3</string>
               <bool name="Anchored">true</bool>
@@ -6416,11 +6788,11 @@
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="217">
+        <Item class="Model" referent="229">
           <Properties>
             <string name="Name">HL_Karst_11_ReefCluster</string>
           </Properties>
-          <Item class="Part" referent="218">
+          <Item class="Part" referent="230">
             <Properties>
               <string name="Name">ShoalShelf</string>
               <bool name="Anchored">true</bool>
@@ -6451,7 +6823,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="219">
+          <Item class="Part" referent="231">
             <Properties>
               <string name="Name">ShoreFoam</string>
               <bool name="Anchored">true</bool>
@@ -6483,7 +6855,38 @@
               <float name="Transparency">0.42</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="220">
+          <Item class="Part" referent="232">
+            <Properties>
+              <string name="Name">BarnacleRim</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <CoordinateFrame name="CFrame">
+                <X>24</X>
+                <Y>0.44999695</Y>
+                <Z>-28</Z>
+                <R00>1</R00>
+                <R01>0</R01>
+                <R02>0</R02>
+                <R10>0</R10>
+                <R11>1</R11>
+                <R12>0</R12>
+                <R20>0</R20>
+                <R21>0</R21>
+                <R22>1</R22>
+              </CoordinateFrame>
+              <bool name="CanCollide">true</bool>
+              <Color3uint8 name="Color3uint8">9736324</Color3uint8>
+              <token name="Material">880</token>
+              <Vector3 name="size">
+                <X>14.039993</X>
+                <Y>1.199997</Y>
+                <Z>12.479996</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+              <float name="Transparency">0</float>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="233">
             <Properties>
               <string name="Name">TidalNotch</string>
               <bool name="Anchored">true</bool>
@@ -6514,7 +6917,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="221">
+          <Item class="Part" referent="234">
             <Properties>
               <string name="Name">CliffLower</string>
               <bool name="Anchored">true</bool>
@@ -6545,7 +6948,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="222">
+          <Item class="Part" referent="235">
             <Properties>
               <string name="Name">CliffUpper</string>
               <bool name="Anchored">true</bool>
@@ -6576,7 +6979,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="223">
+          <Item class="Part" referent="236">
             <Properties>
               <string name="Name">CliffButtress</string>
               <bool name="Anchored">true</bool>
@@ -6607,7 +7010,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="224">
+          <Item class="Part" referent="237">
             <Properties>
               <string name="Name">Canopy_1</string>
               <bool name="Anchored">true</bool>
@@ -6639,7 +7042,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="225">
+          <Item class="Part" referent="238">
             <Properties>
               <string name="Name">Canopy_2</string>
               <bool name="Anchored">true</bool>
@@ -6671,7 +7074,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="226">
+          <Item class="Part" referent="239">
             <Properties>
               <string name="Name">Canopy_3</string>
               <bool name="Anchored">true</bool>
@@ -6703,7 +7106,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="227">
+          <Item class="Part" referent="240">
             <Properties>
               <string name="Name">Canopy_4</string>
               <bool name="Anchored">true</bool>
@@ -6735,7 +7138,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="228">
+          <Item class="Part" referent="241">
             <Properties>
               <string name="Name">Canopy_5</string>
               <bool name="Anchored">true</bool>
@@ -6767,7 +7170,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="229">
+          <Item class="Part" referent="242">
             <Properties>
               <string name="Name">Canopy_6</string>
               <bool name="Anchored">true</bool>
@@ -6799,7 +7202,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="230">
+          <Item class="Part" referent="243">
             <Properties>
               <string name="Name">Canopy_7</string>
               <bool name="Anchored">true</bool>
@@ -6831,7 +7234,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="231">
+          <Item class="Part" referent="244">
             <Properties>
               <string name="Name">CreviceBush_1</string>
               <bool name="Anchored">true</bool>
@@ -6863,7 +7266,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="232">
+          <Item class="Part" referent="245">
             <Properties>
               <string name="Name">CreviceBush_2</string>
               <bool name="Anchored">true</bool>
@@ -6895,7 +7298,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="233">
+          <Item class="Part" referent="246">
             <Properties>
               <string name="Name">CreviceBush_3</string>
               <bool name="Anchored">true</bool>
@@ -6928,11 +7331,11 @@
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="234">
+        <Item class="Model" referent="247">
           <Properties>
             <string name="Name">HL_Karst_12_HorizonBackbone</string>
           </Properties>
-          <Item class="Part" referent="235">
+          <Item class="Part" referent="248">
             <Properties>
               <string name="Name">ShoalShelf</string>
               <bool name="Anchored">true</bool>
@@ -6963,7 +7366,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="236">
+          <Item class="Part" referent="249">
             <Properties>
               <string name="Name">ShoreFoam</string>
               <bool name="Anchored">true</bool>
@@ -6995,7 +7398,38 @@
               <float name="Transparency">0.42</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="237">
+          <Item class="Part" referent="250">
+            <Properties>
+              <string name="Name">BarnacleRim</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <CoordinateFrame name="CFrame">
+                <X>0</X>
+                <Y>0.44999695</Y>
+                <Z>-210</Z>
+                <R00>1</R00>
+                <R01>0</R01>
+                <R02>0</R02>
+                <R10>0</R10>
+                <R11>1</R11>
+                <R12>0</R12>
+                <R20>0</R20>
+                <R21>0</R21>
+                <R22>1</R22>
+              </CoordinateFrame>
+              <bool name="CanCollide">true</bool>
+              <Color3uint8 name="Color3uint8">9736324</Color3uint8>
+              <token name="Material">880</token>
+              <Vector3 name="size">
+                <X>68.64</X>
+                <Y>1.199997</Y>
+                <Z>37.440002</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+              <float name="Transparency">0</float>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="251">
             <Properties>
               <string name="Name">TidalNotch</string>
               <bool name="Anchored">true</bool>
@@ -7026,7 +7460,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="238">
+          <Item class="Part" referent="252">
             <Properties>
               <string name="Name">CliffLower</string>
               <bool name="Anchored">true</bool>
@@ -7057,7 +7491,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="239">
+          <Item class="Part" referent="253">
             <Properties>
               <string name="Name">CliffUpper</string>
               <bool name="Anchored">true</bool>
@@ -7088,7 +7522,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="240">
+          <Item class="Part" referent="254">
             <Properties>
               <string name="Name">CliffButtress</string>
               <bool name="Anchored">true</bool>
@@ -7119,7 +7553,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="241">
+          <Item class="Part" referent="255">
             <Properties>
               <string name="Name">Canopy_1</string>
               <bool name="Anchored">true</bool>
@@ -7151,7 +7585,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="242">
+          <Item class="Part" referent="256">
             <Properties>
               <string name="Name">Canopy_2</string>
               <bool name="Anchored">true</bool>
@@ -7183,7 +7617,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="243">
+          <Item class="Part" referent="257">
             <Properties>
               <string name="Name">Canopy_3</string>
               <bool name="Anchored">true</bool>
@@ -7215,7 +7649,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="244">
+          <Item class="Part" referent="258">
             <Properties>
               <string name="Name">Canopy_4</string>
               <bool name="Anchored">true</bool>
@@ -7247,7 +7681,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="245">
+          <Item class="Part" referent="259">
             <Properties>
               <string name="Name">Canopy_5</string>
               <bool name="Anchored">true</bool>
@@ -7279,7 +7713,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="246">
+          <Item class="Part" referent="260">
             <Properties>
               <string name="Name">Canopy_6</string>
               <bool name="Anchored">true</bool>
@@ -7311,7 +7745,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="247">
+          <Item class="Part" referent="261">
             <Properties>
               <string name="Name">Canopy_7</string>
               <bool name="Anchored">true</bool>
@@ -7343,7 +7777,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="248">
+          <Item class="Part" referent="262">
             <Properties>
               <string name="Name">CreviceBush_1</string>
               <bool name="Anchored">true</bool>
@@ -7375,7 +7809,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="249">
+          <Item class="Part" referent="263">
             <Properties>
               <string name="Name">CreviceBush_2</string>
               <bool name="Anchored">true</bool>
@@ -7407,7 +7841,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="250">
+          <Item class="Part" referent="264">
             <Properties>
               <string name="Name">CreviceBush_3</string>
               <bool name="Anchored">true</bool>
@@ -7441,11 +7875,11 @@
           </Item>
         </Item>
       </Item>
-      <Item class="Folder" referent="251">
+      <Item class="Folder" referent="265">
         <Properties>
           <string name="Name">03_LivingBay</string>
         </Properties>
-        <Item class="Part" referent="252">
+        <Item class="Part" referent="266">
           <Properties>
             <string name="Name">CuaVan_Deck_1</string>
             <bool name="Anchored">true</bool>
@@ -7476,7 +7910,7 @@
             <float name="Transparency">0</float>
           </Properties>
         </Item>
-        <Item class="Part" referent="253">
+        <Item class="Part" referent="267">
           <Properties>
             <string name="Name">CuaVan_Drums_1</string>
             <bool name="Anchored">true</bool>
@@ -7507,7 +7941,7 @@
             <float name="Transparency">0</float>
           </Properties>
         </Item>
-        <Item class="Part" referent="254">
+        <Item class="Part" referent="268">
           <Properties>
             <string name="Name">CuaVan_House_1</string>
             <bool name="Anchored">true</bool>
@@ -7538,7 +7972,7 @@
             <float name="Transparency">0</float>
           </Properties>
         </Item>
-        <Item class="Part" referent="255">
+        <Item class="Part" referent="269">
           <Properties>
             <string name="Name">CuaVan_Roof_1</string>
             <bool name="Anchored">true</bool>
@@ -7569,7 +8003,7 @@
             <float name="Transparency">0</float>
           </Properties>
         </Item>
-        <Item class="Part" referent="256">
+        <Item class="Part" referent="270">
           <Properties>
             <string name="Name">CuaVan_Lantern_1</string>
             <bool name="Anchored">true</bool>
@@ -7600,7 +8034,7 @@
             <float name="Transparency">0</float>
           </Properties>
         </Item>
-        <Item class="Part" referent="257">
+        <Item class="Part" referent="271">
           <Properties>
             <string name="Name">CuaVan_Deck_2</string>
             <bool name="Anchored">true</bool>
@@ -7631,7 +8065,7 @@
             <float name="Transparency">0</float>
           </Properties>
         </Item>
-        <Item class="Part" referent="258">
+        <Item class="Part" referent="272">
           <Properties>
             <string name="Name">CuaVan_Drums_2</string>
             <bool name="Anchored">true</bool>
@@ -7662,7 +8096,7 @@
             <float name="Transparency">0</float>
           </Properties>
         </Item>
-        <Item class="Part" referent="259">
+        <Item class="Part" referent="273">
           <Properties>
             <string name="Name">CuaVan_House_2</string>
             <bool name="Anchored">true</bool>
@@ -7693,7 +8127,7 @@
             <float name="Transparency">0</float>
           </Properties>
         </Item>
-        <Item class="Part" referent="260">
+        <Item class="Part" referent="274">
           <Properties>
             <string name="Name">CuaVan_Roof_2</string>
             <bool name="Anchored">true</bool>
@@ -7724,7 +8158,7 @@
             <float name="Transparency">0</float>
           </Properties>
         </Item>
-        <Item class="Part" referent="261">
+        <Item class="Part" referent="275">
           <Properties>
             <string name="Name">CuaVan_Lantern_2</string>
             <bool name="Anchored">true</bool>
@@ -7755,7 +8189,7 @@
             <float name="Transparency">0</float>
           </Properties>
         </Item>
-        <Item class="Part" referent="262">
+        <Item class="Part" referent="276">
           <Properties>
             <string name="Name">CuaVan_Deck_3</string>
             <bool name="Anchored">true</bool>
@@ -7786,7 +8220,7 @@
             <float name="Transparency">0</float>
           </Properties>
         </Item>
-        <Item class="Part" referent="263">
+        <Item class="Part" referent="277">
           <Properties>
             <string name="Name">CuaVan_Drums_3</string>
             <bool name="Anchored">true</bool>
@@ -7817,7 +8251,7 @@
             <float name="Transparency">0</float>
           </Properties>
         </Item>
-        <Item class="Part" referent="264">
+        <Item class="Part" referent="278">
           <Properties>
             <string name="Name">CuaVan_House_3</string>
             <bool name="Anchored">true</bool>
@@ -7848,7 +8282,7 @@
             <float name="Transparency">0</float>
           </Properties>
         </Item>
-        <Item class="Part" referent="265">
+        <Item class="Part" referent="279">
           <Properties>
             <string name="Name">CuaVan_Roof_3</string>
             <bool name="Anchored">true</bool>
@@ -7879,7 +8313,7 @@
             <float name="Transparency">0</float>
           </Properties>
         </Item>
-        <Item class="Part" referent="266">
+        <Item class="Part" referent="280">
           <Properties>
             <string name="Name">CuaVan_Lantern_3</string>
             <bool name="Anchored">true</bool>
@@ -7910,7 +8344,7 @@
             <float name="Transparency">0</float>
           </Properties>
         </Item>
-        <Item class="Part" referent="267">
+        <Item class="Part" referent="281">
           <Properties>
             <string name="Name">CuaVan_Deck_4</string>
             <bool name="Anchored">true</bool>
@@ -7941,7 +8375,7 @@
             <float name="Transparency">0</float>
           </Properties>
         </Item>
-        <Item class="Part" referent="268">
+        <Item class="Part" referent="282">
           <Properties>
             <string name="Name">CuaVan_Drums_4</string>
             <bool name="Anchored">true</bool>
@@ -7972,7 +8406,7 @@
             <float name="Transparency">0</float>
           </Properties>
         </Item>
-        <Item class="Part" referent="269">
+        <Item class="Part" referent="283">
           <Properties>
             <string name="Name">CuaVan_House_4</string>
             <bool name="Anchored">true</bool>
@@ -8003,7 +8437,7 @@
             <float name="Transparency">0</float>
           </Properties>
         </Item>
-        <Item class="Part" referent="270">
+        <Item class="Part" referent="284">
           <Properties>
             <string name="Name">CuaVan_Roof_4</string>
             <bool name="Anchored">true</bool>
@@ -8034,7 +8468,7 @@
             <float name="Transparency">0</float>
           </Properties>
         </Item>
-        <Item class="Part" referent="271">
+        <Item class="Part" referent="285">
           <Properties>
             <string name="Name">CuaVan_Lantern_4</string>
             <bool name="Anchored">true</bool>
@@ -8065,7 +8499,7 @@
             <float name="Transparency">0</float>
           </Properties>
         </Item>
-        <Item class="Part" referent="272">
+        <Item class="Part" referent="286">
           <Properties>
             <string name="Name">FishCageFrame_1</string>
             <bool name="Anchored">true</bool>
@@ -8096,7 +8530,7 @@
             <float name="Transparency">0</float>
           </Properties>
         </Item>
-        <Item class="Part" referent="273">
+        <Item class="Part" referent="287">
           <Properties>
             <string name="Name">FishCageNet_1</string>
             <bool name="Anchored">true</bool>
@@ -8127,7 +8561,7 @@
             <float name="Transparency">0.35</float>
           </Properties>
         </Item>
-        <Item class="Part" referent="274">
+        <Item class="Part" referent="288">
           <Properties>
             <string name="Name">FishCageFrame_2</string>
             <bool name="Anchored">true</bool>
@@ -8158,7 +8592,7 @@
             <float name="Transparency">0</float>
           </Properties>
         </Item>
-        <Item class="Part" referent="275">
+        <Item class="Part" referent="289">
           <Properties>
             <string name="Name">FishCageNet_2</string>
             <bool name="Anchored">true</bool>
@@ -8189,11 +8623,11 @@
             <float name="Transparency">0.35</float>
           </Properties>
         </Item>
-        <Item class="Model" referent="276">
+        <Item class="Model" referent="290">
           <Properties>
             <string name="Name">HL_Cruise_Heritage01</string>
           </Properties>
-          <Item class="Part" referent="277">
+          <Item class="Part" referent="291">
             <Properties>
               <string name="Name">Hull</string>
               <bool name="Anchored">true</bool>
@@ -8224,7 +8658,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="278">
+          <Item class="Part" referent="292">
             <Properties>
               <string name="Name">Deck1</string>
               <bool name="Anchored">true</bool>
@@ -8255,7 +8689,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="279">
+          <Item class="Part" referent="293">
             <Properties>
               <string name="Name">Win1</string>
               <bool name="Anchored">true</bool>
@@ -8286,7 +8720,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="280">
+          <Item class="Part" referent="294">
             <Properties>
               <string name="Name">Deck2</string>
               <bool name="Anchored">true</bool>
@@ -8317,7 +8751,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="281">
+          <Item class="Part" referent="295">
             <Properties>
               <string name="Name">SunTeak</string>
               <bool name="Anchored">true</bool>
@@ -8348,7 +8782,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="282">
+          <Item class="Part" referent="296">
             <Properties>
               <string name="Name">Bridge</string>
               <bool name="Anchored">true</bool>
@@ -8380,11 +8814,11 @@
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="283">
+        <Item class="Model" referent="297">
           <Properties>
             <string name="Name">HL_Cruise_Emerald02</string>
           </Properties>
-          <Item class="Part" referent="284">
+          <Item class="Part" referent="298">
             <Properties>
               <string name="Name">Hull</string>
               <bool name="Anchored">true</bool>
@@ -8415,7 +8849,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="285">
+          <Item class="Part" referent="299">
             <Properties>
               <string name="Name">Deck1</string>
               <bool name="Anchored">true</bool>
@@ -8446,7 +8880,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="286">
+          <Item class="Part" referent="300">
             <Properties>
               <string name="Name">Win1</string>
               <bool name="Anchored">true</bool>
@@ -8477,7 +8911,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="287">
+          <Item class="Part" referent="301">
             <Properties>
               <string name="Name">Deck2</string>
               <bool name="Anchored">true</bool>
@@ -8508,7 +8942,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="288">
+          <Item class="Part" referent="302">
             <Properties>
               <string name="Name">SunTeak</string>
               <bool name="Anchored">true</bool>
@@ -8539,7 +8973,7 @@
               <float name="Transparency">0</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="289">
+          <Item class="Part" referent="303">
             <Properties>
               <string name="Name">Bridge</string>
               <bool name="Anchored">true</bool>
@@ -8571,7 +9005,7 @@
             </Properties>
           </Item>
         </Item>
-        <Item class="Part" referent="290">
+        <Item class="Part" referent="304">
           <Properties>
             <string name="Name">TitanProxy_27stud_CombatDepth</string>
             <bool name="Anchored">true</bool>
@@ -8602,7 +9036,7 @@
             <float name="Transparency">0</float>
           </Properties>
         </Item>
-        <Item class="Part" referent="291">
+        <Item class="Part" referent="305">
           <Properties>
             <string name="Name">TitanProxy_CoreVisor</string>
             <bool name="Anchored">true</bool>
@@ -8633,7 +9067,7 @@
             <float name="Transparency">0</float>
           </Properties>
         </Item>
-        <Item class="Part" referent="292">
+        <Item class="Part" referent="306">
           <Properties>
             <string name="Name">KaijuBreach_Body</string>
             <bool name="Anchored">true</bool>
@@ -8665,7 +9099,7 @@
             <float name="Transparency">0</float>
           </Properties>
         </Item>
-        <Item class="Part" referent="293">
+        <Item class="Part" referent="307">
           <Properties>
             <string name="Name">KaijuBreach_GlowCrest</string>
             <bool name="Anchored">true</bool>
@@ -8696,7 +9130,7 @@
             <float name="Transparency">0</float>
           </Properties>
         </Item>
-        <Item class="SpawnLocation" referent="294">
+        <Item class="SpawnLocation" referent="308">
           <Properties>
             <string name="Name">HaLong_QA_Spawn</string>
             <bool name="Anchored">true</bool>
@@ -8723,9 +9157,882 @@
           </Properties>
         </Item>
       </Item>
+      <Item class="Folder" referent="309">
+        <Properties>
+          <string name="Name">04_AnimatedBayProps</string>
+        </Properties>
+        <Item class="Part" referent="310">
+          <Properties>
+            <string name="Name">NavBuoyBody_1</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame">
+              <X>-18</X>
+              <Y>0.3999939</Y>
+              <Z>32</Z>
+              <R00>1</R00>
+              <R01>0</R01>
+              <R02>0</R02>
+              <R10>0</R10>
+              <R11>1</R11>
+              <R12>0</R12>
+              <R20>0</R20>
+              <R21>0</R21>
+              <R22>1</R22>
+            </CoordinateFrame>
+            <bool name="CanCollide">true</bool>
+            <Color3uint8 name="Color3uint8">2140256</Color3uint8>
+            <token name="Material">1088</token>
+            <Vector3 name="size">
+              <X>1.5</X>
+              <Y>1.1000061</Y>
+              <Z>1.5</Z>
+            </Vector3>
+            <token name="TopSurface">0</token>
+            <float name="Transparency">0</float>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="311">
+          <Properties>
+            <string name="Name">NavBeacon_1</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame">
+              <X>-18</X>
+              <Y>1.75</Y>
+              <Z>32</Z>
+              <R00>1</R00>
+              <R01>0</R01>
+              <R02>0</R02>
+              <R10>0</R10>
+              <R11>1</R11>
+              <R12>0</R12>
+              <R20>0</R20>
+              <R21>0</R21>
+              <R22>1</R22>
+            </CoordinateFrame>
+            <bool name="CanCollide">false</bool>
+            <Color3uint8 name="Color3uint8">4259732</Color3uint8>
+            <token name="Material">288</token>
+            <Vector3 name="size">
+              <X>0.44999695</X>
+              <Y>0.55000305</Y>
+              <Z>0.44999695</Z>
+            </Vector3>
+            <token name="TopSurface">0</token>
+            <float name="Transparency">0</float>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="312">
+          <Properties>
+            <string name="Name">NavBuoyBody_2</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame">
+              <X>18</X>
+              <Y>0.3999939</Y>
+              <Z>30</Z>
+              <R00>1</R00>
+              <R01>0</R01>
+              <R02>0</R02>
+              <R10>0</R10>
+              <R11>1</R11>
+              <R12>0</R12>
+              <R20>0</R20>
+              <R21>0</R21>
+              <R22>1</R22>
+            </CoordinateFrame>
+            <bool name="CanCollide">true</bool>
+            <Color3uint8 name="Color3uint8">13904418</Color3uint8>
+            <token name="Material">1088</token>
+            <Vector3 name="size">
+              <X>1.5</X>
+              <Y>1.1000061</Y>
+              <Z>1.5</Z>
+            </Vector3>
+            <token name="TopSurface">0</token>
+            <float name="Transparency">0</float>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="313">
+          <Properties>
+            <string name="Name">NavBeacon_2</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame">
+              <X>18</X>
+              <Y>1.75</Y>
+              <Z>30</Z>
+              <R00>1</R00>
+              <R01>0</R01>
+              <R02>0</R02>
+              <R10>0</R10>
+              <R11>1</R11>
+              <R12>0</R12>
+              <R20>0</R20>
+              <R21>0</R21>
+              <R22>1</R22>
+            </CoordinateFrame>
+            <bool name="CanCollide">false</bool>
+            <Color3uint8 name="Color3uint8">16731198</Color3uint8>
+            <token name="Material">288</token>
+            <Vector3 name="size">
+              <X>0.44999695</X>
+              <Y>0.55000305</Y>
+              <Z>0.44999695</Z>
+            </Vector3>
+            <token name="TopSurface">0</token>
+            <float name="Transparency">0</float>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="314">
+          <Properties>
+            <string name="Name">NavBuoyBody_3</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame">
+              <X>-22</X>
+              <Y>0.3999939</Y>
+              <Z>-22</Z>
+              <R00>1</R00>
+              <R01>0</R01>
+              <R02>0</R02>
+              <R10>0</R10>
+              <R11>1</R11>
+              <R12>0</R12>
+              <R20>0</R20>
+              <R21>0</R21>
+              <R22>1</R22>
+            </CoordinateFrame>
+            <bool name="CanCollide">true</bool>
+            <Color3uint8 name="Color3uint8">2140256</Color3uint8>
+            <token name="Material">1088</token>
+            <Vector3 name="size">
+              <X>1.5</X>
+              <Y>1.1000061</Y>
+              <Z>1.5</Z>
+            </Vector3>
+            <token name="TopSurface">0</token>
+            <float name="Transparency">0</float>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="315">
+          <Properties>
+            <string name="Name">NavBeacon_3</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame">
+              <X>-22</X>
+              <Y>1.75</Y>
+              <Z>-22</Z>
+              <R00>1</R00>
+              <R01>0</R01>
+              <R02>0</R02>
+              <R10>0</R10>
+              <R11>1</R11>
+              <R12>0</R12>
+              <R20>0</R20>
+              <R21>0</R21>
+              <R22>1</R22>
+            </CoordinateFrame>
+            <bool name="CanCollide">false</bool>
+            <Color3uint8 name="Color3uint8">4259732</Color3uint8>
+            <token name="Material">288</token>
+            <Vector3 name="size">
+              <X>0.44999695</X>
+              <Y>0.55000305</Y>
+              <Z>0.44999695</Z>
+            </Vector3>
+            <token name="TopSurface">0</token>
+            <float name="Transparency">0</float>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="316">
+          <Properties>
+            <string name="Name">NavBuoyBody_4</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame">
+              <X>24</X>
+              <Y>0.3999939</Y>
+              <Z>-26</Z>
+              <R00>1</R00>
+              <R01>0</R01>
+              <R02>0</R02>
+              <R10>0</R10>
+              <R11>1</R11>
+              <R12>0</R12>
+              <R20>0</R20>
+              <R21>0</R21>
+              <R22>1</R22>
+            </CoordinateFrame>
+            <bool name="CanCollide">true</bool>
+            <Color3uint8 name="Color3uint8">13904418</Color3uint8>
+            <token name="Material">1088</token>
+            <Vector3 name="size">
+              <X>1.5</X>
+              <Y>1.1000061</Y>
+              <Z>1.5</Z>
+            </Vector3>
+            <token name="TopSurface">0</token>
+            <float name="Transparency">0</float>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="317">
+          <Properties>
+            <string name="Name">NavBeacon_4</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame">
+              <X>24</X>
+              <Y>1.75</Y>
+              <Z>-26</Z>
+              <R00>1</R00>
+              <R01>0</R01>
+              <R02>0</R02>
+              <R10>0</R10>
+              <R11>1</R11>
+              <R12>0</R12>
+              <R20>0</R20>
+              <R21>0</R21>
+              <R22>1</R22>
+            </CoordinateFrame>
+            <bool name="CanCollide">false</bool>
+            <Color3uint8 name="Color3uint8">16731198</Color3uint8>
+            <token name="Material">288</token>
+            <Vector3 name="size">
+              <X>0.44999695</X>
+              <Y>0.55000305</Y>
+              <Z>0.44999695</Z>
+            </Vector3>
+            <token name="TopSurface">0</token>
+            <float name="Transparency">0</float>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="318">
+          <Properties>
+            <string name="Name">NavBuoyBody_5</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame">
+              <X>-36</X>
+              <Y>0.3999939</Y>
+              <Z>-48</Z>
+              <R00>1</R00>
+              <R01>0</R01>
+              <R02>0</R02>
+              <R10>0</R10>
+              <R11>1</R11>
+              <R12>0</R12>
+              <R20>0</R20>
+              <R21>0</R21>
+              <R22>1</R22>
+            </CoordinateFrame>
+            <bool name="CanCollide">true</bool>
+            <Color3uint8 name="Color3uint8">2140256</Color3uint8>
+            <token name="Material">1088</token>
+            <Vector3 name="size">
+              <X>1.5</X>
+              <Y>1.1000061</Y>
+              <Z>1.5</Z>
+            </Vector3>
+            <token name="TopSurface">0</token>
+            <float name="Transparency">0</float>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="319">
+          <Properties>
+            <string name="Name">NavBeacon_5</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame">
+              <X>-36</X>
+              <Y>1.75</Y>
+              <Z>-48</Z>
+              <R00>1</R00>
+              <R01>0</R01>
+              <R02>0</R02>
+              <R10>0</R10>
+              <R11>1</R11>
+              <R12>0</R12>
+              <R20>0</R20>
+              <R21>0</R21>
+              <R22>1</R22>
+            </CoordinateFrame>
+            <bool name="CanCollide">false</bool>
+            <Color3uint8 name="Color3uint8">4259732</Color3uint8>
+            <token name="Material">288</token>
+            <Vector3 name="size">
+              <X>0.44999695</X>
+              <Y>0.55000305</Y>
+              <Z>0.44999695</Z>
+            </Vector3>
+            <token name="TopSurface">0</token>
+            <float name="Transparency">0</float>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="320">
+          <Properties>
+            <string name="Name">NavBuoyBody_6</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame">
+              <X>38</X>
+              <Y>0.3999939</Y>
+              <Z>-52</Z>
+              <R00>1</R00>
+              <R01>0</R01>
+              <R02>0</R02>
+              <R10>0</R10>
+              <R11>1</R11>
+              <R12>0</R12>
+              <R20>0</R20>
+              <R21>0</R21>
+              <R22>1</R22>
+            </CoordinateFrame>
+            <bool name="CanCollide">true</bool>
+            <Color3uint8 name="Color3uint8">13904418</Color3uint8>
+            <token name="Material">1088</token>
+            <Vector3 name="size">
+              <X>1.5</X>
+              <Y>1.1000061</Y>
+              <Z>1.5</Z>
+            </Vector3>
+            <token name="TopSurface">0</token>
+            <float name="Transparency">0</float>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="321">
+          <Properties>
+            <string name="Name">NavBeacon_6</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame">
+              <X>38</X>
+              <Y>1.75</Y>
+              <Z>-52</Z>
+              <R00>1</R00>
+              <R01>0</R01>
+              <R02>0</R02>
+              <R10>0</R10>
+              <R11>1</R11>
+              <R12>0</R12>
+              <R20>0</R20>
+              <R21>0</R21>
+              <R22>1</R22>
+            </CoordinateFrame>
+            <bool name="CanCollide">false</bool>
+            <Color3uint8 name="Color3uint8">16731198</Color3uint8>
+            <token name="Material">288</token>
+            <Vector3 name="size">
+              <X>0.44999695</X>
+              <Y>0.55000305</Y>
+              <Z>0.44999695</Z>
+            </Vector3>
+            <token name="TopSurface">0</token>
+            <float name="Transparency">0</float>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="322">
+          <Properties>
+            <string name="Name">SeaBird_1</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame">
+              <X>-26</X>
+              <Y>29</Y>
+              <Z>-2</Z>
+              <R00>1</R00>
+              <R01>0</R01>
+              <R02>0</R02>
+              <R10>0</R10>
+              <R11>1</R11>
+              <R12>0</R12>
+              <R20>0</R20>
+              <R21>0</R21>
+              <R22>1</R22>
+            </CoordinateFrame>
+            <bool name="CanCollide">false</bool>
+            <Color3uint8 name="Color3uint8">15791350</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size">
+              <X>1.800003</X>
+              <Y>0.13999939</Y>
+              <Z>0.55000305</Z>
+            </Vector3>
+            <token name="TopSurface">0</token>
+            <float name="Transparency">0</float>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="323">
+          <Properties>
+            <string name="Name">SeaBird_2</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame">
+              <X>-22</X>
+              <Y>34</Y>
+              <Z>6</Z>
+              <R00>1</R00>
+              <R01>0</R01>
+              <R02>0</R02>
+              <R10>0</R10>
+              <R11>1</R11>
+              <R12>0</R12>
+              <R20>0</R20>
+              <R21>0</R21>
+              <R22>1</R22>
+            </CoordinateFrame>
+            <bool name="CanCollide">false</bool>
+            <Color3uint8 name="Color3uint8">15791350</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size">
+              <X>1.800003</X>
+              <Y>0.13999939</Y>
+              <Z>0.55000305</Z>
+            </Vector3>
+            <token name="TopSurface">0</token>
+            <float name="Transparency">0</float>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="324">
+          <Properties>
+            <string name="Name">SeaBird_3</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame">
+              <X>-18</X>
+              <Y>39</Y>
+              <Z>14</Z>
+              <R00>1</R00>
+              <R01>0</R01>
+              <R02>0</R02>
+              <R10>0</R10>
+              <R11>1</R11>
+              <R12>0</R12>
+              <R20>0</R20>
+              <R21>0</R21>
+              <R22>1</R22>
+            </CoordinateFrame>
+            <bool name="CanCollide">false</bool>
+            <Color3uint8 name="Color3uint8">15791350</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size">
+              <X>1.800003</X>
+              <Y>0.13999939</Y>
+              <Z>0.55000305</Z>
+            </Vector3>
+            <token name="TopSurface">0</token>
+            <float name="Transparency">0</float>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="325">
+          <Properties>
+            <string name="Name">SeaBird_4</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame">
+              <X>-14</X>
+              <Y>24</Y>
+              <Z>22</Z>
+              <R00>1</R00>
+              <R01>0</R01>
+              <R02>0</R02>
+              <R10>0</R10>
+              <R11>1</R11>
+              <R12>0</R12>
+              <R20>0</R20>
+              <R21>0</R21>
+              <R22>1</R22>
+            </CoordinateFrame>
+            <bool name="CanCollide">false</bool>
+            <Color3uint8 name="Color3uint8">15791350</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size">
+              <X>1.800003</X>
+              <Y>0.13999939</Y>
+              <Z>0.55000305</Z>
+            </Vector3>
+            <token name="TopSurface">0</token>
+            <float name="Transparency">0</float>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="326">
+          <Properties>
+            <string name="Name">SeaBird_5</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame">
+              <X>-10</X>
+              <Y>29</Y>
+              <Z>-10</Z>
+              <R00>1</R00>
+              <R01>0</R01>
+              <R02>0</R02>
+              <R10>0</R10>
+              <R11>1</R11>
+              <R12>0</R12>
+              <R20>0</R20>
+              <R21>0</R21>
+              <R22>1</R22>
+            </CoordinateFrame>
+            <bool name="CanCollide">false</bool>
+            <Color3uint8 name="Color3uint8">15791350</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size">
+              <X>1.800003</X>
+              <Y>0.13999939</Y>
+              <Z>0.55000305</Z>
+            </Vector3>
+            <token name="TopSurface">0</token>
+            <float name="Transparency">0</float>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="327">
+          <Properties>
+            <string name="Name">SeaBird_6</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame">
+              <X>-6</X>
+              <Y>34</Y>
+              <Z>-2</Z>
+              <R00>1</R00>
+              <R01>0</R01>
+              <R02>0</R02>
+              <R10>0</R10>
+              <R11>1</R11>
+              <R12>0</R12>
+              <R20>0</R20>
+              <R21>0</R21>
+              <R22>1</R22>
+            </CoordinateFrame>
+            <bool name="CanCollide">false</bool>
+            <Color3uint8 name="Color3uint8">15791350</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size">
+              <X>1.800003</X>
+              <Y>0.13999939</Y>
+              <Z>0.55000305</Z>
+            </Vector3>
+            <token name="TopSurface">0</token>
+            <float name="Transparency">0</float>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="328">
+          <Properties>
+            <string name="Name">SeaBird_7</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame">
+              <X>-2</X>
+              <Y>39</Y>
+              <Z>6</Z>
+              <R00>1</R00>
+              <R01>0</R01>
+              <R02>0</R02>
+              <R10>0</R10>
+              <R11>1</R11>
+              <R12>0</R12>
+              <R20>0</R20>
+              <R21>0</R21>
+              <R22>1</R22>
+            </CoordinateFrame>
+            <bool name="CanCollide">false</bool>
+            <Color3uint8 name="Color3uint8">15791350</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size">
+              <X>1.800003</X>
+              <Y>0.13999939</Y>
+              <Z>0.55000305</Z>
+            </Vector3>
+            <token name="TopSurface">0</token>
+            <float name="Transparency">0</float>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="329">
+          <Properties>
+            <string name="Name">SeaBird_8</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame">
+              <X>2</X>
+              <Y>24</Y>
+              <Z>14</Z>
+              <R00>1</R00>
+              <R01>0</R01>
+              <R02>0</R02>
+              <R10>0</R10>
+              <R11>1</R11>
+              <R12>0</R12>
+              <R20>0</R20>
+              <R21>0</R21>
+              <R22>1</R22>
+            </CoordinateFrame>
+            <bool name="CanCollide">false</bool>
+            <Color3uint8 name="Color3uint8">15791350</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size">
+              <X>1.800003</X>
+              <Y>0.13999939</Y>
+              <Z>0.55000305</Z>
+            </Vector3>
+            <token name="TopSurface">0</token>
+            <float name="Transparency">0</float>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="330">
+          <Properties>
+            <string name="Name">SeaBird_9</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame">
+              <X>6</X>
+              <Y>29</Y>
+              <Z>22</Z>
+              <R00>1</R00>
+              <R01>0</R01>
+              <R02>0</R02>
+              <R10>0</R10>
+              <R11>1</R11>
+              <R12>0</R12>
+              <R20>0</R20>
+              <R21>0</R21>
+              <R22>1</R22>
+            </CoordinateFrame>
+            <bool name="CanCollide">false</bool>
+            <Color3uint8 name="Color3uint8">15791350</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size">
+              <X>1.800003</X>
+              <Y>0.13999939</Y>
+              <Z>0.55000305</Z>
+            </Vector3>
+            <token name="TopSurface">0</token>
+            <float name="Transparency">0</float>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="331">
+          <Properties>
+            <string name="Name">SeaBird_10</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame">
+              <X>10</X>
+              <Y>34</Y>
+              <Z>-10</Z>
+              <R00>1</R00>
+              <R01>0</R01>
+              <R02>0</R02>
+              <R10>0</R10>
+              <R11>1</R11>
+              <R12>0</R12>
+              <R20>0</R20>
+              <R21>0</R21>
+              <R22>1</R22>
+            </CoordinateFrame>
+            <bool name="CanCollide">false</bool>
+            <Color3uint8 name="Color3uint8">15791350</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size">
+              <X>1.800003</X>
+              <Y>0.13999939</Y>
+              <Z>0.55000305</Z>
+            </Vector3>
+            <token name="TopSurface">0</token>
+            <float name="Transparency">0</float>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="332">
+          <Properties>
+            <string name="Name">SeaBird_11</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame">
+              <X>14</X>
+              <Y>39</Y>
+              <Z>-2</Z>
+              <R00>1</R00>
+              <R01>0</R01>
+              <R02>0</R02>
+              <R10>0</R10>
+              <R11>1</R11>
+              <R12>0</R12>
+              <R20>0</R20>
+              <R21>0</R21>
+              <R22>1</R22>
+            </CoordinateFrame>
+            <bool name="CanCollide">false</bool>
+            <Color3uint8 name="Color3uint8">15791350</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size">
+              <X>1.800003</X>
+              <Y>0.13999939</Y>
+              <Z>0.55000305</Z>
+            </Vector3>
+            <token name="TopSurface">0</token>
+            <float name="Transparency">0</float>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="333">
+          <Properties>
+            <string name="Name">SeaBird_12</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame">
+              <X>18</X>
+              <Y>24</Y>
+              <Z>6</Z>
+              <R00>1</R00>
+              <R01>0</R01>
+              <R02>0</R02>
+              <R10>0</R10>
+              <R11>1</R11>
+              <R12>0</R12>
+              <R20>0</R20>
+              <R21>0</R21>
+              <R22>1</R22>
+            </CoordinateFrame>
+            <bool name="CanCollide">false</bool>
+            <Color3uint8 name="Color3uint8">15791350</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size">
+              <X>1.800003</X>
+              <Y>0.13999939</Y>
+              <Z>0.55000305</Z>
+            </Vector3>
+            <token name="TopSurface">0</token>
+            <float name="Transparency">0</float>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="334">
+          <Properties>
+            <string name="Name">SeaBird_13</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame">
+              <X>22</X>
+              <Y>29</Y>
+              <Z>14</Z>
+              <R00>1</R00>
+              <R01>0</R01>
+              <R02>0</R02>
+              <R10>0</R10>
+              <R11>1</R11>
+              <R12>0</R12>
+              <R20>0</R20>
+              <R21>0</R21>
+              <R22>1</R22>
+            </CoordinateFrame>
+            <bool name="CanCollide">false</bool>
+            <Color3uint8 name="Color3uint8">15791350</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size">
+              <X>1.800003</X>
+              <Y>0.13999939</Y>
+              <Z>0.55000305</Z>
+            </Vector3>
+            <token name="TopSurface">0</token>
+            <float name="Transparency">0</float>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="335">
+          <Properties>
+            <string name="Name">SeaBird_14</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame">
+              <X>26</X>
+              <Y>34</Y>
+              <Z>22</Z>
+              <R00>1</R00>
+              <R01>0</R01>
+              <R02>0</R02>
+              <R10>0</R10>
+              <R11>1</R11>
+              <R12>0</R12>
+              <R20>0</R20>
+              <R21>0</R21>
+              <R22>1</R22>
+            </CoordinateFrame>
+            <bool name="CanCollide">false</bool>
+            <Color3uint8 name="Color3uint8">15791350</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size">
+              <X>1.800003</X>
+              <Y>0.13999939</Y>
+              <Z>0.55000305</Z>
+            </Vector3>
+            <token name="TopSurface">0</token>
+            <float name="Transparency">0</float>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="336">
+          <Properties>
+            <string name="Name">SeaBird_15</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame">
+              <X>30</X>
+              <Y>39</Y>
+              <Z>-10</Z>
+              <R00>1</R00>
+              <R01>0</R01>
+              <R02>0</R02>
+              <R10>0</R10>
+              <R11>1</R11>
+              <R12>0</R12>
+              <R20>0</R20>
+              <R21>0</R21>
+              <R22>1</R22>
+            </CoordinateFrame>
+            <bool name="CanCollide">false</bool>
+            <Color3uint8 name="Color3uint8">15791350</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size">
+              <X>1.800003</X>
+              <Y>0.13999939</Y>
+              <Z>0.55000305</Z>
+            </Vector3>
+            <token name="TopSurface">0</token>
+            <float name="Transparency">0</float>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="337">
+          <Properties>
+            <string name="Name">SeaBird_16</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame">
+              <X>34</X>
+              <Y>24</Y>
+              <Z>-2</Z>
+              <R00>1</R00>
+              <R01>0</R01>
+              <R02>0</R02>
+              <R10>0</R10>
+              <R11>1</R11>
+              <R12>0</R12>
+              <R20>0</R20>
+              <R21>0</R21>
+              <R22>1</R22>
+            </CoordinateFrame>
+            <bool name="CanCollide">false</bool>
+            <Color3uint8 name="Color3uint8">15791350</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size">
+              <X>1.800003</X>
+              <Y>0.13999939</Y>
+              <Z>0.55000305</Z>
+            </Vector3>
+            <token name="TopSurface">0</token>
+            <float name="Transparency">0</float>
+          </Properties>
+        </Item>
+      </Item>
     </Item>
   </Item>
-  <Item class="Lighting" referent="295">
+  <Item class="Lighting" referent="338">
     <Properties>
       <string name="Name">Lighting</string>
       <Color3 name="Ambient">
@@ -8748,7 +10055,7 @@
         <B>0.74509805</B>
       </Color3>
     </Properties>
-    <Item class="Atmosphere" referent="296">
+    <Item class="Atmosphere" referent="339">
       <Properties>
         <string name="Name">Atmosphere</string>
         <Color3 name="Color">
@@ -8766,19 +10073,19 @@
       </Properties>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="297">
+  <Item class="StarterPlayer" referent="340">
     <Properties>
       <string name="Name">StarterPlayer</string>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="298">
+    <Item class="StarterPlayerScripts" referent="341">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="299">
+      <Item class="Folder" referent="342">
         <Properties>
           <string name="Name">HaLongOverhaul070</string>
         </Properties>
-        <Item class="ModuleScript" referent="300">
+        <Item class="ModuleScript" referent="343">
           <Properties>
             <string name="Name">HaLongBathymetry</string>
             <string name="Source"><![CDATA[--!strict
@@ -8971,7 +10278,7 @@ return HaLongBathymetry
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="301">
+        <Item class="ModuleScript" referent="344">
           <Properties>
             <string name="Name">HaLongOceanEngine</string>
             <string name="Source"><![CDATA[--!strict
@@ -9440,7 +10747,7 @@ return HaLongOceanEngine
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="302">
+        <Item class="ModuleScript" referent="345">
           <Properties>
             <string name="Name">HaLongDropFXBridge</string>
             <string name="Source"><![CDATA[--!strict
@@ -9642,7 +10949,7 @@ return HaLongDropFXBridge
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="303">
+        <Item class="ModuleScript" referent="346">
           <Properties>
             <string name="Name">HaLongLivingBay</string>
             <string name="Source"><![CDATA[--!strict
@@ -10168,7 +11475,7 @@ return HaLongLivingBay
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="304">
+        <Item class="ModuleScript" referent="347">
           <Properties>
             <string name="Name">HaLongLighting070</string>
             <string name="Source"><![CDATA[--!strict
@@ -10323,7 +11630,7 @@ return HaLongLighting070
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="305">
+        <Item class="ModuleScript" referent="348">
           <Properties>
             <string name="Name">HaLongBayOverhaul070</string>
             <string name="Source"><![CDATA[--!strict
@@ -10470,7 +11777,7 @@ return HaLongBayOverhaul070
           </Properties>
         </Item>
       </Item>
-      <Item class="LocalScript" referent="306">
+      <Item class="LocalScript" referent="349">
         <Properties>
           <string name="Name">HaLongOverhaul_StudioQA_HUD</string>
           <string name="Source"><![CDATA[local Players = game:GetService("Players")
@@ -10484,13 +11791,18 @@ local tiers = { "Lite", "Balanced", "Cinema" }
 local tierIdx = 3
 local camIdx = 1
 local CAM_BOOKMARKS = {
-	{ "01 Aerial",      Vector3.new( 75, 72, 108), Vector3.new(  0,  8, -38) },
-	{ "02 SeaLevel",    Vector3.new( 16,  4,  42), Vector3.new( -4, 12, -18) },
-	{ "03 KarstBase",   Vector3.new( 26,  5,  12), Vector3.new( 52,  7,  -8) },
-	{ "04 Village",     Vector3.new( -6,  9,  34), Vector3.new(-28,  2,  14) },
-	{ "05 CruiseShip",  Vector3.new( 48,  6,  28), Vector3.new( 26,  4,   8) },
-	{ "06 RobotWater",  Vector3.new(-18,  8,  28), Vector3.new(  0, 10,   6) },
-	{ "07 KaijuAbyss",  Vector3.new( 24,  7, -18), Vector3.new(  0, 11, -56) },
+	{ "01 Aerial",         Vector3.new( 82, 76, 118), Vector3.new(  0,  8, -48) },
+	{ "02 SeaLevel",       Vector3.new( 12,  4,  52), Vector3.new( -2, 14, -32) },
+	{ "03 KarstBase",      Vector3.new( 18,  8,  28), Vector3.new( 62, 14, -12) },
+	{ "04 Village",        Vector3.new( -6,  9,  34), Vector3.new(-28,  2,  14) },
+	{ "05 CruiseShip",     Vector3.new(  8,  7,  32), Vector3.new( 28,  4,   8) },
+	{ "06 RobotWater",     Vector3.new(-24, 10,  36), Vector3.new(  0, 11,   6) },
+	{ "07 RobotMoving",    Vector3.new( 26, 11,  30), Vector3.new(  0, 11,   6) },
+	{ "08 KaijuBreach",    Vector3.new(-20,  8, -12), Vector3.new(  0, 10, -56) },
+	{ "09 HelicopterDrop", Vector3.new( 28, 11,  36), Vector3.new(  0, 11,   6) },
+	{ "10 ShipWaves",      Vector3.new( 10,  6,  34), Vector3.new( 26,  5,   6) },
+	{ "11 PostBattle",     Vector3.new(-26, 14,  42), Vector3.new(  6,  9, -16) },
+	{ "12 LiteVsCinema",   Vector3.new( 18, 11,  42), Vector3.new(  0, 11, -14) },
 }
 
 local player = Players.LocalPlayer
@@ -10594,11 +11906,37 @@ if player then
 	end)
 
 	local emaDt = 1 / 60
+	local animRoot = workspace:FindFirstChild("HaLongBay_Overhaul070")
+	local animProps = if animRoot then animRoot:FindFirstChild("04_AnimatedBayProps") else nil
+	local birds: { BasePart } = {}
+	local beacons: { BasePart } = {}
+	if animProps then
+		for _, ch in ipairs(animProps:GetChildren()) do
+			if ch:IsA("BasePart") then
+				if string.sub(ch.Name, 1, 8) == "SeaBird_" then table.insert(birds, ch)
+				elseif string.sub(ch.Name, 1, 10) == "NavBeacon_" then table.insert(beacons, ch) end
+			end
+		end
+	end
 	RunService.RenderStepped:Connect(function(dt)
 		emaDt = emaDt * 0.9 + dt * 0.1
 		local cam = workspace.CurrentCamera
 		if cam then sys:setCameraPosition(cam.CFrame.Position) end
 		sys:step(dt)
+		-- Animate circling seabirds & pulsing navigation beacons (0 Instance.new!)
+		local tm = sys.simTime
+		for i, bPart in ipairs(birds) do
+			local ang = tm * (0.35 + (i % 3) * 0.1) + i * 0.42
+			local r = 32 + (i % 5) * 14
+			local cx = if i % 2 == 0 then -28 else 28
+			local px, pz = cx + math.cos(ang) * r, -14 + math.sin(ang) * r
+			local py = 24 + (i % 4) * 5 + math.sin(tm * 2.2 + i) * 1.4
+			bPart.CFrame = CFrame.new(px, py, pz) * CFrame.Angles(0, -ang, math.sin(tm * 6 + i) * 0.25)
+		end
+		local pulse = 0.5 + 0.5 * math.sin(tm * 3.8)
+		for i, bc in ipairs(beacons) do
+			bc.Transparency = if (i % 2 == 0 and pulse > 0.45) or (i % 2 == 1 and pulse <= 0.45) then 0.05 else 0.72
+		end
 		local t = sys:getTelemetry()
 		statsLbl.Text = string.format(
 			"Studio FPS: %.1f (%.2f ms)\nTier: %s | Light: %s\nOcean Step: %.3f ms (Peak %.3f)\nWaves: %d | Foam: %d (Culled %d)\nVessels Rocked: %d | Sleeping: %d\nCivilians Evac/Safe: %d/%d | Drop: %s",

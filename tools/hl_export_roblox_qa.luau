@@ -106,10 +106,10 @@ local ROCK_WET  = C3(36, 46, 42)
 
 local function buildKarstTower(parent: any, id: string, cx: number, cz: number, rx: number, rz: number, h: number, tiltX: number, tiltZ: number, seed: number)
 	local mf = rb.Instance.new("Model"); mf.Name = id; mf.Parent = parent
-	-- Shallow shoal seabed apron (10-20% robot height = -4.0u) + turquoise shallow water tint + shoreline foam!
+	-- Multi-layered barnacle & tidal collar + shore foam + asymmetric karst strata
 	addPart(mf, "ShoalShelf", V3(rx * 2.5, 2.0, rz * 2.5), CF(cx, -5.0, cz), C3(54, 108, 96), Mat.Sand, nil, 0, true)
 	addPart(mf, "ShoreFoam",  V3(0.18, rx * 2.15, rz * 2.15), CF(cx, 0.08, cz) * ANG(0, 0, math.pi / 2), C3(226, 244, 246), Mat.SmoothPlastic, Shape.Cylinder, 0.42, false)
-	-- Undercut wet dark tidal notch base (narrower at waterline!)
+	addPart(mf, "BarnacleRim", V3(rx * 1.56, 1.2, rz * 1.56), CF(cx, 0.45, cz), C3(148, 144, 132), Mat.Cobblestone)
 	addPart(mf, "TidalNotch", V3(rx * 1.48, 4.2, rz * 1.48), CF(cx, 1.4, cz), ROCK_WET, Mat.Basalt)
 	-- Overhanging lower cliff & stratified upper limestone blocks (asymmetric rotated rock slabs!)
 	addPart(mf, "CliffLower", V3(rx * 1.88, h * 0.48, rz * 1.82), CF(cx + tiltX * 4, 3.2 + h * 0.24, cz + tiltZ * 4) * ANG(tiltZ * 0.08, seed * 0.4, tiltX * 0.08), ROCK_DARK, Mat.Rock)
@@ -190,6 +190,16 @@ addPart(bayFolder, "TitanProxy_CoreVisor", V3(3.2, 2.4, 6.6), CF(0, 11.8, 6), C3
 addPart(bayFolder, "KaijuBreach_Body", V3(12, 16, 18), CF(0, 6, -56), C3(24, 34, 42), Mat.Basalt, Shape.Ball)
 addPart(bayFolder, "KaijuBreach_GlowCrest", V3(1.6, 5.2, 14), CF(0, 14.5, -56), C3(28, 224, 255), Mat.Neon)
 
+-- Blinking Channel Buoys + Live Animated Seabird Flock Folder
+local animFolder = rb.Instance.new("Folder"); animFolder.Name = "04_AnimatedBayProps"; animFolder.Parent = root
+for i, bp in ipairs({ { -18, 32 }, { 18, 30 }, { -22, -22 }, { 24, -26 }, { -36, -48 }, { 38, -52 } }) do
+	addPart(animFolder, "NavBuoyBody_" .. i, V3(1.5, 1.1, 1.5), CF(bp[1], 0.4, bp[2]), if i % 2 == 0 then C3(212, 42, 34) else C3(32, 168, 96), Mat.Metal)
+	addPart(animFolder, "NavBeacon_" .. i, V3(0.45, 0.55, 0.45), CF(bp[1], 1.75, bp[2]), if i % 2 == 0 then C3(255, 76, 62) else C3(64, 255, 148), Mat.Neon, nil, 0, false)
+end
+for i = 1, 16 do
+	addPart(animFolder, "SeaBird_" .. i, V3(1.8, 0.14, 0.55), CF(-30 + i * 4, 24 + (i % 4) * 5, -10 + (i % 5) * 8), C3(240, 244, 246), Mat.SmoothPlastic, nil, 0, false)
+end
+
 -- Studio Spawn Deck overlooking the bay
 local sp = rb.Instance.new("SpawnLocation")
 sp.Name = "HaLong_QA_Spawn"
@@ -215,13 +225,18 @@ local tiers = { "Lite", "Balanced", "Cinema" }
 local tierIdx = 3
 local camIdx = 1
 local CAM_BOOKMARKS = {
-	{ "01 Aerial",      Vector3.new( 75, 72, 108), Vector3.new(  0,  8, -38) },
-	{ "02 SeaLevel",    Vector3.new( 16,  4,  42), Vector3.new( -4, 12, -18) },
-	{ "03 KarstBase",   Vector3.new( 26,  5,  12), Vector3.new( 52,  7,  -8) },
-	{ "04 Village",     Vector3.new( -6,  9,  34), Vector3.new(-28,  2,  14) },
-	{ "05 CruiseShip",  Vector3.new( 48,  6,  28), Vector3.new( 26,  4,   8) },
-	{ "06 RobotWater",  Vector3.new(-18,  8,  28), Vector3.new(  0, 10,   6) },
-	{ "07 KaijuAbyss",  Vector3.new( 24,  7, -18), Vector3.new(  0, 11, -56) },
+	{ "01 Aerial",         Vector3.new( 82, 76, 118), Vector3.new(  0,  8, -48) },
+	{ "02 SeaLevel",       Vector3.new( 12,  4,  52), Vector3.new( -2, 14, -32) },
+	{ "03 KarstBase",      Vector3.new( 18,  8,  28), Vector3.new( 62, 14, -12) },
+	{ "04 Village",        Vector3.new( -6,  9,  34), Vector3.new(-28,  2,  14) },
+	{ "05 CruiseShip",     Vector3.new(  8,  7,  32), Vector3.new( 28,  4,   8) },
+	{ "06 RobotWater",     Vector3.new(-24, 10,  36), Vector3.new(  0, 11,   6) },
+	{ "07 RobotMoving",    Vector3.new( 26, 11,  30), Vector3.new(  0, 11,   6) },
+	{ "08 KaijuBreach",    Vector3.new(-20,  8, -12), Vector3.new(  0, 10, -56) },
+	{ "09 HelicopterDrop", Vector3.new( 28, 11,  36), Vector3.new(  0, 11,   6) },
+	{ "10 ShipWaves",      Vector3.new( 10,  6,  34), Vector3.new( 26,  5,   6) },
+	{ "11 PostBattle",     Vector3.new(-26, 14,  42), Vector3.new(  6,  9, -16) },
+	{ "12 LiteVsCinema",   Vector3.new( 18, 11,  42), Vector3.new(  0, 11, -14) },
 }
 
 local player = Players.LocalPlayer
@@ -325,11 +340,37 @@ if player then
 	end)
 
 	local emaDt = 1 / 60
+	local animRoot = workspace:FindFirstChild("HaLongBay_Overhaul070")
+	local animProps = if animRoot then animRoot:FindFirstChild("04_AnimatedBayProps") else nil
+	local birds: { BasePart } = {}
+	local beacons: { BasePart } = {}
+	if animProps then
+		for _, ch in ipairs(animProps:GetChildren()) do
+			if ch:IsA("BasePart") then
+				if string.sub(ch.Name, 1, 8) == "SeaBird_" then table.insert(birds, ch)
+				elseif string.sub(ch.Name, 1, 10) == "NavBeacon_" then table.insert(beacons, ch) end
+			end
+		end
+	end
 	RunService.RenderStepped:Connect(function(dt)
 		emaDt = emaDt * 0.9 + dt * 0.1
 		local cam = workspace.CurrentCamera
 		if cam then sys:setCameraPosition(cam.CFrame.Position) end
 		sys:step(dt)
+		-- Animate circling seabirds & pulsing navigation beacons (0 Instance.new!)
+		local tm = sys.simTime
+		for i, bPart in ipairs(birds) do
+			local ang = tm * (0.35 + (i % 3) * 0.1) + i * 0.42
+			local r = 32 + (i % 5) * 14
+			local cx = if i % 2 == 0 then -28 else 28
+			local px, pz = cx + math.cos(ang) * r, -14 + math.sin(ang) * r
+			local py = 24 + (i % 4) * 5 + math.sin(tm * 2.2 + i) * 1.4
+			bPart.CFrame = CFrame.new(px, py, pz) * CFrame.Angles(0, -ang, math.sin(tm * 6 + i) * 0.25)
+		end
+		local pulse = 0.5 + 0.5 * math.sin(tm * 3.8)
+		for i, bc in ipairs(beacons) do
+			bc.Transparency = if (i % 2 == 0 and pulse > 0.45) or (i % 2 == 1 and pulse <= 0.45) then 0.05 else 0.72
+		end
 		local t = sys:getTelemetry()
 		statsLbl.Text = string.format(
 			"Studio FPS: %.1f (%.2f ms)\nTier: %s | Light: %s\nOcean Step: %.3f ms (Peak %.3f)\nWaves: %d | Foam: %d (Culled %d)\nVessels Rocked: %d | Sleeping: %d\nCivilians Evac/Safe: %d/%d | Drop: %s",
