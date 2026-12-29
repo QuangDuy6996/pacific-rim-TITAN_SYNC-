@@ -27,6 +27,13 @@ function P.keep()
     if kept or not data() then return end
     kept = P.new(Instance.new("Folder"), P.fight)
 end
+-- In the bay there is no foe, and the pilots who are joined there in close-up need the room.
+function P.let()
+    if kept then
+        kept:Destroy()
+        kept = nil
+    end
+end
 
 local LIMBS = { { "Arm", "Fore", 0.115 }, { "Fore", "Hand", 0.092 }, { "Leg", "Shin", 0.16 }, { "Shin", "Foot", 0.125 } }
 -- where: a folder; opt: { unit, paint, level, small, shadow }

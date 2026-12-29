@@ -1,5 +1,5 @@
 --!strict
--- Live Hangar V4: the bay a machine stands in between two missions. Local frame: the machine stands at the middle and looks along -Z at the gate.
+-- Live Hangar V5: the bay a machine stands in between two missions. Local frame: the machine stands at the middle and looks along -Z at the gate.
 -- Everything is parts of the engine, built once. What can move has a name in self.move and is placed by HangarLive; the rest never costs a frame.
 local V, F, A, C3 = Vector3.new, CFrame.new, CFrame.Angles, Color3.fromRGB
 local M = Enum.Material
@@ -60,6 +60,8 @@ function S.new(parent: Instance): any
         return p
     end
 
+    self.make = { put = put, box = box, bar = bar, lamp = lamp } -- for what stands in here: HangarGantry, HangarDress
+
     -- ---- floor: slabs of different age, the turntable, trenches with grating, painted lanes that traffic has worn ----------------------------------
     local r = Random.new(7)
     for ix = -2, 2 do
@@ -68,7 +70,7 @@ function S.new(parent: Instance): any
             box(ix * 27, -1.5, iz * 27 + 2, 26.8, 3, 26.8, C3(g, g + 2, g + 3), M.Concrete)
         end
     end
-    put("Part", V(0.5, 25, 25), F(0, -0.12, 0) * A(0, 0, math.pi / 2), C3(64, 68, 71), M.DiamondPlate, Enum.PartType.Cylinder)
+    put("Part", V(0.5, 25, 25), F(0, -0.12, 0) * A(0, 0, math.pi / 2), C3(50, 53, 57), M.Metal, Enum.PartType.Cylinder)
     put("Part", V(0.4, 27, 27), F(0, -0.14, 0) * A(0, 0, math.pi / 2), YELLOW:Lerp(DARK, 0.45), M.Metal, Enum.PartType.Cylinder)
     for _, x in { -14.6, 14.6 } do
         box(x, 0.02, 0, 1.6, 0.06, 118, BLACK, M.DiamondPlate) -- cable trench
@@ -118,7 +120,7 @@ function S.new(parent: Instance): any
         for k = 0, 2 do bar(V(s * (54.1 + k * 0.5), 28.3, -60), V(s * (54.1 + k * 0.5), 28.3, 60), 0.28, if k == 1 then C3(30, 30, 32) else C3(120, 72, 28), M.SmoothPlastic, true) end
         -- galleries: decks, posts, two rails, stairs between them
         for g, y in { 13, 24.5 } do
-            box(s * 48, y, 6, 9, 0.5, 92, C3(66, 70, 73), M.DiamondPlate)
+            box(s * 48, y, 6, 9, 0.5, 92, C3(32, 34, 37), M.Metal)
             box(s * 43.6, y - 0.5, 6, 0.5, 1.2, 92, YELLOW:Lerp(RUST, 0.3))
             for i = -5, 5 do
                 box(s * 43.6, y + 1.0, 6 + i * 9, 0.14, 1.6, 0.14, YELLOW)
@@ -201,7 +203,7 @@ function S.new(parent: Instance): any
     box(0, 30, 11.6, 24, 1.0, 1.4, DARK)
 
     -- ---- things people left standing: carts, crates, drums, reels, generators ------------------------------------------------------------------------
-    for i, p in { { -30, -20 }, { -27, 6 }, { 29, -8 }, { 31, 18 }, { -33, 26 }, { 26, 30 } } do
+    for i, p in { { -30, -24 }, { 33, -12 }, { 37, 14 }, { -38, 8 } } do
         local x, z = p[1], p[2]
         local t = A(0, i * 1.1, 0)
         put("Part", V(2.6, 0.2, 1.3), F(x, 1.0, z) * t, C3(150, 40, 32), M.Metal)
@@ -211,10 +213,10 @@ function S.new(parent: Instance): any
         for k = 0, 2 do put("Part", V(1.5, 0.95, 0.95), F(x - 3 + k * 1.05, 0.75, z + 3) * A(0, 0, math.pi / 2), if (k + i) % 3 == 0 then C3(150, 60, 30) else C3(44, 72, 92), M.Metal, Enum.PartType.Cylinder) end
     end
     for _, s in { -1, 1 } do -- power units beside the feet
-        box(s * 20, 1.5, 3, 4.6, 3, 7, C3(84, 92, 82))
-        box(s * 17.6, 1.7, 3, 0.2, 1.8, 5.4, BLACK)
-        for k = 0, 3 do box(s * 17.55, 2.3, 1 + k * 1.2, 0.12, 0.3, 0.5, if k == 0 then C3(255, 80, 50) else C3(80, 230, 140), M.Neon) end
-        put("Part", V(0.8, 2.6, 2.6), F(s * 20, 4.2, 5) * A(0, 0, math.pi / 2), C3(30, 30, 32), M.SmoothPlastic, Enum.PartType.Cylinder)
+        box(s * 21, 1.5, 15, 4.6, 3, 7, C3(84, 92, 82))
+        box(s * 18.6, 1.7, 15, 0.2, 1.8, 5.4, BLACK)
+        for k = 0, 3 do box(s * 18.55, 2.3, 13 + k * 1.2, 0.12, 0.3, 0.5, if k == 0 then C3(255, 80, 50) else C3(80, 230, 140), M.Neon) end
+        put("Part", V(0.8, 2.6, 2.6), F(s * 21, 3.4, 17) * A(0, 0, math.pi / 2), C3(30, 30, 32), M.SmoothPlastic, Enum.PartType.Cylinder)
     end
 
     -- ---- what moves -------------------------------------------------------------------------------------------------------------------------------------
@@ -264,10 +266,12 @@ function S.new(parent: Instance): any
                 else { { V(0.7, 0.7, 0.9), F(0, 0, 0), DARK }, { V(0.28, 0.28, 1.1), F(0, 0, -0.8), PALE }, { V(0.5, 0.12, 0.12), F(0, 0.42, -0.4), C3(90, 220, 255), M.Neon } })
         end
     end
+    -- the low platform under its feet: it goes down into the floor before the machine walks
+    mover("Plinth", { { V(15, 0.5, 11), F(0, 0.25, -0.4), C3(44, 47, 51), M.Metal }, { V(15.4, 0.34, 0.5), F(0, 0.2, -6.0), YELLOW:Lerp(BLACK, 0.15) }, { V(15.4, 0.34, 0.5), F(0, 0.2, 5.2), YELLOW:Lerp(BLACK, 0.15) }, { V(0.5, 0.34, 11), F(-7.5, 0.2, -0.4), YELLOW:Lerp(BLACK, 0.15) }, { V(0.5, 0.34, 11), F(7.5, 0.2, -0.4), YELLOW:Lerp(BLACK, 0.15) }, { V(0.3, 0.06, 10.8), F(0, 0.5, -0.4), BLACK } })
     mover("Sled", { { V(20, 0.7, 13), F(0, 0.35, 0), DARK, M.DiamondPlate }, { V(20.4, 0.4, 0.8), F(0, 0.4, -6.4), YELLOW }, { V(20.4, 0.4, 0.8), F(0, 0.4, 6.4), YELLOW }, { V(1.2, 0.9, 12), F(-9.6, 0.5, 0), YELLOW:Lerp(RUST, 0.4) }, { V(1.2, 0.9, 12), F(9.6, 0.5, 0), YELLOW:Lerp(RUST, 0.4) } })
     for i = 1, 4 do -- hanging work platforms: a deck, two rails, a tool box, two ropes
         mover("Cradle" .. i, {
-            { V(4.6, 0.22, 1.5), F(0, 0, 0), C3(70, 74, 77), M.DiamondPlate }, { V(4.6, 0.12, 0.12), F(0, 1.05, 0.72), YELLOW }, { V(4.6, 0.1, 0.1), F(0, 0.6, 0.72), YELLOW }, { V(4.6, 0.12, 0.12), F(0, 0.6, -0.72), YELLOW },
+            { V(4.6, 0.22, 1.5), F(0, 0, 0), C3(32, 34, 37), M.Metal }, { V(4.6, 0.12, 0.12), F(0, 1.05, 0.72), YELLOW }, { V(4.6, 0.1, 0.1), F(0, 0.6, 0.72), YELLOW }, { V(4.6, 0.12, 0.12), F(0, 0.6, -0.72), YELLOW },
             { V(0.12, 1.1, 1.5), F(2.25, 0.55, 0), YELLOW }, { V(0.12, 1.1, 1.5), F(-2.25, 0.55, 0), YELLOW }, { V(0.7, 0.45, 0.45), F(1.6, 0.34, 0.4), C3(150, 40, 32) }, { V(4.9, 0.3, 0.3), F(0, 1.35, 0), DARK },
         })
         for k = 1, 2 do mover(`Rope{i}{k}`, { { V(1, 0.09, 0.09), F(0, 0, 0), C3(26, 26, 28), M.Metal, Enum.PartType.Cylinder } }) end
@@ -329,9 +333,11 @@ function S.new(parent: Instance): any
         e.Parent = p
         return p, e
     end
-    for i = 1, 8 do
+    for i = 1, 14 do
+        if i <= 8 then
         local p, e = jet("rbxasset://textures/particles/smoke_main.dds", C3(196, 206, 212), 0.8, 5, 1.7, 9, 14, 3, 0.15, 0.72)
         self.steam[i] = { part = p, jet = e, off = 0 }
+        end
         local q, f = jet("rbxasset://textures/particles/sparkles_main.dds", C3(255, 208, 130), 0.22, 0.05, 0.75, 15, 34, -42, 1, 0)
         local l = Instance.new("PointLight")
         l.Color, l.Range, l.Brightness, l.Shadows, l.Parent = C3(190, 224, 255), 11, 0, false, q
@@ -417,6 +423,13 @@ function S:spark(i: number, at: CFrame?, on: number)
 end
 function S:puff(i: number, at: CFrame, many: number)
     local s = self.steam[i]
+    s.part.CFrame = self.home * at
+    s.jet:Emit(many)
+end
+-- A handful of sparks at once, where metal meets the floor.
+function S:burst(i: number, at: CFrame, many: number)
+    local s = self.sparks[i]
+    if s.on > 0.02 then return end -- it is burning somewhere else
     s.part.CFrame = self.home * at
     s.jet:Emit(many)
 end

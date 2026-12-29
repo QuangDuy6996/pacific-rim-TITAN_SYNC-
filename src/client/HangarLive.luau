@@ -6,6 +6,7 @@ local Rep = game:GetService("ReplicatedStorage")
 local Titan = Rep:WaitForChild("Titan")
 local Set, Crew, Plan = require(P.HangarSet) :: any, require(P.HangarCrew) :: any, require(P.RepairPlan) :: any
 local Maint, Startup, Prep = require(P.MechMaintenance) :: any, require(P.MechStartup) :: any, require(Titan.PrepPlan) :: any
+local Gantry, People, Release, Dress = require(P.HangarGantry) :: any, require(P.HangarPeople) :: any, require(P.HangarRelease) :: any, require(P.HangarDress) :: any
 local Parts, Cockpit, Pilot = require(Titan.MechParts) :: any, require(P.CockpitSet) :: any, require(P.PilotActor) :: any
 local V, F, A = Vector3.new, CFrame.new, CFrame.Angles
 local L = {}
@@ -27,12 +28,13 @@ function L.new(ctx: any): any
     return self
 end
 
-function L:build()
+-- o: what this device can carry; the number of loose pieces and cables is settled when the bay is built
+function L:build(o: any)
     local set = Set.new(workspace)
     local crew = Crew.new(set.root, set.home)
     self.set, self.crew = set, crew
     local teams = { { "Welder", "Hydraulic" }, { "Reactor", "Electric" }, { "Welder", "Electric" }, { "Loader", "Lead" } }
-    local rest = { { -0.75, 19 }, { 0.8, 16.5 }, { -1.5, 11 }, { 1.5, 22 } }
+    local rest = { { -0.75, 19 }, { 0.8, 16.5 }, { -1.2, 27 }, { 1.2, 25 } } -- the last two above the towers
     for i = 1, 4 do
         local c = { i = i, rest = rest[i], team = {}, trades = teams[i], pos = V(math.sin(rest[i][1]) * (RING + 3), rest[i][2], -math.cos(rest[i][1]) * (RING + 3)), face = V(0, 0, 1), path = nil :: any, job = nil :: any }
         for k, trade in teams[i] do c.team[k] = crew:add(trade, c.pos, 0, if k == 1 then "Look" else "Tablet") end
@@ -40,38 +42,22 @@ function L:build()
     end
     for i, s in { "L", "R" } do self.arms[i] = { s = s, k = if s == "L" then -1 else 1, tip = V((if s == "L" then -1 else 1) * 13, 9, -13), way = V(0, -0.6, 1), high = 4, job = nil } end
     self.hook = { x = -20, y = 38, z = 20, tx = -20, ty = 38, tz = 20 }
-    -- people with a post, and people on a round. Each stop: where, which way, what, how long
-    self.rounds = {}
-    local function post(trade: string, stops: { any }, speed: number)
-        local s = stops[1]
-        local w = crew:add(trade, s[1], s[2], s[3])
-        w.face, w.after = s[2], s[3]
-        table.insert(self.rounds, { w = w, stops = stops, i = 1, wait = s[4], speed = speed })
-    end
-    post("Lead", { { V(-4, 0, -17), math.pi, "Tablet", 9 }, { V(4.5, 0, -16), math.pi, "Look", 7 }, { V(-9, 0, -12), math.pi * 1.2, "Point", 5 } }, 1.3)
-    post("Safety", { { V(9, 0, -20), 2.7, "Signal", 8 }, { V(12, 0, -30), 0, "Radio", 6 } }, 1.4)
-    post("Crane", { { V(-44.5, 13.3, -8), -math.pi / 2, "Radio", 14 }, { V(-44.5, 13.3, 8), -math.pi / 2, "Lever", 12 } }, 1.1)
-    post("Reactor", { { V(17, 0, 0.5), -math.pi / 2, "Lever", 9 }, { V(17, 0, 5.5), -math.pi / 2, "Tablet", 8 } }, 1.0)
-    post("Hydraulic", { { V(-6.5, 0, -6.2), math.pi, "Kneel", 11 }, { V(-16.5, 0, 1), math.pi / 2, "Lever", 7 } }, 1.4)
-    post("Electric", { { V(6.8, 0, -6.4), math.pi, "Kneel", 8 }, { V(23, 0, -9), -math.pi / 2, "Type", 8 } }, 1.4)
-    post("Welder", { { V(-27, 0, 3.8), math.pi, "Grind", 13 }, { V(-24, 0, -20), math.pi / 2, "Look", 5 } }, 1.2)
-    post("Loader", { { V(24, 0, -34), 0, "Idle", 2 }, { V(24, 0, 22), math.pi, "Idle", 2 } }, 1.5)
-    self.rounds[#self.rounds].carry = "Carry"
-    post("Loader", { { V(-21, 0, 20), 0, "Idle", 3 }, { V(-13, 0, -14), math.pi * 0.7, "Kneel", 5 } }, 1.2)
-    self.rounds[#self.rounds].carry = "Haul"
-    post("Lead", { { V(44.6, 13.3, -20), math.pi / 2, "Look", 6 }, { V(44.6, 13.3, 26), math.pi / 2, "Tablet", 9 } }, 1.2)
-    post("Hydraulic", { { V(44.6, 24.8, 14), math.pi / 2, "Wrench", 10 }, { V(44.6, 24.8, -14), math.pi / 2, "Look", 6 } }, 1.2)
-    post("Electric", { { V(-44.6, 24.8, 2), -math.pi / 2, "Type", 12 }, { V(-44.6, 24.8, 24), -math.pi / 2, "Radio", 5 } }, 1.2)
-    post("Reactor", { { V(-5, 25.6, 53.2), 0, "Type", 40 } }, 1)
-    post("Lead", { { V(3, 25.6, 53.2), 0, "Look", 14 }, { V(9, 25.6, 53.2), 0, "Tablet", 14 } }, 0.9)
+    self.gantry = Gantry.new(set)
+    Dress.build(set)
+    self.people = People.new(crew, self.gantry, Crew)
+    self.people:rank(self.cradles)
+    self.rel = Release.new(set, if o.lite then 10 elseif o.less then 22 else 40, if o.lite then 2 elseif o.less then 4 else 6)
+    self.rel:clear()
+    self.rise, self.burns = 1, {}
 end
 
 -- ---- entering and leaving: the light of the place belongs to the place ------------------------------------------------------------------------------
 local PRESET = { ClockTime = 2, Brightness = 0, Ambient = Color3.fromRGB(118, 124, 134), OutdoorAmbient = Color3.fromRGB(100, 108, 120), FogColor = Color3.fromRGB(38, 48, 58), FogStart = 40, FogEnd = 260, ExposureCompensation = 0.1, EnvironmentSpecularScale = 0.55, EnvironmentDiffuseScale = 0.25 } :: { [string]: any }
-function L:enter()
+function L:enter(o: any)
     if self.on then return end
-    if not self.set then self:build() end
+    if not self.set then self:build(o) end
     self.on, self.set.root.Parent, self.fresh = true, workspace, true
+    self.crew:wake()
     local light = game:GetService("Lighting") :: any
     self.kept = {}
     for k, v in PRESET do
@@ -96,15 +82,19 @@ end
 function L:leave()
     if not self.on then return end
     self.on, self.set.root.Parent = false, nil
+    self.crew:rest()
     if self.inside then
         self.inside:Destroy()
         self.inside = nil
     end
+    Pilot.keep() -- before the foe takes the room the engine has for meshes
     local light = game:GetService("Lighting") :: any
     for k, v in self.kept do light[k] = v end
     for _, e in self.grade do e.Parent = nil end
     for _, e in self.asleep do e.Parent = light end
     self.actor, self.state, self.shot, self.prepId, self.carry = nil, "Idle", nil, nil, F()
+    self.docked, self.docking, self.mode, self.freed, self.sockets = nil, nil, nil, nil, nil
+    self.rel:clear()
 end
 
 -- ---- helpers of the place ---------------------------------------------------------------------------------------------------------------------------
@@ -135,7 +125,7 @@ end
 function L:way(c: any, goal: Vector3): { Vector3 }
     local list = { c.pos }
     local a, b = angle(c.pos), angle(goal)
-    if math.abs(a) > 1.9 or math.abs(b) > 1.9 then
+    if math.abs(a) > 1.2 or math.abs(b) > 1.2 then -- the towers stand beside the machine
         table.insert(list, V(c.pos.X, HIGH, c.pos.Z))
         table.insert(list, V(goal.X, HIGH, goal.Z))
     else
@@ -154,7 +144,7 @@ function L:send(c: any, goal: Vector3, face: Vector3, long: number)
         sum += (list[i] - list[i - 1]).Magnitude
         marks[i] = sum
     end
-    c.path = { list = list, marks = marks, sum = sum, t = 0, long = math.max(long, sum / 30, 0.3) }
+    c.path = { list = list, marks = marks, sum = sum, t = 0, long = math.max(long, sum / (if self.state == "Repair" then 26 else 12), 0.3) }
 end
 function L:cradle(c: any, dt: number)
     local p = c.path
@@ -199,20 +189,6 @@ end
 -- ---- what goes on all day ---------------------------------------------------------------------------------------------------------------------------
 function L:life(dt: number)
     local set, t = self.set, self.clock
-    for _, r in self.rounds do
-        if not self.crew:busy(r.w) then
-            r.wait -= dt
-            if r.wait <= 0 and #r.stops > 1 and self.state ~= "Prep" then
-                r.i = r.i % #r.stops + 1
-                local s = r.stops[r.i]
-                self.crew:go(r.w, { s[1] }, r.speed, if r.carry then r.carry else s[3], s[2])
-                r.w.after = r.carry or s[3]
-                r.wait = s[4]
-            elseif r.carry and r.w.act == r.carry then
-                r.w.act, r.w.after = r.stops[r.i][3], r.stops[r.i][3]
-            end
-        end
-    end
     -- lifts
     for i, s in { "L", "R" } do
         local u = (t * 0.045 + i * 0.5) % 1
@@ -258,21 +234,181 @@ function L:hold(dt: number)
         return
     end
     local rest = a.loco.rest
+    local lift = 0.5 * self.rise
+    set:put("Plinth", F(0, 0.5 * (self.rise - 1) - 0.03, 0))
     local open = 1 - smooth(self.clamp)
     for i, s in { "L", "R" } do
         local d = if i == 1 then -1 else 1
         local up = rest["UpperArm_" .. s] or rest["Shoulder_" .. s]
         local at = up
-        set:put("Clamp" .. s, F(d * (math.abs(at.X) + 0.4 + open * 3), at.Y + 0.4, at.Z + 3.4 + open * 5) * A(0, d * open * 0.25, 0))
+        set:put("Clamp" .. s, F(d * (math.abs(at.X) + 0.4 + open * 3), at.Y + 0.4 + lift, at.Z + 3.4 + open * 5) * A(0, d * open * 0.25, 0))
         local foot = rest["Foot_" .. s]
-        set:put("FootLock" .. s, F(d * (math.abs(foot.X) + 2.3 + open * 3.4), 0, foot.Z - 0.4))
+        set:put("FootLock" .. s, F(d * (math.abs(foot.X) + 2.3 + open * 3.4), lift, foot.Z - 0.4))
         -- supply lines: held at the back while the machine is fed, else hanging at the tower
         local torso = rest.Torso
         local plug = V(d * 1.6, torso.Y + 1, torso.Z + 3.6)
         local free = V(d * 10.5, 9, 8.2)
         set:hose(i, V(d * 10.2, 30, 9), free:Lerp(plug, smooth(self.link)), 2.2 + 2 * (1 - self.link))
-        set:hose(i + 2, V(d * 17.6, 1.4, 4.5), V(d * (math.abs(foot.X) + 1.4 + (1 - self.link) * 9), 1.0, foot.Z + 1.8), 1.2)
+        set:hose(i + 2, V(d * 18.4, 1.4, 12.6), V(d * (math.abs(foot.X) + 1.4 + (1 - self.link) * 9), 1.0 + lift, foot.Z + 1.8 + (1 - self.link) * 8), 1.2)
     end
+end
+
+-- ---- the towers, the people on them, and what lets go of the machine ----------------------------------------------------------------------------------
+function L:frame(joint: string): CFrame?
+    local a = self.actor
+    local cf = a and a.ready and a.loco.pose[joint]
+    return if cf then self.set.home:Inverse() * cf else nil
+end
+-- Measures the machine that stands there and gives everybody a place on it. A few milliseconds a frame; until then the flaps stay up.
+function L:dock(actor: any, arm: boolean)
+    local token = {}
+    self.docking = token
+    local points = {}
+    for joint, hull in actor.loco.hull do
+        local cf = self:frame(joint)
+        if cf then
+            local mine = table.create(#hull)
+            for i, p in hull do mine[i] = cf * p end
+            points[joint] = mine
+        end
+    end
+    task.spawn(function()
+        local since = os.clock()
+        local places, front = self.gantry:fit(points, function()
+            if os.clock() - since > 0.004 then
+                task.wait()
+                since = os.clock()
+            end
+        end)
+        if self.docking ~= token or self.actor ~= actor or not self.on then return end
+        self.docking, self.docked = nil, actor
+        self.sockets = {}
+        for _, p in places do
+            local cf = self:frame(p.joint)
+            p.off = if cf then cf:PointToObjectSpace(p.at) else p.at
+            if p.half == 1 and p.k > 1 then table.insert(self.sockets, p) end
+        end
+        table.sort(self.sockets, function(a, b) return if a.k ~= b.k then a.k > b.k else a.side < b.side end) -- the highest cables first
+        if self.gantry.open.L < 0.01 then self.gantry:set_(false) end -- first look at it: the flaps are down and everybody is at work
+        self.people:fit(places, self.cradles)
+        if arm then
+            self.front = front
+            self.rel:arm(self:seats(places), function(j) return self:frame(j) end)
+            for _, r in self.rel.ropes do r.fresh = true end
+        end
+        self.wired = if arm then #self.rel.ropes else 0
+    end)
+end
+-- where loose pieces sit: in turn on the front, which everybody sees, and beside the people on the decks
+function L:seats(places: { any }): { any }
+    local list = {}
+    for i = 1, math.max(#places, #self.front) do
+        for _, from in { self.front, places } do
+            local p = from[(i * 5) % math.max(1, #from) + 1]
+            if p then table.insert(list, { at = p.at, out = p.out, joint = p.joint, early = from == self.front }) end
+        end
+    end
+    return list
+end
+-- Seconds of the release: flaps, bridge, towers, cables (first, and one after the other), loose pieces (from, how long).
+local LOOSE = {
+    Full = { fold = 1.5, out = 2.2, roll = 3.3, wire = 1.2, gap = 0.36, bits = 2.7, long = 2.9, fast = 1 },
+    Short = { fold = 0.7, out = 0.5, roll = 1.4, wire = 0.4, gap = 0.16, bits = 1.5, long = 2, fast = 1.6 },
+} :: { [string]: any }
+function L:loose(kind: string, at: number, woke: number): string
+    local g, rel = self.gantry, self.rel
+    local plan = LOOSE[kind]
+    if not plan then -- a rematch: it is already free
+        if not self.freed then
+            self.freed = true
+            g:set_(true)
+            for _, r in self.rel.ropes do r.fresh = true end
+            self.people:reset("clear")
+            rel:clear()
+            self.wired = 0
+        end
+        return "clear"
+    end
+    g.goal.fold = if at > plan.fold then 1 else 0
+    g.goal.out = if at > plan.out then 1 else 0
+    local n = if at > plan.roll then 1 else 0
+    g.goal.L, g.goal.R = n, if at > plan.roll + 0.5 then 1 else 0 -- not like one machine: two crews
+    self.wired = math.clamp(#rel.ropes - math.floor((at - plan.wire) / plan.gap) - 1, 0, #rel.ropes)
+    self.share = math.clamp((at - plan.bits) / plan.long, 0, 1) * 0.8 + math.clamp(woke / 2.6, 0, 1) * 0.3 -- the last ones come off when the shoulders are let go
+    return "clear"
+end
+function L:service(dt: number, fast: number)
+    local set, g, rel = self.set, self.gantry, self.rel
+    local home = set.home
+    local sound = self.ctx.sound and self.ctx.sound()
+    local function say(name: string, at: Vector3, strength: number, size: number?)
+        if sound then sound:play(name, home * at, strength, size) end
+    end
+    local before = g.fold
+    g:step(dt * fast, function(what, at) say(if what == "start" then "TowerGo" else "TowerStop", at, 1, 2) end)
+    if g.fold > before then -- every deck is heard on its own
+        for k, y in g.levels do
+            local when = 0.1 + (7 - k) * 0.077
+            if before < when and g.fold >= when then say("FlapUp", V(if k % 2 == 0 then 9 else -9, y, 1), 0.7, 1.2) end
+        end
+    end
+    local function frame(joint: string): CFrame? return self:frame(joint) end
+    -- cables from the towers to the armour: heavy, and when they are pulled off they swing
+    local wired = self.wired or 0
+    for i = 1, #rel.ropes do
+        local side = if i % 2 == 1 then "L" else "R"
+        local s = if side == "L" then -1 else 1
+        local k = 7 - (i - 1) // 2
+        local a = V(s * (g.inner + 0.05), g.levels[k] - 0.4, g.front + 1.2 + (i % 3) * 0.5) + g:shift(side)
+        local p = self.sockets and self.sockets[i]
+        local cf = p and i <= wired and frame(p.joint)
+        local b = if cf then cf * p.off else nil
+        local r = rel.ropes[i]
+        if b == nil and not r.free and not r.fresh then
+            local at = r.p[r.n]
+            say("WireOff", at, 0.8)
+            set:puff(7 + i % 2, CFrame.lookAt(at, at + V(s, 0.3, -0.4)), 8)
+        end
+        rel:wire(i, a, b, if p then 1.22 else 1.05, dt)
+    end
+    if rel.armed then
+        rel:follow(frame)
+        local feet = {}
+        if self.actor and self.actor.ready then
+            for _, j in { "Foot_L", "Foot_R" } do
+                local cf = frame(j)
+                if cf and cf.Y < 4 then table.insert(feet, cf.Position) end
+            end
+        end
+        rel:step(dt, self.share or 0, feet, function(_, at, speed, heavy)
+            local force = math.clamp(speed / 14, 0.1, 1)
+            say(if heavy > 0.4 then "BitHeavy" else "BitLight", at, force * (0.5 + heavy), 0.4 + heavy)
+            self.spot_ = (self.spot_ or 0) % 6 + 1
+            if speed > 5 and heavy < 0.7 then set:burst(8 + self.spot_, CFrame.lookAt(at, at + V(0, 1, 0.3)), math.floor(3 + 5 * force)) end
+            if heavy > 0.4 and speed > 4 then set:puff(7 + self.spot_ % 2, CFrame.lookAt(at, at + V(0, 1, 0.2)), math.floor(3 + 5 * heavy)) end
+        end)
+    end
+    -- who stands where
+    self.people:step(dt, self.mode or "clear", frame, function(flap)
+        if flap.long <= 0 then return false end
+        for _, c in self.cradles do
+            for _, at in { c.pos, c.goal or c.pos } do
+                if math.abs(at.Y - flap.y) < 1.9 and at.X * flap.s > g.inner - flap.long - 2.4 and math.abs(at.X) < g.inner + 2 and math.abs(at.Z - (flap.zed or flap.z)) < 3 then return true end
+            end
+        end
+        return false
+    end)
+    self.people:burning(self.burns)
+    for i = 9, 14 do
+        local b = self.burns[i - 8]
+        local on = if b then 0.5 + 0.5 * math.sin(self.clock * (1.1 + i * 0.13) + i) else 0 -- a seam, a look, the next seam
+        set:spark(i, if b and on > 0.25 then CFrame.lookAt(b[1], b[1] + b[2] + V(0, 0.3, 0)) else nil, if on > 0.25 then on * (if b and b[3] == "Weld" then 0.8 else 0.5) else 0)
+    end
+end
+-- Is this place inside a tower that stands at the machine?
+function L:caged(p: Vector3): boolean
+    local g = self.gantry
+    return g.open.L < 0.6 and math.abs(p.X) > g.inner - g.reach and math.abs(p.X) < g.outer + 0.8 and p.Z > g.front - 0.8 and p.Z < g.back + 0.8 and p.Y < 29.5
 end
 
 -- ---- cameras of the place. A shot: from, to (bay frame), lens, drift ----------------------------------------------------------------------------------
@@ -293,6 +429,7 @@ function L:lens(dt: number)
     local bay = self.actor.bay
     if not bay.camera then return false end
     local cf, fov = Maint.lens(bay.camera, self.actor.loco, bay.cameraAt)
+    if self:caged(self:local3(cf.Position)) then return false end
     local cut = self.shot ~= bay.camera
     self.shot = bay.camera
     self.ctx.view(cf.Position, cf.Position + cf.LookVector * 10, fov, dt, cut)
@@ -306,7 +443,8 @@ function L:close(part: string, i: number, dt: number, key: string)
     local from = p + out * 6.5 + side * s * 10.5 + V(0, if p.Y > 20 then 2.6 elseif p.Y < 6 then 2.8 else 1.6, 0)
     local flat = V(from.X, 0, from.Z)
     if flat.Magnitude < 15 then flat = flat.Unit * 15 end -- outside of arms and shoulders
-    if flat.Z > 5 and math.abs(flat.X) > 7 then flat = V(math.sign(flat.X) * 19, 0, 3) end -- the towers stand there
+    if flat.Z > 5 and math.abs(flat.X) > 4 then flat = V(math.sign(flat.X) * 5, 0, 15.5) -- behind: between the fixed towers
+    elseif math.abs(flat.X) > 7.5 and flat.Z > -5.6 then flat = V(math.sign(flat.X) * 11.2, 0, -7.6) end -- beside: the service towers stand there
     if math.abs(flat.X) > 11.5 and flat.Z < -6 and flat.Z > -16 then flat = V(flat.X * 0.72, 0, -16.5) end -- and there the machine arms
     self:look(key, V(flat.X, from.Y, flat.Z), p + out * 0.7 + V(0, 0.2, 0), 40, dt, side * s * -1.8 + V(0, 0.6, 0))
 end
@@ -476,20 +614,28 @@ end
 -- ---- one frame of the bay -------------------------------------------------------------------------------------------------------------------------------
 -- d: the server's data. actor: the pilot's machine (MechActor). free: the player only looks around. Returns what the panel shows.
 function L:step(d: any, actor: any, dt: number, o: any): any
-    self:enter()
+    self:enter(o)
+    self.crew.most = if o.lite then 16 elseif o.less then 32 else 99
     self.clock += dt
     local set, home = self.set, self.set.home
     local new = self.actor ~= actor
     self.actor = actor
     local ready = actor.ready
-    if ready then Pilot.keep() end -- before the foe takes the room the engine has for meshes
     if new or self.fresh or (ready and not self.placed) then
         self.fresh, self.placed, self.standing = false, ready, nil
+        self.docked, self.docking, self.freed = nil, nil, nil
+        self.gantry:set_(false)
+        for _, r in self.rel.ropes do r.fresh = true end
+        self.gantry.fold = 1 -- nothing to stand at yet
+        self.people:empty()
+        for _, flap in self.gantry.flaps do flap.long, flap.up = 0, 1 end
+        self.rel:clear()
+        self.wired, self.share = 0, 0
         if ready then
             actor.reset()
             actor.loco:place(home.X, home.Z, 0)
             actor.bay:play(Startup.profiles[actor.name].bay)
-            self.standing = "Bay"
+            self.standing, self.stoodAt = "Bay", self.clock
         end
     end
     local bay = d.bay
@@ -511,6 +657,9 @@ function L:step(d: any, actor: any, dt: number, o: any): any
     local sled = false
     local shot: (() -> ())? = nil
     local prep = d.prep
+    local mode, fast, rise = "work", 1, 1
+    local g = self.gantry
+    local closed = true -- do the towers belong at the machine now
     if ready and own and not self.told then -- the machine as the match left it, also for a client that came back later
         self.told = true
         actor.told(self.report.Packed, true)
@@ -522,7 +671,7 @@ function L:step(d: any, actor: any, dt: number, o: any): any
     end
     local function stand(clip: string, tag: string)
         if self.standing ~= tag then
-            self.standing = tag
+            self.standing, self.stoodAt = tag, self.clock
             actor.bay:play(clip)
         end
     end
@@ -546,6 +695,10 @@ function L:step(d: any, actor: any, dt: number, o: any): any
             table.clear(actor.loco.panels)
             self:rest(if prep.kind == "Full" then 4 else 1.6, 9)
         end
+        fast = if LOOSE[prep.kind] then LOOSE[prep.kind].fast else 1
+        mode = self:loose(prep.kind, self.prepAt, if phase == "Startup" then sec elseif phase == "Launch" or phase == "Drop" or phase == "Done" then 9 else 0)
+        rise = if (phase == "Clear" and sec > 4.6) or not (phase == "Found" or phase == "Clear") then 0 else 1
+        if prep.kind == "Full" and (phase == "Found" or phase == "Clear" or phase == "Sync") then Pilot.let() elseif not self.inside then Pilot.keep() end
         local woke = phase == "Startup" or phase == "Launch" or phase == "Drop" or phase == "Done"
         local before = phase == "Found" or phase == "Clear" or phase == "Sync"
         if before then
@@ -573,11 +726,20 @@ function L:step(d: any, actor: any, dt: number, o: any): any
             self.inside:Destroy()
             self.inside = nil
         end
+        if phase == "Clear" and prep.kind == "Full" and sec > 2 then -- light where the pieces land
+            set:put("Flood", CFrame.lookAt(V(-8.5, 5.5, -15), V(0.5, 1.5, 0)))
+            set.flood.Brightness = 5
+        elseif set.flood.Brightness > 0 then
+            self:dim()
+        end
         shot = function()
             if phase == "Found" then
-                self:look("found", V(17, 5, -36), V(0, 14, 0), 50, dt, V(-5, 2, 4))
+                self:look("found", V(12, 3, -27), V(0, 13, 0), 56, dt, V(-4, 1.5, 4))
             elseif phase == "Clear" then
-                if k < 0.5 then self:look("clear1", V(-21, 27, -17), V(3, 19, 2), 48, dt, V(3, -4, -3)) else self:look("clear2", V(9, 2.4, -13), V(3, 7, 0), 56, dt, V(-3, 0, -2)) end
+                if prep.kind ~= "Full" then self:look("clear", V(11, 4, -22), V(1, 13, 0), 56, dt, V(-4, 2, 2)) -- short: one picture is enough
+                elseif sec < 2.2 then self:look("clear1", V(-4, 20.5, -20), V(-7.5, 17, 0), 44, dt, V(2, -2.5, 3)) -- they run, the decks fold behind them, the cables jump off
+                elseif sec < 4.4 then self:look("clear2", V(9.5, 2, -15.5), V(1.5, 13.5, 0), 62, dt, V(-3.5, 0.6, 1.5)) -- what held it comes down, the towers part
+                else self:look("clear3", V(-9.6, 1.2, -11.5), V(-1.5, 2.6, 0), 52, dt, V(3, 0.2, 1)) end -- and hits the floor beside its feet
             elseif phase == "Sync" and prep.kind == "Full" and sec < Cockpit.long then -- inside first, then the head from outside as the eyes wake
                 self.inside = self.inside or Cockpit.new(self.set.home * F(0, 420, 0), prep.partner ~= nil, o.less == true, { paint = Pilot.paint[Pilot.crew[actor.name] or "Slate"] })
                 local p, at, fov = self.inside:step(sec)
@@ -606,6 +768,15 @@ function L:step(d: any, actor: any, dt: number, o: any): any
         self.panel = not o.home and not o.photo
         if t < 0 then
             self.state, view.state = "Return", "Return"
+            if self.gone_ ~= self.rev then
+                self.gone_ = self.rev
+                g:set_(true)
+            for _, r in self.rel.ropes do r.fresh = true end
+            self.people:reset("clear")
+                self.rel:clear()
+                self.wired, self.docked, self.docking = 0, nil, nil
+            end
+            mode, closed, rise = "clear", false, 0
             gate, alarm = 1 - smooth((back - 0.55) / 0.3), if bad then 1 else 0.35
             link, clamp = 0, smooth((back - 0.88) / 0.12)
             if bad then -- it cannot walk: the sled brings it, held upright, its back to the bay
@@ -633,7 +804,7 @@ function L:step(d: any, actor: any, dt: number, o: any): any
             self:rest(2.5, 5)
             shot = function()
                 local z = if bad then carry.Z else input.z - home.Z
-                if back < 0.5 then self:look("back1", V(15, 3.2, -14), V(0, 14, z), 56, dt, V(-2, 0, 5)) else self:look("back2", V(-18, 9, -31), V(0, 15, z * 0.6), 50, dt, V(5, 4, 3)) end
+                if back < 0.5 then self:look("back1", V(14, 3.2, -17), V(0, 14, z), 56, dt, V(-2, 0, 3)) else self:look("back2", V(-18, 9, -31), V(0, 15, z * 0.6), 50, dt, V(5, 4, 3)) end
             end
         else
             self.state = "Repair"
@@ -643,6 +814,7 @@ function L:step(d: any, actor: any, dt: number, o: any): any
             local share = t / math.max(1, now.total)
             if bad and share < 0.6 then stand("HeldHeavy", "Held") else stand("HeldLight", "HeldLight") end
             alarm = if bad and share < 0.15 then 0.8 * (1 - share / 0.15) else 0
+            if bad and share < 0.6 and self.docked == nil then closed = false end -- held in the air on hooks: the towers come when it stands
             if now.done then
                 self.checked, self.checkAt = true, self.clock
                 self:rest(2.4)
@@ -678,9 +850,19 @@ function L:step(d: any, actor: any, dt: number, o: any): any
             if ready then stand(Startup.profiles[actor.name].bay, "Bay") end
             if self.wasBusy then self:rest(3) end
             self:chores()
+            if ready and self.docked and not self.rel.armed and g.fold < 0.02 and self.clock - (self.stoodAt or 0) > 1.5 then self:dress() end
         end
     end
     self.wasBusy = self.state ~= "Idle"
+    if self.state ~= "Prep" then
+        Pilot.let()
+        local n = if closed then 0 else 1
+        g.goal.L, g.goal.R, g.goal.out, g.goal.fold = n, n, n, if closed and self.docked then 0 else 1
+        self.share = 0
+        self.freed = nil
+        if ready and closed and not self.docked and not self.docking and self.clock - (self.stoodAt or 0) > 0.6 then self:dock(actor, self.state == "Idle") end
+    end
+    self.mode = mode
     -- ---- everything goes to where it should be -------------------------------------------------------------------------------------------------------------
     local function ease(name: string, goal: number, rate: number) self[name] += math.clamp(goal - self[name], -rate * dt, rate * dt) end
     ease("power", power, 1.4)
@@ -688,6 +870,8 @@ function L:step(d: any, actor: any, dt: number, o: any): any
     ease("gate", gate, 0.75)
     ease("clamp", clamp, 1.2)
     ease("link", link, 0.8)
+    ease("rise", rise, 0.8)
+    if ready and not sled and self.rise > 0 and carry == F() then carry = F(0, 0.5 * self.rise, 0) end
     if not sled and set.movers.Sled.cf ~= F(0, -9, 0) then set:put("Sled", F(0, -9, 0)) end
     if ready then
         local more = actor.bay:step(dt)
@@ -715,7 +899,10 @@ function L:step(d: any, actor: any, dt: number, o: any): any
     for _, a in self.arms do self:machineArm(a, dt) end
     self:life(dt)
     self:hold(dt)
-    self.crew:step(dt)
+    self:service(dt, fast)
+    local cam = workspace.CurrentCamera
+    local eye = if self.eye then self.eye else cam and cam.CFrame.Position
+    self.crew:step(dt, eye, cam and cam.CFrame.LookVector)
     set:step(dt, self.power, self.alarm, o.less)
     if shot and not o.home then
         shot()
@@ -727,6 +914,19 @@ function L:step(d: any, actor: any, dt: number, o: any): any
     end
     view.home = o.home or shot == nil
     return view
+end
+-- the small things that hold the armour while the bay has it: bolted on again when nobody looks at them
+function L:dress()
+    local list = {}
+    for _, h in self.people.hands do
+        if h.place then
+            local cf = self:frame(h.place.joint)
+            if cf then table.insert(list, { at = cf * h.place.off, out = h.place.out, joint = h.place.joint }) end
+        end
+    end
+    self.rel:arm(self:seats(list), function(j) return self:frame(j) end)
+    for _, r in self.rel.ropes do r.fresh = true end
+    self.wired = #self.rel.ropes
 end
 -- light work on a machine that has nothing wrong: one team at the shoulder, one at the core, changing places now and then
 function L:chores()

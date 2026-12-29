@@ -213,7 +213,7 @@ function Stage.new(options: any?)
         end },
         task = { spawn = function(f, ...)
             f(...)
-        end },
+        end, wait = function() return 0 end },
     }
     for _, k in { "CFrame", "Vector3", "Vector2", "Color3", "Enum", "UDim", "UDim2", "ColorSequence", "NumberSequence", "NumberRange", "ColorSequenceKeypoint", "NumberSequenceKeypoint" } do
         env[k] = rb[k]

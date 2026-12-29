@@ -3,6 +3,7 @@
 -- One skinned MeshPart per material, so a whole mech costs a handful of draws. Nothing is uploaded: mesh and pictures come
 -- from data in the place (Studio copies only). A released game would put imported MeshParts with the same bones here instead.
 local Assets, Codec, Http = game:GetService("AssetService"), game:GetService("EncodingService"), game:GetService("HttpService")
+local turn = require(script.Parent.MeshTurn) :: any
 local V, F = Vector3.new, CFrame.new
 local Body = {}
 Body.__index = Body
@@ -124,6 +125,7 @@ local function knit(spec: any, row: any, raw: buffer, scale: number, stop: () ->
     end
     local fixed = Assets:CreateEditableMeshAsync(Content.fromObject(mesh), { FixedSize = true })
     mesh:Destroy()
+    if not fixed then error(`mesh budget reached at {row.look}, {row.tris} triangles`) end
     return { own = { fixed }, fixed = fixed, names = names, middle = middle }
 end
 -- data: the model's folder. level: 0..2. Yields; gives up quietly when stop() turns true.
@@ -142,7 +144,7 @@ local function assemble(self: any, data: Instance, scale: number, level: number,
     for n, row in spec.lods[level + 1] do
         local cloth = lend(self, `{kind}:{n}`, function()
             raw = raw or read(data:WaitForChild(`lod{level}`))
-            return knit(spec, row, raw :: buffer, scale, stop)
+            return turn(function() return knit(spec, row, raw :: buffer, scale, stop) end, stop)
         end, stop)
         if not cloth then self:Destroy() return nil end
         local names, middle = cloth.names, cloth.middle

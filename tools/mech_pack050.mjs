@@ -20,6 +20,24 @@ const count = (v) => {
     return `<BinaryString name="AttributesSerialize">${b.toString("base64")}</BinaryString>`;
 };
 const SMALL = /_(metal|rough|glow)\.rgba$/; // these maps lose nothing visible at half the side
+// A smaller picture of slopes has flatter rivets and seams: averaging takes their height away, this gives it back.
+function steeper(src, by) {
+    for (let i = 0; i < src.length; i += 4) for (let c = 0; c < 2; c++) src[i + c] = Math.max(0, Math.min(255, Math.round(127.5 + (src[i + c] - 127.5) * by)));
+    return src;
+}
+// Where the slopes are kept at half the side, the paint carries the rivets and seams: light on what stands out, dark in the groove around it.
+function etched(color, normal, by) {
+    const side = Math.sqrt(color.length / 4), out = Buffer.from(color);
+    if (normal.length !== color.length) return out;
+    const at = (x, y, c) => normal[(Math.min(side - 1, Math.max(0, y)) * side + Math.min(side - 1, Math.max(0, x))) * 4 + c];
+    for (let y = 0; y < side; y++) for (let x = 0; x < side; x++) {
+        const bend = (at(x + 1, y, 0) - at(x - 1, y, 0) + at(x, y - 1, 1) - at(x, y + 1, 1)) / 255;
+        if (Math.abs(bend) < 0.03) continue; // the grain of the picture, not a rivet
+        const k = Math.max(0.55, Math.min(1.4, 1 + by * bend)), i = (y * side + x) * 4;
+        for (let c = 0; c < 3; c++) out[i + c] = Math.min(255, Math.round(out[i + c] * k));
+    }
+    return out;
+}
 function half(src) {
     const side = Math.sqrt(src.length / 4), h = side / 2, out = Buffer.alloc(h * h * 4);
     for (let y = 0; y < h; y++) for (let x = 0; x < h; x++) for (let c = 0; c < 4; c++) {
@@ -31,13 +49,17 @@ function half(src) {
 // halves: how often the side is halved. The engine's budget holds one large set beside the foe, so a model with many sheets gets smaller side maps.
 function halvesFor(file, sheets) {
     if (!file.endsWith(".rgba")) return 0;
+    if (sheets === 2 && // two sheets and 68 000 triangles: so the pilots and a foe with 28 000 fit beside it
+         /_(metal|rough|glow)\.rgba$/.test(file)) return 2;
     if (SMALL.test(file)) return sheets >= 4 ? 2 : 1;
-    return /_normal\.rgba$/.test(file) && sheets >= 3 ? 1 : 0;
+    return /_normal\.rgba$/.test(file) && sheets >= 2 ? 1 : 0;
 }
-function packed({ open, close, leaf }, name, file, cache, halves) {
-    const keep = file + (halves ? `.h${halves}` : "") + ".zst";
+function packed({ open, close, leaf }, name, file, cache, halves, slopes) {
+    const keep = file + (slopes ? ".e" : "") + (halves ? `.h${halves}${/_normal/.test(file) ? "s" : ""}` : "") + ".zst";
     let src = fs.readFileSync(file);
+    if (slopes) src = etched(src, fs.readFileSync(slopes), 1.5);
     for (let i = 0; i < halves; i++) src = half(src);
+    if (halves && /_normal\.rgba$/.test(file)) src = steeper(src, 1.7);
     let z;
     if (cache && fs.existsSync(keep) && fs.statSync(keep).mtimeMs > fs.statSync(file).mtimeMs) z = fs.readFileSync(keep);
     else { z = zlib.zstdCompressSync(src, { params: { [zlib.constants.ZSTD_c_compressionLevel]: 12 } }); fs.writeFileSync(keep, z); }
@@ -59,7 +81,8 @@ export function models(w, names) {
         const files = fs.readdirSync(dir).filter((f) => /\.(rgba|bin)$/.test(f) && f !== "mesh.bin"), sheets = files.filter((f) => /_color\.rgba$/.test(f)).length;
         for (const f of files) {
             const n = halvesFor(f, sheets), name = f.replace(/\.\w+$/, "");
-            mine += packed(w, name, path.join(dir, f), true, n);
+            const slopes = /_color\.rgba$/.test(f) && sheets >= 2 ? path.join(dir, f.replace("_color", "_normal")) : null;
+            mine += packed(w, name, path.join(dir, f), true, n, slopes);
             if (f.endsWith(".rgba")) mine += packed(w, name + "_s", path.join(dir, f), true, SMALL.test(f) || n ? 2 : 1); // for the machines of the others
         }
         w.close();

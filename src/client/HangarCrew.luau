@@ -1,57 +1,194 @@
 --!strict
--- The people of the bay. Each has two legs, two arms, a trade and a clock of its own, so no two do the same thing at the same moment.
--- HangarLive says where a person is and what they do; the way from here to there, the turn, the start and the stop are made here.
+-- The people of the bay. Each has a trade, a clock of its own and hands that go where the work is: a tool ends on the metal, not in the air before it.
+-- HangarLive says where a person is and what they do; the way from here to there, the steps, the turn, the start and the stop are made here.
+local Body = require(script.Parent.WorkerBody) :: any
 local V, F, A, C3 = Vector3.new, CFrame.new, CFrame.Angles, Color3.fromRGB
-local U = 0.56 -- studs for a metre of a person; the machine is 27 studs tall
+local M = Enum.Material
+local R = Body.rest :: { [string]: Vector3 }
+local sin, cos, clamp = math.sin, math.cos, math.clamp
 local C = {}
 C.__index = C
--- trade: colours of helmet and vest, what is in the hand
-C.trades = {
-    Lead = { C3(236, 238, 240), C3(214, 120, 30), "Tablet" }, Welder = { C3(40, 42, 46), C3(92, 66, 40), "Torch" }, Hydraulic = { C3(222, 178, 36), C3(212, 92, 28), "Wrench" }, Reactor = { C3(236, 238, 240), C3(222, 224, 226), "Meter" },
-    Electric = { C3(48, 96, 170), C3(212, 92, 28), "Wrench" }, Crane = { C3(222, 178, 36), C3(196, 200, 40), "Radio" }, Safety = { C3(190, 44, 36), C3(196, 200, 40), "Baton" }, Loader = { C3(222, 178, 36), C3(70, 82, 98), "None" },
-} :: { [string]: any }
-C.acts = { "Idle", "Walk", "Carry", "Tablet", "Weld", "Wrench", "Grind", "Signal", "Radio", "Lever", "Kneel", "Type", "Look", "Point", "Haul", "Wipe" }
-local TOOL = { Tablet = { V(0.3, 0.02, 0.22), C3(90, 200, 225), Enum.Material.Neon }, Torch = { V(0.07, 0.07, 0.42), C3(150, 154, 158), Enum.Material.Metal }, Wrench = { V(0.08, 0.05, 0.5), C3(160, 164, 168), Enum.Material.Metal }, Meter = { V(0.2, 0.12, 0.26), C3(224, 190, 60), Enum.Material.SmoothPlastic },
-    Radio = { V(0.08, 0.2, 0.06), C3(24, 24, 26), Enum.Material.SmoothPlastic }, Baton = { V(0.06, 0.06, 0.5), C3(255, 96, 40), Enum.Material.Neon } } :: { [string]: any }
+C.trades = Body.trades
 
 local function wrap(a: number): number
-    return math.atan2(math.sin(a), math.cos(a))
+    return math.atan2(sin(a), cos(a))
 end
+local function smooth(x: number): number
+    x = clamp(x, 0, 1)
+    return x * x * (3 - 2 * x)
+end
+
+-- ---- what is in the hands: pieces in metres, seen from the grip, -Z is where it points. reach: from the grip to the end that touches ------------------
+local STEEL, BLACK, YELLOW, RED = C3(150, 154, 158), C3(26, 27, 30), C3(206, 158, 36), C3(168, 44, 34)
+local PROPS = {
+    Torch = { reach = 0.30, list = { { V(0.045, 0.12, 0.06), F(0, -0.02, 0), BLACK }, { V(0.035, 0.035, 0.2), F(0, 0.05, -0.1), C3(150, 90, 40), M.Metal }, { V(0.022, 0.022, 0.12), F(0, 0.03, -0.24) * A(-0.35, 0, 0), STEEL, M.Metal } } },
+    Spanner = { reach = 0.34, list = { { V(0.03, 0.045, 0.36), F(0, 0, -0.14), STEEL, M.Metal }, { V(0.035, 0.1, 0.08), F(0, 0, -0.31), STEEL, M.Metal } } },
+    Driver = { reach = 0.32, list = { { V(0.06, 0.16, 0.07), F(0, -0.05, 0), BLACK }, { V(0.08, 0.1, 0.24), F(0, 0.06, -0.08), RED }, { V(0.04, 0.04, 0.14), F(0, 0.06, -0.25), STEEL, M.Metal } } },
+    Grinder = { reach = 0.26, list = { { V(0.08, 0.08, 0.3), F(0, 0, -0.04), C3(36, 92, 96) }, { V(0.03, 0.18, 0.18), F(0, -0.02, -0.2) * A(0, math.pi / 2, 0), STEEL, M.Metal } } },
+    Tablet = { left = true, reach = 0, list = { { V(0.27, 0.02, 0.2), F(0, 0.02, -0.1) * A(0.5, 0, 0), BLACK }, { V(0.24, 0.022, 0.17), F(0, 0.025, -0.1) * A(0.5, 0, 0), C3(90, 200, 225), M.Neon } } },
+    Radio = { reach = 0, list = { { V(0.06, 0.17, 0.045), F(0, 0.04, -0.05), BLACK }, { V(0.014, 0.16, 0.014), F(0.02, 0.18, -0.05), BLACK } } },
+    Batons = { both = true, reach = 0, list = { { V(0.045, 0.045, 0.34), F(0, 0, -0.2), C3(255, 92, 34), M.Neon } } },
+    Lamp = { reach = 0.1, list = { { V(0.05, 0.05, 0.2), F(0, 0, -0.04), BLACK }, { V(0.06, 0.06, 0.02), F(0, 0, -0.15), C3(255, 246, 220), M.Neon } } },
+    Lance = { reach = 0.7, list = { { V(0.04, 0.04, 0.9), F(0, 0, -0.34), STEEL, M.Metal }, { V(0.05, 0.14, 0.07), F(0, -0.05, 0), BLACK }, { V(0.045, 0.045, 0.7), F(0, -0.1, 0.36) * A(0.35, 0, 0), C3(170, 60, 36) } } },
+    Plug = { reach = 0.16, list = { { V(0.13, 0.13, 0.2), F(0, 0, -0.06), YELLOW }, { V(0.08, 0.08, 0.5), F(0, -0.05, 0.26) * A(0.3, 0, 0), BLACK } } },
+    Rag = { reach = 0.05, list = { { V(0.16, 0.03, 0.14), F(0, 0, -0.08), C3(190, 186, 172) } } },
+    -- held before the body by both hands
+    Crate = { front = true, reach = 0, list = { { V(0.5, 0.32, 0.36), F(0, 0.02, -0.08), C3(92, 98, 74) }, { V(0.52, 0.05, 0.38), F(0, 0.1, -0.08), BLACK } } },
+    Drum = { front = true, reach = 0, list = { { V(0.44, 0.24, 0.24), F(0, 0.02, -0.04), C3(44, 88, 112), M.Metal, true } } },
+    Panel = { front = true, reach = 0, list = { { V(0.9, 0.62, 0.05), F(0, 0.12, -0.1), C3(86, 94, 104), M.Metal }, { V(0.78, 0.05, 0.07), F(0, 0.3, -0.1), YELLOW, M.Metal } } },
+    Coil = { front = true, reach = 0, list = { { V(0.12, 0.6, 0.6), F(0.16, 0.42, 0.24), BLACK, M.Rubber, true }, { V(0.07, 0.07, 0.8), F(0.16, 0.1, -0.02) * A(0.9, 0, 0), BLACK, M.Rubber } } },
+    Cart = { front = true, reach = 0, list = { { V(0.62, 0.05, 1.0), F(0, -0.62, -0.62), RED, M.Metal }, { V(0.56, 0.05, 0.9), F(0, -0.2, -0.62), RED, M.Metal }, { V(0.03, 0.9, 0.03), F(0.29, -0.34, -0.14), STEEL, M.Metal }, { V(0.03, 0.9, 0.03), F(-0.29, -0.34, -0.14), STEEL, M.Metal },
+        { V(0.6, 0.035, 0.035), F(0, 0.02, -0.1), BLACK }, { V(0.4, 0.26, 0.5), F(0.02, -0.04, -0.66), C3(70, 78, 88), M.Metal }, { V(0.05, 0.16, 0.16), F(0.28, -0.98, -0.3), BLACK, M.Rubber, true }, { V(0.05, 0.16, 0.16), F(-0.28, -0.98, -0.3), BLACK, M.Rubber, true }, { V(0.05, 0.16, 0.16), F(0.28, -0.98, -1.0), BLACK, M.Rubber, true }, { V(0.05, 0.16, 0.16), F(-0.28, -0.98, -1.0), BLACK, M.Rubber, true } } },
+    Bag = { front = true, reach = 0, list = { { V(0.46, 0.34, 0.22), F(0, 0.1, 0.52), C3(196, 40, 34) }, { V(0.2, 0.06, 0.23), F(0, 0.12, 0.53), C3(240, 240, 238) }, { V(0.06, 0.2, 0.23), F(0, 0.12, 0.53), C3(240, 240, 238) } } },
+} :: { [string]: any }
+C.props = PROPS
+
+-- ---- what a body does. o: lean, side, twist, nod, look, drop, shift | right hand x y z | left hand x y z | right foot x z | left foot x z, all in metres
+-- and radians. Hands as if the trunk stood straight. The feet of somebody who walks are set by the walk.
+local function put(o: { number }, i: number, x: number, y: number, z: number)
+    o[i], o[i + 1], o[i + 2] = x, y, z
+end
+local function stance(o: { number }, rx: number, rz: number, lx: number, lz: number)
+    o[14], o[15], o[16], o[17] = rx, rz, lx, lz
+end
+local ACTS: { [string]: any } = {}
+ACTS.Idle = { nil, function(t, o)
+    o[5], o[4], o[3], o[7] = 0.35 * sin(t * 0.33), 0.05 * sin(t * 0.5), 0.05 * sin(t * 0.27), 0.03 * sin(t * 0.21)
+    if sin(t * 0.21) > 0.4 then put(o, 8, 0.1, 1.22, -0.2) put(o, 11, -0.08, 1.16, -0.24) end -- arms folded
+end }
+ACTS.Tablet = { "Tablet", function(t, o)
+    put(o, 11, -0.12, 1.16, -0.26)
+    put(o, 8, 0.06 + 0.05 * sin(t * 2.1), 1.19 + 0.02 * sin(t * 7.3), -0.3)
+    o[4], o[5] = 0.42 + 0.34 * math.min(0, sin(t * 0.43)), 0.25 * sin(t * 0.31)
+end }
+local function work(o: { number }, t: number)
+    put(o, 11, -0.12, 1.26, -0.4)
+    put(o, 8, 0.12, 1.3, -0.44)
+    o[1], o[4] = 0.12, 0.2
+    stance(o, 0.14, 0.14, -0.12, -0.16)
+end
+ACTS.Weld = { "Torch", function(t, o) work(o, t) o[1], o[4], o[3] = 0.16, 0.24, 0.05 * sin(t * 0.6) end, 0.02 }
+ACTS.Grind = { "Grinder", function(t, o) work(o, t) o[1], o[7] = 0.2, 0.03 * sin(t * 1.7) end, 0.03 }
+ACTS.Wrench = { "Spanner", function(t, o) work(o, t) local p = sin(t * 2.6) o[1], o[3] = 0.14 + 0.05 * p, 0.16 * p end, 0.1 }
+ACTS.Bolt = { "Driver", function(t, o) work(o, t) o[1] = 0.14 + 0.012 * sin(t * 47) * (if sin(t * 1.1) > 0 then 1 else 0) end, 0.05 }
+ACTS.Connect = { "Plug", function(t, o) work(o, t) local p = sin(t * 1.4) o[1], o[2] = 0.12 + 0.08 * math.max(0, p), 0.05 * p end, 0.03 }
+ACTS.Wipe = { "Rag", function(t, o) work(o, t) put(o, 11, -0.24, 1.0, -0.1) o[7] = 0.05 * sin(t * 1.1) end, 0.22 }
+ACTS.Inspect = { "Lamp", function(t, o) work(o, t) put(o, 11, -0.26, 0.98, -0.02) o[5], o[4] = 0.2 * sin(t * 0.7), 0.05 + 0.15 * sin(t * 0.5) end, 0.3 }
+ACTS.Wash = { "Lance", function(t, o)
+    put(o, 8, 0.2 + 0.03 * sin(t * 0.9), 1.0, -0.16)
+    put(o, 11, 0.02, 1.08 + 0.03 * sin(t * 1.3), -0.42)
+    o[1], o[3] = 0.12 + 0.03 * sin(t * 1.9), 0.12 * sin(t * 0.8)
+    stance(o, 0.16, 0.22, -0.12, -0.2)
+end }
+ACTS.Signal = { "Batons", function(t, o)
+    local k = sin(t * 3.4)
+    put(o, 8, 0.42 + 0.14 * k, 1.78 - 0.1 * k, -0.2)
+    put(o, 11, -0.42 - 0.14 * k, 1.78 - 0.1 * k, -0.2)
+    o[4] = -0.2
+end }
+ACTS.Radio = { "Radio", function(t, o)
+    put(o, 8, 0.12, 1.56, -0.18)
+    put(o, 11, -0.2, 1.02, -0.02)
+    o[4], o[5] = -0.1, 0.4 * sin(t * 0.5)
+end }
+ACTS.Lever = { nil, function(t, o)
+    put(o, 8, 0.2, 1.1, -0.42 - 0.1 * sin(t * 0.7))
+    put(o, 11, -0.2, 1.1, -0.42 + 0.1 * sin(t * 0.9))
+    o[1], o[4] = 0.06, -0.16
+end }
+ACTS.Kneel = { "Spanner", function(t, o)
+    work(o, t)
+    o[6], o[1], o[4] = 0.46, 0.2, 0.22
+    put(o, 8, 0.12, 1.12 + 0.02 * sin(t * 3.1), -0.42)
+    put(o, 11, -0.1, 1.08, -0.38)
+    stance(o, 0.12, 0.36, -0.12, -0.2)
+end, 0.06 }
+ACTS.Type = { nil, function(t, o)
+    put(o, 8, 0.13 + 0.03 * sin(t * 2.1), 1.05 + 0.015 * sin(t * 11), -0.4)
+    put(o, 11, -0.13, 1.05 + 0.015 * sin(t * 9.1), -0.4)
+    o[4], o[5] = 0.14, 0.2 * sin(t * 0.4)
+end }
+ACTS.Look = { nil, function(t, o)
+    put(o, 8, 0.23, 1.02, 0.02)
+    put(o, 11, -0.23, 1.02, 0.02)
+    o[4], o[5] = -0.42 + 0.08 * sin(t * 0.6), 0.3 * sin(t * 0.37)
+end }
+ACTS.Point = { nil, function(t, o)
+    put(o, 8, 0.24, 1.6 + 0.05 * sin(t * 1.9), -0.52)
+    put(o, 11, -0.22, 1.02, 0)
+    o[4] = -0.22
+end }
+ACTS.Lift = { "Panel", function(t, o) -- up, held against its place, down again
+    local k = smooth(0.5 + 1.2 * sin(t * 0.5))
+    put(o, 8, 0.3, 0.86 + 0.62 * k, -0.34 - 0.08 * k)
+    put(o, 11, -0.3, 0.86 + 0.62 * k, -0.34 - 0.08 * k)
+    o[6], o[1], o[4] = 0.16 * (1 - k), 0.12 * (1 - k), -0.2 * k
+    stance(o, 0.16, 0.12, -0.16, -0.12)
+end }
+ACTS.Care = { "Bag", function(t, o) -- somebody of the rescue team beside somebody who sits
+    o[6], o[1], o[4] = 0.46, 0.24, 0.3
+    put(o, 8, 0.1, 1.0 + 0.03 * sin(t * 1.7), -0.4)
+    put(o, 11, -0.12, 1.02, -0.4)
+    stance(o, 0.12, 0.36, -0.12, -0.2)
+end }
+ACTS.Walk = { nil, function(_, o, w)
+    local p, k = w.phase * math.pi * 2, clamp(w.pace / 1.1, 0.25, 1.6)
+    put(o, 8, 0.27, 0.92 + 0.03 * k, -0.06 - 0.2 * k * sin(p))
+    put(o, 11, -0.27, 0.92 + 0.03 * k, -0.06 + 0.2 * k * sin(p))
+    o[1], o[3] = 0.03 + 0.03 * k, -0.08 * k * sin(p)
+end }
+ACTS.Run = { nil, function(_, o, w)
+    local p = w.phase * math.pi * 2
+    put(o, 8, 0.24, 1.14 + 0.08 * sin(p), -0.14 - 0.24 * sin(p))
+    put(o, 11, -0.24, 1.14 - 0.08 * sin(p), -0.14 + 0.24 * sin(p))
+    o[1], o[3], o[4] = 0.24, -0.16 * sin(p), -0.1
+end }
+local function hold(y: number, z: number, wide: number, lean: number): any
+    return function(_, o)
+        put(o, 8, wide, y, z)
+        put(o, 11, -wide, y, z)
+        o[1] = lean
+    end
+end
+ACTS.Carry = { "Crate", hold(1.06, -0.34, 0.25, -0.05) }
+ACTS.Roll = { "Drum", hold(1.04, -0.32, 0.2, -0.06) }
+ACTS.Push = { "Cart", hold(1.02, -0.4, 0.24, 0.16) }
+ACTS.Haul = { "Coil", hold(1.24, -0.2, 0.12, 0.14) }
+ACTS.Bring = { "Bag", hold(0.94, -0.06, 0.27, 0.05) }
+local LADEN = { Carry = true, Roll = true, Push = true, Haul = true, Bring = true } -- keeps what it holds while it walks
+C.acts = ACTS
+
 function C.new(parent: Instance, home: CFrame): any
     local folder = Instance.new("Folder")
     folder.Name, folder.Parent = "HangarCrew", parent
-    return setmetatable({ folder = folder, home = home, list = {}, parts = {}, frames = {}, clock = 0 }, C)
+    return setmetatable({ folder = folder, home = home, list = {}, parts = {}, frames = {}, clock = 0, tick = 0, most = 99 }, C)
 end
-function C:add(trade: string, at: Vector3, yaw: number, act: string): any
-    local look = C.trades[trade]
+-- The shapes are only there while the bay is open.
+function C:wake()
+    local list = {}
+    for name in Body.trades do table.insert(list, name) end
+    table.sort(list)
+    Body.prepare(list)
+    if Body.failed == "no engine" then self:all() end
+end
+function C:rest()
+    for _, w in self.list do
+        w.body:forget()
+        w.drawn = nil
+    end
+    Body.release()
+end
+-- rank: who leaves first when the device cannot draw everybody (small numbers stay). Without one, the order of arrival.
+function C:add(trade: string, at: Vector3, yaw: number, act: string, rank: number?): any
     local n = #self.list + 1
-    local w: any = { trade = trade, at = at, yaw = yaw, act = act, bits = {}, pace = 0, step = n * 1.7, seed = n * 2.39, rate = 0.86 + 0.07 * (n * 5 % 5), tall = 0.95 + 0.025 * (n * 3 % 5), path = nil, mix = {}, wait = 0 }
-    local skin, suit = C3(196, 150, 120):Lerp(C3(110, 76, 56), (n * 7 % 10) / 10), C3(44, 50, 60):Lerp(C3(70, 62, 50), (n * 3 % 7) / 7)
-    local function bit(name: string, size: Vector3, color: Color3, mat: Enum.Material?, ball: boolean?)
-        local p = Instance.new("Part")
-        p.Name, p.Size, p.Color, p.Material, p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = name, size * U * w.tall, color, mat or Enum.Material.Fabric, true, false, false, false, name == "Chest"
-        if ball then p.Shape = Enum.PartType.Ball end
-        p.Parent = self.folder
-        w.bits[name] = p
-    end
-    bit("Hips", V(0.34, 0.2, 0.22), suit)
-    bit("Chest", V(0.42, 0.46, 0.25), look[2])
-    bit("Head", V(0.2, 0.24, 0.22), skin, Enum.Material.SmoothPlastic)
-    bit("Helmet", V(0.31, 0.31, 0.31), look[1], Enum.Material.SmoothPlastic, true)
-    for _, s in { "L", "R" } do
-        bit("Upper" .. s, V(0.13, 0.32, 0.14), suit)
-        bit("Fore" .. s, V(0.11, 0.32, 0.12), if trade == "Reactor" then look[2] else suit)
-        bit("Thigh" .. s, V(0.17, 0.46, 0.18), suit)
-        bit("Shin" .. s, V(0.15, 0.48, 0.17), if trade == "Reactor" then look[2] else suit:Lerp(C3(20, 20, 20), 0.4))
-    end
-    local tool = TOOL[look[3]]
-    if tool then bit("Tool", tool[1] / w.tall, tool[2], tool[3]) end
+    local w: any = { n = n, rank = rank or n, trade = trade, at = at, yaw = yaw, face = yaw, act = act, after = act, pace = 0, phase = n * 0.37 % 1, seed = n * 2.39, rate = 0.86 + 0.07 * (n * 5 % 5), mix = {}, late = 0, hold = 0, held = {}, path = nil,
+        body = Body.new(trade, self.folder), scale = Body.scale * Body.trades[trade][8] }
     self.list[n] = w
     return w
 end
 -- Walks along points at speed (studs a second), then does `act` looking along yaw. A lift is only a point above another.
 function C:go(w: any, points: { Vector3 }, speed: number, act: string, yaw: number)
-    w.path, w.leg, w.speed, w.after, w.face = points, 1, speed, act, yaw
+    w.path, w.leg, w.speed, w.after, w.face, w.touch = points, 1, speed, act, yaw, nil
 end
 function C:stand(w: any, at: Vector3, yaw: number, act: string)
     w.path, w.at, w.face, w.after, w.act = nil, at, yaw, act, act
@@ -59,81 +196,188 @@ end
 function C:busy(w: any): boolean
     return w.path ~= nil
 end
-
--- shoulders forward, out, elbow; hips forward, knee: angles of this moment
-local function pose(w: any, t: number, out: { number })
-    local act = w.act
-    local s = math.sin
-    local lean, twist, nod, look, crouch, bob = 0, 0, 0, 0, 0, 0
-    local lp, lo, le, rp, ro, re, lh, lk, rh, rk = 0.05, 0.08, 0.15, 0.05, 0.08, 0.15, 0, 0, 0, 0
-    local breath = s(t * 1.6) * 0.02
-    if act == "Walk" or act == "Carry" or act == "Haul" then
-        local p = w.step
-        local k = math.clamp(w.pace / 2.4, 0.25, 1.3)
-        lh, rh = s(p) * 0.52 * k, -s(p) * 0.52 * k
-        lk, rk = math.max(0, math.cos(p)) * 0.85 * k, math.max(0, -math.cos(p)) * 0.85 * k
-        bob = math.abs(math.cos(p)) * 0.035 * k - 0.02
-        lean, twist = 0.05 + 0.05 * k, s(p) * 0.07 * k
-        if act == "Walk" then
-            lp, rp, le, re = -s(p) * 0.45 * k, s(p) * 0.45 * k, 0.35, 0.35
-        elseif act == "Carry" then
-            lp, rp, le, re, lean = 0.55, 0.55, 1.05, 1.05, -0.04
-        else
-            rp, ro, re, lp, le, lean = 1.2, 0.15, 1.5, 0.4, 0.9, 0.2 -- the hose runs over the shoulder
-        end
-    elseif act == "Tablet" then
-        lp, le, rp, re, nod = 0.55, 1.35, 0.6 + 0.04 * s(t * 5), 1.45 + 0.08 * s(t * 7.3), 0.42 + 0.3 * math.min(0, s(t * 0.43))
-        look = 0.25 * s(t * 0.31)
-    elseif act == "Weld" then
-        lean, nod, rp, re, lp, le = 0.22, 0.24, 1.05 + 0.03 * s(t * 9), 0.7, 0.95, 0.95
-        twist = 0.06 * s(t * 0.6)
-        rh, rk, lh = -0.18, 0.12, 0.2
-    elseif act == "Wrench" then
-        local pull = s(t * 2.6)
-        lean, twist, rp, re, lp, le, nod = 0.16 + 0.05 * pull, 0.22 * pull, 0.95 + 0.34 * pull, 0.75 - 0.3 * pull, 0.9 + 0.22 * pull, 0.8, 0.2
-        lh, rh = 0.25, -0.25
-    elseif act == "Grind" then
-        lean, nod, rp, lp, re, le = 0.26, 0.3, 0.95 + 0.02 * s(t * 31), 0.9 + 0.02 * s(t * 29), 0.8 + 0.12 * s(t * 1.7), 0.85 + 0.12 * s(t * 1.7)
-        lh, rh = 0.22, -0.2
-    elseif act == "Signal" then
-        rp, ro, re, lp, le = 2.5 + 0.35 * s(t * 3.4), 0.2 + 0.25 * s(t * 3.4), 0.35, 0.1, 0.2
-        nod = -0.25
-    elseif act == "Radio" then
-        rp, re, nod, look, lp, le = 0.75, 2.1, -0.1, 0.4 * s(t * 0.5), 0.05, 0.9
-    elseif act == "Lever" then
-        local k = s(t * 0.9)
-        lp, le, rp, re, nod = 0.75 + 0.18 * k, 0.8 - 0.2 * k, 0.7 - 0.18 * s(t * 0.7), 0.85, -0.18
-        lean = 0.06
-    elseif act == "Kneel" then
-        crouch, lh, lk, rh, rk, lean, nod = 0.42, 1.35, 1.5, -0.15, 1.55, 0.2, 0.25
-        rp, re, lp, le = 0.85 + 0.12 * s(t * 3.1), 0.7, 0.75, 0.8
-    elseif act == "Type" then
-        lp, rp, le, re, nod = 0.55 + 0.03 * s(t * 11), 0.55 + 0.03 * s(t * 9.1), 1.15, 1.15, 0.12
-        look = 0.2 * s(t * 0.4)
-    elseif act == "Look" then
-        nod, look, lp, rp, le, re = -0.45 + 0.08 * s(t * 0.6), 0.3 * s(t * 0.37), 0.35, 0.35, 1.9, 1.9
-        lo, ro = -0.1, -0.1
-    elseif act == "Point" then
-        rp, re, nod, look, lp, le = 1.75 + 0.08 * s(t * 1.9), 0.1, -0.25, 0, 0.1, 0.3
-    elseif act == "Wipe" then
-        rp, ro, re, lean, nod = 1.15 + 0.2 * s(t * 3.3), 0.15 + 0.3 * math.cos(t * 3.3), 0.5, 0.08, 0.05
-    else
-        look, nod = 0.35 * s(t * 0.33), 0.05 * s(t * 0.5)
-        lh, rh = 0.04, -0.04
-        twist = 0.05 * s(t * 0.27)
-        if s(t * 0.21) > 0.4 then rp, re = 0.4, 1.7 end
-    end
-    out[1], out[2], out[3], out[4], out[5], out[6] = lean + breath, twist, nod, look, crouch, bob
-    out[7], out[8], out[9], out[10], out[11], out[12] = lp, lo, le, rp, ro, re
-    out[13], out[14], out[15], out[16] = lh, lk, rh, rk
+-- Where to stand so that the tool of this act ends at `touch`; out: the way the metal looks.
+function C.spot(touch: Vector3, out: Vector3, deck: number, act: string): (Vector3, number)
+    local a = ACTS[act]
+    local tool = a and a[1] and PROPS[a[1]] or nil
+    local reach = if tool then tool.reach else 0.05
+    -- low or high work: closer, so that the arm is long enough
+    local arm, drop = ((R.ForeR - R.ArmR).Magnitude + (R.HandR - R.ForeR).Magnitude + reach) * 0.86, (touch.Y - deck) / Body.scale - R.ArmR.Y + 0.05
+    local far = math.min(0.44 + reach, math.max(0.3 + reach * 0.5, math.sqrt(math.max(0, arm * arm - drop * drop)))) * Body.scale
+    local flat = V(out.X, 0, out.Z)
+    flat = if flat.Magnitude > 0.05 then flat.Unit else V(0, 0, 1)
+    local at = touch + flat * far
+    return V(at.X, deck, at.Z), math.atan2(flat.X, flat.Z)
 end
-local now = table.create(16, 0)
-function C:step(dt: number)
+
+-- ---- bones ---------------------------------------------------------------------------------------------------------------------------------------
+local ZERO = V(0, 0, 0)
+local function turn(way: Vector3, pole: Vector3): CFrame
+    return CFrame.lookAt(ZERO, way, pole)
+end
+local REST = {}
+for _, s in { "L", "R" } do
+    REST["Arm" .. s] = turn(R["Fore" .. s] - R["Arm" .. s], V(0, 0, 1)):Inverse()
+    REST["Fore" .. s] = turn(R["Hand" .. s] - R["Fore" .. s], V(0, 0, 1)):Inverse()
+    REST["Leg" .. s] = turn(R["Shin" .. s] - R["Leg" .. s], V(0, 0, -1)):Inverse()
+    REST["Shin" .. s] = turn(R["Foot" .. s] - R["Shin" .. s], V(0, 0, -1)):Inverse()
+end
+local ARM_A, ARM_B = (R.ForeR - R.ArmR).Magnitude, (R.HandR - R.ForeR).Magnitude
+local LEG_A, LEG_B = (R.ShinR - R.LegR).Magnitude, (R.FootR - R.ShinR).Magnitude
+C.lengths = { ARM_A, ARM_B, LEG_A, LEG_B }
+-- two bones from `from` to `to`; the joint between them goes towards `pole`. Returns the joint and where the end really is.
+local function bend(from: Vector3, to: Vector3, a: number, b: number, pole: Vector3): (Vector3, Vector3, Vector3)
+    local d = to - from
+    local far = d.Magnitude
+    local way = if far > 1e-4 then d / far else V(0, -1, 0)
+    far = clamp(far, math.abs(a - b) + 0.02, (a + b) * 0.999)
+    local side = pole - way * way:Dot(pole)
+    side = if side.Magnitude > 1e-3 then side.Unit else V(way.Y, way.Z, way.X)
+    local along = (a * a - b * b + far * far) / (2 * far)
+    return from + way * along + side * math.sqrt(math.max(0, a * a - along * along)), from + way * far, side
+end
+
+local now = table.create(17, 0)
+-- One person at this moment: fills pose with joint frames in metres seen from between the feet. Returns the grip of the right and left hand.
+local function shape(w: any, t: number, dt: number, pose: { [string]: CFrame }): (CFrame, CFrame)
+    for i = 1, 17 do now[i] = 0 end
+    put(now, 8, 0.29, 0.9, -0.05)
+    put(now, 11, -0.29, 0.9, -0.05)
+    stance(now, 0.12, 0.02, -0.12, -0.02)
+    local act = ACTS[w.act] or ACTS.Idle
+    act[2](t, now, w)
+    now[1] += sin(t * 1.6) * 0.012
+    local mix = w.mix
+    local k = if #mix == 0 then 1 else 1 - math.exp(-7.5 * dt)
+    local quick = if w.pace > 0.05 then math.min(1, k * 2.2) else k -- swinging arms must not lag behind the legs
+    for i = 1, 17 do mix[i] = (mix[i] or 0) + (now[i] - (mix[i] or 0)) * (if #mix < 17 then 1 elseif i >= 8 and i <= 13 then quick elseif i == 6 or i > 13 then k * 0.6 else k) end
+    -- ---- feet first: what stands on the floor stays there
+    local v = w.pace / w.scale
+    w.stepping = (w.stepping or 0) + ((if v > 0.06 then 1 else 0) - (w.stepping or 0)) * (1 - math.exp(-9 * dt))
+    local long, duty = clamp(0.62 + 0.38 * v, 0.5, 2.4), if v > 2.6 then 0.44 else 0.62
+    w.phase = (w.phase + v * dt / long) % 1
+    local feet, high = {}, 9
+    for i, s in { "R", "L" } do
+        local x, z = mix[12 + i * 2], mix[13 + i * 2]
+        local f = (w.phase + (if i == 1 then 0 else 0.5)) % 1
+        local y, pitch = 0, 0
+        local fz
+        if f < duty then
+            fz = long * (f - duty / 2)
+            pitch = if f < 0.1 then 0.28 * (1 - f / 0.1) elseif f > duty - 0.2 then -0.5 * ((f - duty + 0.2) / 0.2) else 0
+            y = if pitch < 0 then -pitch * 0.13 else pitch * 0.05
+        else
+            local u = (f - duty) / (1 - duty)
+            fz = long * duty * (0.5 - smooth(u))
+            y = sin(math.pi * u) * (if v > 2.6 then 0.24 else 0.09) + 0.065 * (1 - u)
+            pitch = -0.5 * (1 - u) + 0.28 * u
+        end
+        local m = w.stepping
+        x, z, y, pitch = x + ((if i == 1 then 0.09 else -0.09) - x) * m, z + (fz - z) * m, y * m, pitch * m
+        if mix[6] > 0.3 and i == 1 and m < 0.1 then y, pitch = 0.05, -0.9 end -- kneeling: up on the toes behind
+        local ankle = V(x, R.FootR.Y + y, z)
+        feet[s] = { ankle, pitch }
+        local reach = (LEG_A + LEG_B) * 0.995
+        local hx = x - (if i == 1 then R.LegR.X else -R.LegR.X)
+        high = math.min(high, ankle.Y + math.sqrt(math.max(0.05, reach * reach - hx * hx - (z + 0.02) ^ 2)))
+    end
+    local hipY = math.min(R.Hip.Y - mix[6], high + (R.Hip.Y - R.LegR.Y) + 0.0)
+    local hips = F(mix[7], hipY, 0) * A(-mix[1] * 0.35, mix[3] * 0.35, mix[2] * 0.4)
+    local chest = hips * F(R.Chest - R.Hip) * A(-mix[1] * 0.65, mix[3] * 0.65, mix[2] * 0.6)
+    local head = chest * F(R.Head - R.Chest) * A(-mix[4], mix[5], 0)
+    pose.Hip, pose.Chest, pose.Head = hips, chest, head
+    for i, s in { "R", "L" } do
+        local side = if i == 1 then 1 else -1
+        local hip = hips * (R["Leg" .. s] - R.Hip)
+        local foot = feet[s]
+        local knee, ankle, pole = bend(hip, foot[1], LEG_A, LEG_B, V(side * 0.12, 0.1, -1))
+        pose["Leg" .. s] = F(hip) * turn(knee - hip, pole) * REST["Leg" .. s]
+        pose["Shin" .. s] = F(knee) * turn(ankle - knee, pole) * REST["Shin" .. s]
+        pose["Foot" .. s] = F(ankle) * A(foot[2], -side * 0.12, 0)
+    end
+    -- ---- hands: where the act wants them, or with the tool on the metal
+    local tool = act[1] and PROPS[act[1]]
+    local touch = nil
+    w.hold += ((if w.touch and act[3] and not w.path then 1 else 0) - w.hold) * (1 - math.exp(-5 * dt))
+    if w.touch and w.hold > 0.01 then
+        local a = act[3]
+        local n = t * (if w.act == "Wrench" or w.act == "Kneel" then 2.6 else 1.3)
+        touch = A(0, -w.yaw, 0) * ((w.touch - w.at) / w.scale) + V(a * sin(n), a * 0.6 * cos(n * 0.83), 0)
+    end
+    local gripR, gripL
+    for i, s in { "R", "L" } do
+        local side = if i == 1 then 1 else -1
+        local shoulder = chest * (R["Arm" .. s] - R.Chest)
+        local at = 5 + i * 3
+        local want = chest * (V(mix[at], mix[at + 1], mix[at + 2]) - R.Chest)
+        local aim = nil
+        if touch then
+            local way = touch - shoulder
+            local dir = if way.Magnitude > 0.05 then way.Unit else V(0, 0, -1)
+            aim = dir
+            local grip = if i == 1 then touch - dir * (if tool then tool.reach else 0.05) else touch - dir * ((if tool then tool.reach else 0.05) + 0.02) + V(-0.1, -0.09, 0.02)
+            if i == 1 or not (w.act == "Wipe" or w.act == "Inspect") then want = want:Lerp(grip, smooth(w.hold)) end
+        end
+        local elbow, hand, pole = bend(shoulder, want, ARM_A, ARM_B, V(side * 0.55, -0.7, 0.45))
+        pose["Arm" .. s] = F(shoulder) * turn(elbow - shoulder, pole) * REST["Arm" .. s]
+        local fore = F(elbow) * turn(hand - elbow, pole) * REST["Fore" .. s]
+        pose["Fore" .. s] = fore
+        pose["Hand" .. s] = F(hand) * fore.Rotation
+        local dir = (hand - elbow).Unit
+        if aim and w.hold > 0.02 then dir = dir:Lerp(if i == 1 and (touch - hand).Magnitude > 0.03 then (touch - hand).Unit else aim, smooth(w.hold)) end
+        local grip = CFrame.lookAt(hand + dir * 0.06, hand + dir, V(0, 1, 0.01))
+        if i == 1 then gripR = grip else gripL = grip end
+    end
+    if touch and tool then w.short = (touch - (gripR * V(0, 0, -(tool.reach - 0.06)))).Magnitude * w.scale end -- how far the tool is from its work, in studs
+    return gripR, gripL
+end
+C.shape = shape
+
+-- The pieces of a prop, made when somebody first needs them.
+local function pieces(self: any, w: any, name: string): any
+    local mine = w.held[name]
+    if not mine then
+        local kind = PROPS[name]
+        mine = { kind = kind, parts = {} }
+        for copy = 1, if kind.both then 2 else 1 do
+            for _, d in kind.list do
+                local p = Instance.new("Part")
+                if d[5] then p.Shape = Enum.PartType.Cylinder end
+                p.Size, p.Color, p.Material, p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = d[1] * w.scale, d[3], d[4] or M.SmoothPlastic, true, false, false, false, false
+                p.CFrame, p.Parent = F(0, -500, 0), self.folder
+                table.insert(mine.parts, { p, F(d[2].Position * w.scale) * d[2].Rotation, copy })
+            end
+        end
+        w.held[name] = mine
+    end
+    return mine
+end
+-- Bodies and props come one by one, when somebody is first seen with them, and stay. Where parts are counted (a test without an engine) all of them come at once,
+-- so that a round more never means a part more.
+function C:all()
+    for _, w in self.list do
+        w.body:level(1)
+        for name in PROPS do pieces(self, w, name) end
+    end
+end
+local FAR = F(0, -500, 0)
+local function away(self: any, mine: any)
+    for _, p in mine.parts do
+        table.insert(self.parts, p[1])
+        table.insert(self.frames, FAR)
+    end
+end
+
+local pose: { [string]: CFrame } = {}
+-- eye: where the lens is, look: where it looks (both in the world). Who is far away or behind it moves less often; nobody sees the difference.
+function C:step(dt: number, eye: Vector3?, look: Vector3?)
     self.clock += dt
+    self.tick += 1
     local parts, frames = self.parts, self.frames
     table.clear(parts)
     table.clear(frames)
     local home = self.home
+    self.seen = 0
     for _, w in self.list do
         if w.path then
             local goal = w.path[w.leg]
@@ -142,13 +386,13 @@ function C:step(dt: number)
             local flat = V(d.X, 0, d.Z)
             local riding = flat.Magnitude < 0.05 and far > 0.05 -- the lift carries, the legs stand
             local last = w.leg == #w.path
-            local want = if riding then 5 else w.speed * (if last then math.clamp(far / 1.2 + 0.25, 0.25, 1) else 1)
-            w.pace += (want - w.pace) * (1 - math.exp(-6 * dt))
+            local want = if riding then 5 else w.speed * (if last then clamp(far / 0.6 + 0.2, 0.2, 1) else 1)
+            w.pace += (want - w.pace) * (1 - math.exp(-5 * dt))
             local go = w.pace * dt
             if flat.Magnitude > 0.05 then
                 local yaw = math.atan2(-flat.X, -flat.Z)
-                w.yaw += math.clamp(wrap(yaw - w.yaw), -7 * dt, 7 * dt)
-                w.act = if w.after == "Carry" or w.after == "Haul" then w.after else "Walk"
+                w.yaw += clamp(wrap(yaw - w.yaw), -7 * dt, 7 * dt)
+                w.act = if LADEN[w.after] then w.after elseif w.speed > 1.6 then "Run" else "Walk"
             else
                 w.act = "Idle"
             end
@@ -159,44 +403,65 @@ function C:step(dt: number)
             else
                 w.at += d.Unit * go
             end
-            if not riding then w.step += go / (0.72 * U) * math.pi * 0.5 end
+            if riding then w.still = true else w.still = false end
         else
-            w.pace = 0
-            if w.face then w.yaw += math.clamp(wrap(w.face - w.yaw), -5 * dt, 5 * dt) end
+            w.pace = math.max(0, w.pace - 6 * dt)
+            if w.face then w.yaw += clamp(wrap(w.face - w.yaw), -5 * dt, 5 * dt) end
             if w.act ~= w.after and w.after then w.act = w.after end
         end
-        pose(w, self.clock * w.rate + w.seed, now)
-        local mix = w.mix
-        local k = if #mix == 0 then 1 else 1 - math.exp(-9 * dt)
-        for i = 1, 16 do mix[i] = (mix[i] or 0) + (now[i] - (mix[i] or 0)) * (if (w.act == "Walk" or w.act == "Carry" or w.act == "Haul") and i > 5 then math.min(1, k * 2.6) else k) end
-        local u = U * w.tall
+        w.late += dt
+        if w.rank > self.most then
+            if not w.gone then
+                w.gone = true
+                w.body:hide()
+                for _, mine in w.held do away(self, mine) end
+            end
+            continue
+        end
+        w.gone = false
         local base = home * F(w.at) * A(0, w.yaw, 0)
-        local hips = base * F(0, (0.93 - mix[5] + mix[6]) * u, 0)
-        local chest = hips * A(-mix[1], mix[2], 0) * F(0, 0.32 * u, 0)
-        local head = chest * F(0, 0.36 * u, 0) * A(-mix[3], mix[4], 0)
-        local b = w.bits
-        local function set(p: BasePart?, cf: CFrame)
-            if p then
-                table.insert(parts, p)
-                table.insert(frames, cf)
+        local far, behind = 0, false
+        if eye then
+            local d = base.Position - eye
+            far = d.Magnitude
+            behind = look ~= nil and far > 4 and d:Dot(look) < 0.2 * far
+        end
+        local every = if behind then 8 elseif far > 46 then 4 elseif far > 20 then 2 else 1
+        if w.drawn and (self.tick + w.n) % every ~= 0 then continue end
+        if not w.body:level(if far < 11 and not behind then 0 else 1) then continue end
+        w.drawn = true
+        self.seen += 1
+        local late = math.min(w.late, 0.2)
+        w.late = 0
+        local pace = w.pace
+        if w.still then w.pace = 0 end
+        local gripR, gripL = shape(w, self.clock * w.rate + w.seed, late, pose)
+        w.pace = pace
+        local k = w.scale
+        for j, cf in pose do pose[j] = F(cf.Position * k) * cf.Rotation end
+        w.body:show(base, pose, parts, frames)
+        -- what is in the hands
+        local act = ACTS[w.act]
+        local name = act and act[1]
+        for other, mine in w.held do
+            if other ~= name and mine.on then
+                mine.on = false
+                away(self, mine)
             end
         end
-        set(b.Hips, hips)
-        set(b.Chest, chest)
-        set(b.Head, head)
-        set(b.Helmet, head * F(0, 0.1 * u, 0.01 * u))
-        for side, s in { L = -1, R = 1 } do
-            local o = if s < 0 then 7 else 10
-            local shoulder = chest * F(s * 0.27 * u, 0.19 * u, 0) * A(mix[o], 0, s * mix[o + 1])
-            local elbow = shoulder * F(0, -0.3 * u, 0) * A(mix[o + 2], 0, 0)
-            set(b["Upper" .. side], shoulder * F(0, -0.15 * u, 0))
-            set(b["Fore" .. side], elbow * F(0, -0.15 * u, 0))
-            if s > 0 and b.Tool then set(b.Tool, elbow * F(0, -0.33 * u, -0.1 * u)) end
-            local h = if s < 0 then 13 else 15
-            local hip = hips * F(s * 0.1 * u, -0.05 * u, 0) * A(mix[h], 0, 0)
-            local knee = hip * F(0, -0.45 * u, 0) * A(-mix[h + 1], 0, 0)
-            set(b["Thigh" .. side], hip * F(0, -0.22 * u, 0))
-            set(b["Shin" .. side], knee * F(0, -0.22 * u, 0))
+        if name then
+            local mine = pieces(self, w, name)
+            mine.on = true
+            local kind = mine.kind
+            local first = if kind.left then gripL else gripR
+            if kind.front then first = F((gripR.Position + gripL.Position) / 2) * A(0, 0, 0) end
+            local one = base * (F(first.Position * k) * first.Rotation)
+            local two = if kind.both then base * (F(gripL.Position * k) * gripL.Rotation) else one
+            for _, p in mine.parts do
+                table.insert(parts, p[1])
+                table.insert(frames, (if p[3] == 2 then two else one) * p[2])
+            end
+            w.tip = one * F(0, 0, -(kind.reach - 0.06) * k)
         end
     end
     if #parts > 0 then workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged) end
