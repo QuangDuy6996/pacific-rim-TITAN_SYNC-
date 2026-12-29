@@ -1,0 +1,58 @@
+// Packs converted models as text for a local place file. Used by mech_lab050.mjs and play_place050.mjs; nothing is uploaded.
+import fs from "node:fs";
+import path from "node:path";
+import zlib from "node:zlib";
+
+const root = path.resolve(import.meta.dirname, "..");
+export const all = ["Gipsy", "Striker", "Atlas", "Hunter", "Leatherback", "Otachi"];
+export const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+export function writer(tag) {
+    const out = [];
+    let n = 0;
+    const open = (kind, name, props = "") => out.push(`<Item class="${kind}" referent="${tag}${n++}"><Properties><string name="Name">${name}</string>${props}</Properties>`);
+    const close = () => out.push("</Item>");
+    const leaf = (kind, name, props) => { open(kind, name, props); close(); };
+    return { out, open, close, leaf };
+}
+const count = (v) => {
+    const b = Buffer.alloc(4 + 4 + 5 + 1 + 8);
+    b.writeUInt32LE(1, 0); b.writeUInt32LE(5, 4); b.write("Count", 8); b[13] = 6; b.writeDoubleLE(v, 14);
+    return `<BinaryString name="AttributesSerialize">${b.toString("base64")}</BinaryString>`;
+};
+const SMALL = /_(metal|rough|glow)\.rgba$/; // these maps lose nothing visible at half the side
+function half(src) {
+    const side = Math.sqrt(src.length / 4), h = side / 2, out = Buffer.alloc(h * h * 4);
+    for (let y = 0; y < h; y++) for (let x = 0; x < h; x++) for (let c = 0; c < 4; c++) {
+        const i = (y * 2 * side + x * 2) * 4 + c;
+        out[(y * h + x) * 4 + c] = (src[i] + src[i + 4] + src[i + side * 4] + src[i + side * 4 + 4] + 2) >> 2;
+    }
+    return out;
+}
+function packed({ open, close, leaf }, name, file, cache) {
+    const keep = file + (SMALL.test(file) ? ".half" : "") + ".zst";
+    const src = SMALL.test(file) ? half(fs.readFileSync(file)) : fs.readFileSync(file);
+    let z;
+    if (cache && fs.existsSync(keep) && fs.statSync(keep).mtimeMs > fs.statSync(file).mtimeMs) z = fs.readFileSync(keep);
+    else { z = zlib.zstdCompressSync(src, { params: { [zlib.constants.ZSTD_c_compressionLevel]: 12 } }); fs.writeFileSync(keep, z); }
+    const text = z.toString("base64"), step = 190000, parts = Math.ceil(text.length / step);
+    open("Folder", name, count(parts));
+    for (let i = 0; i < parts; i++) leaf("StringValue", String(i + 1), `<string name="Value">${text.slice(i * step, (i + 1) * step)}</string>`);
+    close();
+    return z.length;
+}
+// One folder for each model, into the item that is open.
+export function models(w, names) {
+    let bytes = 0;
+    for (const m of names) {
+        const dir = path.join(root, "assets_local/game", m);
+        const spec = JSON.parse(fs.readFileSync(path.join(dir, "mech.json"), "utf8"));
+        w.open("Folder", m);
+        w.leaf("StringValue", "Spec", `<string name="Value">${esc(JSON.stringify(spec))}</string>`);
+        let mine = 0;
+        for (const f of fs.readdirSync(dir).filter((f) => /\.(rgba|bin)$/.test(f) && f !== "mesh.bin")) mine += packed(w, f.replace(/\.\w+$/, ""), path.join(dir, f), true);
+        w.close();
+        bytes += mine;
+        console.log(m, (mine / 1e6).toFixed(1), "MB packed, spec", JSON.stringify(spec).length);
+    }
+    return bytes;
+}

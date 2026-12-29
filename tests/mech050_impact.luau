@@ -113,17 +113,17 @@ end
 do -- damage
     local L = body("Gipsy")
     local D = Damage.new(L)
-    check(D:state("ArmR") == "INTACT" and #D:step(1) == 0, "whole")
+    check(D:state("RightForearm") == "INTACT" and #D:step(1) == 0, "whole")
     for i, v in { 0.85, 0.6, 0.4, 0.1, 0 } do
-        local new = D:set({ ArmR = v })
-        check(#new == 1 and new[1].state == Damage.states[i + 1] and D:state("ArmL") == "INTACT", `at {v}: {D:state("ArmR")}`)
+        local new = D:set({ RightForearm = v })
+        check(#new == 1 and new[1].state == Damage.states[i + 1] and D:state("LeftForearm") == "INTACT", `at {v}: {D:state("RightForearm")}`)
     end
-    check(#D:set({ ArmR = 0 / 0, Nose = 1 }) == 0, "rubbish changes nothing")
+    check(#D:set({ RightForearm = 0 / 0, Nose = 1 }) == 0, "rubbish changes nothing")
     local kinds = {}
     for _ = 1, 400 do for _, s in D:step(1 / 60) do kinds[s.kind] = s.joint end L:step(1 / 60, HOME) end
     check(kinds.Spark == "Forearm_R" and kinds.Fluid == "Forearm_R" and L.hurt.ArmR > 0.95 and L.hurt.ArmL == 0 and L.panels.PanelC_R ~= nil and L.panels.PanelC_L == nil, "it shows on that arm alone")
-    D:set({ Head = 0.23 }) D:set({ Head = 0.21 }) local a = D:state("Head") D:set({ Head = 0.23 }) check(a == D:state("Head"), "no flicker at an edge") D:set({ Head = 0.3 }) check(D:state("Head") ~= a, "repair shows")
-    D:reset() check(D:state("ArmR") == "INTACT" and L.hurt.ArmR == 0 and next(L.panels) == nil, "clean after a reset")
+    D:set({ Head = 0.21 }) D:set({ Head = 0.19 }) local a = D:state("Head") D:set({ Head = 0.21 }) check(a == D:state("Head"), "no flicker at an edge") D:set({ Head = 0.3 }) check(D:state("Head") ~= a, "repair shows")
+    D:reset() check(D:state("RightForearm") == "INTACT" and L.hurt.ArmR == 0 and next(L.panels) == nil, "clean after a reset")
 end
 print(`mech050 impact: {count - fails} of {count} right`)
 if fails > 0 then require("@lune/process").exit(1) end

@@ -304,11 +304,14 @@ function Loco:feet(h: number)
     -- Longer and quicker steps with speed. When the legs would have to reach too far the rhythm rises instead.
     local m = clamp((speed - s.slow) / (s.fast - s.slow), 0, 1)
     local T = lerp(s.stepSlow, s.stepFast, m)
-    local reach = s.reach * self.leg * (if math.abs(ahead) > 0.5 then 1 else 0.62)
+    -- Above its walking speed the body runs: longer strides and a moment with no foot on the ground, instead of ever quicker little steps.
+    local run = if n == 2 then smooth((speed - s.fast) / (s.fast * 0.75)) else 0
+    self.run = run
+    local reach = lerp(s.reach, s.runReach or s.reach, run) * self.leg * (if math.abs(ahead) > 0.5 then 1 else 0.62 + 0.13 * run)
     if speed * T > reach then
         T = reach / speed
     end
-    local duty = lerp(s.dutySlow, s.dutyFast, m)
+    local duty = lerp(lerp(s.dutySlow, s.dutyFast, m), s.dutyRun or s.dutyFast, run)
     self.T, self.duty, self.stepLen = T, duty, speed * T
     self.gait = clamp(speed * T / (reach * 0.55), 0, 1)
 
@@ -354,7 +357,9 @@ function Loco:feet(h: number)
             local f = (self.phase + q.off) % 1
             local duty = duty - 0.1 * (if q.side < 0 then self.hurt.L else self.hurt.R) -- a hurt leg is left early
             q.f = f
-            if not q.swing and f >= duty then -- also when the duty itself fell past this foot's phase in a hard start
+            -- a hard start outruns a foot that was set down at walking pace: it leaves early, else the hips would have to follow it to the ground
+            local left = n == 2 and not q.swing and speed > s.go and (self.at + yawed(self.yaw, q.spot) - q.pos):Dot(self.vel) / speed > 0.6 * self.leg
+            if not q.swing and (f >= duty or left) then -- also when the duty itself fell past this foot's phase in a hard start
                 lift(self, q, (1 - f) * 2 * T, 0)
                 q.off0 = f
             end
@@ -529,6 +534,9 @@ function Loco:tick(h: number, input: any)
             act.t += back
         end
         act.t += h * rate
+        if act.hit and act.rate ~= 1 then -- hurried or held for the server's hit; what follows takes its own time again
+            act.rate += (1 - act.rate) * (1 - math.exp(-9 * h))
+        end
         if act.move.contact and not act.hit and act.t >= act.move.contact then
             act.hit = true
             table.insert(self.events, { kind = "contact", move = act.move.name, side = act.side })

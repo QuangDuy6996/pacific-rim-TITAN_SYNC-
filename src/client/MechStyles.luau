@@ -11,7 +11,7 @@ local function biped(changes: any): any
         },
         slow = 4, fast = 15, go = 1.3, -- studs a second
         stepSlow = 1.2, stepFast = 0.74, -- seconds from one landing to the next
-        dutySlow = 0.64, dutyFast = 0.57, -- part of a two-step cycle a foot stands
+        dutySlow = 0.64, dutyFast = 0.57, runReach = 1.24, dutyRun = 0.43, -- part of a two-step cycle a foot stands
         reach = 0.86, wide = 1.08, -- longest step (leg), width of the stance
         shift = 0.3, adjust = 0.66, -- seconds the weight needs to leave a foot, seconds of a small correcting step
         lift = 0.15, heel = 0.3, toe = 0.62, -- height of a step (leg), heel strike and push-off angles

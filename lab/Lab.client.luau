@@ -183,7 +183,7 @@ hub = Impact.new({
         if b then
             b.health = math.max(0, b.health - 0.06 * e.ImpactStrength)
             local zone = React.zone(b.loco, e.ContactPosition)
-            local part = if zone == "Torso" or zone == "Hips" then "Chest" elseif zone == "Neck" then "Head" elseif zone == "Tail" then "Back" else zone
+            local part = ({ Torso = "Chest", Hips = "Pelvis", Neck = "Head", Head = "Head", Tail = "Back", ArmL = "LeftForearm", ArmR = "RightForearm", LegL = "LeftKnee", LegR = "RightKnee" })[zone] or "Chest"
             b.damage:set({ [part] = b.damage.health[part] - 0.14 * e.ImpactStrength })
         end
     end,

@@ -7,7 +7,7 @@ RS:WaitForChild("Command")
 RS:WaitForChild("Frame")
 local W = require(script.Parent.Port)
 local C = require(RS.Titan.Config)
-local rig = require(script.Parent.Rig)
+local actors = require(script.Parent.MechActor) :: any
 local make = require(script.Parent.Hud)
 local AnimMath = require(script.Parent.AnimMath)
 local Keybinds = require(script.Parent.Keybinds)
@@ -390,12 +390,12 @@ local function disposeRig(old: any)
         old.root:Destroy()
     end
 end
-local function ensure(old: any, foe: boolean, keyId: number, tint: number?): any
+local function ensure(old: any, foe: boolean, keyId: number, tint: number?, level: number?): any
     if old and old.key == keyId and old.tint == tint then
         return old
     end
     disposeRig(old)
-    local built = rig(foe, keyId, tint)
+    local built = actors.new(foe, keyId, tint, if level then level + (if state.lite then 1 else 0) else nil)
     built.tint = tint
     return built
 end
@@ -467,6 +467,7 @@ local function update(dt: number)
         end
     end
     port(s, state.lite, t)
+    actors.step(safeDt)
     if add and (not s or not s.add) then
         disposeRig(add)
         add = nil
@@ -487,7 +488,7 @@ local function update(dt: number)
         effects(nil, nil, clock, state.lite)
         waterFx(nil, nil, clock, state.lite, false)
         cockpitOverlay(false, cam.CFrame, nil, nil, 0)
-        team[1] = ensure(team[1], false, d.frame, d.tint)
+        team[1] = ensure(team[1], false, d.frame, d.tint, 0)
         team[1].inside = false
         team[1].draw(
             { x = 0, z = 0, yaw = 0, hp = 100, step = 0, walk = 0, hit = 0, action = "", aim = 0, guard = 0 },
@@ -520,7 +521,7 @@ local function update(dt: number)
     end
     -- The pilot's chassis and the foe are drawn every frame, others less often when far away or in Lite.
     for i, b in ipairs(s.mechs :: { any }) do
-        team[i] = ensure(team[i], false, b.frame, b.tint)
+        team[i] = ensure(team[i], false, b.frame, b.tint, if i == d.index then 0 else 2)
         local distCam = math.sqrt((b.x - camPos.X) ^ 2 + (b.z - camPos.Z) ^ 2)
         local lKey = "m" .. tostring(i)
         local own = i == d.index
@@ -531,13 +532,13 @@ local function update(dt: number)
             team[i].draw(b, t, if own or lod == 0 then freeze else math.max(freeze, 1 / 30), lod, s.t)
         end
     end
-    beast = ensure(beast, true, e.kind)
+    beast = ensure(beast, true, e.kind, nil, 1)
     local foeDistCam = math.sqrt((e.x - camPos.X) ^ 2 + (e.z - camPos.Z) ^ 2)
     local foeLod = AnimMath.lodTierHysteresis(foeDistCam, lodCache.foe, state.lite or reduceFx, false)
     lodCache.foe = foeLod
     beast.draw(e, t, freeze, foeLod, s.t)
     if s.add then
-        add = ensure(add, true, 1)
+        add = ensure(add, true, 1, nil, 2)
         local addDistCam = math.sqrt((s.add.x - camPos.X) ^ 2 + (s.add.z - camPos.Z) ^ 2)
         local addLod = AnimMath.lodTierHysteresis(addDistCam, lodCache.add, state.lite or reduceFx, false)
         lodCache.add = addLod
@@ -646,7 +647,7 @@ local function update(dt: number)
         if m.action == "Gun" and s.add and (m.x - s.add.x) ^ 2 + (m.z - s.add.z) ^ 2 < 110 ^ 2 then
             target = V(s.add.x, 9, s.add.z)
         end
-        local start = center + right * 7 + facing * 8
+        local start = (me.muzzle and me.muzzle(m.action)) or center + right * 7 + facing * 8
         local thick = if m.action == "Burst" then 2.35 else 1.35
         beam.Color = if m.action == "Burst" then beamColBurst else beamColGun
         beam.Size = V(thick, thick, (target - start).Magnitude)

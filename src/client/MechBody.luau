@@ -105,7 +105,7 @@ function Body.build(data: Instance, scale: number, level: number, stop: () -> bo
         local part = Assets:CreateMeshPartAsync(Content.fromObject(fixed))
         mark("engine")
         part.Name, part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch = row.look, true, false, false, false
-        part.DoubleSided = level == 0 -- plates are thin shells: without it bent fingers and the chin show holes
+        part.DoubleSided = true -- plates are thin shells: without it bent fingers and the chin show holes
         local look, apart = string.match(row.look, "^([^@~]+)@?(.*)$")
         local glow = spec.glow[look]
         if glow then
@@ -188,6 +188,15 @@ function Body:show(pose: any, at: Vector3)
             if cf then
                 b[1].Transform = b[3] * (back * cf)
             end
+        end
+    end
+end
+-- The pilot's eyes are behind the visor: the hull must not stand before the lens, the arms stay.
+function Body:inside(on: boolean)
+    if self.hidden ~= on then
+        self.hidden = on
+        for _, e in self.parts do
+            e.part.LocalTransparencyModifier = if on then 1 else 0
         end
     end
 end

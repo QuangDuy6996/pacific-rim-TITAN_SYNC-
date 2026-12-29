@@ -172,6 +172,10 @@ function G:hurt(list: { any })
         if cf then
             local kind = if s.kind == "Spark" then "spark" elseif s.kind == "Fluid" then "fluid" else "puff"
             local way = V(math.random() - 0.5, 0.6, math.random() - 0.5)
+            if s.off then
+                cf *= s.off
+                way = cf.LookVector + way * 0.5 -- out of the wound
+            end
             self:puff(F(cf.Position, cf.Position + way), kind, 4 + 12 * s.strength)
         end
     end
