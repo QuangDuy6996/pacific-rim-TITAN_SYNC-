@@ -1,0 +1,117 @@
+{
+  "allPassed": true,
+  "failed": 0,
+  "passed": 18,
+  "results": [
+    {
+      "detail": "shoal=11.0%, combat=32.5%, deep=49.4%, abyss=84.0%",
+      "id": "HL01",
+      "passed": true,
+      "title": "Bathymetry calibrated to 27u Robot Height (Shoal/Combat/Deep/Kaiju)"
+    },
+    {
+      "detail": "maxStepDelta=0.780 studs/stud",
+      "id": "HL02",
+      "passed": true,
+      "title": "Smooth continuous seafloor transition between shoal and combat channel"
+    },
+    {
+      "detail": "shoalG=0.62 > combatG=0.41 > abyssG=0.17",
+      "id": "HL03",
+      "passed": true,
+      "title": "Depth-graded emerald water absorption color gradient"
+    },
+    {
+      "detail": "h1=-0.09, h2=0.02, curMag=7.07",
+      "id": "HL04",
+      "passed": true,
+      "title": "Multi-layer Gerstner surface height, tilted normal & whirlpool"
+    },
+    {
+      "detail": "steps=2, sprintWakes=1, activeFoam=16, bubbles=1",
+      "id": "HL05",
+      "passed": true,
+      "title": "Robot footstep displacement, lift drip & Sprint Kelvin V-bow wake"
+    },
+    {
+      "detail": "cruiseState=ROCKING, roll=0.120 rad",
+      "id": "HL06",
+      "passed": true,
+      "title": "Robot ocean punch plume sends wave shockwave rocking nearby Cruise Ship"
+    },
+    {
+      "detail": "downwash=3, entryCols=2, heavySurge=1, drips=6",
+      "id": "HL07",
+      "passed": true,
+      "title": "Full 8-Stage Helicopter Drop contract + water depression, twin columns, surge & drips"
+    },
+    {
+      "detail": "duplicatesIgnored=1",
+      "id": "HL08",
+      "passed": true,
+      "title": "Helicopter Drop contract deduplicates repeated WaterEntry/HeavyLanding calls"
+    },
+    {
+      "detail": "depressionCenterY=-1.18 studs",
+      "id": "HL09",
+      "passed": true,
+      "title": "RotorDownwash creates negative water depression bowl beneath hover point"
+    },
+    {
+      "detail": "state=ROCKING, exploded=false",
+      "id": "HL10",
+      "passed": true,
+      "title": "Light boat contact rocks gently with ZERO explosion"
+    },
+    {
+      "detail": "cruise=DAMAGED, raft=UNCOUPLED, pontoon=BROKEN_HINGE, boat=SUNK",
+      "id": "HL11",
+      "passed": true,
+      "title": "Medium railing damage, Heavy sink, Raft uncouple & Pontoon hinge snap"
+    },
+    {
+      "detail": "stress=115, rockfalls=2, landslides=1",
+      "id": "HL12",
+      "passed": true,
+      "title": "Karst cliff small rockfall first, landslide ONLY after cumulative stress"
+    },
+    {
+      "detail": "woodY=-0.27 (Float), rockY=-10.80 (Sink)",
+      "id": "HL13",
+      "passed": true,
+      "title": "Material-accurate debris buoyancy (Wood floats, Limestone sinks)"
+    },
+    {
+      "detail": "evacuated=24, safe=24",
+      "id": "HL14",
+      "passed": true,
+      "title": "Coastal civilians evacuate safely to cove shelter"
+    },
+    {
+      "detail": "6/6 presets (maxAtmos=0.32, minContrast=4.2)",
+      "id": "HL15",
+      "passed": true,
+      "title": "All 6 Lighting Presets verified (zero whiteout fog, high contrast)"
+    },
+    {
+      "detail": "LitePool=36, CinemaPool=160, culled=3, sleepingVessels=12",
+      "id": "HL16",
+      "passed": true,
+      "title": "Lite/Balanced/Cinema budgets, camera culling & far-object sleep"
+    },
+    {
+      "detail": "30 rounds, runtimeAllocDelta=0",
+      "id": "HL17",
+      "passed": true,
+      "title": "30x Rematch clean reset soak test (0 runtime alloc)"
+    },
+    {
+      "detail": "combatAlloc=0, init=223, destroyed=223, leaked=0, stepMs=3.117",
+      "id": "HL18",
+      "passed": true,
+      "title": "Zero runtime Instance.new in RenderStepped + Zero memory leaks"
+    }
+  ],
+  "suite": "TITAN SYNC Ha Long Bay & Ocean Overhaul (HL01-HL18)",
+  "total": 18
+}
