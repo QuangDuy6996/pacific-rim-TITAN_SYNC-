@@ -6,12 +6,63 @@ local V, F, A = Vector3.new, CFrame.new, CFrame.Angles
 local spring, smooth, yawed, sole, basis = Loco.spring, Loco.smooth, Loco.yawed, Loco.sole, Loco.basis
 local TAU = math.pi * 2
 local C = {}
-
 local function clamp(x: number, a: number, b: number): number
     return if x < a then a elseif x > b then b else x
 end
 local function lerp(a: number, b: number, t: number): number
     return a + (b - a) * t
+end
+
+-- what a body that lies rests on; the limbs, the neck and the tail find their own place on the ground
+local REST_ON = { "Pelvis", "Waist", "Spine", "Torso", "Shoulder_L", "Shoulder_R", "Thigh_L", "Thigh_R" }
+local ALL = { "Pelvis", "Waist", "Spine", "Torso", "Shoulder_L", "Shoulder_R", "UpperArm_L", "UpperArm_R", "Forearm_L", "Forearm_R", "Hand_L", "Hand_R", "Thigh_L", "Thigh_R", "Shin_L", "Shin_R", "Foot_L", "Foot_R" }
+local CHAINS = {
+    { "Neck", "Neck2", "Head", "Jaw" }, { "Tail1", "Tail2", "Tail3", "Tail4" }, { "Tail3", "Tail4" },
+    { "UpperArm_L", "Forearm_L", "Hand_L" }, { "UpperArm_R", "Forearm_R", "Hand_R" }, { "Forearm_L", "Hand_L" }, { "Forearm_R", "Hand_R" },
+    { "Thigh_L", "Shin_L", "Foot_L", "Toe_L" }, { "Thigh_R", "Shin_R", "Foot_R", "Toe_R" },
+}
+local HANGS = { "WingA", "WingB", "WingC", "Index1", "Index2", "Index3", "Middle1", "Middle2", "Middle3", "Ring1", "Ring2", "Ring3", "Thumb1", "Thumb2", "Thumb3" }
+-- A chain of a lying body turns at its root until nothing of it is under the ground; the neck, the tail and the limbs of the upper side also sink down to it.
+-- The angle is remembered and changes no faster than a limb falls, so nothing jumps when another part becomes the lowest one.
+local function settle(self: any, pose: any, i: number, floor: number, k: number, under: string)
+    local chain = CHAINS[i]
+    local root = pose[chain[1]]
+    if not root then return end
+    local tail = string.match(chain[1], "_[LR]$")
+    local along = pose.Pelvis.LookVector
+    along = V(along.X, 0, along.Z).Unit
+    local axis = if tail then along else along:Cross(V(0, 1, 0))
+    local limit = if not tail then 0.8 elseif tail == under then 0.7 else 0.9
+    local hangs = not tail or (tail ~= under and (i == 4 or i == 5 or i >= 8))
+    local function turn(a: number)
+        if a == 0 then return end
+        local cf = F(root.Position) * CFrame.fromAxisAngle(axis, a) * F(-root.Position)
+        for _, n in ipairs(chain) do if pose[n] then pose[n] = cf * pose[n] end end
+        if tail and i <= 7 then
+            for _, n in ipairs(HANGS) do
+                local one = pose[n .. tail]
+                if one then pose[n .. tail] = cf * one end
+            end
+        end
+    end
+    local was = (self.sag[i] or 0) * k
+    turn(was)
+    local gap, out = math.huge, 0
+    for q, n in ipairs(chain) do
+        if pose[n] and (q > 1 or tail) then
+            local y = self:lowest(pose, { n }) - floor
+            if y < gap then gap, out = y, axis:Cross(pose[n].Position - root.Position).Y end
+        end
+    end
+    local far = math.max(math.abs(out), 0.3 * self.leg) * (if out < 0 then -1 else 1)
+    local rate = 5.5 * (self.dt or 0.016)
+    local more = clamp(-gap / far, -rate, rate)
+    if gap > 0 and not hangs then -- only back towards how the motion has it
+        more = if was * more < 0 then clamp(more, -math.abs(was), math.abs(was)) else 0
+    end
+    local now = clamp(was + more, -limit, limit)
+    turn(now - was)
+    self.sag[i] = now
 end
 
 -- Slow parts of the body. input.fly: wings open and off the ground. input.high: how high, in studs.
@@ -54,6 +105,8 @@ function C.solve(self: any): any
     local air = smooth(self.high.x / 6)
     local breath = math.sin(self.sway * 1.5) * (0.35 + 0.65 * still)
     local hip, chest = ch.hip, ch.chest
+    local lay = ch.lay
+    local down = clamp(lay[3], 0, 1) -- the ground has the weight, the limbs hang on the body
     local guard = self.guard * (1 - ch.hold)
     local flap = math.sin(self.beat * TAU)
     local wide = clamp(smooth(self.fly) + ch.wing[1], 0, 1)
@@ -87,13 +140,25 @@ function C.solve(self: any): any
             end
         end
     end
+    local under = if lay[2] * side < 0 then 1 else -1 -- the side it lies on
+    local lies = smooth(down)
     local function target(q: any): (CFrame, CFrame)
         local foot, flat = sole(self, q, q.tip)
         if q.paw then
             local p, long = q.paw, q.a + q.b
             local home = self.at + yawed(self.yaw, q.spot) -- a blow is aimed from the body, not from where the hand last stood
-            local k = smooth(p[2] / 0.12)
-            foot = F((home + V(0, q.pos.Y, 0) - q.pos) * k + yawed(self.yaw, V(q.side * p[1], p[2], -p[3])) * long) * foot * A(p[4], 0, 0)
+            local k = math.max(smooth(p[2] / 0.12), down)
+            local go = (home + V(0, q.pos.Y, 0) - q.pos) * k + yawed(self.yaw, V(q.side * p[1], p[2], -p[3])) * long
+            if lies > 0 then -- the lower arm folded before the breast, the upper one over it with the hand on the ground
+                local r, low = rest[q.root], q.side == under
+                local to = V(under * math.abs(r.X) * (if low then 0.55 else 1), r.Y - (if low then 0.42 else 0.74) * long + p[2] * 0.4 * long, r.Z - ((if low then 0.3 else 0.12) + p[3] * 0.5) * long)
+                go = go:Lerp(self.at + yawed(self.yaw, to) + V(0, self.floor.x, 0) - foot.Position, lies)
+            end
+            foot = F(go) * foot * A(p[4], 0, 0)
+        elseif down > 0 then
+            local g = if q.front then nil elseif q.side == side then ch.legN else ch.legF
+            local home = self.at + yawed(self.yaw, q.spot)
+            foot = F((home + V(0, q.pos.Y, 0) - q.pos) * down + (if g then yawed(self.yaw, V(q.side * g[3], g[2], -g[1])) * (leg * g[5]) else V(0, 0, 0))) * foot * A(if g then g[4] * g[5] else 0, 0, 0)
         end
         return foot, flat
     end
@@ -128,8 +193,8 @@ function C.solve(self: any): any
             end
         end
         if more < 0.01 and bow < 0.01 then break end
-        sink += math.max(0, more)
-        dip += math.max(0, bow) / s.lever / leg * 1.1
+        sink += math.max(0, more) * (1 - down)
+        dip += math.max(0, bow) / s.lever / leg * 1.1 * (1 - down)
     end
 
     -- the head stays with the prey while the shoulders roll
@@ -164,8 +229,23 @@ function C.solve(self: any): any
         else
             bend = (parent.LookVector + flat.LookVector) * -q.pole
         end
+        local plain = bend
+        if q.front and lies > 0 and q.side == under then bend = parent.LookVector - parent.UpVector * 0.4 - parent.RightVector * under * 0.55 end -- the lower elbow goes forward, not into the ground
         bend -= dir * bend:Dot(dir)
         bend = if bend.Magnitude > 0.02 then bend.Unit else flat.LookVector
+        if q.front and (lies > 0 or q.elbow) then -- it swings there about the line of the arm, it does not jump
+            local old = if q.elbow then parent:VectorToWorldSpace(q.elbow) else plain
+            old -= dir * old:Dot(dir)
+            if old.Magnitude > 0.05 then
+                old = old.Unit
+                local a = math.atan2(old:Cross(bend):Dot(dir), old:Dot(bend))
+                local go = clamp(a * 0.3, -8 * (self.dt or 0.016), 8 * (self.dt or 0.016))
+                bend = CFrame.fromAxisAngle(dir, go) * old
+                q.elbow = if lies == 0 and math.abs(a) < 0.03 then nil else parent:VectorToObjectSpace(bend)
+            else
+                q.elbow = parent:VectorToObjectSpace(bend)
+            end
+        end
         local along = (q.a * q.a - q.b * q.b + d * d) / (2 * d)
         local knee = root + dir * along + bend * math.sqrt(math.max(0, q.a * q.a - along * along))
         local hinge = dir:Cross(bend) * -q.pole
@@ -238,6 +318,21 @@ function C.solve(self: any): any
             turn = turn * A(-pitch, yawAt, 0)
             pose["Tail" .. i] = turn + pose[from] * (rest["Tail" .. i] - rest[from])
             from = "Tail" .. i
+        end
+    end
+    if math.abs(lay[1]) + math.abs(lay[2]) + down > 0.001 then -- over it goes; whatever is lowest then touches the ground
+        local pivot = F(self.at + V(0, self.floor.x, 0)) * A(0, self.facing, 0)
+        local turn = pivot * A(lay[1], 0, 0) * A(0, 0, lay[2] * side) * A(0, lay[5] * side, 0) * pivot:Inverse()
+        for name, cf in pose do pose[name] = turn * cf end
+        local up = V(0, (self.ground(self.at.X, self.at.Z) + lay[4] * leg - lerp(self:lowest(pose, ALL), self:lowest(pose, REST_ON), smooth(down * 1.4 - 0.4))) * smooth((math.abs(lay[1]) + math.abs(lay[2])) / 0.25), 0)
+        for name, cf in pose do pose[name] = cf + up end
+        for _, q in ipairs(limbs) do q.held = turn * q.held + up end
+        if down > 0 then
+            local floor = self.ground(self.at.X, self.at.Z)
+            self.sag = self.sag or {}
+            for i = 1, #CHAINS do settle(self, pose, i, floor, smooth(down * 1.4), if under > 0 then "_R" else "_L") end
+        elseif self.sag then
+            self.sag = nil
         end
     end
     return pose

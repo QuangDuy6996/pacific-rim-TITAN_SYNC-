@@ -59,7 +59,7 @@ function Loco.new(spec: any, style: any, scale: number, x: number, z: number, ya
         rest[name] = V(p[1], p[2], p[3]) * scale
     end
     local self: any = setmetatable({
-        rest = rest, style = style, scale = scale, spec = spec,
+        rest = rest, style = style, scale = scale, spec = spec, hull = {} :: { [string]: { Vector3 } },
         at = V(x, 0, z), yaw = yaw, vel = ZERO, turn = 0, acc = ZERO, fresh = true,
         phase = 0, walking = false, clock = 0, limbs = {}, pose = {}, events = {},
         hipX = rest0(), hipZ = rest0(), hipY = rest0(), thud = rest0(), floor = rest0(), pitch = rest0(), roll = rest0(),
@@ -111,6 +111,19 @@ function Loco.new(spec: any, style: any, scale: number, x: number, z: number, ya
         self.clips[name] = clip
     end
     self.hipHalf = math.abs(rest[style.limbs[1][1]].X)
+    for joint, list in pairs(spec.hull or {}) do -- measured outside of each joint: tools/mech_hull060.py
+        local mine = {}
+        for i, p in ipairs(list) do mine[i] = V(p[1], p[2], p[3]) * scale end
+        self.hull[joint] = mine
+    end
+    -- how thick the limbs are round their bones, so that a lying one rests on its side and not on its axis
+    self.raise, self.flat = 0, {} :: { [string]: Vector3 }
+    self.fat = {} :: { [string]: number }
+    for _, j in ipairs({ "Thigh_L", "Thigh_R", "Shin_L", "Shin_R", "UpperArm_L", "UpperArm_R", "Forearm_L", "Forearm_R", "Hand_L", "Hand_R" }) do
+        local most = 0
+        for _, p in ipairs(self.hull[j] or {}) do most = math.max(most, math.min(math.abs(p.X), math.abs(p.Z)), 0.72 * math.max(math.abs(p.X), math.abs(p.Z))) end
+        self.fat[j] = if most > 0 then most else 0.08 * self.leg
+    end
     self:place(x, z, yaw)
     return self
 end
@@ -134,7 +147,7 @@ end
 
 -- The same pose told from the other side: near becomes far, and what turns to the right turns to the left.
 local PAIRS = { { "near", "far" }, { "legN", "legF" }, { "wristN", "wristF" }, { "tapN", "tapF" }, { "pawN", "pawF" }, { "heelN", "heelF" }, { "propN", "propF" } }
-local SIDED = { hip = { 1, 4 }, chest = { 1, 3 }, head = { 1 }, tilt = { 2 }, tail = { 1 } }
+local SIDED = { hip = { 1, 4 }, chest = { 1, 3 }, head = { 1 }, tilt = { 2 }, tail = { 1 }, lay = { 2, 5 } }
 local function mirror(c: any)
     for _, p in ipairs(PAIRS) do
         c[p[1]], c[p[2]] = c[p[2]], c[p[1]]
@@ -146,7 +159,8 @@ local function mirror(c: any)
     end
 end
 -- Starts a move. keys: see MechMoves. contact: seconds from now until the server's hit lands, or nil for the move's own time.
-function Loco:play(move: any, contact: number?, side: string?)
+-- rate: how fast, where no contact sets it. from: seconds into the move the body already is.
+function Loco:play(move: any, contact: number?, side: string?, rate: number?, from: number?)
     if self.action and self.action.move ~= move then
         self.last = self:channels()
         self.fade, self.ease = 0, move.ease or 0.18
@@ -154,7 +168,7 @@ function Loco:play(move: any, contact: number?, side: string?)
             mirror(self.last)
         end
     end
-    self.action = { move = move, t = 0, rate = if contact and contact > 0.05 and move.contact then move.contact / contact else 1, side = side or move.side or "R", hit = false, stop = 0, debt = 0, mark = 1 }
+    self.action = { move = move, t = from or 0, rate = if contact and contact > 0.05 and move.contact then move.contact / contact else rate or 1, side = side or move.side or "R", hit = false, stop = 0, debt = 0, mark = 1 }
 end
 -- The server says the blow landed. The fist stops for a moment and the shock runs back into the shoulder; only this picture waits, the clock of the move catches up.
 function Loco:impact(strength: number, side: string?)
@@ -226,7 +240,7 @@ local function push(self: any, kind: string, d: Vector3, s: number)
     end
 end
 
--- One channel of a move: { {time, value, value, ...}, ... }. A key with "snap" is reached with growing speed.
+-- One channel of a move: { {time, value, value, ...}, ... }. A key with "snap" is reached with growing speed, one with "thrown" at once and then ever slower: what a blow does.
 local function read(keys: any, t: number, out: { number })
     local n = #keys
     local a, b = keys[1], keys[1]
@@ -239,6 +253,8 @@ local function read(keys: any, t: number, out: { number })
     local k = if span > 0 then clamp((t - a[1]) / span, 0, 1) else 1
     if b.snap then
         k = k ^ b.snap
+    elseif b.thrown then
+        k = 1 - (1 - k) ^ b.thrown
     else
         k = smooth(k)
     end
@@ -247,7 +263,7 @@ local function read(keys: any, t: number, out: { number })
     end
 end
 local SCRATCH = table.create(5, 0)
-local CHANNELS = { hip = 4, chest = 3, near = 5, far = 5, head = 2, jaw = 1, tail = 2, tilt = 2, legN = 5, legF = 5, pawN = 4, pawF = 4, wing = 1, tapN = 5, tapF = 5, wristN = 2, wristF = 2, shrug = 1, heelN = 1, heelF = 1, propN = 1, propF = 1 }
+local CHANNELS = { hip = 4, chest = 3, near = 5, far = 5, head = 2, jaw = 1, tail = 2, tilt = 2, legN = 5, legF = 5, pawN = 4, pawF = 4, wing = 1, tapN = 5, tapF = 5, wristN = 2, wristF = 2, shrug = 1, heelN = 1, heelF = 1, propN = 1, propF = 1, lay = 5 }
 Loco.read = read
 function Loco:sample(): any
     local act, out = self.action, {}
@@ -264,14 +280,27 @@ function Loco:sample(): any
     end
     return out
 end
+local function over(p: number, r: number, y: number): CFrame
+    return CFrame.Angles(p, 0, 0) * CFrame.Angles(0, 0, r) * CFrame.Angles(0, y, 0)
+end
+local function between(a: any, b: any, k: number): (number, number, number)
+    local cf = over(a[1], a[2], a[5]):Lerp(over(b[1], b[2], b[5]), k)
+    local _, _, _, r00, r01, r02, _, r11, _, _, r21 = cf:GetComponents()
+    return math.atan2(r21, r11), math.asin(clamp(-r01, -1, 1)), math.atan2(r02, r00)
+end
 function Loco:channels(): any
     local now = self:sample()
     if self.fade then -- from one move into the next
         local k, last = smooth(self.fade / self.ease), self.last
+        local lies = table.clone(now.lay)
         for name, n in pairs(CHANNELS) do
             for i = 1, n do
                 now[name][i] = lerp(last[name][i], now[name][i], k)
             end
+        end
+        if last.lay[3] > 0.5 and lies[3] > 0.5 then -- from lying to lying: over the shoulder, never by way of standing
+            local w = now.lay
+            w[1], w[2], w[5] = between(last.lay, lies, k)
         end
         now.hold = if self.action then lerp(last.hold, math.max(now.hold, last.hold * (1 - smooth(self.action.t - 0.5))), k) else last.hold * (1 - k)
         now.side = now.side or last.side
@@ -405,7 +434,7 @@ function Loco:feet(h: number)
         end
         if busy == 0 or (n == 4 and busy == 1 and walks) then
             local act = self.action
-            local locked = act and act.t > (act.move.contact or 0.4) - 0.3 and act.t < act.move.long - 0.5 -- no shuffling while a blow lands
+            local locked = act and not act.move.steps and act.t > (act.move.contact or 0.4) - 0.3 and act.t < act.move.long - 0.5 -- no shuffling while a blow lands
             local worst, pick = if locked then 4 else 1, nil
             for _, q in ipairs(limbs) do
                 local d = V(q.goal.X - q.pos.X, 0, q.goal.Z - q.pos.Z).Magnitude
@@ -495,6 +524,7 @@ function Loco:step(dt: number, input: any): any
     end
     local n = math.max(1, math.ceil(dt * 120 - 1e-6))
     local h = dt / n
+    self.dt = dt
     if dt > 0 then
         local goal, yaw = V(input.x, 0, input.z), wrap(input.yaw - self.yaw)
         local from, fromYaw = self.at, self.yaw
@@ -709,6 +739,37 @@ function Loco:machines(h: number, act: any)
     end
 end
 
+-- A turn (axis * angle) that something forces on a limb, taken up quickly but never in one jump.
+function Loco:give(key: string, want: Vector3): CFrame
+    local now = self.flat[key] or want
+    local same = want:Dot(now) > 0.7 * want.Magnitude * now.Magnitude -- the same way, only further: at once; round to another side: slowly
+    local step = (want - now) * (1 - math.exp(-(self.dt or 1 / 60) * (if same then 90 else 26)))
+    local most = 8 * (self.dt or 1 / 60)
+    if not same and step.Magnitude > most then step = step.Unit * most end
+    now += step
+    self.flat[key] = now
+    return if now.Magnitude > 1e-3 then CFrame.fromAxisAngle(now.Unit, now.Magnitude) else CFrame.new()
+end
+
+-- How low the lowest measured point of these joints lies.
+local TRUNK = { "Pelvis", "Waist", "Torso", "Head", "Shoulder_L", "Shoulder_R" }
+local LEGS = { "Thigh_L", "Thigh_R", "Shin_L", "Shin_R" }
+function Loco:lowest(pose: any, joints: { string }?): number
+    local y = math.huge
+    for _, j in ipairs(joints or TRUNK) do
+        local cf, list = pose[j], self.hull[j]
+        if cf and list then
+            local up = V(cf.RightVector.Y, cf.UpVector.Y, -cf.LookVector.Y) -- only the height is wanted: one product a point
+            local least = math.huge
+            for _, p in ipairs(list) do least = math.min(least, up:Dot(p)) end
+            y = math.min(y, cf.Y + least)
+        elseif cf then
+            y = math.min(y, cf.Y - 0.1 * self.leg)
+        end
+    end
+    return y
+end
+
 -- Joint positions and rotations for the current state.
 function Loco:solve(): any
     if self.style.solve then
@@ -735,7 +796,11 @@ function Loco:solve(): any
     local low = yawed(self.yaw, V(self.hipX.x + (hip[4] or 0) * side * leg + idle * 0.012 * leg, 0, self.hipZ.x - (hip[2] + s.fore * (0.6 + 0.4 * gait)) * leg))
     local hipYaw = self.facing + self.swing * s.hipYaw + hip[1] * side
     local lean = self.pitch.x + self.hitP.x * 0.35
-    local pelvisTurn = A(0, hipYaw, 0) * A(lean * 0.45 + ch.tilt[1], 0, self.roll.x + self.hitR.x * 0.3 + ch.tilt[2] * side)
+    -- lay: the whole body over: pitch (minus is on the face), roll, how much of its weight the ground has instead of the feet, height over the ground (leg), turn about its own length
+    local lay = ch.lay
+    local down = clamp(lay[3], 0, 1)
+    local over = A(lay[1], 0, 0) * A(0, 0, lay[2] * side) * A(0, lay[5] * side, 0)
+    local pelvisTurn = A(0, hipYaw, 0) * over * A(lean * 0.45 + ch.tilt[1], 0, self.roll.x + self.hitR.x * 0.3 + ch.tilt[2] * side)
     if self.tilt and air > 0 then
         pelvisTurn = pelvisTurn * self.tilt
     end
@@ -743,19 +808,20 @@ function Loco:solve(): any
 
     -- chest: arrives later than the hips and works against them
     local torsoYaw = self.facing + self.twist.x + self.counter.x + chest[1] * side + self.hitY.x - self.jostle.x * 0.35
-    local torsoTurn = A(0, torsoYaw, 0) * A(lean + chest[2] - 0.05 * guard + self.proud + breath * 0.004, 0, -self.roll.x * s.torsoRoll + self.hitR.x + (chest[3] or 0) * side)
+    local torsoTurn = A(0, torsoYaw, 0) * over * A(lean + chest[2] - 0.05 * guard + self.proud + breath * 0.004, 0, -self.roll.x * s.torsoRoll + self.hitR.x + (chest[3] or 0) * side)
     if self.tilt and air > 0 then
         torsoTurn = torsoTurn * self.tilt
     end
     local headYaw = self.yaw + self.headYaw.x + ch.head[1] * side
-    local headTurn = A(0, headYaw + self.snapY.x, 0) * A(lean + self.headPitch.x + ch.head[2] - 0.05 * guard + self.proud * 1.2 + self.snapP.x, 0, self.hitR.x * 0.5 + self.snapR.x)
+    if down > 0 then headYaw = lerp(headYaw, torsoYaw + ch.head[1] * side, down) end
+    local headTurn = A(0, headYaw + self.snapY.x, 0) * over * A(lean + self.headPitch.x + ch.head[2] - 0.05 * guard + self.proud * 1.2 + self.snapP.x, 0, self.hitR.x * 0.5 + self.snapR.x)
 
     -- reach: a trailing heel comes up first, only then do the hips come down
     local sink = 0
     for pass = 1, 2 do
         for _, q in ipairs(limbs) do
             local kick = if q.side == side then ch.legN else ch.legF
-            q.kicked = if air < 0.02 and not q.front then clamp(kick[5], 0, 1) else 0
+            q.kicked = if air < 0.02 and not q.front then clamp(math.max(kick[5], down * 1.6), 0, 1) else 0
             if air < 0.02 and q.kicked < 0.6 then
                 local root = pelvis * q.rootOff - V(0, sink, 0)
                 local far = (q.a + q.b) * 0.992
@@ -803,6 +869,15 @@ function Loco:solve(): any
         if rest.Neck2 then chain("Neck", "Neck2", tr:Lerp(headTurn, 0.7)) end
         chain(if rest.Neck2 then "Neck2" else "Neck", "Head", headTurn)
     end
+    if down > 0 then -- the ground takes the body: never under it, and at the end resting on it with what really is lowest
+        pose.Shoulder_L, pose.Shoulder_R = tr + pose.Torso * (rest.Shoulder_L - rest.Torso), tr + pose.Torso * (rest.Shoulder_R - rest.Torso)
+        local gap = self.ground(pelvis.X, pelvis.Z) + lay[4] * leg - self:lowest(pose)
+        local shift = V(0, lerp(math.max(0, gap), gap, smooth(down)) + self.raise * down, 0)
+        for _, j in ipairs({ "Pelvis", "Spine", "Waist", "Torso", "Neck", "Neck2", "Head" }) do
+            if pose[j] and rest[j] then pose[j] += shift end
+        end
+        pelvis = pose.Pelvis
+    end
     if rest.Jaw then
         chain("Head", "Jaw", headTurn * A(-(self.jaw + ch.jaw[1]), 0, 0))
     end
@@ -818,11 +893,13 @@ function Loco:solve(): any
         q.lifted = air > 0 or q.kicked > 0
         if q.kicked > 0 then -- a knee, a kick, a raised stomp: the foot is led from the hip
             local kick = if q.side == side then ch.legN else ch.legF
-            local at = root + yawed(hipYaw, V(q.side * kick[3], kick[2] - 1, -kick[1]) * leg)
+            local frame = A(0, hipYaw, 0)
+            if down > 0 then frame = frame:Lerp(pelvis.Rotation, down) end -- a leg that carries nothing goes with the hips
+            local at = root + frame:VectorToWorldSpace(V(q.side * kick[3], kick[2] - 1, -kick[1]) * leg)
             local k = smooth(q.kicked)
             ankle = ankle:Lerp(at, k)
-            ankle = V(ankle.X, math.max(ankle.Y, q.pos.Y + q.ankle.Y), ankle.Z)
-            foot = foot:Lerp(F(ankle) * A(0, hipYaw, 0) * A(kick[4], 0, 0), k)
+            ankle = V(ankle.X, math.max(ankle.Y, lerp(q.pos.Y + q.ankle.Y, self.ground(ankle.X, ankle.Z) + 0.07 * leg, down)), ankle.Z)
+            foot = foot:Lerp(F(ankle) * frame * A(kick[4], 0, 0), k)
             foot = foot.Rotation + ankle
             local under = 0
             for _, p in ipairs({ q.heel, V(0, 0, q.ball.Z) }) do
@@ -844,12 +921,30 @@ function Loco:solve(): any
         local line = ankle - root
         local d = clamp(line.Magnitude, math.abs(q.a - q.b) + 0.05, (q.a + q.b) * 0.998)
         local dir = line.Unit
-        local face = parent.LookVector + flat.LookVector
+        local face = parent.LookVector + flat.LookVector * (1 - down)
         local bend = face * -q.pole
         bend = bend - dir * bend:Dot(dir)
         bend = if bend.Magnitude > 0.02 then bend.Unit else flat.LookVector
         local along = (q.a * q.a - q.b * q.b + d * d) / (2 * d)
-        local knee = root + dir * along + bend * math.sqrt(math.max(0, q.a * q.a - along * along))
+        local reach = math.sqrt(math.max(0, q.a * q.a - along * along))
+        local knee = root + dir * along + bend * reach
+        if down > 0 then -- a knee does not go through the ground: the leg turns about its own line until it is clear, and never in one jump
+            local up = UP - dir * dir.Y
+            local most = up.Magnitude
+            if most > 0.03 and reach > 0.01 then
+                up = up / most
+                local across = dir:Cross(up)
+                local was = q.bend or bend
+                local free = math.acos(clamp((self.ground(knee.X, knee.Z) + self.fat[q.knee] * 0.95 - root.Y - dir.Y * along) / (reach * most), -1, 1))
+                local own, old = math.atan2(bend:Dot(across), bend:Dot(up)), math.atan2(was:Dot(across), was:Dot(up))
+                local goal = own
+                if math.abs(own) > free then goal = (if math.abs(own) > 2.2 then (if old < 0 then -1 else 1) elseif own < 0 then -1 else 1) * free end
+                local now = old + wrap(goal - old) * (1 - math.exp(-(self.dt or 1 / 60) * 18))
+                bend = up * math.cos(now) + across * math.sin(now)
+                knee = root + dir * along + bend * reach
+            end
+        end
+        q.bend = bend
         local hinge = dir:Cross(bend) * -q.pole
         pose[q.root] = basis(root, knee - root, hinge) * q.undoA
         pose[q.knee] = basis(knee, ankle - knee, hinge) * q.undoB
@@ -861,6 +956,13 @@ function Loco:solve(): any
         end
     end
 
+    if down > 0 then -- a folded leg under the body lifts it: what the legs lack this moment the hips give the next
+        local least = self.ground(pelvis.X, pelvis.Z) - self:lowest(pose, LEGS)
+        self.raise = clamp(math.max(self.raise * math.exp(-(self.dt or 1 / 60) * 5), self.raise + least), 0, 0.3 * leg)
+    else
+        self.raise = 0
+        if next(self.flat) then table.clear(self.flat) end
+    end
     self:arms(ch, side, hold, guard, breath)
     -- parts that only follow, or turn about one axis
     if rest.Turbine then
@@ -984,9 +1086,41 @@ function Loco:arms(ch: any, side: number, hold: number, guard: number, breath: n
             end
             pose[up] = upper + from
         end
+        if ch.lay[3] > 0 then -- on the ground: neither elbow nor fist goes under it
+            local function clear(key: string, turn: CFrame, from: Vector3, arm: Vector3, least: number): CFrame
+                local tip = turn:VectorToWorldSpace(arm)
+                local long = arm.Magnitude
+                local y = clamp(least - from.Y, -long, long)
+                local want = V(0, 0, 0)
+                if tip.Y < y then
+                    -- the deeper it would go, the more it gives way outward and forward: no moment where the side is in doubt
+                    local flat = V(tip.X, 0, tip.Z) + (torso.RightVector * k + torso.LookVector * 0.4 + torso.UpVector * 0.3) * V(1, 0, 1) * (y - tip.Y) * 1.2
+                    flat = if flat.Magnitude > 0.02 then flat.Unit else V(0, 0, -1)
+                    local goal = flat * math.sqrt(math.max(0.01, long * long - y * y)) + V(0, y, 0)
+                    local axis = tip:Cross(goal)
+                    if axis.Magnitude > 1e-4 then want = axis.Unit * math.atan2(axis.Magnitude, tip:Dot(goal)) end
+                end
+                return self:give(key, want) * turn
+            end
+            local from = pose[up].Position
+            local g = self.ground(from.X, from.Z)
+            local was = upper
+            upper = clear(up, upper, from, rest[fo] - rest[up], g + self.fat[fo])
+            fore = upper * was:Inverse() * fore
+            fore = clear(fo, fore, from + upper:VectorToWorldSpace(rest[fo] - rest[up]), rest[ha] - rest[fo], g + math.max(self.fat[ha], self.fat[fo] * 0.9))
+            pose[up] = upper + from
+        end
         pose[fo] = fore + pose[up] * (rest[fo] - rest[up])
         local hand = fore * A((-math.max(0, e - 0.3) * 0.12 + wrist[1]) * claw, 0, 0) * A(0, k * (wrist[2] * claw), 0)
         pose[ha] = hand + pose[fo] * (rest[ha] - rest[fo])
+        if ch.lay[3] > 0 then -- the hand lies on the ground instead of digging into it
+            local at = pose[ha].Position
+            local deep = self.ground(at.X, at.Z) + 0.05 - self:lowest(pose, { ha })
+            local axis = (-hand.UpVector):Cross(UP)
+            local want = if deep > 0 and axis.Magnitude > 0.02 then axis.Unit * math.asin(clamp(deep / (0.11 * self.leg), 0, 1)) else V(0, 0, 0)
+            hand = self:give(ha, want) * hand
+            pose[ha] = hand + at
+        end
         local palm = ha
         if rest["HandCore" .. t] then
             palm = "HandCore" .. t
