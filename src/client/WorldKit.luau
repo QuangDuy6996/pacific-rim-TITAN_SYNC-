@@ -17,6 +17,12 @@ WorldKit.A = A
 WorldKit.rgb = rgb
 WorldKit.mat = { steel = steel, glow = glow, concrete = concrete, slate = slate, grass = grass }
 
+-- The colours of the maps were chosen for a light without shadows and reflections. Under real light a wall of 5 % white is a hole:
+-- real concrete, brick and paint give back 15 to 40 %. Dark ones are lifted, light ones stay, and the hue remains.
+function WorldKit.paint(c: Color3): Color3
+    local h, s, v = c:ToHSV()
+    return Color3.fromHSV(h, s * (0.55 + 0.35 * v), 0.3 + 0.7 * v)
+end
 function WorldKit.box(
     parent: Instance,
     size: Vector3,
@@ -36,7 +42,7 @@ function WorldKit.box(
     p.TopSurface = Enum.SurfaceType.Smooth
     p.BottomSurface = Enum.SurfaceType.Smooth
     p.Material = material or steel
-    p.Color = color
+    p.Color = if material == glow then color else WorldKit.paint(color)
     p.Size = size
     p.CFrame = cf
     if alpha then

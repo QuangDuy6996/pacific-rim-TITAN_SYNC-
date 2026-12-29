@@ -537,7 +537,7 @@ function L:step(d: any, actor: any, dt: number, o: any): any
             table.clear(actor.loco.panels)
             self:rest(if prep.kind == "Full" then 4 else 1.6, 9)
         end
-        local woke = phase == "Startup" or phase == "Launch" or phase == "Done"
+        local woke = phase == "Startup" or phase == "Launch" or phase == "Drop" or phase == "Done"
         local before = phase == "Found" or phase == "Clear" or phase == "Sync"
         if before then
             stand(Startup.profiles[actor.name].bay, "Bay")
@@ -550,7 +550,8 @@ function L:step(d: any, actor: any, dt: number, o: any): any
             alarm = 0.6
             if actor.bay.clip == nil or phase ~= "Startup" then clamp = 0 end
         end
-        if phase == "Launch" or phase == "Done" then
+        if phase == "Launch" or phase == "Drop" or phase == "Done" then
+            if phase == "Drop" then k, sec = 1, sec + 3.4 end -- no model for the drop: the picture stays at the gate
             gate = math.clamp(k * 2.4, 0, 1)
             local go = math.clamp((sec - 0.8), 0, 9)
             input.z = home.Z - math.min(44, go * go * 1.6 + go * 3) -- walks out on its own feet

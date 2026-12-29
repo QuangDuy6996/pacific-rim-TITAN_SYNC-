@@ -128,7 +128,7 @@ do -- two pilots, two wishes: the one who skips waits, both start at the same mo
     check(b.data.s == nil and b.data.prep.wait == true and b.data.prep.done == 1 and b.data.prep.of == 2, "who skips waits for the other")
     check(a.data.prep.mate == "Done" and a.data.prep.wait == false, "the other sees it")
     local first = {}
-    S.run(26, function()
+    S.run(Prep.long("Full", 1), function()
         if a.data.s and not first.a then first.a = a.data.s.t end
         if b.data.s and not first.b then first.b = b.data.s.t end
     end)

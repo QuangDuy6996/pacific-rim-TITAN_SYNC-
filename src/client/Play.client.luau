@@ -18,7 +18,9 @@ local HangarLive, HangarPanel = require(script.Parent.HangarLive) :: any, requir
 local V, F, A = Vector3.new, CFrame.new, CFrame.Angles
 local port = W.build()
 -- Map keys F1 to F4 are for a test place alone: a value named WorldQA in the workspace, and only inside Studio.
-local worldQA = workspace:FindFirstChild("WorldQA") ~= nil and Run:IsStudio()
+local function worldQA(): boolean
+    return Run:IsStudio() and workspace:FindFirstChild("WorldQA") ~= nil
+end
 local effects = require(script.Parent.Effects)()
 local waterFx = WaterFx.new()
 local fightLight = require(script.Parent.MechLight).new(workspace) :: any
@@ -305,7 +307,7 @@ UIS.InputBegan:Connect(function(o, used)
         return
     end
     -- Phím QA chuyển nhanh 3 chiến trường (F1 Thượng Hải, F2 New York, F3 Hạ Long, F4 đổi ánh sáng Thượng Hải)
-    if worldQA and W.controller then
+    if string.match(k, "^F[1-4]$") and W.controller and worldQA() then
         if k == "F1" then
             W.controller.selectMap("Shanghai")
             return
@@ -432,6 +434,22 @@ local timeline = AnimMath.clockNew()
 local bayView = { home = false, focus = nil :: string?, rev = 0, skipped = "" }
 local bay = HangarLive.new({ view = view, send = send })
 local bayPanel: any = nil
+local dropped = false -- the match began with a drop: the short shot at the start would say the same again
+local drop = require(script.Parent.DropScene).new({
+    cam = function(cf: CFrame, fov: number)
+        cam.CameraType = Enum.CameraType.Scriptable
+        cam.CFrame, cam.Focus, cam.FieldOfView, curFov = cf, F((cf * F(0, 0, -30)).Position), fov, fov
+    end,
+    camera = function(at: Vector3): CFrame -- as the match will show it in its first frame
+        local p = CameraRig.compute(state.camMode, at.X, 14, at.Z, 0, -1, 1, 0, 0, 9, -111, 158, "Solo", 0, 0, 0, false, false, 0, 0, 0, false, true)
+        return CFrame.lookAt(V(p.pos[1], math.max(4.5, p.pos[2]), p.pos[3]), V(p.look[1], p.look[2], p.look[3]))
+    end,
+    map = function(id: string)
+        bay:leave()
+        if W.controller and W.controller.selectMap and id then W.controller.selectMap(id) end
+    end,
+    sound = function() return actors.sound() end,
+}) :: any
 state.cinema = 3 -- what the pilot wants to see before a match: 3 all of it, 2 short, 1 a glance, 0 nothing. After the first time: short
 bayPanel = HangarPanel.new(function(k: string, v: any)
     if k == "Home" then
@@ -492,7 +510,9 @@ local function update(dt: number)
             t = timeline.t
         end
     end
-    if s and bay.on then
+    if s and (bay.on or drop.on) then
+        dropped = drop.on
+        drop:stop()
         bay:leave()
         bayPanel.hide()
         state.stage = false
@@ -501,7 +521,7 @@ local function update(dt: number)
         if W.controller and W.controller.selectMap and C.map[s.mode] then W.controller.selectMap(C.map[s.mode]) end
         refresh(rendered)
     end
-    if s or not bay.on then port(s, state.lite, t) end -- in the bay the battlefield rests
+    if s or drop.on then port(s, state.lite, if s then t else clock) end -- in the bay the battlefield rests
     actors.step(safeDt)
     if add and (not s or not s.add) then
         disposeRig(add)
@@ -529,7 +549,14 @@ local function update(dt: number)
             bayView.rev, bayView.home, bayView.focus = d.bay.rev, false, nil
         end
         local less = state.lite or (hud ~= nil and hud.reduceFx ~= nil and hud.reduceFx())
-        local shown = bay:step(d, team[1], safeDt, { less = less, photo = state.photo, home = bayView.home and not d.prep, focus = bayView.focus })
+        local shown
+        if drop:wants(d, team[1], safeDt) then
+            shown = drop:step(d, team[1], safeDt, { less = less })
+            fightLight:step(drop.where, nil, cam.CFrame.LookVector, safeDt, 1)
+        else
+            if drop.on then drop:stop() end
+            shown = bay:step(d, team[1], safeDt, { less = less, photo = state.photo, home = bayView.home and not d.prep, focus = bayView.focus })
+        end
         local stage = bayPanel.show(shown, { home = bayView.home, photo = state.photo, focus = bayView.focus, cinema = state.cinema, name = game:GetService("Players").LocalPlayer.DisplayName })
         if stage ~= (state.stage == true) then
             state.stage = stage
@@ -611,7 +638,10 @@ local function update(dt: number)
     local cinKind, cinU = Cinematic.step(cin, safeDt, d.epoch, s, m, e, state.watch)
     -- Title bars belong to the camera shots, so they stay away whenever the shots do.
     local shots = not state.lite and not reduceFx and camMode ~= "Cockpit" and not state.watch
-    if cinKind == "Intro" then
+    if cinKind == "Intro" and dropped then
+        Cinematic.skip(cin)
+        cinKind = "None"
+    elseif cinKind == "Intro" then
         if before ~= "Intro" then
             berthX, berthZ, berthYaw = me.x, me.z, math.atan2(beast.x - me.x, me.z - beast.z)
         elseif (me.x - berthX) ^ 2 + (me.z - berthZ) ^ 2 > 1.5 then

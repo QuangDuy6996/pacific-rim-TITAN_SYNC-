@@ -5,7 +5,7 @@ local P = {}
 P.kinds = { "Rematch", "Short", "Full" } -- value of the Join command; 0 or none = Skip
 P.clips = { Full = { 9.8, 6.8, 10.6, 8.2 }, Short = { 4.4, 3.4, 5.2, 4.4 }, Rematch = { 2.8, 2.8, 2.8, 2.8 } } :: { [string]: { number } } -- by frame, same as MechStartup
 P.rows = {
-    Full = { { "Found", 2 }, { "Clear", 4 }, { "Sync", 5 }, { "Startup", 0 }, { "Launch", 5 } },
+    Full = { { "Found", 2 }, { "Clear", 4 }, { "Sync", 5 }, { "Startup", 0 }, { "Launch", 3.4 }, { "Drop", 13.6 } }, -- Drop: Deployment.RELEASE + fall + AFTER.GameplayStart
     Short = { { "Found", 1 }, { "Clear", 1.4 }, { "Startup", 0 }, { "Launch", 2.6 } },
     Rematch = { { "Found", 0.7 }, { "Startup", 0 }, { "Launch", 1 } },
 } :: { [string]: { { any } } }

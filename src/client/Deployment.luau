@@ -248,10 +248,13 @@ function M:shot(): (Vector3, Vector3, number)
     local t, sea = self.t, self.opts.waterY
     local at = r.at
     local land = V(r.drop.X, sea, r.drop.Z)
-    if t < 2.0 then -- from above: the machine under its cables, the sea far below
-        return at + u * (52 - 3 * t) - f * (20 - 2 * t) + s * 9, at + u * 11 + f * 5, 44
+    if t < 1.5 then -- above and behind the formation: rotors, cables, the machine and the city far below
+        return at + u * (86 - 5 * t) - f * (52 - 3 * t) + s * (26 - 3 * t), at + u * 26 + f * 6, 52
+    elseif t < 2.7 then -- the whole flight comes towards the lens
+        local k = t - 1.5
+        return at + s * (36 - 4 * k) + f * (58 - 6 * k) + u * (15 + 2 * k), at + u * 31, 58
     elseif t < 4.3 then -- beside the chest, over the horizon
-        local k = t - 2.0
+        local k = t - 2.7
         return at + s * (46 - 2.5 * k) + f * (17 - 3 * k) + u * (17 - k), at + u * 13 + f * 2, 42
     elseif not r.down or t < r.down + M.AFTER.Recovery - 0.1 then -- low over the water where it will come down; the lens stays, the target falls
         local k = smooth((t - 4.3) / 1.6)

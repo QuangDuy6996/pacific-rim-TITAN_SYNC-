@@ -177,12 +177,35 @@ local function waitFor(): boolean -- true while somebody still watches
         end
         return prep ~= nil
     end
-    if elapsed - prep.from < 32 then
+    if elapsed - prep.from < 46 then
         for _, u in pairs(users) do
             if watching(u) then return true end
         end
     end
     return false
+end
+-- Where start() will put this pilot's machine: the film before the match ends there.
+local function place(who: any): number
+    local list: { any } = {}
+    for _, u in pairs(users) do
+        if u.ready and u.player and u.loaded then table.insert(list, u) end
+    end
+    table.sort(list, function(a: any, b: any) return a.id < b.id end)
+    local n, slot = 0, {} :: { [any]: number }
+    for _, a in ipairs(list) do
+        if slot[a] or n >= 4 then continue end
+        n += 1
+        slot[a] = n
+        if a.pref ~= "Solo" then
+            for _, b in ipairs(list) do
+                if not slot[b] and b.frame == a.frame and b.kit == a.kit and b.pref ~= "Solo" and b.pref ~= a.pref then
+                    slot[b] = n
+                    break
+                end
+            end
+        end
+    end
+    return ((slot[who] or 1) - (math.max(1, n) + 1) / 2) * 32
 end
 local function start()
     local roster: { any } = {}
@@ -673,7 +696,7 @@ local function broadcast()
             local long = Prep.long(kind, u.frame)
             local at = if u.show then math.min(long, elapsed - u.show.from) else long
             data.prep = {
-                id = prep.id, kind = kind, at = at, long = long, wait = not watching(u), map = C.map[contract], mission = contract, robot = u.frame,
+                id = prep.id, kind = kind, at = at, long = long, wait = not watching(u), map = C.map[contract], mission = contract, robot = u.frame, x = place(u),
                 partner = name or (u.show and u.show.partner) or nil,
                 mate = if not name then (if u.show and u.show.partner then "Lost" else nil) elseif watching(other) then "Sync" else "Done",
                 of = of, done = done,

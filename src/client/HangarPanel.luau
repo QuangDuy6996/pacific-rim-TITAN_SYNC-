@@ -10,7 +10,7 @@ M.maps = { Shanghai = "THƯỢNG HẢI", NewYork = "NEW YORK", HaLong = "VỊNH 
 M.cinema = { [0] = "BỎ QUA", "CHƠI LẠI NHANH", "NGẮN", "ĐẦY ĐỦ" } :: { [number]: string }
 local RESULT = { Win = { "CHIẾN THẮNG", col.emerald }, Lost = { "THẤT BẠI", col.red }, Lose = { "THẤT BẠI", col.red }, Left = { "RÚT KHỎI TRẬN", col.amber } } :: { [string]: any }
 local STATE = { "MỚI", "XÂY XÁT", "HỎNG VỪA", "HỎNG NẶNG", "NGUY KỊCH", "MẤT CHỨC NĂNG" }
-local PHASE = { Found = "ĐÃ TÌM THẤY TRẬN", Clear = "THU GIÀN • THÁO ỐNG CẤP", Sync = "ĐỒNG BỘ THẦN KINH", Startup = "KHỞI ĐỘNG", Launch = "XUẤT KÍCH", Done = "XUẤT KÍCH" } :: { [string]: string }
+local PHASE = { Found = "ĐÃ TÌM THẤY TRẬN", Clear = "THU GIÀN • THÁO ỐNG CẤP", Sync = "ĐỒNG BỘ THẦN KINH", Startup = "KHỞI ĐỘNG", Launch = "XUẤT KÍCH", Drop = "TRIỂN KHAI", Done = "SẴN SÀNG" } :: { [string]: string }
 
 local function heat(v: number): Color3
     return if v > 0.9 then col.emerald elseif v > 0.7 then col.cyan elseif v > 0.45 then col.amber elseif v > 0.2 then col.red else col.critical
