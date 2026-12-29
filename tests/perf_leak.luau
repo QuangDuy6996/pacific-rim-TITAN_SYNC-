@@ -26,39 +26,20 @@ local function signal()
     return s
 end
 
-local registry = {}
-local createdInstances = 0
+-- Instances come from the stage of the other suites (parents, children, property types as in the engine); here they are counted.
+local stage = require("./rc_stage").new()
+local registry, ws = stage.parts, stage.workspace
 local function node(kind)
-    createdInstances += 1
-    local x = {
-        ClassName = kind,
-        Activated = signal(),
-        InputBegan = signal(),
-        AbsoluteSize = rb.Vector2.new(1280, 720),
-    }
-    if kind == "Part" then
-        table.insert(registry, x)
-    end
-    function x:GetPropertyChangedSignal(_)
-        return signal()
-    end
-    function x:PivotTo(cf)
-        self.cf = cf
-    end
-    function x:Destroy()
-        self.dead = true
+    local x = stage.node(kind)
+    for _, k in { "Activated", "InputBegan", "InputEnded" } do
+        local s = x[k]
+        local connect = s.Connect
+        s.Connect = function(...)
+            totalConnections += 1
+            return connect(...)
+        end
     end
     return x
-end
-
-local ws = { CurrentCamera = { CFrame = rb.CFrame.new() } }
-function ws:FindFirstChild(_)
-    return nil
-end
-function ws:BulkMoveTo(parts, frames)
-    for i, p in parts do
-        p.CFrame = frames[i]
-    end
 end
 
 local runner = { Heartbeat = signal() }
@@ -84,8 +65,15 @@ end
 local remote = { OnServerEvent = signal() }
 local frames = { OnClientEvent = signal() }
 local rep = { Command = remote, Frame = frames, Titan = shared.Titan }
-function rep:WaitForChild(_)
-    return self
+local book = setmetatable({}, { __index = function(_, k) return shared.Titan[k] end })
+function book:WaitForChild(k)
+    return shared.Titan[k]
+end
+function rep:WaitForChild(k)
+    return if k == "Titan" then book else self
+end
+function rep:FindFirstChild()
+    return nil
 end
 
 local players = { PlayerAdded = signal(), PlayerRemoving = signal(), members = {} }
@@ -97,7 +85,7 @@ local uuid = 0
 local game = {
     Players = players,
     RunService = runner,
-    Lighting = {},
+    Lighting = node("Lighting"),
     ReplicatedStorage = rep,
     UserInputService = controller,
     GuiService = {},
@@ -120,7 +108,7 @@ local env = {
         new = function()
             return {
                 NextNumber = function(_, x, y)
-                    return (x + y) / 2
+                    return ((x or 0) + (y or 1)) / 2
                 end,
                 NextInteger = function(_, x, y)
                     return math.floor((x + y) / 2)
@@ -144,6 +132,8 @@ for _, k in {
     "UDim2",
     "ColorSequence",
     "NumberSequence",
+    "NumberSequenceKeypoint",
+    "ColorSequenceKeypoint",
     "NumberRange",
 } do
     env[k] = rb[k]
@@ -180,8 +170,8 @@ local function pilot(n)
         GetNetworkPing = function()
             return 0.05
         end,
-        WaitForChild = function()
-            return {}
+        WaitForChild = function(_, k)
+            return node(k)
         end,
     }
     table.insert(players.members, p)
@@ -226,11 +216,15 @@ for round = 1, 10 do
     -- Đổi xen kẽ Lite / Cinema bằng phím L
     press("L")
     press("Return")
-    loop(60)
+    for _ = 1, 270 do -- no model here: the client passes the film by itself after three seconds
+        loop(1)
+        if a.data.s then break end
+    end
+    loop(30)
     assert(a.data.s and a.data.s.status == "Play", "Round " .. round .. " failed to enter battle")
 
     -- Đo số Instance.new trong 300 khung hình chiến đấu ổn định (đánh, đỡ, xả nhiệt, bước chân)
-    local instBefore = createdInstances
+    local instBefore = stage.made
     for step = 1, 300 do
         if step == 20 or step == 120 or step == 220 then
             press("E")
@@ -244,7 +238,7 @@ for round = 1, 10 do
         runner.Heartbeat.fire(1 / 30)
         runner.render(1 / 30)
     end
-    local instDelta = createdInstances - instBefore
+    local instDelta = stage.made - instBefore
     assert(instDelta == 0, "Runtime Instance.new leak during steady combat: " .. tostring(instDelta))
 
     local inBattleParts = aliveParts()

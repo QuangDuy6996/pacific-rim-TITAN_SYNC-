@@ -6,7 +6,7 @@ local Rep = game:GetService("ReplicatedStorage")
 local Titan = Rep:WaitForChild("Titan")
 local Set, Crew, Plan = require(P.HangarSet) :: any, require(P.HangarCrew) :: any, require(P.RepairPlan) :: any
 local Maint, Startup, Prep = require(P.MechMaintenance) :: any, require(P.MechStartup) :: any, require(Titan.PrepPlan) :: any
-local Parts = require(Titan.MechParts) :: any
+local Parts, Cockpit = require(Titan.MechParts) :: any, require(P.CockpitSet) :: any
 local V, F, A = Vector3.new, CFrame.new, CFrame.Angles
 local L = {}
 L.__index = L
@@ -96,6 +96,10 @@ end
 function L:leave()
     if not self.on then return end
     self.on, self.set.root.Parent = false, nil
+    if self.inside then
+        self.inside:Destroy()
+        self.inside = nil
+    end
     local light = game:GetService("Lighting") :: any
     for k, v in self.kept do light[k] = v end
     for _, e in self.grade do e.Parent = nil end
@@ -522,6 +526,10 @@ function L:step(d: any, actor: any, dt: number, o: any): any
         end
     end
 
+    if self.inside and not (ready and prep) then -- called off while the pilots were joining
+        self.inside:Destroy()
+        self.inside = nil
+    end
     if ready and prep then
         -- ---- before a match: the bay lets go, the machine wakes in its own way, the gate opens -----------------------------------------------------------
         self.state = "Prep"
@@ -557,11 +565,20 @@ function L:step(d: any, actor: any, dt: number, o: any): any
             input.z = home.Z - math.min(44, go * go * 1.6 + go * 3) -- walks out on its own feet
             view.dark = if prep.kind == "Rematch" then smooth((k - 0.4) / 0.6) else smooth((k - 0.82) / 0.18)
         end
+        if self.inside and (phase ~= "Sync" or sec >= Cockpit.long) then
+            self.inside:Destroy()
+            self.inside = nil
+        end
         shot = function()
             if phase == "Found" then
                 self:look("found", V(17, 5, -36), V(0, 14, 0), 50, dt, V(-5, 2, 4))
             elseif phase == "Clear" then
                 if k < 0.5 then self:look("clear1", V(-21, 27, -17), V(3, 19, 2), 48, dt, V(3, -4, -3)) else self:look("clear2", V(9, 2.4, -13), V(3, 7, 0), 56, dt, V(-3, 0, -2)) end
+            elseif phase == "Sync" and prep.kind == "Full" and sec < Cockpit.long then -- inside first, then the head from outside as the eyes wake
+                self.inside = self.inside or Cockpit.new(self.set.home * F(0, 420, 0), prep.partner ~= nil, o.less == true)
+                local p, at, fov = self.inside:step(sec)
+                self.ctx.view(p, at, fov, dt, true)
+                self.shot = "cockpit"
             elseif phase == "Sync" then
                 self:look("sync", V(4.6, 25, -13), V(0, 22.6, 0), 42, dt, V(-4.4, -0.4, 5))
             elseif phase == "Startup" and self:lens(dt) then
