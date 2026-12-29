@@ -10,8 +10,12 @@ local City = require(P.CityLife) :: any
 local AnimMath, Acts, Parts = require(P.AnimMath) :: any, require(P.MechActs) :: any, require(Titan.MechParts) :: any
 local Body, Loco, Styles, Moves = require(P.MechBody) :: any, require(P.HeavyLocomotion) :: any, require(P.MechStyles) :: any, require(P.MechMoves) :: any
 local Gear, Damage, Wounds, Fx, Sound, Maint = require(P.MechGear) :: any, require(P.MechDamage) :: any, require(P.MechWounds) :: any, require(P.MechFx) :: any, require(P.MechSound) :: any, require(P.MechMaintenance) :: any
+local React, Kaiju, Answer, WaterFx = require(P.ReactMoves) :: any, require(P.KaijuReact) :: any, require(P.MechAnswer) :: any, require(P.WaterFx) :: any
+local Contact = (require(Titan.Impact) :: any)(require(Titan.Config)) -- the line the server writes for every blow
 Moves = table.clone(Moves)
-for k, m in require(P.KaijuMoves) :: any do Moves[k] = m end
+for _, more in { require(P.KaijuMoves) :: any, React.moves, Kaiju.moves } do
+    for k, m in more do Moves[k] = m end
+end
 local V = Vector3.new
 local SCALE = 27 / 79.299
 local FOE_SCALE = SCALE
@@ -42,6 +46,19 @@ function M.sound(): any
     shared()
     return sound
 end
+-- A house that still stands close behind somebody who is pushed that way.
+local function wall(x: number, z: number, dx: number, dz: number): boolean
+    local town = City.active
+    if not town then return false end
+    for _, h in town.houses do
+        if (h.state or 0) < 4 then
+            for far = 8, 20, 6 do
+                if math.abs(x + dx * far - h.x) < h.w / 2 + 2 and math.abs(z + dz * far - h.z) < h.d / 2 + 2 then return true end
+            end
+        end
+    end
+    return false
+end
 function M.step(dt: number)
     if fx then
         fx:step(dt)
@@ -63,7 +80,9 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
     local track, trail = AnimMath.trackNew(), AnimMath.trailNew()
     local lastAct, lastHit, lastImpact, lastHp, lastDmg, wait, shown = "", nil :: any, nil :: any, nil :: number?, nil :: string?, nil :: any, false
     local gunUntil, downed, vented, dashing, clock = -1, false, false, false, 0
-    local fell = 0
+    local lastBlow, lastMove = nil :: string?, nil :: string?
+    local fallen, wreck = nil :: any, false -- how this body lies: { name, side }; and whether it lay there as a wreck
+    local guarded = false
     local gait: any = { falls = 0, fallX = 0, fallZ = 0, fallPower = 0, fallSide = 1, pace = 0, phase = 0, dirX = 0, dirZ = -1, moving = false, air = false, feet = { [-1] = { x = 0, z = 0, lift = 0 }, [1] = { x = 0, z = 0, lift = 0 } } }
 
     task.spawn(function()
@@ -116,8 +135,13 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
         print(string.format("TITAN model %s level %d in %.1f s, %d triangles", name, body.level, self.took, body.triangles))
     end)
 
-    local function play(move: string?, contact: number?, side: string?)
-        if move and Moves[move] then self.loco:play(Moves[move], contact, side) end
+    local function play(move: string?, contact: number?, side: string?, rate: number?, from: number?)
+        if move and Moves[move] then self.loco:play(Moves[move], contact, side, rate, from) end
+    end
+    -- The way a blow pushed, in the world: x to the right of the body, z ahead of it, as the server tells it.
+    local function toward(b: any): Vector3
+        local v = CFrame.Angles(0, self.loco.yaw, 0) * V(b.px, b.py, -b.pz)
+        return if v.Magnitude > 0.05 then v.Unit else V(0, -1, 0)
     end
     self.play = play
     -- Everything after the pose, for a match and for the hangar alike. at: where it stands. light: { reactor, visor, lamps }
@@ -169,6 +193,10 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
         for _, e in loco.events do
             if e.kind == "mark" then
                 s:play(e.name, self.gear:mark(e), 1, if foe then 1.4 else 1)
+                if City.active and (e.name == "MechFall" or e.name == "KaijuFall" or e.name == "WallHit") then -- the street and the houses feel the weight
+                    local p = pose.Torso.Position
+                    City.active:hit(V(p.X, math.min(p.Y, 9), p.Z), pose.Torso.Position - V(self.x, p.Y, self.z), if e.name == "KaijuFall" then 1.1 else 0.8, 9 * self.size)
+                end
             elseif e.kind == "step" then
                 gait.falls += 1
                 gait.fallX, gait.fallZ, gait.fallPower, gait.fallSide = e.at.X, e.at.Z, math.clamp(e.force, 0, 1.2), if e.side == -1 then -1 else 1
@@ -186,6 +214,7 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
     end
     function self.reset()
         lastAct, lastHit, lastImpact, lastHp, lastDmg, wait, downed, vented, dashing = "", nil, nil, nil, nil, nil, false, false, false
+        lastBlow, lastMove, fallen, wreck, guarded = nil, nil, nil, false, false
         if self.ready then
             self.loco:stop()
             self.loco.keep.L, self.loco.keep.R = {}, {}
@@ -221,6 +250,7 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
                     self.loco.keep.L.blade, self.loco.keep.R.blade = true, true
                 end
                 if act == "Gun" then gunUntil = t + 2.4 end
+                if fallen then move, side = Answer.ground(fallen.name, act), if act == "Left" then "L" else "R" end
                 if move then
                     local _, sec = Acts.when(left, Moves[move].contact or left)
                     play(move, math.max(0.06, if left < sec then left else sec), side)
@@ -239,30 +269,51 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
             loco:place(track.x, track.z, -track.yaw)
         end
         self.x, self.z, self.yaw = track.x, track.z, track.yaw
-        local fall = self.told(m.dmg, lastHp == nil)
-        local hurt = lastHit ~= nil and m.hit ~= lastHit and (m.hit or 0) > 0
-        local lost = math.max(0, (lastHp or m.hp) - m.hp)
-        lastHit, lastHp = m.hit or 0, m.hp
-        if m.hp <= 0 then
-            if not downed then
-                downed = true
-                play("Knockdown")
+        local fresh = lastHp == nil
+        self.told(m.dmg, fresh)
+        local b = if not fresh and m.blow ~= lastBlow then Contact.read(m.blow) else nil
+        lastBlow, lastHit, lastHp = m.blow or "", m.hit or 0, m.hp
+        local stand = m.stand or "STABLE"
+        local down = m.hp <= 0 or stand == "FALLING" or stand == "GROUNDED"
+        if b then -- one blow: the part that was met goes first, then the motion that fits the way, the strength and the feet
+            local way = toward(b)
+            local power = math.clamp(b.force / 46, 0.35, 1.5)
+            if fallen or stand == "RECOVERING" then
+                loco:struck(Answer.zone(b.part), way, power * 0.35)
+            else
+                if down then b.class = "FALL" end
+                local len = math.max(0.05, math.sqrt(way.X ^ 2 + way.Z ^ 2))
+                local name, side, soak = Answer.pick(b, {
+                    leg = m.leg, last = lastMove, busy = m.pending == true and not down,
+                    wet = WaterFx.waterDepthAt(self.match, m.x, m.z) > 1.5, wall = wall(m.x, m.z, way.X / len, way.Z / len),
+                })
+                if name then
+                    lastMove = name
+                    play(name, nil, side)
+                end
+                if down and name then fallen = { name = name, side = side } end
+                loco:struck(Answer.zone(b.part), way, power * soak)
             end
-        elseif downed then
-            downed, lastAct = false, `{m.action}{m.start}`
-            play("GetUp")
-        else
-            if hurt then
-                local zone, part = Acts.zone(fall)
-                local side = if part and string.find(part, "Left") then 1 elseif part and string.find(part, "Right") then -1 else 0
-                local power = math.clamp(0.3 + lost / 60, 0.3, 1.5) * (if (m.guard or 0) > t then 0.45 else 1)
-                loco:struck(zone, (CFrame.Angles(0, loco.yaw, 0) * V(side * 0.5, -0.1, 1)).Unit, power)
-                if power > 0.95 and not loco.action then play("Recover", nil, if side > 0 then "L" else "R") end
-            end
+        end
+        if down and not fallen then -- the state came without its blow: somebody joined late, or two blows in one tick
+            fallen = { name = "FallBackward", side = "R" }
+            play("FallBackward", nil, "R", nil, if fresh or stand == "GROUNDED" then Moves.FallBackward.long - 0.42 else nil)
+        elseif fallen and not down then
+            local way, side, from = Answer.rise(fallen.name, fallen.side, { quick = m.quick == true, helped = wreck, armL = (m.lost or "") == "ArmL" or loco.hurt.ArmL > 0.85, armR = (m.lost or "") == "ArmR" or loco.hurt.ArmR > 0.85, leg = m.leg, hp = m.hp / math.max(1, m.max or m.hp) })
+            local left = if stand == "RECOVERING" then math.max(0.35, (m.standBy or t) - t) else 0.8
+            play(way, nil, side, math.clamp((Moves[way].long - from) / (left + 0.3), 0.9, 2.6), from) -- on its feet when the server gives the controls back
+            fallen, lastMove = nil, way
+            lastAct = `{m.action}{m.start}`
+        end
+        wreck = m.hp <= 0
+        if m.hp > 0 then
             strike(m, t)
             if lastImpact ~= nil and m.impact ~= lastImpact and (m.impact or 0) > 0 then loco:impact(0.9) end
+            local guard = (m.guard or 0) > t
+            if fallen and guard and not guarded then play(Answer.ground(fallen.name, "Guard"), nil, "R") end
+            guarded = guard
             local dash = (m.dash or 0) > t
-            if dash and not dashing then play("Dash") end
+            if dash and not dashing and stand ~= "RECOVERING" then play("Dash") end
             dashing = dash
             if m.mode == "Vent" and not vented and not loco.action then play("Vent") end
             vented = m.mode == "Vent"
@@ -273,7 +324,7 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
         gait.moving, gait.air = loco.walking, dashing
         if speed > 0.5 then gait.dirX, gait.dirZ = track.vx / speed, track.vz / speed end
         gait.phase = loco.phase * 2 * math.pi
-        local pose = loco:step(dt, { x = track.x, z = track.z, yaw = -track.yaw, guard = (m.guard or 0) > t and m.hp > 0, wary = if m.hp > 0 and (self.near or 999) < 64 then 1 else 0, high = if dashing then 1.3 else 0, power = if m.mode == "Critical" or (m.od or 0) > t then 1 else 0 })
+        local pose = loco:step(dt, { x = track.x, z = track.z, yaw = -track.yaw, guard = (m.guard or 0) > t and m.hp > 0 and not fallen, wary = if m.hp > 0 and not fallen and (self.near or 999) < 64 then 1 else 0, high = if dashing then 1.3 else 0, power = if m.mode == "Critical" or (m.od or 0) > t then 1 else 0 })
         local cell = math.clamp((m.energy or 100) / 100, 0, 1)
         local core = if m.hp <= 0 then 0.12 elseif m.mode == "Critical" or (m.od or 0) > t then 1.35 elseif m.mode == "Lock" then 0.45 else 0.78 + 0.22 * cell
         self.show(pose, V(track.x, 0, track.z), dt, { core, if m.hp <= 0 then 0.1 else 1, if m.hp <= 0 or cell < 0.08 then 0 else 1 })
@@ -286,30 +337,52 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
             loco:place(trail.x, trail.z, -trail.yaw)
         end
         self.x, self.z, self.yaw = trail.x, trail.z, trail.yaw
-        if lastHp ~= nil and e.hit ~= lastHit and (e.hit or 0) > 0 and e.hp > 0 then
-            local lost = math.max(0, lastHp - e.hp)
-            local power = math.clamp(0.35 + lost / 70, 0.35, 1.4)
-            local side = if loco.sway % 2 > 1 then 0.6 else -0.6
-            loco:struck(if e.target == 2 then "LegR" elseif loco.sway % 3 > 1.6 then "Head" else "Torso", (CFrame.Angles(0, loco.yaw, 0) * V(side, 0.1, 1)).Unit, power)
-        end
-        lastHit, lastHp = e.hit or 0, e.hp
+        local fresh = lastHp == nil
+        local b = if not fresh and e.blow ~= lastBlow then Contact.read(e.blow) else nil
+        lastBlow, lastHit, lastHp = e.blow or "", e.hit or 0, e.hp
         local stunned = (e.stun or 0) > t
+        local feet = stunned and (e.fell or 0) > 0 and (e.fell or 0) <= t + 0.2 and (e.fell or 0) > t - 6 -- its balance was broken: this one is a fall
+        if b then
+            local way = toward(b)
+            local power = math.clamp(b.force / 46, 0.35, 1.5)
+            if fallen then
+                loco:struck(Answer.zone(b.part), way, power * 0.3)
+            else
+                if b.class == "FALL" and not feet then b.class = "HEAVY" end
+                local name, side, soak = Kaiju.pick(b, { last = lastMove, dead = e.hp <= 0, busy = wait ~= nil or (loco.action ~= nil and Moves[loco.action.move.name].contact ~= nil and not loco.action.hit) or (e.air or 0) > t })
+                if name then
+                    lastMove = name
+                    wait = if e.hp <= 0 or stunned then nil else wait
+                    play(name, nil, side)
+                    if e.hp <= 0 or b.class == "FALL" then fallen = { name = name, side = side } end
+                    if stunned then dashing = true end
+                end
+                loco:struck(Answer.zone(b.part), way, power * soak)
+            end
+        end
         if e.hp <= 0 then
             if not downed then
-                downed, fell = true, 0
-                play("Collapse")
+                downed, wait = true, nil
+                if not fallen then
+                    fallen = { name = "KDieSide", side = "R" }
+                    play("KDieSide", nil, "R", nil, if fresh then Moves.KDieSide.long - 0.42 else nil)
+                end
             end
         else
             if downed then
-                downed = false
+                downed, fallen = false, nil
                 loco:stop()
             end
-            if stunned and not dashing then
+            if stunned and not dashing then -- parried, or held: no blow was told, the arm that struck is thrown back
                 dashing, wait = true, nil
-                play(if (e.stun or 0) - t > 1.7 then "Topple" else "Reel")
+                play("Reel", nil, if (loco.action and loco.action.side) == "L" then "R" else "L")
             elseif not stunned and dashing then
                 dashing = false
-                if loco.action and loco.action.move.name == "Topple" then play("Rise") end
+            end
+            if fallen and (e.stun or 0) - t < 0.9 then -- on its feet when it can fight again
+                local rise = Kaiju.rise[fallen.name] or "Rise"
+                play(rise, nil, fallen.side, math.clamp(Moves[rise].long / math.max(0.4, (e.stun or t) - t + 0.7), 1, 2.4))
+                fallen, lastMove = nil, rise
             end
             local key = if e.state == "Wind" then `{e.attack}{math.floor((e.untilAt or 0) * 20)}` else ""
             if key ~= lastAct then
@@ -328,26 +401,6 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
             end
         end
         local pose = loco:step(dt, { x = trail.x, z = trail.z, yaw = -trail.yaw, fly = (e.air or 0) > t, high = if (e.air or 0) > t then 14 else nil })
-        if downed then -- the legs give way, then the whole weight goes over on its side and does not get up
-            local was = fell
-            fell += dt
-            local u = math.clamp((fell - 0.85) / 1.25, 0, 1)
-            local late = fell - 2.1
-            local roll = 1.42 * u ^ 2.4 - (if late > 0 then 0.09 * math.exp(-late * 4) * math.abs(math.sin(late * 9)) else 0)
-            if roll > 0 then
-                local turn = CFrame.new(trail.x, 0, trail.z) * CFrame.Angles(0, -trail.yaw, 0)
-                local out = CFrame.new(5.2 * self.size, 0, 0)
-                local move = turn * out * CFrame.Angles(0, 0, -roll) * out:Inverse() * turn:Inverse()
-                for name, cf in pose do pose[name] = move * cf end
-            end
-            if was < 2.1 and fell >= 2.1 then
-                local f, s = shared()
-                local at = V(trail.x, 0.3, trail.z) + (CFrame.Angles(0, -trail.yaw, 0) * V(12 * self.size, 0, 0))
-                f:wave(at, 34)
-                s:play("Step", at, 1.3, 0.6)
-                if City.active then City.active:hit(at, V(0, 0, 1), 1.1, 9) end
-            end
-        end
         self.damage.reactor = 1
         self.show(pose, V(trail.x, if e.state == "Dive" then -18 else 0, trail.z), dt, { 1, 1, if e.hp <= 0 then 0 else 1 })
     end

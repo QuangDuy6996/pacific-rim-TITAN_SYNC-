@@ -668,6 +668,7 @@ local function update(dt: number)
         local own = i == d.index
         local lod = AnimMath.lodTierHysteresis(distCam, lodCache[lKey], state.lite or reduceFx, own)
         lodCache[lKey] = lod
+        team[i].match = s
         team[i].inside = own and camMode == "Cockpit" and not state.watch
         if own or lod == 0 or lowRate then
             team[i].near = if s.status == "Play" and e.hp > 0 then math.sqrt((e.x - b.x) ^ 2 + (e.z - b.z) ^ 2) else nil -- a foe at hand: the fists come up

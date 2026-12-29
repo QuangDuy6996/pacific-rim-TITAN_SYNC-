@@ -53,6 +53,8 @@ local function wetAt(p: Vector3): number?
     return if sea and p.Y < sea then sea else nil
 end
 
+-- How much of a body meets the ground.
+local FALLS = { MechFall = 1, KaijuFall = 1.25, HeadDown = 0.45, WallHit = 0.8, Scrape = 0.3, WaterEntry = 1.2, WaterRise = 0.6 } :: { [string]: number }
 -- Shows what happened and returns how hard the ground shook.
 function Fx:events(list: { any }, actor: any, quiet: boolean?): number
     local shake = 0
@@ -78,7 +80,24 @@ function Fx:events(list: { any }, actor: any, quiet: boolean?): number
             s.sound.Volume = 0.22 + 0.3 * e.force
             if not quiet then s.sound:Play() end
             shake = math.max(shake, e.force)
-        elseif e.kind == "mark" and (e.name == "GroundSlam" or e.name == "KneePlant" or e.name == "HandPlant" or e.name == "KaijuFall") then
+        elseif e.kind == "mark" and FALLS[e.name] then -- a whole body, or its head, comes down
+            local pose, big = actor.loco.pose, FALLS[e.name] * (actor.size or 1)
+            local cf = pose[if e.name == "HeadDown" then "Head" else "Torso"]
+            local foot = actor.loco.floor.x
+            local sea = Fx.sea and Fx.sea()
+            local wet = if e.name == "WaterEntry" or e.name == "WaterRise" then math.max(sea or foot, foot) elseif sea and foot < sea then sea else nil
+            local y = wet or foot
+            for k = 1, if big > 0.7 and not self.less then 3 else 1 do -- along the length of the body
+                self.at = self.at % #self.spots + 1
+                local s = self.spots[self.at]
+                local p = if k == 2 and pose.Pelvis then pose.Pelvis.Position elseif k == 3 and pose.Head then pose.Head.Position else cf.Position
+                s.part.CFrame = F(p.X, y + 0.2, p.Z)
+                s[if wet then "spray" else "dust"]:Emit(math.floor((if wet then 60 else 34) * big * (if self.less then 0.4 else 1)))
+                if e.name == "Scrape" or e.name == "WallHit" then s.spark:Emit(if self.less then 6 else 18) end
+            end
+            if e.name ~= "Scrape" then self:wave(V(cf.X, y + 0.1, cf.Z), 38 * big) end
+            shake = math.max(shake, 2.6 * big)
+        elseif e.kind == "mark" and (e.name == "GroundSlam" or e.name == "KneePlant" or e.name == "HandPlant") then
             local pose, k = actor.loco.pose, if e.side == "L" then "_L" else "_R"
             local cf = pose[(if e.name == "KneePlant" then "Shin" elseif e.move == "Stomp" then "Foot" else "Hand") .. k] or pose.Torso
             local wet = wetAt(cf.Position * V(1, 0, 1))
@@ -86,7 +105,7 @@ function Fx:events(list: { any }, actor: any, quiet: boolean?): number
             self.at = self.at % #self.spots + 1
             local s = self.spots[self.at]
             s.part.CFrame = F(cf.X, y + 0.2, cf.Z)
-            local many = (if self.less then 0.4 else 1) * (if e.name == "GroundSlam" or e.name == "KaijuFall" then 2 else 1)
+            local many = (if self.less then 0.4 else 1) * (if e.name == "GroundSlam" then 2 else 1)
             s[if wet then "spray" else "dust"]:Emit(math.floor(22 * many))
             self:wave(V(cf.X, y + 0.1, cf.Z), if e.name == "GroundSlam" then 34 else 20)
             shake = math.max(shake, 1.8)
