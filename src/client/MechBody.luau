@@ -22,6 +22,8 @@ function Body.spec(data: Instance): any
 end
 
 -- data: the model's folder. level: 0..2. Yields; gives up quietly when stop() turns true.
+-- The pictures were made for a renderer that takes colour out of the lit parts; the engine does not, so the paint is held back here.
+Body.paint = { Gipsy = Color3.new(0.92, 0.66, 0.6) } :: { [string]: Color3 }
 function Body.build(data: Instance, scale: number, level: number, stop: () -> boolean): any
     local spec = Body.spec(data)
     local self: any = setmetatable({ spec = spec, scale = scale, parts = {}, loose = {}, made = {}, skins = {}, lit = {}, lamps = {}, model = Instance.new("Model"), triangles = 0, bones = 0, level = level }, Body)
@@ -152,21 +154,42 @@ function Body.build(data: Instance, scale: number, level: number, stop: () -> bo
         end
         local skin = Assets:CreateSurfaceAppearanceAsync(maps)
         if maps.EmissiveMask then
-            skin.EmissiveStrength = 3
+            skin.EmissiveStrength = 1.3
+        end
+        if Body.paint[data.Name] then
+            skin.Color = Body.paint[data.Name]
         end
         self.skins[tostring(sheet)] = skin
     end
+    local shells: { any } = {}
     for _, e in self.parts do
         local look, lit = string.match(e.part.Name, "^([^@~]+)~?(.*)$")
         local skin = self.skins[look :: string]
         if skin then
             local mine = skin:Clone()
             mine.Parent = e.part
-            if lit ~= "" then
-                self.lit[lit :: string] = self.lit[lit :: string] or {}
-                table.insert(self.lit[lit :: string], mine)
+            if lit == "Turbine" or lit == "Visor" then
+                mine.EmissiveStrength = 0.1
+                shells[#shells + 1] = { e, lit }
             end
         end
+    end
+    for _, s in shells do -- the same mesh once more, a hair larger, made of light
+        local from, kind = s[1], s[2]
+        local p = from.part:Clone()
+        for _, c in p:GetChildren() do
+            if c:IsA("SurfaceAppearance") then c:Destroy() end
+        end
+        p.Name, p.Material, p.Color, p.Transparency, p.CastShadow = "Glow_" .. kind, Enum.Material.Neon, Color3.new(1, 0.6, 0.12), 1, false
+        p.Size = from.part.Size * 1.006
+        p.Parent = self.model
+        local bones = {}
+        for _, b in from.bones do
+            table.insert(bones, { p:FindFirstChild(b[2]), b[2], b[3] })
+        end
+        table.insert(self.parts, { part = p, bones = bones, middle = from.middle })
+        self.lit[kind] = self.lit[kind] or {}
+        table.insert(self.lit[kind], p)
     end
     mark("pictures")
     local words = {}
@@ -206,14 +229,18 @@ function Body:weapon(out: number)
     end
 end
 -- 0 is dark, 1 is running. Reactor and visor are meshes of their own; the depth of the fan stays because only its own light grows.
-function Body:light(reactor: number, visor: number, lamps: number)
-    for _, s in self.lit.Turbine or {} do
-        s.EmissiveStrength = 0.1 + reactor * reactor * 45 -- the engine multiplies by the paint, and blades are nearly black (0.08)
+function Body:light(reactor: number, visor: number, lamps: number, blue: number?)
+    -- Never the emission of the picture itself: changing it costs the engine 120 ms a time (measured). A shell of light over the same mesh costs nothing.
+    if self.lit.Turbine then
         local a, b = math.clamp(reactor / 0.55, 0, 1), math.clamp((reactor - 0.55) / 0.65, 0, 1) -- as MechMaintenance.heatColor
-        s.EmissiveTint = Color3.new(0.55 + 0.45 * a, 0.03 + 0.27 * a + 0.5 * b, 0.01 + 0.05 * a + 0.5 * b)
+        local heat = Color3.new(0.55 + 0.45 * a, 0.05 + 0.33 * a + 0.5 * b, 0.01 + 0.07 * a + 0.45 * b)
+        if blue and blue > 0 then heat = heat:Lerp(Color3.new(0.32, 0.78, 1), blue) end -- a reactor that has just locked burns blue for a moment
+        for _, p in self.lit.Turbine do
+            p.Color, p.Transparency = heat, 1 - math.clamp(reactor ^ 1.4 * 0.62, 0, 0.85)
+        end
     end
-    for _, s in self.lit.Visor or {} do
-        s.EmissiveStrength = 0.03 + visor * 4
+    for _, p in self.lit.Visor or {} do
+        p.Transparency = 1 - math.clamp(visor * 0.42, 0, 0.6)
     end
     for _, l in self.lamps do
         if string.sub(l.look, -2, -2) == "_" then

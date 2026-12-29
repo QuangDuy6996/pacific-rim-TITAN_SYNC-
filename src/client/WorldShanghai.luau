@@ -42,10 +42,10 @@ function WorldShanghai.applyLighting(preset: LightPreset, blackout: boolean, lit
     else
         L.ClockTime = 5.95
         L.Brightness = if blackout then 0.72 else 2.20
-        L.EnvironmentDiffuseScale = 0.56
-        L.EnvironmentSpecularScale = 0.76
-        L.Ambient = rgb("7c94ad")
-        L.OutdoorAmbient = rgb("93abc2")
+        L.EnvironmentDiffuseScale = 0.1 -- the night sky gives nothing; what is seen comes from the ambient and the lamps
+        L.EnvironmentSpecularScale = 1
+        L.Ambient = rgb("8698b2")
+        L.OutdoorAmbient = rgb("92a8c6")
         L.FogColor = rgb("334c69")
         L.FogStart = 165
         L.FogEnd = if blackout then 460 elseif lite then 880 else 800

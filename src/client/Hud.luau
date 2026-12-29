@@ -741,6 +741,7 @@ local function make(callback: any, beginHold: any, keyStore: any?)
     local swap = button(report, 434, 436, 386, 54, T("btnSwap"), "Swap", 0, "secondary")
     local replayBtn = button(report, 28, 500, 386, 48, T("btnReplay"), "Replay", 0, "secondary")
     local homeBtn = button(report, 434, 500, 386, 48, T("btnHome"), "Home", 0, "ghost")
+    report.Name, homeBtn.Name = "Report", "HomeBtn"
 
     -- Toast thông báo ngắn (cuối màn hình, dưới HUD)
     local toast = label(canvas, 240, 666, 800, 38, "", 18, col.amber, "center")
@@ -865,12 +866,12 @@ local function make(callback: any, beginHold: any, keyStore: any?)
             Tutorial.resetForEpoch(tutProgress, d.epoch)
         end
 
-        lobby.Visible = home and not state.photo
+        lobby.Visible = home and not state.photo and not state.stage -- stage: the bay shows a repair or a launch
         right.Visible = lobby.Visible
         pilotsPanel.Visible = lobby.Visible
         communityPanel.Visible = lobby.Visible
         bagUi.panel.Visible = lobby.Visible and state.bag
-        back.Visible = home and state.photo
+        back.Visible = home and state.photo and not state.stage
         report.Visible = final == true
         hud.Visible = gameOn
 

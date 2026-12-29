@@ -3,7 +3,7 @@
  "tree":{
   "$className":"DataModel",
   "Workspace":{"$className":"Workspace","$properties":{"StreamingEnabled":false}},
-  "Lighting":{"$className":"Lighting","$properties":{"ClockTime":5.7,"Brightness":2,"GlobalShadows":false}},
+  "Lighting":{"$className":"Lighting","$properties":{"ClockTime":5.7,"Brightness":2,"GlobalShadows":false,"Technology":"Future"}},
   "ReplicatedStorage":{"$className":"ReplicatedStorage","Titan":{"$path":"src/shared"},"Command":{"$className":"RemoteEvent"},"Frame":{"$className":"RemoteEvent"}},
   "ServerScriptService":{"$className":"ServerScriptService","Authority":{"$path":"src/server"}},
   "StarterPlayer":{"$className":"StarterPlayer","StarterPlayerScripts":{"$className":"StarterPlayerScripts","Bridge":{"$path":"src/client"}}}

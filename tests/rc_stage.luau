@@ -50,6 +50,12 @@ function Stage.new(options: any?)
     function methods.Play(self)
         rawset(self, "played", (rawget(self, "played") or 0) + 1)
     end
+    function methods.Emit(self, many)
+        if self.ClassName ~= "ParticleEmitter" then
+            error("Emit is not a valid member of " .. self.ClassName, 2)
+        end
+        rawset(self, "emitted", (rawget(self, "emitted") or 0) + (many or 16))
+    end
     function methods.Destroy(self)
         self.dead = true
         for _, child in rawget(self, "children") do
@@ -157,12 +163,18 @@ function Stage.new(options: any?)
         return nil
     end
     W.uis = uis
-    local ref = setmetatable({}, { __index = function(_, k)
+    local ref: any = setmetatable({}, { __index = function(_, k)
         return { Name = k }
     end })
+    rawset(ref, "WaitForChild", function(_, k)
+        return { Name = k }
+    end)
     local rep: any = { Titan = ref, Command = { sent = {} }, Frame = { OnClientEvent = signal() } }
-    function rep:WaitForChild()
-        return self
+    function rep:WaitForChild(name)
+        return if name == "Titan" then ref else self
+    end
+    function rep:FindFirstChild()
+        return nil -- no converted models here: every body is the block body, as on a fresh checkout
     end
     function rep.Command:FireServer(...)
         table.insert(self.sent, { ... })
@@ -186,7 +198,7 @@ function Stage.new(options: any?)
         Random = { new = function()
             return {
                 NextNumber = function(_, x, y)
-                    return (x + y) / 2
+                    return ((x or 0) + (y or 1)) / 2
                 end,
                 NextInteger = function(_, x, y)
                     return math.floor((x + y) / 2)
@@ -197,7 +209,7 @@ function Stage.new(options: any?)
             f(...)
         end },
     }
-    for _, k in { "CFrame", "Vector3", "Vector2", "Color3", "Enum", "UDim", "UDim2", "ColorSequence", "NumberSequence", "NumberRange" } do
+    for _, k in { "CFrame", "Vector3", "Vector2", "Color3", "Enum", "UDim", "UDim2", "ColorSequence", "NumberSequence", "NumberRange", "ColorSequenceKeypoint", "NumberSequenceKeypoint" } do
         env[k] = rb[k]
     end
     for k, v in (options and options.env) or {} do
@@ -207,7 +219,7 @@ function Stage.new(options: any?)
     local loaded = {}
     function W.load(name)
         if loaded[name] == nil then
-            local path = if name == "Config" or name == "MechParts" then "src/shared/" .. name .. ".luau"
+            local path = if name == "Config" or name == "MechParts" or name == "PrepPlan" then "src/shared/" .. name .. ".luau"
                 elseif name == "Play" then "src/client/Play.client.luau"
                 else "src/client/" .. name .. ".luau"
             local own = table.clone(env)
@@ -320,7 +332,7 @@ function Stage.server()
     env.require = function(item)
         local name = item.name
         if loaded[name] == nil then
-            local path = if name == "Config" or name == "MechParts" then "src/shared/" .. name .. ".luau" else "src/server/" .. name .. ".luau"
+            local path = if name == "Config" or name == "MechParts" or name == "PrepPlan" then "src/shared/" .. name .. ".luau" else "src/server/" .. name .. ".luau"
             loaded[name] = luau.load(fs.readFile(path), { debugName = name, environment = table.clone(env), injectGlobals = true })()
         end
         if name == "Battle" then
@@ -403,6 +415,23 @@ function Stage.play(server, id, deliver, before)
         end)
     end
     W.load("Play")
+    -- The suites here are about the fight: the pilot switches the film before a match off, with the button of the hangar.
+    -- The film itself is tested in tests/hangar050.luau.
+    function W.films(kind)
+        local button
+        for _, x in W.nodes do
+            if x.ClassName == "TextButton" and x.Name == "Cinema" and not x.dead then
+                button = x
+            end
+        end
+        assert(button, "no button for the film before a match")
+        for _ = 1, 3 - kind do
+            button.Activated.fire()
+        end
+    end
+    if not W.watchFilm then
+        W.films(0)
+    end
     function W.press(name)
         W.uis.InputBegan.fire({ KeyCode = rb.Enum.KeyCode[name] }, false)
     end
@@ -484,7 +513,7 @@ function Stage.game(o)
         return list
     end
     function G.chassis()
-        return G.parts(G.server.C.frames[G.m.frame].name)
+        return G.parts(G.server.C.frames[if G.m then G.m.frame else W.pilot.data.frame].name)
     end
     G.run(1.2)
     if o.cinema then

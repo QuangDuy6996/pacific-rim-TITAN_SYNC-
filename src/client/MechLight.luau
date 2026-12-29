@@ -1,0 +1,58 @@
+--!strict
+-- The light of a fight. Four lamps travel with the two bodies: two cold ones behind them draw their edges, a warm one before them shows the paint, a low
+-- amber one is the burning city. Without them polished metal is black at night. No shadows, no picture, one part each.
+local V, F, C3 = Vector3.new, CFrame.new, Color3.fromRGB
+local L = {}
+L.__index = L
+-- back, up, right (in studs, seen from the lens), colour, brightness by night and by day, angle
+local LAMPS = {
+    { 26, 30, 14, C3(140, 190, 255), 4.6, 2.0, 74 },
+    { 24, 24, -20, C3(150, 170, 255), 3.2, 1.2, 74 },
+    { -28, 27, -14, C3(255, 230, 200), 2.6, 1.4, 82 },
+    { 2, 5, 34, C3(255, 132, 62), 2.8, 0.6, 84 },
+} :: { { any } }
+function L.new(parent: Instance): any
+    local folder = Instance.new("Folder")
+    folder.Name, folder.Parent = "FightLight", parent
+    local self: any = setmetatable({ folder = folder, list = {}, at = nil, way = V(0, 0, -1), on = 0 }, L)
+    for i, d in LAMPS do
+        local p = Instance.new("Part")
+        p.Name, p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow, p.Transparency, p.Size, p.Parent = "Lamp" .. i, true, false, false, false, false, 1, V(1, 1, 1), folder
+        local s = Instance.new("SpotLight")
+        s.Face, s.Color, s.Range, s.Angle, s.Shadows, s.Brightness, s.Parent = Enum.NormalId.Front, d[4], 60, d[7], false, 0, p
+        self.list[i] = { part = p, light = s, d = d }
+    end
+    return self
+end
+-- own, foe: where the bodies stand. look: the way of the lens. night: 0..1
+function L:step(own: Vector3, foe: Vector3?, look: Vector3, dt: number, night: number)
+    local mid = own
+    if foe then
+        local d = foe - own
+        if d.Magnitude < 90 then mid = own + (if d.Magnitude > 1 then d.Unit * math.min(d.Magnitude * 0.5, 15) else V(0, 0, 0)) end
+    end
+    mid = V(mid.X, 13, mid.Z)
+    local flat = V(look.X, 0, look.Z)
+    if flat.Magnitude < 0.05 then flat = self.way end
+    if not self.at or (self.at - mid).Magnitude > 70 then
+        self.at, self.way = mid, flat.Unit
+    end
+    self.at = self.at:Lerp(mid, 1 - math.exp(-5 * dt))
+    local way = self.way:Lerp(flat.Unit, 1 - math.exp(-1.6 * dt)) -- slowly: a turn of the lens does not swing the light
+    self.way = if way.Magnitude > 0.1 then way.Unit else flat.Unit
+    self.on = math.min(1, self.on + dt * 0.8)
+    local right = V(-self.way.Z, 0, self.way.X)
+    for _, l in self.list do
+        local d = l.d
+        local from = self.at + self.way * d[1] + right * d[3] + V(0, d[2], 0)
+        l.part.CFrame = CFrame.lookAt(from, self.at)
+        local b = (d[6] + (d[5] - d[6]) * night) * self.on
+        if math.abs(l.light.Brightness - b) > 0.03 then l.light.Brightness = b end
+    end
+end
+function L:off()
+    if self.on == 0 then return end
+    self.on, self.at = 0, nil
+    for _, l in self.list do l.light.Brightness = 0 end
+end
+return L

@@ -75,6 +75,13 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
         self.body, self.loco = body, loco
         self.gear = Gear.new(workspace, loco, false)
         self.damage = Damage.new(loco)
+        if not foe and loco.rest.Torso then -- what the reactor throws on the chest around it
+            local p = Instance.new("Part")
+            p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow, p.Transparency, p.Size, p.Parent = true, false, false, false, false, 1, V(0.2, 0.2, 0.2), body.model
+            local l = Instance.new("PointLight")
+            l.Range, l.Shadows, l.Brightness, l.Parent = 9 * size / SCALE, false, 0, p
+            self.core = { p = p, l = l }
+        end
         self.wounds = if foe then nil else Wounds.new(workspace, self.damage, if body.level == 0 then 26 else 10)
         self.bay = Maint.new(loco, function(event: string, d: any) if self.onBay then self.onBay(event, d) end end)
         self.tall = body.spec.high[2] * size
@@ -97,7 +104,15 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
         local body, loco, damage = self.body, self.loco, self.damage
         self.gear:hurt(damage:step(dt))
         damage:pose(pose, dt)
-        body:light(light[1] * damage.reactor, light[2] * damage.visor, light[3] * damage.lamps)
+        body:light(light[1] * damage.reactor, light[2] * damage.visor, light[3] * damage.lamps, light[4])
+        local core = self.core
+        if core then
+            local level = light[1] * damage.reactor
+            local heat = Color3.new(Maint.heatColor(level))
+            core.p.CFrame = (pose.Turbine or pose.Torso) * CFrame.new(0, 0, -1.6 * size / SCALE)
+            core.l.Color = heat:Lerp(Color3.new(0.32, 0.78, 1), math.clamp(light[4] or 0, 0, 1))
+            core.l.Brightness = math.clamp(level * level * 3.2, 0, 7)
+        end
         body:weapon(math.max(loco.deploy.L, loco.deploy.R))
         self.gear:step(dt)
         self.gear:lamps(body)

@@ -116,10 +116,11 @@ if part == "all" or part == "blows" then
     end
 end
 if part == "all" or part == "bay" then
-    local Maint = Lib.load("MechMaintenance")
+    local Maint = Lib.maint()
     -- every clip on Gipsy at an even and an uneven rate; the other three, which share the engine, at a coarse one
     for _, name in MECHS do
         for clip in Maint.clips do
+            if not Lib.fits(name, clip) then continue end
             local n = 0
             for _, rate in if name ~= "Gipsy" then { 15 } else { 30, function() n += 1 return if n % 11 == 0 then 0.4 else 0.02 end } do
                 local worst, last = 0, nil
@@ -143,14 +144,15 @@ if part == "all" or part == "bay" then
     end
 end
 if part == "all" or part == "skip" then
-    local Maint = Lib.load("MechMaintenance")
+    local Maint = Lib.maint()
     -- skip at many moments, twice
     local Loco = Lib.load("HeavyLocomotion")
     local Styles = Lib.load("MechStyles", { CreatureLocomotion = {} })
     for clip, c in Maint.clips do
+        local who = string.match(clip, "^(%a+)_") or "Gipsy"
         for k = 0, 10 do
             local list = {}
-            local L = Loco.new(Lib.spec("Gipsy"), Styles.Gipsy, Lib.scale, 0, 0, 0)
+            local L = Loco.new(Lib.spec(who), Styles[who], Lib.scale, 0, 0, 0)
             local bay = Maint.new(L, function(e) table.insert(list, e) end)
             bay:play(clip)
             local stop = c.long * k / 11

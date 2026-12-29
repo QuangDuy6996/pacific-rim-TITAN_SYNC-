@@ -8,6 +8,19 @@ function Lib.load(name, requires)
     return luau.load(fs.readFile(`src/client/{name}.luau`), { environment = env, debugName = name, codegenEnabled = true })()
 end
 Lib.scale = 27 / 79.299
+-- the bay with the startups of all four machines
+function Lib.maint()
+    if not Lib.bays then
+        Lib.bays = Lib.load("MechMaintenance")
+        Lib.startup = Lib.load("MechStartup", { MechMaintenance = Lib.bays })
+    end
+    return Lib.bays
+end
+-- a clip that belongs to one machine is not for the others
+function Lib.fits(name, clip)
+    local own = string.match(clip, "^(%a+)_")
+    return own == nil or own == name
+end
 function Lib.spec(name)
     Lib.all = Lib.all or serde.decode("json", fs.readFile("tests/mech050_specs.json"))
     return Lib.all[name]
@@ -126,7 +139,7 @@ end
 function Lib.bay(name, clip, rate, each)
     local Loco = Lib.load("HeavyLocomotion")
     local Creature = Lib.load("CreatureLocomotion", { HeavyLocomotion = Loco })
-    local Styles, Maint = Lib.load("MechStyles", { CreatureLocomotion = Creature }), Lib.load("MechMaintenance")
+    local Styles, Maint = Lib.load("MechStyles", { CreatureLocomotion = Creature }), Lib.maint()
     local L = Loco.new(Lib.spec(name), Styles[name], Lib.scale, 0, 0, 0)
     local list = {}
     local bay = Maint.new(L, function(e, d) table.insert(list, { e, d.time }) end)

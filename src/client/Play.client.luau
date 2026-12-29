@@ -14,12 +14,15 @@ local Keybinds = require(script.Parent.Keybinds)
 local Cinematic = require(script.Parent.Cinematic)
 local WaterFx = require(script.Parent.WaterFx)
 local CameraRig = require(script.Parent.CameraRig)
+local HangarLive, HangarPanel = require(script.Parent.HangarLive) :: any, require(script.Parent.HangarPanel) :: any
 local V, F, A = Vector3.new, CFrame.new, CFrame.Angles
 local port = W.build()
 -- Map keys F1 to F4 are for a test place alone: a value named WorldQA in the workspace, and only inside Studio.
 local worldQA = workspace:FindFirstChild("WorldQA") ~= nil and Run:IsStudio()
 local effects = require(script.Parent.Effects)()
 local waterFx = WaterFx.new()
+local fightLight = require(script.Parent.MechLight).new(workspace) :: any
+local small = UIS.TouchEnabled and not UIS.MouseEnabled -- a phone or a tablet: lighter bodies when Lite is on
 local cockpitOverlay = CameraRig.makeCockpitOverlay()
 local dock = require(script.Parent.Dock).new()
 local berthX, berthZ, berthYaw = 0, 0, 0 -- where the launch shot found the chassis
@@ -229,6 +232,9 @@ local function act(k: string, v: number?)
         if k == "Guard" and s and s.status == "Play" and s.enemy and s.enemy.state == "Wind" and hud and hud.recordGuard then
             hud.recordGuard((s.enemy.untilAt or 0) - s.t)
         end
+        if k == "Join" then
+            v = state.cinema
+        end
         if k ~= "" then
             send(k, v)
         end
@@ -395,7 +401,7 @@ local function ensure(old: any, foe: boolean, keyId: number, tint: number?, leve
         return old
     end
     disposeRig(old)
-    local built = actors.new(foe, keyId, tint, if level then level + (if state.lite then 1 else 0) else nil)
+    local built = actors.new(foe, keyId, tint, if level then level + (if state.lite and (small or level > 0) then 1 else 0) else nil)
     built.tint = tint
     return built
 end
@@ -423,6 +429,26 @@ local function view(pos: Vector3, focus: Vector3, fov: number, dt: number, fast:
 end
 local prev = 0
 local timeline = AnimMath.clockNew()
+local bayView = { home = false, focus = nil :: string?, rev = 0, skipped = "" }
+local bay = HangarLive.new({ view = view, send = send })
+local bayPanel: any = nil
+state.cinema = 3 -- what the pilot wants to see before a match: 3 all of it, 2 short, 1 a glance, 0 nothing. After the first time: short
+bayPanel = HangarPanel.new(function(k: string, v: any)
+    if k == "Home" then
+        bayView.home = true
+    elseif k == "Open" then
+        bayView.home = false
+    elseif k == "Focus" then
+        bayView.focus = if bayView.focus == v then nil else v
+    elseif k == "Skip" then
+        send("Bay", 1)
+    elseif k == "PrepSkip" then
+        send("Prep", 1)
+    elseif k == "Cinema" then
+        state.cinema = (state.cinema - 1) % 4
+        state.chosen = true
+    end
+end)
 local function update(dt: number)
     local safeDt = AnimMath.clamp(dt, 0.0001, 0.1)
     clock += safeDt
@@ -466,7 +492,16 @@ local function update(dt: number)
             t = timeline.t
         end
     end
-    port(s, state.lite, t)
+    if s and bay.on then
+        bay:leave()
+        bayPanel.hide()
+        state.stage = false
+        bayView.home, bayView.focus = false, nil
+        if not state.chosen then state.cinema = 2 end
+        if W.controller and W.controller.selectMap and C.map[s.mode] then W.controller.selectMap(C.map[s.mode]) end
+        refresh(rendered)
+    end
+    if s or not bay.on then port(s, state.lite, t) end -- in the bay the battlefield rests
     actors.step(safeDt)
     if add and (not s or not s.add) then
         disposeRig(add)
@@ -488,21 +523,25 @@ local function update(dt: number)
         effects(nil, nil, clock, state.lite)
         waterFx(nil, nil, clock, state.lite, false)
         cockpitOverlay(false, cam.CFrame, nil, nil, 0)
+        fightLight:off()
         team[1] = ensure(team[1], false, d.frame, d.tint, 0)
-        team[1].inside = false
-        team[1].draw(
-            { x = 0, z = 0, yaw = 0, hp = 100, step = 0, walk = 0, hit = 0, action = "", aim = 0, guard = 0 },
-            clock,
-            safeDt,
-            if state.lite then 2 else 0
-        )
-        local theta = if state.photo then clock * 0.38 else 0.62 + math.sin(clock * 0.23) * 0.16
-        local off = if state.photo then 0 else -8.4
-        local focus = V(-math.cos(theta) * off, 13, -math.sin(theta) * off)
-        view(focus + V(math.sin(theta) * 43, 2, -math.cos(theta) * 43), focus, 49, dt)
+        if d.bay and d.bay.rev ~= bayView.rev then
+            bayView.rev, bayView.home, bayView.focus = d.bay.rev, false, nil
+        end
+        local less = state.lite or (hud ~= nil and hud.reduceFx ~= nil and hud.reduceFx())
+        local shown = bay:step(d, team[1], safeDt, { less = less, photo = state.photo, home = bayView.home and not d.prep, focus = bayView.focus })
+        local stage = bayPanel.show(shown, { home = bayView.home, photo = state.photo, focus = bayView.focus, cinema = state.cinema, name = game:GetService("Players").LocalPlayer.DisplayName })
+        if stage ~= (state.stage == true) then
+            state.stage = stage
+            refresh(d)
+        end
         return
     end
     local m, e = s.mechs[d.index], s.enemy
+    do
+        local hour = game:GetService("Lighting").ClockTime
+        fightLight:step(V(m.x, 0, m.z), if e.hp > 0 then V(e.x, 0, e.z) else nil, cam.CFrame.LookVector, safeDt, if hour < 6.4 or hour > 17.6 then 1 else 0)
+    end
     local reduceFx = hud ~= nil and hud.reduceFx ~= nil and hud.reduceFx()
     local camMode: CameraRig.Mode = if state.cockpit then "Cockpit" else state.camMode
 

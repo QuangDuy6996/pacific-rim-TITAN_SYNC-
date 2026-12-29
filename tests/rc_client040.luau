@@ -72,8 +72,10 @@ do
     for _, cinema in { true, false } do
         local G = Stage.game({ lobby = true, cinema = cinema })
         local on
+        local own = G.chassis()
         for _, x in G.W.nodes do
-            if x.ClassName == "SpotLight" and x.Parent and x.Parent.Parent and not x.Parent.Parent.dead then
+            -- the chassis' own lamp: the hall has lamps of its own, and they stay on
+            if x.ClassName == "SpotLight" and x.Parent and table.find(own, x.Parent) and not x.Parent.Parent.dead then
                 on = x.Enabled
             end
         end

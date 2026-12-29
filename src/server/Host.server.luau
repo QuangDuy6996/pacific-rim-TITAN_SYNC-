@@ -13,6 +13,7 @@ local I = require(script.Parent.Inventory)
 local P = require(script.Parent.Profiles)
 local O = require(script.Parent.Operations)
 local BD = require(script.Parent.BattleDamage)(require(RS.Titan.MechParts))
+local Prep = require(RS.Titan.PrepPlan)
 local books: { [any]: any } = {} -- the damage of each chassis of the running match, part by part
 B.struck = function(s: any, m: any, n: number, group: string, from: any, blocked: boolean, steady: boolean)
     local book = books[m]
@@ -151,6 +152,38 @@ if P.persist then
         task.wait(4)
     end)
 end
+-- What the pilots watch between "found" and the first second. Opt in with the value of Join (1 glance, 2 short, 3 full; 0 or none starts at once, as ever).
+-- The match begins for everybody at the same moment: when the last one has seen it or skipped it, 32 seconds at the most.
+local prep: any = nil
+local function mate(a: any): any
+    if a.pref == "Solo" then return nil end
+    for _, b in pairs(users) do
+        if b ~= a and b.ready and b.loaded and b.frame == a.frame and b.kit == a.kit and b.pref ~= "Solo" and b.pref ~= a.pref then
+            return b
+        end
+    end
+    return nil
+end
+local function watching(u: any): boolean
+    return prep ~= nil and u.ready and u.player ~= nil and u.show ~= nil and elapsed - u.show.from < Prep.long(u.show.kind, u.frame)
+end
+local function waitFor(): boolean -- true while somebody still watches
+    if not prep then
+        for _, u in pairs(users) do
+            if u.ready and u.player and u.loaded and Prep.kind(u.cinema) then
+                prep = prep or { id = epoch + 1, from = elapsed }
+                u.show = { kind = Prep.kind(u.cinema), from = elapsed }
+            end
+        end
+        return prep ~= nil
+    end
+    if elapsed - prep.from < 32 then
+        for _, u in pairs(users) do
+            if watching(u) then return true end
+        end
+    end
+    return false
+end
 local function start()
     local roster: { any } = {}
     for _, u in pairs(users) do
@@ -161,7 +194,7 @@ local function start()
     table.sort(roster, function(a: any, b: any)
         return a.id < b.id
     end)
-    launch = 0
+    launch, prep = 0, nil
     if #roster == 0 then
         return
     end
@@ -218,7 +251,7 @@ local function start()
     for _, u in ipairs(roster) do
         if u.index > 0 then
             B.register(match, u.id)
-            u.ready = false
+            u.ready, u.show = false, nil
             u.reward = ""
             u.swap = false
             u.controls = u.seat
@@ -301,7 +334,13 @@ local function settle()
 end
 local function lobby(u: any, k: string, v: number)
     if k == "Unready" then
-        u.ready = false
+        u.ready, u.show = false, nil
+        return
+    end
+    if k == "Prep" then -- 1: this pilot has seen enough
+        if v == 1 and u.show then
+            u.show.from = -1e6
+        end
         return
     end
     if k == "Bay" then -- 1: finish the repair now. 0: the client asks to see the report again
@@ -324,9 +363,12 @@ local function lobby(u: any, k: string, v: number)
             return
         end
         if launch <= elapsed then
-            launch = elapsed + (if #Players:GetPlayers() > 1 then 6 else 0.45)
+            if not prep then launch = elapsed + (if #Players:GetPlayers() > 1 then 6 else 0.45) end
         end
-        u.ready = true
+        u.ready, u.cinema = true, v
+        if prep and Prep.kind(v) then -- came while the others already watch: a glance is enough
+            u.show = { kind = "Rematch", from = elapsed }
+        end
     elseif k == "Frame" then
         u.frame = u.frame % #C.frames + 1
         u.kit = 0
@@ -452,6 +494,20 @@ input.OnServerEvent:Connect(function(p: Player, version: any, seq: any, k: any, 
     end
     u.last = elapsed
 end)
+-- A test place on this computer (Studio, and a value named WorldQA in the workspace) may ask for damage, to look at it. Nowhere else.
+local function trial()
+    local gate = workspace:FindFirstChild("WorldQA")
+    local order = gate and match and game:GetService("RunService"):IsStudio() and gate:GetAttribute("Order")
+    if type(order) ~= "string" or order == "" then return end
+    gate:SetAttribute("Order", "")
+    for _, m in ipairs(match.mechs :: { any }) do
+        local blows, group = tonumber(string.match(order, "%d+")) or 0, string.match(order, "%a+$") or "Arms"
+        for _ = 1, blows do
+            B.struck(match, m, m.max * 0.06, group, match.enemy, false, false)
+        end
+        m.hp = if group == "Fall" then 1 else math.max(1, m.hp - blows * 6)
+    end
+end
 local function advance(dt: number)
     elapsed += dt
     for id, u in pairs(users) do
@@ -465,11 +521,12 @@ local function advance(dt: number)
         D.tick(u, elapsed)
     end
     if not match then
-        if launch > 0 and elapsed >= launch then
+        if launch > 0 and elapsed >= launch and not waitFor() then
             start()
         end
         return
     end
+    trial()
     local present, waiting = 0, 0
     for _, u in pairs(users) do
         if u.index == 0 or not u.player then
@@ -544,6 +601,9 @@ local function advance(dt: number)
         epoch += 1
         if again then
             launch = elapsed + 2
+            for _, u in pairs(users) do
+                if u.cinema and Prep.kind(u.cinema) then u.cinema = 1 end
+            end
         end
     end
 end
@@ -589,12 +649,36 @@ local function broadcast()
                 then {
                     rev = u.bay.rev,
                     at = if u.bay.from then math.max(0, elapsed - u.bay.from) else -1,
+                    back = 5, -- seconds of coming home before the crew begins
                     long = u.bay.snap.RepairRequirements.Seconds,
                     snap = if u.bay.sends > 0 then u.bay.snap else nil, -- a few thousand letters: twice, and again when the client asks
                 }
                 else nil,
             team = team,
         }
+        if prep and not match and u.ready then
+            local other = mate(u)
+            local name = if other and other.player then other.player.DisplayName else nil
+            if u.show then
+                u.show.partner = name or u.show.partner
+            end
+            local of, done = 0, 0
+            for _, a in pairs(users) do
+                if a.ready and a.player then
+                    of += 1
+                    if not watching(a) then done += 1 end
+                end
+            end
+            local kind = if u.show then u.show.kind else "Rematch"
+            local long = Prep.long(kind, u.frame)
+            local at = if u.show then math.min(long, elapsed - u.show.from) else long
+            data.prep = {
+                id = prep.id, kind = kind, at = at, long = long, wait = not watching(u), map = C.map[contract], mission = contract, robot = u.frame,
+                partner = name or (u.show and u.show.partner) or nil,
+                mate = if not name then (if u.show and u.show.partner then "Lost" else nil) elseif watching(other) then "Sync" else "Done",
+                of = of, done = done,
+            }
+        end
         if match and u.index > 0 then
             data.s = scene
             data.stat = match.stats[u.id]

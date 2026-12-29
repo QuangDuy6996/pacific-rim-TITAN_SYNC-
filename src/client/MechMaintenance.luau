@@ -10,7 +10,7 @@ M.clips = {} :: { [string]: any }
 -- the pose without power: head down, shoulders sunk, hands loose
 local OFF = { hip = { 0, 0, 0.02, 0 }, chest = { 0, -0.1, 0 }, near = { 0.08, 0.02, 0, 0.08, 0.38 }, far = { 0.05, 0.03, 0, 0.12, 0.34 }, head = { 0, -0.36 }, shrug = { -0.8 } }
 local ON = { hip = { 0, 0, 0, 0 }, chest = { 0, 0, 0 }, near = { 0.02, 0.07, 0, 0.2, 0.3 }, far = { 0.02, 0.07, 0, 0.2, 0.3 }, head = { 0, 0 }, shrug = { 0 } }
-local TRACKS = { "reactor", "spin", "visor", "lamps", "heat", "vent" }
+local TRACKS = { "reactor", "spin", "visor", "lamps", "heat", "vent", "blue" }
 
 local function row(t: number, v: { number }): { number }
     local r = { t }
@@ -33,12 +33,13 @@ local function clip(name: string, long: number, from: any, to: any, m: any)
         m[ch] = keys
     end
     for _, t in TRACKS do
-        m[t] = m[t] or { { 0, if to == ON and from == ON and t ~= "heat" and t ~= "vent" then (if t == "spin" then 2.2 else 1) else 0 } }
+        m[t] = m[t] or { { 0, if to == ON and from == ON and t ~= "heat" and t ~= "vent" and t ~= "blue" then (if t == "spin" then 2.2 else 1) else 0 } }
     end
     m.stay = to == OFF
     M.clips[name] = m
 end
 local FISTS = { 1.0, 1.0, 1.0, 1.0, 0.9 }
+M.add, M.OFF, M.ON = clip, OFF, ON -- for MechStartup
 
 clip("Offline", 4, OFF, OFF, { states = { { 0, "Offline" } }, cams = { { 0, "FullBodyReveal" } }, events = {} })
 clip("FirstStartup", 18.5, OFF, ON, {
@@ -60,10 +61,9 @@ clip("FirstStartup", 18.5, OFF, ON, {
     cams = { { 0, "HangarLowAngle" }, { 2.0, "ReactorCloseUp" }, { 7.2, "HeadCloseUp" }, { 10.2, "HandMechanicalTest" }, { 12.4, "ShoulderRepair" }, { 15.3, "KneePistonTest" }, { 16.8, "FullBodyReveal" } },
     events = { { 0, "MaintenanceStart" }, { 0.6, "PowerConnected" }, { 2.0, "ReactorStarting", { seconds = 4.5 } }, { 6.5, "ReactorStable" }, { 14, "PilotConnected" }, { 16.6, "RobotOnline" }, { 17.2, "ReleasePlatform" }, { 17.8, "DeploymentReady" }, { 18.4, "MaintenanceEnd" } },
 })
--- the same waking for a pilot who has seen it: from the reactor on, faster
-do
-    local from, long = 2.0, 6.5
-    local src = M.clips.FirstStartup
+-- A clip again from a later moment on, in a shorter time.
+function M.shorter(source: string, name: string, from: number, long: number): any
+    local src = M.clips[source]
     local k = long / (src.long - from)
     local function shorter(x: any): any
         if type(x) ~= "table" then
@@ -80,10 +80,12 @@ do
         return out
     end
     local m = shorter(src)
-    m.name, m.long, m.pose, m.stay = "QuickDeployment", long, true, false
-    m.cams = { { 0, "ReactorCloseUp" }, { 1.9, "HeadCloseUp" }, { 3.4, "FullBodyReveal" } }
-    M.clips.QuickDeployment = m
+    m.name, m.long, m.pose, m.stay = name, long, true, false
+    M.clips[name] = m
+    return m
 end
+-- the same waking for a pilot who has seen it: from the reactor on, faster
+M.shorter("FirstStartup", "QuickDeployment", 2.0, 6.5).cams = { { 0, "ReactorCloseUp" }, { 1.9, "HeadCloseUp" }, { 3.4, "FullBodyReveal" } }
 clip("HandTest", 7, ON, ON, {
     near = { { 0.9, 0.75, 0.02, -0.15, 1.35, 0.1 }, { 6.0, 0.75, 0.02, -0.15, 1.35, 0.1 } },
     tapN = { { 0, 0, 0, 0, 0, 0 }, { 1.2, 0, 0, 0, 0, 0 }, { 1.5, 1.2, 0, 0, 0, 0 }, { 1.8, 0, 1.2, 0, 0, 0 }, { 2.1, 0, 0, 1.2, 0, 0 }, { 2.4, 0, 0, 0, 1.2, 0 }, { 2.7, 0, 0, 0, 0, 1.2 }, { 3.0, 0, 0, 0, 0, 0 }, { 3.5, 1.3, 1.3, 1.3, 1.3, 1.2 }, { 4.0, 1.3, 1.3, 1.3, 1.3, 1.2 }, { 4.5, 0, 0, 0, 0, 0 }, { 7, 0, 0, 0, 0, 0 } },
@@ -201,7 +203,7 @@ end
 
 -- loco: the HeavyLocomotion body. on(name, data): called for every event.
 function M.new(loco: any, on: (string, any) -> ()): any
-    return setmetatable({ loco = loco, on = on, clip = nil, t = 0, state = "CombatReady", reactor = 1, spin = 2.2, visor = 1, lamps = 1, heat = 0, vent = 0, camera = nil }, M)
+    return setmetatable({ loco = loco, on = on, clip = nil, t = 0, state = "CombatReady", reactor = 1, spin = 2.2, visor = 1, lamps = 1, heat = 0, vent = 0, blue = 0, camera = nil }, M)
 end
 local function fire(self: any, name: string, data: any?)
     local d = if data then table.clone(data) else {}
@@ -299,7 +301,9 @@ function M:Skip()
         return
     end
     if c.stay then
-        self.loco.action = { move = c, t = c.long, rate = 1, side = "R", hit = true }
+        self.loco:play(c)
+        self.loco.action.t, self.loco.action.hit, self.loco.action.mark = c.long, true, 99
+        self.loco.fade, self.loco.last = nil, nil
     else
         self.loco:stop()
     end
@@ -309,7 +313,7 @@ function M:Reset()
     self:Skip()
     self.loco:stop()
     table.clear(self.loco.panels)
-    self.state, self.reactor, self.spin, self.visor, self.lamps, self.heat, self.vent = "CombatReady", 1, 2.2, 1, 1, 0, 0
+    self.state, self.reactor, self.spin, self.visor, self.lamps, self.heat, self.vent, self.blue = "CombatReady", 1, 2.2, 1, 1, 0, 0, 0
 end
 function M:Destroy()
     self:Reset()
@@ -322,6 +326,9 @@ function M.lens(name: string, loco: any, time: number): (CFrame, number)
     local joint = if loco.rest[c[1]] then c[1] else "Torso"
     local body = F(loco.at) * A(0, loco.yaw, 0)
     local at = body * loco.rest[joint]
+    if c[6] and loco.pose[joint] then -- a hand that is lifted: the lens looks at where it is, half of its way
+        at = at:Lerp(loco.pose[joint].Position, c[6])
+    end
     local k = time / (time + 6)
     return CFrame.lookAt(at + body:VectorToWorldSpace(c[2] + c[5] * k) * size, at + body:VectorToWorldSpace(c[3]) * size), c[4]
 end
