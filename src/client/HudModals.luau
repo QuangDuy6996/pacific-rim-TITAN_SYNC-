@@ -36,7 +36,7 @@ local function makeModals(
     -- 1. Cửa sổ Codex trong Hangar (cùng vùng giữa sạch với Kho đồ)
     local codexPanel = panel(canvas, 528, 66, 418, 488, col.cyan, 0.05, 10, "top")
     local codexTitle = label(codexPanel, 16, 12, 344, 22, "", 14, col.cyan)
-    local codexClose = btn(codexPanel, 368, 8, 34, 26, "✕", "UiCodex", 0, "ghost")
+    local codexClose = btn(codexPanel, 368, 8, 34, 26, "×", "UiCodex", 0, "ghost")
     codexClose.TextSize = 13
 
     local codexTabs: { TextButton } = {}
@@ -66,7 +66,7 @@ local function makeModals(
     local setTitle = label(settingsModal, 20, 12, 420, 24, "", 16, col.cyan)
     local setResetBtn = btn(settingsModal, 468, 8, 134, 30, "", "UiResetKeys", 0, "secondary")
     setResetBtn.TextSize = 12
-    local setCloseBtn = btn(settingsModal, 612, 8, 34, 30, "✕", "UiSettings", 0, "ghost")
+    local setCloseBtn = btn(settingsModal, 612, 8, 34, 30, "×", "UiSettings", 0, "ghost")
     setCloseBtn.TextSize = 13
 
     local setSubBtn = btn(settingsModal, 20, 48, 120, 34, "", "UiSubtitles", 0, "secondary")

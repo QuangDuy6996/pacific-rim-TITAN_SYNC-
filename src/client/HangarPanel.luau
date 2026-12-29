@@ -8,7 +8,7 @@ local col = Theme.color
 local M = {}
 M.maps = { Shanghai = "THƯỢNG HẢI", NewYork = "NEW YORK", HaLong = "VỊNH HẠ LONG" } :: { [string]: string }
 M.cinema = { [0] = "BỎ QUA", "CHƠI LẠI NHANH", "NGẮN", "ĐẦY ĐỦ" } :: { [number]: string }
-local RESULT = { Win = { "CHIẾN THẮNG", col.emerald }, Lost = { "THẤT BẠI", col.red }, Lose = { "THẤT BẠI", col.red }, Left = { "RÚT KHỎI TRẬN", col.amber } } :: { [string]: any }
+local RESULT = { Win = { "CHIẾN THẮNG", col.emerald }, Loss = { "THẤT BẠI", col.red }, Lost = { "THẤT BẠI", col.red }, Lose = { "THẤT BẠI", col.red }, Left = { "RÚT KHỎI TRẬN", col.amber } } :: { [string]: any }
 local STATE = { "MỚI", "XÂY XÁT", "HỎNG VỪA", "HỎNG NẶNG", "NGUY KỊCH", "MẤT CHỨC NĂNG" }
 local PHASE = { Found = "ĐÃ TÌM THẤY TRẬN", Clear = "THU GIÀN • THÁO ỐNG CẤP", Sync = "ĐỒNG BỘ THẦN KINH", Startup = "KHỞI ĐỘNG", Launch = "XUẤT KÍCH", Drop = "TRIỂN KHAI", Done = "SẴN SÀNG" } :: { [string]: string }
 
@@ -100,7 +100,7 @@ function M.new(on: (string, any) -> ()): any
         for k = 1, 16 do minds[i].bars[k] = Theme.box(sync, x + (k - 1) * 19.6, 66, 15, 26, col.slate, 0, 2) end
     end
     local bridge = Theme.label(sync, 0, 102, 700, 18, "", 13, col.cyan, "center")
-    local ready = Theme.panel(mid, 440, 560, 400, 84, col.emerald, 0.12, 8, "top")
+    local ready = Theme.panel(mid, 533, 150, 400, 84, col.emerald, 0.12, 8, "top")
     Theme.label(ready, 0, 14, 400, 34, "SYSTEM READY", 28, col.emerald, "center")
     Theme.label(ready, 0, 52, 400, 18, "HỆ THỐNG SẴN SÀNG", 13, col.light, "center")
 
@@ -128,7 +128,10 @@ function M.new(on: (string, any) -> ()): any
                 self.rev = snap.MatchId
                 self.order = {}
                 for part, p in snap.PartDamage do table.insert(self.order, { part, p.Integrity / math.max(1, p.MaximumIntegrity), #p.MissingPanels }) end
-                table.sort(self.order, function(a, b) return a[2] - a[3] * 0.2 < b[2] - b[3] * 0.2 or (a[2] == b[2] and a[1] < b[1]) end)
+                table.sort(self.order, function(a, b) -- worst first; equal ones by name, or the sort has no order to follow
+                    local x, y = a[2] - a[3] * 0.2, b[2] - b[3] * 0.2
+                    return if x ~= y then x < y else a[1] < b[1]
+                end)
                 local r = RESULT[snap.MatchResult] or RESULT.Left
                 result.Text = `{r[1]}  •  {string.upper(C.modes[snap.MissionId] or "")}  •  {M.maps[snap.MapId] or ""}`
                 result.TextColor3 = r[2]

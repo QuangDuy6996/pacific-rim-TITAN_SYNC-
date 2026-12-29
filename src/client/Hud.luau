@@ -342,7 +342,7 @@ local function make(callback: any, beginHold: any, keyStore: any?)
 
     -- Panel Kho đồ (Giữa khi mở) — gom vào bảng bagUi gọn upvalue
     local bag = panel(canvas, 528, 66, 418, 488, col.amber, 0.06, 10, "top")
-    local bagClose = button(bag, 368, 8, 34, 26, "✕", "Bag", 0, "ghost")
+    local bagClose = button(bag, 368, 8, 34, 26, "×", "Bag", 0, "ghost")
     bagClose.TextSize = 13
     local bagCard = box(bag, 16, 52, 386, 66, col.glass, 0.25, 6)
     Theme.stroke(bagCard, col.cyan, 1, 0.6)
@@ -507,7 +507,7 @@ local function make(callback: any, beginHold: any, keyStore: any?)
     threatArrow.ZIndex = 5
 
     local marks: { TextLabel } = {}
-    for i, v in ipairs({ "•", "•", "•", "•", "✚", "P", "!", "▰", "◆", "×", "▲", "■", "■", "■", "■" }) do
+    for i, v in ipairs({ "•", "•", "•", "•", "✚", "P", "!", "■", "◆", "×", "▲", "■", "■", "■", "■" }) do
         local mcol = if i == 11
             then col.light
             elseif i == 9 or i == 10 then col.red
@@ -606,7 +606,7 @@ local function make(callback: any, beginHold: any, keyStore: any?)
 
     -- Bảng Lệnh nhanh (TAB / D-Pad Up) — nhãn động theo ánh xạ phím thực & thiết bị
     local menu = panel(hud, 330, 198, 620, 326, col.cyan, 0.05, 10, "top")
-    local menuClose = button(menu, 582, 6, 30, 24, "✕", "Menu", 0, "ghost")
+    local menuClose = button(menu, 582, 6, 30, 24, "×", "Menu", 0, "ghost")
     menuClose.TextSize = 12
     menuClose.ZIndex = 4
     local actions = {
@@ -660,7 +660,7 @@ local function make(callback: any, beginHold: any, keyStore: any?)
 
     -- Bánh xe tín hiệu liên lạc nhanh (Z)
     local signals = panel(hud, 344, 260, 592, 132, col.cyan, 0.05, 10, "top")
-    local signalsClose = button(signals, 554, 6, 30, 24, "✕", "Ping", 0, "ghost")
+    local signalsClose = button(signals, 554, 6, 30, 24, "×", "Ping", 0, "ghost")
     signalsClose.TextSize = 12
     signalsClose.ZIndex = 4
     for j, a in ipairs(C.pings :: { string }) do
@@ -842,8 +842,9 @@ local function make(callback: any, beginHold: any, keyStore: any?)
 
         local s = d.s
         local home = not s
-        local final = s and s.status ~= "Play" and not state.watch
-        local gameOn = not home and not final
+        local ended = s and s.status ~= "Play" and not state.watch
+        local final = ended and not state.finale -- the last scene plays first
+        local gameOn = not home and not ended
         ui.active = gameOn
 
         -- Reset bộ đếm phản hồi khi sang trận mới
@@ -972,7 +973,7 @@ local function make(callback: any, beginHold: any, keyStore: any?)
             specBtn.Text = C.roles[d.role] .. "  ›"
             local aim = C.missions[d.contract]
             modeBtn.Text = "0" .. d.contract .. "  /  " .. C.modes[d.contract] .. "   ›"
-                .. (if aim.side then "\n✦ " .. (if ui.lang == "en" then aim.en else aim.text) else "")
+                .. (if aim.side then "\n★ " .. (if ui.lang == "en" then aim.en else aim.text) else "")
             local level = C.tiers[d.tier or 1]
             ui.tierBtn.Text = (if ui.lang == "en" then level.en else level.name) .. "  ›"
             local roleTradeoff = if d.role == 1
@@ -1107,7 +1108,7 @@ local function make(callback: any, beginHold: any, keyStore: any?)
             rewardTitle.Text = T("rewardTitle")
             rewardText.Text = (if d.reward and d.reward ~= "" then d.reward else "...")
                 .. (if C.missions[s.mode].side
-                    then "\n" .. (if s.side.ok and won then "✦ " else "✕ ") .. (if ui.lang == "en" then C.missions[s.mode].en else C.missions[s.mode].text)
+                    then "\n" .. (if s.side.ok and won then "★ " else "× ") .. (if ui.lang == "en" then C.missions[s.mode].en else C.missions[s.mode].text)
                     else "")
             tipTitle.Text = T("tipTitle")
             tipText.Text = branchImpact
@@ -1388,7 +1389,7 @@ local function make(callback: any, beginHold: any, keyStore: any?)
             elseif (s.mode == 5 or (s.mode == 1 and s.wave == 1)) and (s.cart or 90) < 90 then TF("objConvoy", convoyPct, livePins)
             else C.info[s.mode]
                 .. (if C.missions[s.mode].side
-                    then "  ✦ "
+                    then "  ★ "
                         .. (if ui.lang == "en" then C.missions[s.mode].en else C.missions[s.mode].text)
                         .. (if s.side.ok then " ✓" else "")
                     else "")

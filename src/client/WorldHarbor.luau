@@ -245,7 +245,7 @@ function W.build()
     end
     local exitBeam = W.box(exitGate, V(2.4, 1.8, 22), F(96, 14.5, 90), dark)
     W.box(exitGate, V(2.7, 0.6, 18), F(96, 14.5, 90), cyan, glow)
-    tag3d(exitGate, exitBeam, "▸ CỬA THOÁT / EXIT", cyan, 3.2, 220)
+    tag3d(exitGate, exitBeam, "› CỬA THOÁT / EXIT", cyan, 3.2, 220)
 
     for j = -4, 4 do
         box(0, 0.06, 34 * j, 1, 0.1, 10, amber)
@@ -270,7 +270,7 @@ function W.build()
         end
     end
     if leadCart then
-        tag3d(cart, leadCart, "▰ ĐOÀN XE / CONVOY →", amber, 5.8, 210)
+        tag3d(cart, leadCart, "■ ĐOÀN XE / CONVOY →", amber, 5.8, 210)
     end
     -- Mốc tỷ lệ quy mô 3 tầng (ngoài hoàn toàn vùng va chạm gameplay |x|>155 hoặc |z|>168 để tôn chiều cao khổng lồ):
     -- 1) Xe tải tiếp vận & cột đèn đường cao áp dọc mép cảng (Midground)

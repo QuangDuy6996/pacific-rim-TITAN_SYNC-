@@ -167,6 +167,21 @@ function WorldShanghai.build(parent: Instance, qaMode: boolean?)
     Kit.box(hangarGroup, V(0.25, 22, 22), F(0, 0.16, 148) * A(0, 0, math.pi / 2), slate, steel, "Tube")
     Kit.box(hangarGroup, V(0.28, 23.5, 23.5), F(0, 0.12, 148) * A(0, 0, math.pi / 2), amber, glow, "Tube")
 
+    if real then -- the front of the hangar as steel and thin lamps instead of blue blocks with bright bars
+        for i, p in hangarGroup:GetChildren() do
+            if p:IsA("BasePart") then
+                if p.Material == glow then
+                    local v = p.Size
+                    p.Size = V(if v.X < 3 then v.X * 0.3 else v.X, if v.Y < 3 then v.Y * 0.3 else v.Y, if v.Z < 3 then v.Z * 0.5 else v.Z)
+                    p.Color = if p.Color.B > p.Color.R then rgb("8fa6b0") else rgb("b98a4c")
+                elseif p.Size.Y > 30 then
+                    p.Color, p.Material = if i % 2 == 0 then rgb("6b7072") else rgb("5d6264"), Enum.Material.CorrodedMetal
+                else
+                    p.Color, p.Material = rgb("565b5d"), Enum.Material.Metal
+                end
+            end
+        end
+    end
     -- Đệm chống va tàu dọc bờ kè sông Hoàng Phố (Z=-158)
     for fx = -132, 132, 22 do
         box(fx, -0.4, -158.6, 5.2, 2.8, 1.8, rgb("0f151d"))
@@ -259,7 +274,7 @@ function WorldShanghai.build(parent: Instance, qaMode: boolean?)
     end
     local exitBeam = Kit.box(exitGate, V(2.4, 1.8, 22), F(96, 14.5, 90), dark)
     regLight("EvacuationRoute", Kit.box(exitGate, V(2.7, 0.6, 18), F(96, 14.5, 90), cyan, glow))
-    Kit.tag3d(exitGate, exitBeam, "▸ CỬA THOÁT / EXIT", cyan, 3.2, 220)
+    Kit.tag3d(exitGate, exitBeam, "› CỬA THOÁT / EXIT", cyan, 3.2, 220)
 
     local floods: { Part } = {}
     local floodEdges: { Part } = {}
@@ -444,7 +459,7 @@ function WorldShanghai.build(parent: Instance, qaMode: boolean?)
     -- 5. THÀNH PHẦN GAMEPLAY TƯƠNG TÁC + MARKER CHO CLAUDE
     -- -------------------------------------------------------------------------
     local pins = Kit.buildPylons(root, amber, "■ TRỤ NEO / PYLON +75")
-    local cart = Kit.buildConvoy(root, "▰ ĐOÀN XE / CONVOY →")
+    local cart = Kit.buildConvoy(root, "■ ĐOÀN XE / CONVOY →")
     local rainLayers = Kit.buildRain3Layers(root)
 
     local evac = Kit.ring(root, cyan, 18)

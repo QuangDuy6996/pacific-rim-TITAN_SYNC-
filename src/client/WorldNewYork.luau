@@ -323,7 +323,7 @@ function WorldNewYork.build(parent: Instance, qaMode: boolean?)
     -- 5. THÀNH PHẦN GAMEPLAY & MARKER CHO CLAUDE
     -- -------------------------------------------------------------------------
     local pins = Kit.buildPylons(root, amber, "■ TRỤ CẢN / PYLON +75")
-    local cart = Kit.buildConvoy(root, "▰ ĐOÀN XE / CONVOY →")
+    local cart = Kit.buildConvoy(root, "■ ĐOÀN XE / CONVOY →")
     local floods: { Part } = {}
     for _, s in ipairs({ -1, 1 }) do
         local fl = box(s * 110, 1, -45, 76, 2, 210, rgb("169fc3"), false, Enum.Material.SmoothPlastic)

@@ -183,6 +183,7 @@ local function act(k: string, v: number?)
         state.menu = false
     elseif k == "CinSkip" then
         Cinematic.skip(cin)
+        state.finaleSkip = true
         if hud and hud.setCinematic then
             hud.setCinematic(false, "", "", "", "")
         end
@@ -328,6 +329,10 @@ UIS.InputBegan:Connect(function(o, used)
             return
         end
     end
+    if state.finale and (k == "Return" or k == "Space" or k == "Escape" or k == "ButtonA" or k == "ButtonB") then
+        state.finaleSkip = true
+        return
+    end
     local mapped = fixedMap[k] or Keybinds.actionForKey(keyStore, k)
     if not latest.s then
         if k == "Return" then
@@ -440,6 +445,17 @@ local timeline = AnimMath.clockNew()
 local bayView = { home = false, focus = nil :: string?, rev = 0, skipped = "" }
 local bay = HangarLive.new({ view = view, send = send })
 local bayPanel: any = nil
+-- the last seconds of a match; the report waits for them, and any key opens it at once
+local Finale = require(script.Parent.Finale) :: any
+local finale = Finale.new({
+    gui = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui"),
+    lang = function() return keyStore.settings.lang end,
+    cam = function(cf: CFrame, fov: number)
+        cam.CameraType = Enum.CameraType.Scriptable
+        cam.CFrame, cam.Focus, cam.FieldOfView, curFov = cf, cf, fov, fov
+    end,
+})
+local wasPlay = -1
 local dropped = false -- the match began with a drop: the short shot at the start would say the same again
 local drop = require(script.Parent.DropScene).new({
     cam = function(cf: CFrame, fov: number)
@@ -540,6 +556,10 @@ local function update(dt: number)
         team[i] = nil
     end
     if not s then
+        if finale.on then
+            finale:stop()
+            state.finale = false
+        end
         table.clear(lodCache)
         if beast then
             disposeRig(beast)
@@ -572,6 +592,19 @@ local function update(dt: number)
         return
     end
     local m, e = s.mechs[d.index], s.enemy
+    if s.status == "Play" then
+        wasPlay = d.epoch
+        if finale.on then finale:stop() end
+    elseif wasPlay == d.epoch and not state.watch then
+        wasPlay = -1
+        local calm = hud ~= nil and hud.reduceFx ~= nil and hud.reduceFx()
+        if not calm and (not state.chosen or state.cinema >= 2) then -- who switched the films off gets the report at once
+            local kind = Finale.kind(s.status, m.hp / math.max(1, m.max))
+            finale:start(kind, { less = state.lite, short = state.chosen == true and state.cinema == 2 })
+            state.finale, state.finaleSkip = true, false
+            refresh(rendered)
+        end
+    end
     do
         local hour = game:GetService("Lighting").ClockTime
         fightLight:step(V(m.x, 0, m.z), if e.hp > 0 then V(e.x, 0, e.z) else nil, cam.CFrame.LookVector, safeDt, if hour < 6.4 or hour > 17.6 then 1 else 0)
@@ -666,6 +699,7 @@ local function update(dt: number)
     end
 
     -- Khoảnh khắc điện ảnh cục bộ (tự hủy tức thì khi có đòn báo trước / khẩn cấp, trận không bao giờ chờ)
+    if finale.on then Cinematic.skip(cin) end
     local before = cin.kind
     local cinKind, cinU = Cinematic.step(cin, safeDt, d.epoch, s, m, e, state.watch)
     -- Title bars belong to the camera shots, so they stay away whenever the shots do.
@@ -682,7 +716,7 @@ local function update(dt: number)
         end
     end
     dock(if cinKind == "Intro" and shots then cinU else nil, berthX, berthZ, berthYaw, me.size)
-    if hud and hud.setCinematic then
+    if hud and hud.setCinematic and not state.finale then
         if not shots then
             hud.setCinematic(false, "", "", "", "")
         elseif cinKind == "Intro" then
@@ -794,7 +828,14 @@ local function update(dt: number)
     local combatPos = V(camPose.pos[1], camPose.pos[2], camPose.pos[3])
     local combatFocus = V(camPose.look[1], camPose.look[2], camPose.look[3])
     local showCockpit3D = false
-    if cinKind ~= "None" and shots then
+    if finale.on and not state.watch then
+        if state.finaleSkip then finale:skip() end
+        finale:step(safeDt, me, beast)
+        if state.finale and finale.over then
+            state.finale, state.finaleSkip = false, false
+            refresh(rendered)
+        end
+    elseif cinKind ~= "None" and shots then
         if cinKind == "Intro" then
             -- Low behind the heels while the locks open, the foe framed ahead, then up to the shoulder on one short path.
             local rise = math.clamp((cinU - 0.42) / 0.58, 0, 1)

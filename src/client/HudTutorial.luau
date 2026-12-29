@@ -215,15 +215,15 @@ function HudTutorial.evaluate(
             body = if seat == "Right"
                 then string.format(
                     if isEn
-                        then "Hostile heading for convoy (▰). Pull with %s or hit weak points with %s."
-                        else "Quái đang lao tới đoàn xe (▰). Dùng %s kéo lại hoặc bắn điểm yếu bằng %s.",
+                        then "Hostile heading for convoy (■). Pull with %s or hit weak points with %s."
+                        else "Quái đang lao tới đoàn xe (■). Dùng %s kéo lại hoặc bắn điểm yếu bằng %s.",
                     pinKey,
                     gunKey
                 )
                 else string.format(
                     if isEn
-                        then "Follow %s to the yellow road (▰) before the kaiju blocks the convoy."
-                        else "Dùng %s chạy ra làn đường xe vàng (▰) chặn trước khi quái cản đường.",
+                        then "Follow %s to the yellow road (■) before the kaiju blocks the convoy."
+                        else "Dùng %s chạy ra làn đường xe vàng (■) chặn trước khi quái cản đường.",
                     moveKey
                 )
         else

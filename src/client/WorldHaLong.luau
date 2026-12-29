@@ -406,7 +406,7 @@ function WorldHaLong.build(parent: Instance, qaMode: boolean?)
     for _, pe in ipairs(rainLayers) do pe.Enabled = false end
 
     local pins = Kit.buildPylons(root, amber, "■ CỌC NEO ĐÁ / PYLON +75")
-    local cart = Kit.buildConvoy(root, "▰ TÀU SƠ TÁN / CONVOY →")
+    local cart = Kit.buildConvoy(root, "■ TÀU SƠ TÁN / CONVOY →")
     local evac = Kit.ring(root, cyan, 18)
     local pump = Kit.ring(root, cyan, 17)
     local alert = Kit.ring(root, amber, 23)

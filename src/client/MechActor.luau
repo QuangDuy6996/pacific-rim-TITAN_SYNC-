@@ -57,12 +57,13 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
     if not data or not name or M.failed[name] then
         return block
     end
-    local size = if foe then FOE_SCALE else SCALE
+    local size = if foe then FOE_SCALE * (Acts.grow[keyId] or 1) else SCALE
     local gone = false
     local self: any = { root = block.root, key = keyId, tint = tint, lights = {}, gait = block.gait, x = 0, z = 0, yaw = 0, inside = false, hero = true, size = 1, name = name, foe = foe, ready = false, block = block, tall = 27 }
     local track, trail = AnimMath.trackNew(), AnimMath.trailNew()
     local lastAct, lastHit, lastImpact, lastHp, lastDmg, wait, shown = "", nil :: any, nil :: any, nil :: number?, nil :: string?, nil :: any, false
     local gunUntil, downed, vented, dashing, clock = -1, false, false, false, 0
+    local fell = 0
     local gait: any = { falls = 0, fallX = 0, fallZ = 0, fallPower = 0, fallSide = 1, pace = 0, phase = 0, dirX = 0, dirZ = -1, moving = false, air = false, feet = { [-1] = { x = 0, z = 0, lift = 0 }, [1] = { x = 0, z = 0, lift = 0 } } }
 
     task.spawn(function()
@@ -71,7 +72,7 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
         local began = os.clock()
         local ok, body
         for try = level or 0, 2 do
-            ok, body = pcall(Body.build, data, size, try, function() return gone end)
+            ok, body = pcall(Body.build, data, size, try, function() return gone end, if foe and keyId == 3 then Color3.new(0.6, 0.47, 0.5) else nil)
             if ok or gone then break end
             warn(`TITAN model {name} level {try}: {body}`)
         end
@@ -269,7 +270,7 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
         local stunned = (e.stun or 0) > t
         if e.hp <= 0 then
             if not downed then
-                downed = true
+                downed, fell = true, 0
                 play("Collapse")
             end
         else
@@ -301,6 +302,26 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
             end
         end
         local pose = loco:step(dt, { x = trail.x, z = trail.z, yaw = -trail.yaw, fly = (e.air or 0) > t, high = if (e.air or 0) > t then 14 else nil })
+        if downed then -- the legs give way, then the whole weight goes over on its side and does not get up
+            local was = fell
+            fell += dt
+            local u = math.clamp((fell - 0.85) / 1.25, 0, 1)
+            local late = fell - 2.1
+            local roll = 1.42 * u ^ 2.4 - (if late > 0 then 0.09 * math.exp(-late * 4) * math.abs(math.sin(late * 9)) else 0)
+            if roll > 0 then
+                local turn = CFrame.new(trail.x, 0, trail.z) * CFrame.Angles(0, -trail.yaw, 0)
+                local out = CFrame.new(5.2 * self.size, 0, 0)
+                local move = turn * out * CFrame.Angles(0, 0, -roll) * out:Inverse() * turn:Inverse()
+                for name, cf in pose do pose[name] = move * cf end
+            end
+            if was < 2.1 and fell >= 2.1 then
+                local f, s = shared()
+                local at = V(trail.x, 0.3, trail.z) + (CFrame.Angles(0, -trail.yaw, 0) * V(12 * self.size, 0, 0))
+                f:wave(at, 34)
+                s:play("Step", at, 1.3, 0.6)
+                if City.active then City.active:hit(at, V(0, 0, 1), 1.1, 9) end
+            end
+        end
         self.damage.reactor = 1
         self.show(pose, V(trail.x, if e.state == "Dive" then -18 else 0, trail.z), dt, { 1, 1, if e.hp <= 0 then 0 else 1 })
     end

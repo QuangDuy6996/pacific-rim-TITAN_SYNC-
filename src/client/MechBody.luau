@@ -24,7 +24,7 @@ end
 -- data: the model's folder. level: 0..2. Yields; gives up quietly when stop() turns true.
 -- The pictures were made for a renderer that takes colour out of the lit parts; the engine does not, so the paint is held back here.
 Body.paint = { Gipsy = Color3.new(0.92, 0.66, 0.6) } :: { [string]: Color3 }
-function Body.build(data: Instance, scale: number, level: number, stop: () -> boolean): any
+function Body.build(data: Instance, scale: number, level: number, stop: () -> boolean, paint: Color3?): any
     local spec = Body.spec(data)
     local self: any = setmetatable({ spec = spec, scale = scale, parts = {}, loose = {}, made = {}, skins = {}, lit = {}, lamps = {}, model = Instance.new("Model"), triangles = 0, bones = 0, level = level }, Body)
     self.model.Name = spec.name
@@ -156,8 +156,8 @@ function Body.build(data: Instance, scale: number, level: number, stop: () -> bo
         if maps.EmissiveMask then
             skin.EmissiveStrength = 1.3
         end
-        if Body.paint[data.Name] then
-            skin.Color = Body.paint[data.Name]
+        if paint or Body.paint[data.Name] then
+            skin.Color = paint or Body.paint[data.Name]
         end
         self.skins[tostring(sheet)] = skin
     end

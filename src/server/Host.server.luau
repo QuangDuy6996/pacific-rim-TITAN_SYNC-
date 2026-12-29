@@ -523,6 +523,23 @@ local function trial()
     local order = gate and match and game:GetService("RunService"):IsStudio() and gate:GetAttribute("Order")
     if type(order) ~= "string" or order == "" then return end
     gate:SetAttribute("Order", "")
+    if string.find(order, "Foe$") then -- "2 Foe": the foe becomes that kind
+        match.enemy.kind = math.clamp(tonumber(string.match(order, "%d+")) or 1, 1, #C.foes)
+        return
+    elseif string.find(order, "Lose$") then -- "1 Lose": the pilot's machine is lost; "2 Lose": the mission is lost while the machine still stands
+        if string.sub(order, 1, 1) == "1" then
+            for _, m in match.mechs do m.hp = 0 end
+            match.loss = match.t
+        else
+            match.core = -1
+        end
+        return
+    elseif string.find(order, "Win$") then -- the last foe of the last wave is all but dead
+        match.wave, match.remaining, match.enemy.hp = 5, 1, 0
+        if match.mode == 6 then match.t = math.max(match.t, 331) end
+        match.cart, match.saved, match.breaks = 100, 3, 3
+        return
+    end
     for _, m in ipairs(match.mechs :: { any }) do
         local blows, group = tonumber(string.match(order, "%d+")) or 0, string.match(order, "%a+$") or "Arms"
         for _ = 1, blows do

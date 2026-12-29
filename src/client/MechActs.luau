@@ -3,7 +3,8 @@
 local A = {}
 -- by frame of the game (Config.frames) and by kind of foe (Config.foes). Where no model stands, the block body stays.
 A.mechs = { "Gipsy", "Striker", "Atlas", "Hunter" } :: { [number]: string }
-A.foes = { "Leatherback", "Otachi" } :: { [number]: string }
+A.foes = { "Leatherback", "Otachi", "Otachi" } :: { [number]: string }
+A.grow = { 1, 1, 1.38 } -- the boss is the winged kind, a third larger and darker: there is no third model
 -- { move, side }, one for each step of a chain of three; every machine fights with its own weapons
 A.acts = {
     Gipsy = { Left = { { "Jab", "L" }, { "Hook", "L" }, { "Uppercut", "L" } }, Right = { { "Straight", "R" }, { "Overhand", "R" }, { "Rocket", "R" } }, Pin = { { "Grab", "L" } }, Pull = { { "GrabThrow", "R" } }, Burst = { { "ChestBarrage", "R" } }, Finish = { { "BladeFinisher", "R" } }, Gun = { { "Plasma", "R" } } },

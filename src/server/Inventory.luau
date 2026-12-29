@@ -54,7 +54,7 @@ function I.label(a: any): string
     if not a then
         return "—"
     end
-    return I.tiers[a.tier] .. "  " .. I.grades[a.grade] .. (if a.trait then "  ✦" else "")
+    return I.tiers[a.tier] .. "  " .. I.grades[a.grade] .. (if a.trait then "  ★" else "")
 end
 function I.receipt(p: any, id: string, at: number)
     p.receipts[id] = at
