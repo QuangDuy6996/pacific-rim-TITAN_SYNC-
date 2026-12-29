@@ -175,7 +175,7 @@ function WorldShanghai.build(parent: Instance, qaMode: boolean?)
                     p.Size = V(if v.X < 3 then v.X * 0.3 else v.X, if v.Y < 3 then v.Y * 0.3 else v.Y, if v.Z < 3 then v.Z * 0.5 else v.Z)
                     p.Color = if p.Color.B > p.Color.R then rgb("8fa6b0") else rgb("b98a4c")
                 elseif p.Size.Y > 30 then
-                    p.Color, p.Material = if i % 2 == 0 then rgb("6b7072") else rgb("5d6264"), Enum.Material.CorrodedMetal
+                    p.Color, p.Material = if i % 2 == 0 then rgb("50575a") else rgb("464d50"), Enum.Material.DiamondPlate
                 else
                     p.Color, p.Material = rgb("565b5d"), Enum.Material.Metal
                 end

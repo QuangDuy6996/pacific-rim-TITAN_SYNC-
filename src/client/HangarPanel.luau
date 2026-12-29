@@ -75,7 +75,7 @@ function M.new(on: (string, any) -> ()): any
 
     -- the lobby while the crew still works: one small line to come back to it
     local chip = Theme.button(mid, 520, 640, 240, 42, "", "Open", 0, "secondary", click("Open"), nil) :: TextButton
-    local cinema = Theme.button(mid, 520, 640, 240, 42, "", "Cinema", 0, "ghost", click("Cinema"), nil) :: TextButton
+    local cinema = Theme.button(mid, 528, 64, 220, 34, "", "Cinema", 0, "ghost", click("Cinema"), nil) :: TextButton
 
     -- before a match
     local card = Theme.panel(mid, 340, 250, 600, 200, col.cyan, 0.1, 8, "top")

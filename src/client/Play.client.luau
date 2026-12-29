@@ -489,6 +489,21 @@ bayPanel = HangarPanel.new(function(k: string, v: any)
         state.chosen = true
     end
 end)
+-- The engine's chat steps back while a film runs, and comes back the way it was.
+local chatOff, chatWas = false, false
+local function quiet(on: boolean)
+    if on == chatOff then return end
+    chatOff = on
+    local gui = game:GetService("StarterGui")
+    pcall(function()
+        if on then
+            chatWas = gui:GetCoreGuiEnabled(Enum.CoreGuiType.Chat)
+            gui:SetCoreGuiEnabled(Enum.CoreGuiType.Chat, false)
+        elseif chatWas then
+            gui:SetCoreGuiEnabled(Enum.CoreGuiType.Chat, true)
+        end
+    end)
+end
 local function update(dt: number)
     local safeDt = AnimMath.clamp(dt, 0.0001, 0.1)
     clock += safeDt
@@ -543,6 +558,7 @@ local function update(dt: number)
         if W.controller and W.controller.selectMap and C.map[s.mode] then W.controller.selectMap(C.map[s.mode]) end
         refresh(rendered)
     end
+    quiet(state.finale == true or (d.prep ~= nil and not s))
     if s or drop.on then port(s, state.lite, if s then t else clock) end -- in the bay the battlefield rests
     if drop.on and City.active then City.active:step(safeDt, crowd) end
     actors.step(safeDt)
