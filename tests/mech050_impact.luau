@@ -9,7 +9,10 @@ end
 local Loco = Lib.load("HeavyLocomotion")
 local Styles = Lib.load("MechStyles", { CreatureLocomotion = Lib.load("CreatureLocomotion", { HeavyLocomotion = Loco }) })
 local Moves = Lib.load("MechMoves")
-for k, m in Lib.load("KaijuMoves") do Moves[k] = m end
+for k, m in Lib.load("KaijuMoves") do
+    check(Moves[k] == nil, `{k}: a foe's move must not take the place of a mech's`)
+    Moves[k] = m
+end
 local Impact, React, Damage = Lib.load("MechImpact"), Lib.load("MechReact"), Lib.load("MechDamage")
 local HOME = { x = 0, z = 0, yaw = 0 }
 local function body(name)
@@ -39,7 +42,7 @@ do -- doubles, order, age, rubbish
     for _ in hub.seen do kept += 1 end
     check(kept == 256, `memory stays bounded: {kept}`)
     for name, m in Moves do
-        if m.contact and not m.defend and not m.pawN then check(Impact.attacks[name] ~= nil, `{name} has a strength`) end
+        if m.contact and not m.defend then check(Impact.attacks[name] ~= nil, `{name} has a strength`) end
     end
     check(Impact.world({}, Impact.attacks.Slash) == "BladeContact" and Impact.world({}, Impact.attacks.Rocket) == "RocketPunchImpact", "names for the world")
 end

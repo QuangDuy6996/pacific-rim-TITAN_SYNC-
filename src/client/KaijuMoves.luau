@@ -130,7 +130,7 @@ move("Shield", { -- the foe guards: one great arm before the head
     pawN = { { 0, 0, 0, 0, 0 }, { 0.35, -0.3, 0.62, 0.42, 1 }, { 1.6, -0.3, 0.62, 0.42, 1 } },
     head = { { 0, 0, 0 }, { 0.35, 0.15, -0.15 }, { 1.6, 0.15, -0.15 } },
 })
-move("Counter", { -- out of the guard: the same arm sweeps back
+move("SweepBack", { -- out of the guard: the same arm sweeps back
     contact = 0.55, long = 1.5,
     hip = { { 0, 0, 0, 0, 0 }, { 0.25, 0.12, -0.05, 0.08, 0 }, { 0.55, -0.2, 0.12, 0.03, 0, snap = 1.7 }, { 1.4, 0, 0, 0, 0 } },
     chest = { { 0, 0.2, 0.12, 0 }, { 0.28, 0.4, 0.1, -0.05 }, { 0.55, -0.4, 0.08, 0.1, snap = 1.8 }, { 0.75, -0.55, 0.04, 0.12 }, { 1.45, 0, 0, 0 } },

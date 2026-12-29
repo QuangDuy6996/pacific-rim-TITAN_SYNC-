@@ -133,7 +133,7 @@ function Loco:place(x: number, z: number, yaw: number)
 end
 
 -- The same pose told from the other side: near becomes far, and what turns to the right turns to the left.
-local PAIRS = { { "near", "far" }, { "legN", "legF" }, { "wristN", "wristF" }, { "tapN", "tapF" }, { "pawN", "pawF" } }
+local PAIRS = { { "near", "far" }, { "legN", "legF" }, { "wristN", "wristF" }, { "tapN", "tapF" }, { "pawN", "pawF" }, { "heelN", "heelF" }, { "propN", "propF" } }
 local SIDED = { hip = { 1, 4 }, chest = { 1, 3 }, head = { 1 }, tilt = { 2 }, tail = { 1 } }
 local function mirror(c: any)
     for _, p in ipairs(PAIRS) do
@@ -247,7 +247,7 @@ local function read(keys: any, t: number, out: { number })
     end
 end
 local SCRATCH = table.create(5, 0)
-local CHANNELS = { hip = 4, chest = 3, near = 5, far = 5, head = 2, jaw = 1, tail = 2, tilt = 2, legN = 5, legF = 5, pawN = 4, pawF = 4, wing = 1, tapN = 5, tapF = 5, wristN = 2, wristF = 2, shrug = 1 }
+local CHANNELS = { hip = 4, chest = 3, near = 5, far = 5, head = 2, jaw = 1, tail = 2, tilt = 2, legN = 5, legF = 5, pawN = 4, pawF = 4, wing = 1, tapN = 5, tapF = 5, wristN = 2, wristF = 2, shrug = 1, heelN = 1, heelF = 1, propN = 1, propF = 1 }
 Loco.read = read
 function Loco:sample(): any
     local act, out = self.action, {}
@@ -383,11 +383,12 @@ function Loco:feet(h: number)
         -- Standing: a foot that is too far from its place, or points the wrong way, is picked up and put down again.
         local lead = self.stance
         local quick = if self.action then 0.36 else s.adjust
+        local kneel = self.action and self.action.move.kneel and self.action.t < self.action.move.kneel -- the knee is down: that foot stays far behind
         for _, q in ipairs(limbs) do
             local spot = q.spot
             if lead ~= 0 and n == 2 then
                 local front = if q.side == -self.stanceSide then 1 else -1
-                spot = V(spot.X * (1 + 0.16 * lead), 0, spot.Z - (if front > 0 then s.lunge * 1.7 * lead * self.leg else 0)) -- only the front foot steps, the back one stays and pushes
+                spot = V(spot.X * (1 + 0.16 * lead), 0, spot.Z - (if front > 0 then s.lunge * 1.7 * lead * self.leg elseif kneel then -0.46 * self.leg else 0)) -- only the front foot steps, the back one stays and pushes
             end
             local ahead2 = clamp(self.turn * (quick + 0.15), -0.7, 0.7)
             local yaw = self.yaw + ahead2
@@ -751,6 +752,8 @@ function Loco:solve(): any
                 if not q.swing and q.side == side and hip[1] > 0 then
                     tip = math.min(tip, -1.1 * hip[1] * hold) -- the back heel turns up with the hip
                 end
+                local raised = (if q.side == side then ch.heelN else ch.heelF)[1] * hold -- a knee that goes down needs its heel up
+                if raised > 0 and not q.swing then tip = math.min(tip, -raised) end
                 local ankle = sole(self, q, tip) * q.ankle
                 if (ankle - root).Magnitude > far and not q.swing and yawed(-q.facing, ankle - root).Z > 0 then
                     local a, b = math.min(tip, 0), -0.95
@@ -937,6 +940,38 @@ function Loco:arms(ch: any, side: number, hold: number, guard: number, breath: n
                     pose[up] = upper + pose[up].Position
                 end
             end
+        end
+        local prop = (if k == side then ch.propN else ch.propF)[1] * hold
+        if prop > 0.001 then -- the fist carries weight: elbow and shoulder find the ground wherever it is
+            local from = pose[up].Position
+            local toFore, toHand = rest[fo] - rest[up], rest[ha] - rest[fo]
+            local elbow = from + upper:VectorToWorldSpace(toFore)
+            local wristAt = elbow + fore:VectorToWorldSpace(toHand)
+            local a, b = toFore.Magnitude, toHand.Magnitude
+            local knuckle = if rest["Index1" .. t] then (rest["Index1" .. t] - rest[ha]).Magnitude else 0.1 * self.leg
+            local y = self.ground(wristAt.X, wristAt.Z)
+            local tall = knuckle * 1.25
+            for _ = 1, 2 do
+                local goal = wristAt:Lerp(V(wristAt.X, y + tall, wristAt.Z), prop)
+                local line = goal - from
+                local d = clamp(line.Magnitude, math.abs(a - b) + 0.05, (a + b) * 0.995)
+                local dir = line.Unit
+                local out = elbow - from
+                out = out - dir * out:Dot(dir)
+                out = if out.Magnitude > 0.02 then out.Unit else torso.RightVector * k
+                local along = (a * a - b * b + d * d) / (2 * d)
+                local e2 = from + dir * along + out * math.sqrt(math.max(0, a * a - along * along))
+                local h2 = from + dir * d
+                local function turnTo(p0: Vector3, p1: Vector3): CFrame
+                    local axis = p0:Cross(p1)
+                    return if axis.Magnitude > 1e-4 then CFrame.fromAxisAngle(axis.Unit, math.atan2(axis.Magnitude, p0:Dot(p1))) else CFrame.new()
+                end
+                upper = turnTo((elbow - from).Unit, (e2 - from).Unit) * upper
+                fore = turnTo(fore:VectorToWorldSpace(toHand).Unit, (h2 - e2).Unit) * fore
+                elbow, wristAt = e2, V(h2.X, wristAt.Y, h2.Z)
+                tall = knuckle * (0.35 + 0.9 * math.abs((h2 - e2).Unit.Y))
+            end
+            pose[up] = upper + from
         end
         pose[fo] = fore + pose[up] * (rest[fo] - rest[up])
         local hand = fore * A((-math.max(0, e - 0.3) * 0.12 + wrist[1]) * claw, 0, 0) * A(0, k * (wrist[2] * claw), 0)

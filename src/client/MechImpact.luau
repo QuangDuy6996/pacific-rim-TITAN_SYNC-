@@ -15,11 +15,14 @@ I.attacks = {
     HammerFist = { strength = 1, down = 1 }, Smash = { strength = 1.3, down = 1 }, Rocket = { strength = 1.5, burn = 0.4, world = "RocketPunchImpact" }, Hydraulic = { strength = 1.1 }, RunningPunch = { strength = 1.1 },
     Counter = { strength = 0.95 }, GroundPunch = { strength = 1.2, world = "GroundSlam" }, Finisher = { strength = 1.6 }, Elbow = { strength = 0.7 }, Shoulder = { strength = 0.9, world = "BodyCollision" },
     Knee = { strength = 0.8, lift = 0.6 }, FrontKick = { strength = 1 }, Stomp = { strength = 1.1, down = 1 }, Backhand = { strength = 0.65 }, BodyCheck = { strength = 0.9, world = "BodyCollision" }, GuardBreak = { strength = 0.8 },
-    Grab = { strength = 0.25 }, Throw = { strength = 0.9 }, Slam = { strength = 1.7, down = 1, world = "GroundSlam" }, GroundPound = { strength = 0.9, down = 1 }, WallSlam = { strength = 1.2, world = "BodyCollision" },
+    Grab = { strength = 0.25 }, GrabThrow = { strength = 0.9 }, BodySlam = { strength = 1.7, down = 1, world = "GroundSlam" }, GroundPound = { strength = 0.9, down = 1 }, WallSlam = { strength = 1.2, world = "BodyCollision" },
     Tackle = { strength = 1.2, world = "BodyCollision" }, Execution = { strength = 1.8 },
     Slash = { strength = 0.8, cut = true }, SlashFlat = { strength = 0.75, cut = true }, SlashHeavy = { strength = 1.2, cut = true }, Thrust = { strength = 0.95, cut = true }, SlashReverse = { strength = 0.7, cut = true },
     SlashCross = { strength = 1.1, cut = true }, BladeFinisher = { strength = 1.6, cut = true },
     Plasma = { strength = 0.7, burn = 1, world = "PlasmaImpact" }, PlasmaShot = { strength = 0.7, burn = 1, world = "PlasmaImpact" }, Missiles = { strength = 0.5, burn = 0.6, world = "MissileImpact" }, ChestBarrage = { strength = 0.5, burn = 0.6, world = "MissileImpact" },
+    -- the foes
+    Slam = { strength = 1.5, down = 1, world = "GroundSlam" }, Swipe = { strength = 1 }, Charge = { strength = 1.3, world = "BodyCollision" }, Throw = { strength = 1.1, world = "BodyCollision" }, Pulse = { strength = 0.7, burn = 0.3, world = "ReactorBurst" },
+    Bite = { strength = 0.9 }, TailStrike = { strength = 1.1 }, TailGrab = { strength = 0.8, down = 1 }, Acid = { strength = 0.4, burn = 1 }, WingBeat = { strength = 0.45, lift = 0.5 }, SweepBack = { strength = 1 }, Roar = { strength = 0 },
     ShoulderShot = { strength = 0.8, burn = 0.4, world = "MissileImpact" },
 } :: { [string]: any }
 

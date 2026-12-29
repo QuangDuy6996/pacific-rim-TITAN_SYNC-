@@ -55,7 +55,7 @@ local function inside(p: Vector3, box: BasePart?): boolean
 end
 
 -- Shows what happened and returns how hard the ground shook. water: a box of water, or nil.
-function Fx:events(list: { any }, actor: any, water: BasePart?): number
+function Fx:events(list: { any }, actor: any, water: BasePart?, quiet: boolean?): number
     local shake = 0
     for _, e in list do
         if e.kind == "step" then
@@ -77,9 +77,21 @@ function Fx:events(list: { any }, actor: any, water: BasePart?): number
             end
             s.sound.PlaybackSpeed = (if wet then 0.85 else 0.5) + math.random() * 0.1 - 0.06 * e.force
             s.sound.Volume = 0.22 + 0.3 * e.force
-            s.sound:Play()
+            if not quiet then s.sound:Play() end
             shake = math.max(shake, e.force)
-        elseif e.kind == "contact" then
+        elseif e.kind == "mark" and (e.name == "GroundSlam" or e.name == "KneePlant" or e.name == "HandPlant" or e.name == "KaijuFall") then
+            local pose, k = actor.loco.pose, if e.side == "L" then "_L" else "_R"
+            local cf = pose[(if e.name == "KneePlant" then "Shin" elseif e.move == "Stomp" then "Foot" else "Hand") .. k] or pose.Torso
+            local wet = inside(cf.Position * V(1, 0, 1), water)
+            local y = if wet then (water :: BasePart).Position.Y + (water :: BasePart).Size.Y / 2 else actor.loco.floor.x
+            self.at = self.at % #self.spots + 1
+            local s = self.spots[self.at]
+            s.part.CFrame = F(cf.X, y + 0.2, cf.Z)
+            local many = (if self.less then 0.4 else 1) * (if e.name == "GroundSlam" or e.name == "KaijuFall" then 2 else 1)
+            s[if wet then "spray" else "dust"]:Emit(math.floor(22 * many))
+            self:wave(V(cf.X, y + 0.1, cf.Z), if e.name == "GroundSlam" then 34 else 20)
+            shake = math.max(shake, 1.8)
+        elseif e.kind == "contact" and not quiet then
             local pose, k = actor.loco.pose, if e.side == "L" then "_L" else "_R"
             local hand = pose["Hand" .. k]
             if hand then
@@ -95,6 +107,24 @@ function Fx:events(list: { any }, actor: any, water: BasePart?): number
         end
     end
     return shake
+end
+
+function Fx:wave(at: Vector3, far: number)
+    self.ring = self.ring % #self.rings + 1
+    local r = self.rings[self.ring]
+    r.t, r.long, r.far, r.at = 0, 0.7, far, at
+end
+-- A blow that the server confirmed. what: MechImpact.attacks. A cut throws its sparks along the blade, a blow back along its own way.
+function Fx:impact(e: any, what: any)
+    self.at = self.at % #self.spots + 1
+    local s = self.spots[self.at]
+    local out = e.ContactNormal
+    local way = if what.cut and e.RelativeVelocity then (e.RelativeVelocity.Unit + out).Unit else out
+    s.part.CFrame = F(e.ContactPosition, e.ContactPosition + way) * CFrame.Angles(-math.pi / 2, 0, 0) -- the emitters throw along the top side
+    local many = (if self.less then 0.4 else 1) * (0.5 + e.ImpactStrength)
+    s.spark:Emit(math.floor((if e.MaterialType == "Metal" or what.cut then 30 else 10) * many))
+    s.dust:Emit(math.floor(6 * many))
+    if e.MaterialType == "Flesh" then s.spray:Emit(math.floor(5 * many)) end
 end
 
 function Fx:step(dt: number)
