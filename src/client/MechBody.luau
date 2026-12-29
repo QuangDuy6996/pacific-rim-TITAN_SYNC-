@@ -201,7 +201,9 @@ local function assemble(self: any, data: Instance, scale: number, level: number,
         if cover.glow then skin.EmissiveStrength = 1.3 end
         if paint or Body.paint[data.Name] then skin.Color = paint or Body.paint[data.Name] end
         self.skins[tostring(sheet)] = skin
+        self.clean = skin.Color
     end
+    self.coats = {}
     local shells: { any } = {}
     for _, e in self.parts do
         local look, lit = string.match(e.part.Name, "^([^@~]+)~?(.*)$")
@@ -209,6 +211,7 @@ local function assemble(self: any, data: Instance, scale: number, level: number,
         if skin then
             local mine = skin:Clone()
             mine.Parent = e.part
+            table.insert(self.coats, mine)
             if lit == "Turbine" or lit == "Visor" then
                 mine.EmissiveStrength = 0.1
                 shells[#shells + 1] = { e, lit }
@@ -304,6 +307,19 @@ function Body:light(reactor: number, visor: number, lamps: number, blue: number?
     end
 end
 -- Lamps that belong to one weapon: look is Thrust_L, Tube_R and so on. hot: 0..1 from its own colour towards white.
+-- What the place left on the paint. dirt: { Dust, Water, Soot, Acid, Blood } 0..1, or nil for a washed machine; keep: how much of it is still there.
+function Body:soil(dirt: { [string]: number }?, keep: number)
+    local d = dirt or {}
+    local wet, dust, soot = (d.Water or 0) * keep, (d.Dust or 0) * keep, (d.Soot or 0) * keep
+    local c = self.clean or Color3.new(1, 1, 1)
+    c = c:Lerp(Color3.new(0.66, 0.56, 0.44), dust * 0.42):Lerp(Color3.new(0.2, 0.18, 0.17), soot * 0.55)
+    c = c:Lerp(Color3.new(0.5, 0.62, 0.3), (d.Acid or 0) * keep * 0.3):Lerp(Color3.new(0.26, 0.5, 0.62), (d.Blood or 0) * keep * 0.3)
+    c = Color3.new(c.R * (1 - 0.3 * wet), c.G * (1 - 0.24 * wet), c.B * (1 - 0.18 * wet)) -- wet paint is darker and a little colder
+    local was = self.soiled
+    if was and math.abs(was.R - c.R) + math.abs(was.G - c.G) + math.abs(was.B - c.B) < 0.02 then return end
+    self.soiled = c
+    for _, coat in self.coats do coat.Color = c end
+end
 function Body:glow(look: string, level: number, hot: number)
     for _, l in self.lamps do
         if l.look == look then

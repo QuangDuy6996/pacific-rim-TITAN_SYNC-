@@ -95,6 +95,15 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
             self.core = { p = p, l = l }
         end
         self.wounds = if foe then nil else Wounds.new(workspace, self.damage, if body.level == 0 then 26 else 10)
+        if not foe and body.level == 0 then -- water runs off the plates for a while after the sea
+            local p, e = Instance.new("Part"), Instance.new("ParticleEmitter")
+            p.Name, p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow, p.Transparency, p.Size = "Drip", true, false, false, false, false, 1, V(11, 9, 5) * (size / SCALE)
+            e.Texture, e.Color, e.LightEmission, e.Rate = "rbxasset://textures/particles/smoke_main.dds", ColorSequence.new(Color3.new(0.74, 0.84, 0.88)), 0.1, 0
+            e.Size, e.Transparency = NumberSequence.new(0.2, 0.08), NumberSequence.new(0.25, 0.6)
+            e.Lifetime, e.Speed, e.Acceleration = NumberRange.new(0.6, 1), NumberRange.new(0, 1), V(0, -44, 0)
+            e.Parent, p.Parent = p, body.model
+            self.drip = { p = p, e = e }
+        end
         self.bay = Maint.new(loco, function(event: string, d: any) if self.onBay then self.onBay(event, d) end end)
         self.tall = body.spec.high[2] * size
         self.size = self.tall / 27
@@ -130,6 +139,22 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
         self.gear:lamps(body)
         body:show(pose, at)
         if self.wounds then self.wounds:step(pose, dt, heal) end
+        if not foe then
+            local keep = 1
+            if heal then -- in the bay: washed part by part
+                local n, sum = 0, 0
+                for _, v in heal do n, sum = n + 1, sum + v end
+                if n > 0 then keep = 1 - sum / n end
+            end
+            body:soil(damage.dirt, keep)
+            local drip = self.drip
+            if drip then
+                local wet = if damage.dirt then (damage.dirt.Water or 0) * keep else 0
+                drip.p.CFrame = pose.Torso
+                local rate = if wet > 0.12 then math.floor(wet * 46) else 0
+                if drip.e.Rate ~= rate then drip.e.Rate = rate end
+            end
+        end
         if not shown then
             shown = true
             body.model.Parent = workspace
