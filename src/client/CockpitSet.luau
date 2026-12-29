@@ -12,7 +12,7 @@ local function ease(k: number): number
     k = math.clamp(k, 0, 1)
     return k * k * (3 - 2 * k)
 end
-local STEEL, DARK, SUIT, PLATE = C3(58, 66, 76), C3(24, 28, 34), C3(30, 33, 39), C3(206, 212, 218)
+local STEEL, DARK, SUIT, PLATE = C3(58, 66, 76), C3(24, 28, 34), C3(46, 50, 58), C3(92, 98, 108)
 
 -- two: a pilot on each side; less: fewer lamps
 function K.new(at: CFrame, two: boolean, less: boolean): any
@@ -81,6 +81,13 @@ function K.new(at: CFrame, two: boolean, less: boolean): any
     self.cold = light("PointLight", F(-1.2 * U, 1.2 * U, -2.5 * U), C3(70, 140, 235), 30, 0)
     self.warm = light("PointLight", F(1.7 * U, 1.9 * U, 1.9 * U), C3(255, 138, 52), 26, 1.6)
     self.head = light("SpotLight", CFrame.lookAt(V(0, 3.2 * U, -1.6 * U), V(0, 1.2 * U, 0)), C3(206, 226, 255), 26, 0)
+    self.wave = {}
+    local many = if less then 16 else 30
+    for w = 1, 2 do
+        for i = 1, many do
+            table.insert(self.wave, { p = part(V(4.4 * U / many * 0.8, 0.07, 0.03), F(), if w == 1 then C3(80, 215, 255) else C3(255, 160, 60), M.Neon, nil, 1), w = w, x = ((i - 0.5) / many - 0.5) * 4.4 * U })
+        end
+    end
     for _, s in if two then { -1, 1 } else { -1 } do self:pilot(s) end
     for _, s in { -1, 1 } do self:rig(s, two or s == -1) end
     root.Parent = workspace
@@ -93,11 +100,11 @@ function K:rig(s: number, used: boolean)
     part(V(0.35, 0.95 * U, 0.95 * U), F(x, 0.2, 0) * A(0, 0, math.pi / 2), C3(44, 50, 58), M.DiamondPlate, Enum.PartType.Cylinder)
     local e: any = { s = s, x = x, used = used, bits = {} }
     local function bit(size: Vector3, off: CFrame, color: Color3, mat: Enum.Material) table.insert(e.bits, { part(size, F(), color, mat), off }) end
-    bit(V(0.9, 5.4, 0.9), F(0, 5.2, 0.5), STEEL, M.Metal) -- comes down with the clamp
-    bit(V(1.5, 2.2, 0.7), F(0, 1.6, 0.2), DARK, M.Metal)
+    bit(V(0.8, 5.0, 0.8), F(0, 5.4, 0.9), STEEL, M.Metal) -- comes down with the clamp
+    bit(V(1.3, 1.5, 0.6), F(0, 1.25, 0.2), DARK, M.Metal)
     bit(V(2.5, 0.35, 0.8), F(0, 2.3, 0.1), C3(196, 140, 44), M.Metal)
     bit(V(2.3, 0.3, 0.7), F(0, 0.9, 0.1), STEEL, M.Metal)
-    e.lamp = part(V(0.7, 0.2, 0.12), F(), C3(255, 70, 50), M.Neon)
+    e.lamp = part(V(0.4, 0.12, 0.12), F(), C3(255, 70, 50), M.Neon)
     e.halo = {}
     local many = if self.less then 8 else 14
     for h = -1, 1, 2 do
@@ -120,12 +127,17 @@ function K:pilot(s: number)
     bit("Chest", V(1.26, 0.98, 0.74), F(0, 0.98, 0), SUIT, M.Fabric)
     bit("Chest", V(1.12, 0.62, 0.3), F(0, 1.12, -0.3) * A(0.14, 0, 0), PLATE, M.SmoothPlastic)
     bit("Chest", V(0.7, 0.34, 0.26), F(0, 0.56, -0.32), PLATE, M.SmoothPlastic)
+    bit("Hip", V(0.86, 0.7, 0.62), F(0, 0.5, 0.02), SUIT, M.Fabric)
+    bit("Chest", V(1.5, 0.3, 0.6), F(0, 1.36, 0.04), SUIT, M.Fabric)
+    bit("Chest", V(0.1, 0.6, 0.06), F(-0.4, 1.08, -0.45) * A(0.14, 0, 0), C3(196, 140, 44), M.SmoothPlastic)
     bit("Chest", V(0.16, 0.16, 0.08), F(0, 1.1, -0.47), C3(90, 200, 255), M.Neon)
     bit("Chest", V(0.86, 1.2, 0.34), F(0, 0.94, 0.42), DARK, M.Metal) -- the spine that the clamp takes
     bit("Head", V(0.3, 0.42, 0.42), F(0, -0.02, 0) * UP, SUIT, M.Rubber, TUBE)
     bit("Head", V(0.94, 0.94, 0.94), F(0, 0.5, 0), PLATE, M.SmoothPlastic, BALL)
-    bit("Head", V(0.8, 0.8, 0.8), F(0, 0.47, -0.13), C3(255, 158, 44), M.Neon, BALL, 0.35)
-    bit("Head", V(0.84, 0.84, 0.84), F(0, 0.475, -0.12), C3(255, 190, 90), M.Glass, BALL, 0.5)
+    bit("Head", V(0.8, 0.72, 0.8), F(0, 0.47, -0.16), C3(214, 118, 26), M.Glass, BALL, 0)
+    bit("Head", V(0.46, 0.05, 0.05), F(0, 0.56, -0.545), C3(255, 206, 120), M.Neon) -- the room mirrored in the glass
+    bit("Head", V(0.14, 0.2, 0.8), F(0, 0.93, 0.06), DARK, M.Metal)
+    bit("Head", V(0.62, 0.16, 0.3), F(0, 0.14, -0.36), DARK, M.Metal)
     bit("Head", V(0.2, 0.3, 0.3), F(0.46, 0.46, 0.02), DARK, M.Metal, TUBE)
     bit("Head", V(0.2, 0.3, 0.3), F(-0.46, 0.46, 0.02), DARK, M.Metal, TUBE)
     for _, h in { -1, 1 } do
@@ -190,16 +202,28 @@ function K:step(t: number): (Vector3, Vector3, number)
             r.p.Transparency = 1 - 0.75 * on
         end
     end
+    local apart = 1 - ease((t - 1.0) / 1.7)
+    for _, w in self.wave do
+        local a = if w.w == 1 then 0 else apart * 2.6
+        local tall = 0.5 * math.exp(-(w.x / 4.6) ^ 2) * (1 + (if w.w == 1 then 0.2 else -0.35) * apart)
+        put(w.p, F(w.x, 6.1 + tall * math.sin(w.x * 1.5 - t * 7 + a) + (if w.w == 2 then 0.05 + 0.3 * apart else 0), -2.35 * U))
+        w.p.Transparency = 1 - 0.85 * ease((t - 0.8) / 0.4)
+    end
     for _, l in self.lamps do l.p.Transparency = if t > l.on then 0 else 0.86 end
-    self.cold.Brightness, self.head.Brightness, self.warm.Brightness = 0.5 + 2.6 * live, 0.4 + 1.6 * live, 1.8 - 0.9 * live
+    self.cold.Brightness, self.head.Brightness, self.warm.Brightness = 0.5 + 1.7 * live, 0.5 + 0.8 * live, 1.8 - 0.7 * live
     workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
     local p, l, fov
-    if t < 1.65 then -- from the window, low, a slow push
+    -- The panel with the pilots' bars covers the lower half of the picture, so the lens points low and the people stand above it.
+    if t < 1.65 then -- from the window, a slow push
         local k = t / 1.65
-        p, l, fov = V(-1.3 + 0.5 * k, 3.2 + 0.4 * k, -7.6 + 0.9 * k), V(if self.two then 0 else -1.6, 4.1, 0), if self.two then 50 else 42
-    else -- behind the shoulders, out through the glass
+        p, l, fov = V(-1.1 + 0.5 * k, 4.2 + 0.3 * k, -7.4 + 1.1 * k), V(if self.two then 0 else -2.2, 2.75, 0), if self.two then 54 else 46
+    else -- past the shoulders, out through the glass
         local k = (t - 1.65) / 1.25
-        p, l, fov = V(if self.two then 0.5 - 0.4 * k else -1.2 - 0.4 * k, 5.9, 6.4 - 0.8 * k), V(if self.two then 0 else -1.4, 4.3, -6), 54
+        if self.two then
+            p, l, fov = V(0.3 - 0.3 * k, 6.3, 7.4 - 0.9 * k), V(0, 3.2, -5), 56
+        else
+            p, l, fov = V(2.7 - 0.5 * k, 5.4, 3.5 + 0.3 * k), V(-2.1, 3.0, -4), 54
+        end
     end
     return self.at * p, self.at * l, fov
 end

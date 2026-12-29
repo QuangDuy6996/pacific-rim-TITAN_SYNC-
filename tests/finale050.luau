@@ -75,7 +75,7 @@ for round = 1, 12 do
     room:Destroy()
     check(alive() == 0, "the room is gone")
 end
-check(most < 420, `the room has {most} parts`)
+check(most < 520, `the room has {most} parts`)
 
 -- the server names the map the film shows; the client lays out the map of the mission: they have to agree
 local Config, Meta = W.load("Config"), W.load("WorldMeta")
