@@ -80,6 +80,7 @@ end
 -- ---------------------------------------------------------------------------------------------------------------------------------------------------------
 function D.newYork(root: Instance): any
     Kit.raw = true
+    Facade.shine = Color3.new(1.5, 1.4, 1.25)
     local c = City.new(root)
     local r = Random.new(51)
     local houses, props, moving = {}, {}, {}
@@ -181,6 +182,7 @@ end
 -- ---------------------------------------------------------------------------------------------------------------------------------------------------------
 function D.shanghai(root: Instance, light: (string, Part) -> Part): any
     Kit.raw = true
+    Facade.shine = Color3.new(2.5, 2.3, 2)
     local c = City.new(root)
     local r = Random.new(88)
     local houses, props, moving = {}, {}, {}

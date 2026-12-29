@@ -42,7 +42,7 @@ function WorldNewYork.applyLighting(blackout: boolean, lite: boolean, phase: Cit
         L.FogStart = 135
         L.FogEnd = if lite then 740 else 620
     else
-        L.ClockTime = 17.35
+        L.ClockTime = 17.62
         L.Brightness = if blackout then 0.85 else 2.35
         L.EnvironmentDiffuseScale = 0.62
         L.EnvironmentSpecularScale = 0.70
@@ -53,17 +53,17 @@ function WorldNewYork.applyLighting(blackout: boolean, lite: boolean, phase: Cit
         L.FogEnd = if blackout then 480 elseif lite then 920 else 840
     end
     Kit.applyAtmosphereFX({
-        density = if p == "post_battle" then 0.42 elseif p == "pre_alert" then 0.28 else 0.34,
+        density = if p == "post_battle" then 0.42 elseif p == "pre_alert" then 0.28 else 0.4,
         offset = 0.18,
-        color = if p == "post_battle" then rgb("6b565c") elseif p == "pre_alert" then rgb("8490a6") else rgb("9a8f8c"),
+        color = if p == "post_battle" then rgb("6b565c") elseif p == "pre_alert" then rgb("8490a6") else rgb("b59a86"),
         decay = if p == "post_battle" then rgb("38292e") else rgb("27334a"),
         glare = if p == "evacuation" then 0.24 else 0.15,
-        haze = if p == "post_battle" then 2.4 else 1.7,
+        haze = if p == "post_battle" then 2.4 elseif p == "evacuation" then 2.6 else 1.7,
         bloomIntensity = 0.20,
         contrast = 0.10,
         saturation = 0.06,
         sunRays = if p == "pre_alert" or p == "evacuation" then 0.10 else 0,
-        cloudCover = if p == "post_battle" then 0.78 else 0.54,
+        cloudCover = if p == "post_battle" then 0.78 else 0.66,
         cloudColor = if p == "post_battle" then rgb("5c5259") else rgb("8c99ad"),
         lite = lite,
     })

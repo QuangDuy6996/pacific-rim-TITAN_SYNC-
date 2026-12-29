@@ -309,6 +309,10 @@ UIS.InputBegan:Connect(function(o, used)
         return
     end
     -- Phím QA chuyển nhanh 3 chiến trường (F1 Thượng Hải, F2 New York, F3 Hạ Long, F4 đổi ánh sáng Thượng Hải)
+    if k == "F6" and City.active and City.active.last.m1 and worldQA() then -- a blow for the nearest house
+        City.active:nearest(City.active.last.m1.x, City.active.last.m1.z, 34)
+        return
+    end
     if string.match(k, "^F[1-4]$") and W.controller and worldQA() then
         if k == "F1" then
             W.controller.selectMap("Shanghai")

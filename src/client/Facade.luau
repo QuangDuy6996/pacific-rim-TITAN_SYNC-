@@ -1,7 +1,7 @@
 --!strict
 -- Fronts of buildings at their true scale: one storey is 1.2 studs next to a machine of 27. Bricks, panes and lit rooms are painted here, pixel by pixel,
 -- and laid on the bodies as tiles, so they cost no mesh budget and move with the wall when it falls. No assets. Without an engine ready() is false and the maps keep their simple windows.
-local F_: any = { cache = {}, kept = {}, shine = Color3.new(3.4, 3.4, 3.4) }
+local F_: any = { cache = {}, kept = {}, shine = Color3.new(2, 2, 2) }
 local V2 = Vector2.new
 local N = 256
 local floor = math.floor
@@ -16,11 +16,11 @@ end
 
 -- wide, high: studs one tile covers. cols, rows: windows in it. pane: share of a cell the window takes. wall, glass: colours. lit: share of rooms with light on.
 F_.kinds = {
-    Glass = { wide = 18, high = 19.2, cols = 12, rows = 16, pane = { 0.9, 0.78 }, wall = { 96, 104, 110 }, glass = { 34, 48, 58 }, lit = 0.17, run = 3, warm = { 255, 226, 178 } },
-    Office = { wide = 18, high = 14.4, cols = 10, rows = 12, pane = { 0.72, 0.5 }, wall = { 148, 143, 134 }, glass = { 30, 38, 44 }, lit = 0.24, run = 2, warm = { 255, 218, 160 } },
-    Stone = { wide = 16, high = 13, cols = 8, rows = 8, pane = { 0.46, 0.68 }, wall = { 158, 146, 124 }, glass = { 32, 34, 36 }, lit = 0.3, run = 1, warm = { 255, 205, 136 }, frame = true },
-    Brick = { wide = 16, high = 13, cols = 8, rows = 9, pane = { 0.44, 0.6 }, wall = { 124, 70, 54 }, glass = { 28, 32, 36 }, lit = 0.27, run = 1, warm = { 255, 208, 142 }, frame = true, brick = true },
-    Flats = { wide = 18, high = 14.4, cols = 9, rows = 12, pane = { 0.8, 0.52 }, wall = { 166, 160, 150 }, glass = { 40, 46, 50 }, lit = 0.36, run = 1, warm = { 255, 214, 158 }, rail = true },
+    Glass = { wide = 18, high = 19.2, cols = 12, rows = 16, pane = { 0.9, 0.78 }, wall = { 96, 104, 110 }, glass = { 34, 48, 58 }, lit = 0.07, run = 3, warm = { 255, 226, 178 } },
+    Office = { wide = 18, high = 14.4, cols = 10, rows = 12, pane = { 0.72, 0.5 }, wall = { 148, 143, 134 }, glass = { 30, 38, 44 }, lit = 0.12, run = 2, warm = { 255, 218, 160 } },
+    Stone = { wide = 16, high = 13, cols = 8, rows = 8, pane = { 0.46, 0.68 }, wall = { 158, 146, 124 }, glass = { 32, 34, 36 }, lit = 0.2, run = 1, warm = { 255, 205, 136 }, frame = true },
+    Brick = { wide = 16, high = 13, cols = 8, rows = 9, pane = { 0.44, 0.6 }, wall = { 124, 70, 54 }, glass = { 28, 32, 36 }, lit = 0.2, run = 1, warm = { 255, 208, 142 }, frame = true, brick = true },
+    Flats = { wide = 18, high = 14.4, cols = 9, rows = 12, pane = { 0.8, 0.52 }, wall = { 166, 160, 150 }, glass = { 40, 46, 50 }, lit = 0.26, run = 1, warm = { 255, 214, 158 }, rail = true },
 } :: { [string]: any }
 
 local function paint(kind: string): any
@@ -34,7 +34,7 @@ local function paint(kind: string): any
         while col < k.cols do
             local on = r:NextNumber() < k.lit
             local many = if on then r:NextInteger(1, k.run) else 1
-            local level = if on then r:NextNumber(0.4, 1) else 0
+            local level = if on then 0.18 + 0.75 * r:NextNumber() ^ 1.6 else 0
             local cool = r:NextNumber() < 0.24
             for c = col, math.min(k.cols - 1, col + many - 1) do rooms[row][c] = { level, cool, r:NextNumber(0.75, 1.2), r:NextNumber() < 0.35 } end
             col += many
@@ -59,7 +59,7 @@ local function paint(kind: string): any
                     local top = 0.72 + 0.28 * (1 - fy) -- lamps hang from the ceiling
                     if room[4] and dx > k.pane[1] * 0.45 then top *= 0.45 end -- a curtain
                     local a = level * top
-                    if room[2] then cr, cg, cb = 206 * a, 226 * a, 240 * a else cr, cg, cb = w[1] * a, w[2] * a, w[3] * a end
+                    if room[2] then cr, cg, cb = 188 * a, 214 * a, 236 * a else cr, cg, cb = w[1] * a, w[2] * a, w[3] * a end
                     lit = true
                 else
                     local s = room[3] * (1.12 - 0.3 * fy)
@@ -119,6 +119,7 @@ local function lay(p: BasePart, kind: string, maps: any, n: number)
 end
 -- Four fronts for a body. The first of its kind waits a few frames until the pictures are painted.
 function F_.dress(p: BasePart, kind: string, n: number)
+    if not F_.ready() then return end
     local have = F_.cache[kind]
     if type(have) == "table" and have.maps then
         pcall(lay, p, kind, have.maps, n)

@@ -83,6 +83,12 @@ function Stage.new(options: any?)
         end
         return list
     end
+    function methods.FindFirstChildWhichIsA(self, kind)
+        for _, child in self:GetChildren() do
+            if child.ClassName == kind then return child end
+        end
+        return nil
+    end
     function methods.FindFirstChild(self, name)
         for _, child in self:GetChildren() do
             if child.Name == name then

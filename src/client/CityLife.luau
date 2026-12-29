@@ -51,7 +51,7 @@ function L.new(parent: Instance, city: any): any
         c.lane, c.along = (i - 1) % #self.lanes + 1, (i * 0.37) % 1
         table.insert(self.moving, c)
     end
-    for i = 1, 10 do
+    for i = 1, 14 do
         local p = part(folder, V(6, 1, 6), Color3.new(), Enum.Material.Concrete)
         p.Transparency = 1
         self.clouds[i] = { part = p, dust = dust(p) }
@@ -77,12 +77,16 @@ function L:house(h: any)
     end
     self.houses[h.id] = h
 end
-function L:puff(at: Vector3, color: Color3, many: number, wide: number)
+local SMALL, GREAT = NumberSequence.new(5, 17), NumberSequence.new(18, 46)
+local THIN = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(0.5, 0.72), NumberSequenceKeypoint.new(1, 1) })
+local THICK = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(0.45, 0.42), NumberSequenceKeypoint.new(1, 1) })
+function L:puff(at: Vector3, color: Color3, many: number, wide: number, great: boolean?)
     self.cloud = self.cloud % #self.clouds + 1
     local c = self.clouds[self.cloud]
     c.part.Size = V(wide, 1, wide)
     c.part.CFrame = F(at)
     c.dust.Color = ColorSequence.new(color)
+    c.dust.Size, c.dust.Transparency = if great then GREAT else SMALL, if great then THICK else THIN
     c.dust:Emit(if self.less then math.ceil(many * 0.4) else many)
 end
 function L:throw(at: Vector3, way: Vector3, color: Color3, many: number, size: number)
@@ -182,10 +186,13 @@ function L:strike(h: any, at: Vector3, way: Vector3, amount: number)
     end
     if to > h.state then
         h.state = to
-        h.lean = way
+        h.lean = n -- it gives way where it was opened: towards the street the blow came from
         if to >= 3 then
             h.fall = 0
-            self:puff(V(h.x, h.h * 0.6, h.z), wall.dust, 26, math.min(h.w, 40))
+            for _, o in { V(1, 0, 0), V(-1, 0, 0), V(0, 0, 1), V(0, 0, -1) } do -- the break breathes out on every side
+                self:puff(V(h.x + o.X * h.w * 0.52, if to == 3 then h.split else h.split * 0.5, h.z + o.Z * h.d * 0.52), wall.dust, 12, 18, true)
+            end
+            self:ruin(h, to)
             table.insert(self.heard, { "Step", spot, 1.2, 0.5 })
         end
     end
@@ -208,6 +215,72 @@ function L:wound(h: any, at: Vector3, n: Vector3)
     for _ = 1, 2 do add(V(0.8 + math.random(), 0.16, 0.2), F((math.random() - 0.5) * w * 0.6, -tall * 0.25 - math.random(), -0.32), Color3.fromRGB(190, 74, 20), Enum.Material.Neon) end
 end
 
+-- For tests by hand: the house nearest to a place takes a blow on the side that faces it.
+function L:nearest(x: number, z: number, amount: number)
+    local best, far = nil, 1e9
+    for _, h in self.houses do
+        local d = math.max(0, math.abs(x - h.x) - h.w / 2) + math.max(0, math.abs(z - h.z) - h.d / 2)
+        if h.state < 4 and d < far then best, far = h, d end
+    end
+    if best then
+        local px, pz = math.clamp(x, best.x - best.w / 2, best.x + best.w / 2), math.clamp(z, best.z - best.d / 2, best.z + best.d / 2)
+        best.since = -9
+        self:strike(best, V(px, 6 + math.random() * 16, pz), V(best.x - x, 0, best.z - z).Unit, amount)
+    end
+end
+
+-- What stays behind: a torn edge where the storeys broke off, floors that hang, and the heap in the street.
+function L:ruin(h: any, state: number)
+    local wall = L.WALLS[h.kind] or L.WALLS.Office
+    local r = Random.new(math.floor(h.x * 7 + h.z * 3) % 1000 + state)
+    h.ruins = h.ruins or {}
+    local function add(size: Vector3, cf: CFrame, color: Color3, m: Enum.Material, own: boolean?)
+        local p = part(self.folder, size, color, m)
+        p.CastShadow = size.X * size.Z > 30
+        table.insert(h.ruins, { p, cf, state })
+        if own then
+            h.base[p] = cf
+            table.insert(h.lower, p)
+        end
+    end
+    local grey, dark = Color3.fromRGB(104, 100, 94), Color3.fromRGB(44, 41, 38)
+    if state == 3 then
+        for _, s in { { h.w, h.d / 2, 0 }, { h.w, -h.d / 2, 0 }, { h.d, h.w / 2, 1 }, { h.d, -h.w / 2, 1 } } do
+            local at = -s[1] / 2
+            while at < s[1] / 2 - 1 do
+                local w = math.min(r:NextNumber(2.4, 7), s[1] / 2 - at)
+                local tall = r:NextNumber(0.6, 7) * (if r:NextNumber() < 0.3 then 1.5 else 1)
+                local mid = at + w / 2
+                local pos = if s[3] == 0 then V(h.x + mid, h.split + tall / 2 - 0.4, h.z + s[2]) else V(h.x + s[2], h.split + tall / 2 - 0.4, h.z + mid)
+                add(if s[3] == 0 then V(w, tall, 0.9) else V(0.9, tall, w), F(pos) * A((r:NextNumber() - 0.5) * 0.14, 0, (r:NextNumber() - 0.5) * 0.14), wall.bits, Enum.Material.Concrete, true)
+                at += w * r:NextNumber(0.9, 1.25)
+            end
+        end
+        for _ = 1, 9 do
+            add(V(r:NextNumber(8, h.w * 0.6), 0.5, r:NextNumber(8, h.d * 0.6)), F(h.x + (r:NextNumber() - 0.5) * h.w * 0.5, h.split + r:NextNumber(-0.2, 2.4), h.z + (r:NextNumber() - 0.5) * h.d * 0.5) * A((r:NextNumber() - 0.5) * 0.7, r:NextNumber(), (r:NextNumber() - 0.5) * 0.7), grey, Enum.Material.Concrete, true)
+        end
+        for _ = 1, 10 do
+            add(V(0.28, r:NextNumber(4, 9), 0.28), F(h.x + (r:NextNumber() - 0.5) * h.w * 0.9, h.split + 2, h.z + (r:NextNumber() - 0.5) * h.d * 0.9) * A((r:NextNumber() - 0.5) * 1.1, 0, (r:NextNumber() - 0.5) * 1.1), Color3.fromRGB(86, 58, 42), Enum.Material.CorrodedMetal, true)
+        end
+        for _ = 1, 5 do add(V(r:NextNumber(3, 7), 0.4, r:NextNumber(1, 3)), F(h.x + (r:NextNumber() - 0.5) * h.w * 0.7, h.split + 0.1, h.z + (r:NextNumber() - 0.5) * h.d * 0.7), Color3.fromRGB(176, 66, 18), Enum.Material.Neon, true) end
+    end
+    for i = 1, if state == 3 then 26 else 34 do
+        local along, out = r:NextNumber(-0.5, 0.5), r:NextNumber() ^ 1.4
+        local x, z
+        if state == 3 then -- on the side it fell to
+            local side = V(-h.lean.Z, 0, h.lean.X)
+            local reach = (if math.abs(h.lean.X) > math.abs(h.lean.Z) then h.w else h.d) / 2 - 2 + out * 20
+            x, z = h.x + h.lean.X * reach + side.X * along * h.d, h.z + h.lean.Z * reach + side.Z * along * h.w
+        else
+            x, z = h.x + along * h.w * 1.25, h.z + r:NextNumber(-0.62, 0.62) * h.d
+        end
+        local big = (if state == 3 then 1 - out * 0.7 else 0.9) * r:NextNumber(0.5, 1)
+        local slab = i % 3 == 0
+        local size = if slab then V(9 * big + 1, 0.6, 7 * big + 1) else V(6 * big + 0.8, 4.4 * big + 0.6, 5.4 * big + 0.8)
+        add(size, F(x, size.Y * 0.28 + (1 - out) * (if state == 3 then 3 else 5) * r:NextNumber(), z) * A(r:NextNumber(-0.7, 0.7), r:NextNumber(0, 3), r:NextNumber(-0.7, 0.7)), if i % 4 == 0 then dark elseif slab then grey else wall.bits, if i % 4 == 0 then Enum.Material.Slate else Enum.Material.Concrete)
+    end
+end
+
 local function rest(set: { any }, base: any, move: CFrame)
     for _, p in set do
         local b = base[p]
@@ -218,16 +291,14 @@ function L:houseStep(h: any, dt: number)
     if h.state < 3 or h.fall >= 1 and h.shown == h.state then return end
     if h.shown ~= h.state then
         h.shown, h.fall = h.state, 0
-        h.rubble = h.rubble or part(self.folder, V(h.w * 1.16, math.min(7, h.h * 0.08), h.d * 1.16), (L.WALLS[h.kind] or L.WALLS.Office).bits, Enum.Material.Slate)
     end
-    h.fall = math.min(1, h.fall + dt / (if h.state == 3 then 3 else 3.8))
-    local k = h.fall ^ 2.1 -- it hangs, then it goes
+    h.fall = math.min(1, h.fall + dt / (if h.state == 3 then 5.2 else 5.8))
+    local k = h.fall ^ 2.3 -- it hangs, then it goes
     local side = V(-h.lean.Z, 0, h.lean.X) * -1
     if h.state == 3 then
         -- the upper storeys break off, tip the way of the blow and go down through the front
         local pivot = V(h.x, h.split, h.z) + h.lean * math.min(h.w, h.d) * 0.4
-        rest(h.upper, h.base, F(pivot + h.lean * k * 9 - V(0, k * (h.split + (h.h - h.split) * 0.72), 0)) * CFrame.fromAxisAngle(side, -k * 0.85) * F(-pivot))
-        h.rubble.CFrame = F(h.x + h.lean.X * h.w * 0.3, -h.rubble.Size.Y / 2 + k * h.rubble.Size.Y * 0.45, h.z + h.lean.Z * h.d * 0.3) * A(0.03, 0.05, -0.04)
+        rest(h.upper, h.base, F(pivot + h.lean * k * 9 - V(0, k * (h.split + (h.h - h.split) * 0.72), 0)) * CFrame.fromAxisAngle(side, -(k * 0.75 + math.min(0.12, h.fall * 0.4))) * F(-pivot))
     else
         local pivot = V(h.x, 0, h.z)
         local move = F(pivot + h.lean * k * 3 - V(0, k * (h.split * 0.94), 0)) * CFrame.fromAxisAngle(side, -k * 0.16) * F(-pivot)
@@ -237,7 +308,15 @@ function L:houseStep(h: any, dt: number)
         else
             rest(h.upper, h.base, F(0, -k * h.h, 0))
         end
-        h.rubble.CFrame = F(h.x, -h.rubble.Size.Y / 2 + (0.45 + 0.4 * k) * h.rubble.Size.Y, h.z) * A(0.03, 0.05, -0.04)
+    end
+    for _, u in h.ruins or {} do -- the heap grows while the dust covers it
+        if h.base[u[1]] then
+            if h.state == 3 and h.fall > 0.07 then u[1].CFrame = u[2] end
+        elseif u[3] == h.state then u[1].CFrame = F(0, -7 * (1 - math.clamp((h.fall - 0.45) * 2.2, 0, 1)), 0) * u[2] end
+    end
+    if h.fall > 0.2 and h.fall < 0.98 and math.random() < dt * 8 then
+        local w = L.WALLS[h.kind] or L.WALLS.Office
+        self:puff(V(h.x + (math.random() - 0.5) * h.w, 3, h.z + (math.random() - 0.5) * h.d) + h.lean * h.w * 0.6, w.dust, 9, 26, true)
     end
     if math.random() < dt * 7 then
         local w = L.WALLS[h.kind] or L.WALLS.Office
@@ -360,10 +439,13 @@ function L:reset()
             end
             p:Destroy()
         end
-        if h.rubble then
-            h.rubble:Destroy()
-            h.rubble = nil
+        for _, u in h.ruins or {} do
+            h.base[u[1]] = nil
+            local i = table.find(h.lower, u[1])
+            if i then table.remove(h.lower, i) end
+            u[1]:Destroy()
         end
+        h.ruins = nil
         table.clear(h.wounds)
         h.damage, h.state, h.fall, h.shown, h.goneUpper, h.since = 0, 0, 0, nil, nil, -9
         rest(h.lower, h.base, CFrame.identity)
