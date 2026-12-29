@@ -1,0 +1,66 @@
+{
+  "checks": [
+    {
+      "detail": "allocated=327",
+      "id": "T01_InitializeFast",
+      "status": "PASS"
+    },
+    {
+      "detail": "events=330",
+      "id": "T02_30xRepairCycles",
+      "status": "PASS"
+    },
+    {
+      "detail": "doorClear=22.1",
+      "id": "T03_30xStartupCycles",
+      "status": "PASS"
+    },
+    {
+      "detail": "clearWidth>=33 open & 0 reset across 30 cycles",
+      "id": "T04_30xGateCycles",
+      "status": "PASS"
+    },
+    {
+      "detail": "0 hanging welding/arms, platforms retracted, gate open after 30 mid-clip skips",
+      "id": "T05_30xSkipMidAnim",
+      "status": "PASS"
+    },
+    {
+      "detail": "4 mechs swapped & reset mid-weld/mid-crane cleanly",
+      "id": "T06_MidAnimResetAndMechSwap",
+      "status": "PASS"
+    },
+    {
+      "detail": "crew Cinema=7 Balanced=5 Lite=3",
+      "id": "T07_QualityTierScaling",
+      "status": "PASS"
+    },
+    {
+      "detail": "runtime Instance.new delta=0",
+      "id": "T08_ZeroRuntimeAlloc",
+      "status": "PASS"
+    },
+    {
+      "detail": "dual=8 afterDC=4 splashes=1 allocDelta=0",
+      "id": "T09_DualDropAndDisconnect",
+      "status": "PASS"
+    },
+    {
+      "detail": "extClear=3.5 retClear=8.9 lod=1->4 arm=Welding crane=ChestArmor",
+      "id": "T10_UnitClearanceAndSubsystems",
+      "status": "PASS"
+    },
+    {
+      "detail": "created=517 destroyed=515 leaked=0 (dropInit=19)",
+      "id": "T11_ZeroLeakDestroy",
+      "status": "PASS"
+    }
+  ],
+  "environment": "Lune Headless Simulation (NOT Roblox Studio Live Profiler)",
+  "failed": 0,
+  "hangarInitInstances": 327,
+  "leakedAfterDestroy": 0,
+  "passed": 11,
+  "runtimeAllocDelta": 0,
+  "total": 11
+}

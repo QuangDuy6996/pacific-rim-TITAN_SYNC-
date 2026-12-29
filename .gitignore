@@ -23,3 +23,14 @@ build/films050/
 references/combat050/keyframes/
 references/combat050/contact_sheets/
 references/combat050/weapon_mechanisms/
+backups/
+reports/world050_*.csv
+
+# Loose frames of reference videos and rebuilt test places: they can be made again, see tools/
+art/hangar_v3/references/video_*/
+references/world050/gameplay_frames/
+references/*/keyframes/
+references/*/contact_sheets/
+*.blend1
+build/QA_*.rbxlx
+build/TitanSync_World*.rbxlx

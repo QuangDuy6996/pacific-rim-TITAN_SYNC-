@@ -1,0 +1,46 @@
+{
+  "HaLong_20Karst": {
+    "shadowLights": 0,
+    "shadowParts": 0,
+    "totalParts": 342,
+    "visibleParts": 330
+  },
+  "NewYork_Living": {
+    "shadowLights": 0,
+    "shadowParts": 0,
+    "totalParts": 580,
+    "visibleParts": 565
+  },
+  "Prototypes_D": {
+    "D01_Tokyo": 34,
+    "D02_HongKong": 32,
+    "D03_SanFrancisco": 40,
+    "D04_Sydney": 34,
+    "D05_Singapore": 33,
+    "D06_Busan": 31,
+    "D07_Dubai": 44,
+    "D08_TPHCM": 46,
+    "D09_DaNang": 32,
+    "D10_PacificBase": 31
+  },
+  "QA_Destruction": {
+    "damagePct": 56,
+    "shadowLights": 0,
+    "shadowParts": 0,
+    "totalParts": 630,
+    "visibleParts": 607
+  },
+  "QA_Hangar3D": {
+    "baseRooms": 10,
+    "shadowLights": 0,
+    "shadowParts": 0,
+    "totalParts": 113,
+    "visibleParts": 113
+  },
+  "Shanghai_Living": {
+    "shadowLights": 0,
+    "shadowParts": 0,
+    "totalParts": 576,
+    "visibleParts": 562
+  }
+}

@@ -1,0 +1,125 @@
+{
+  "blend_source": "art\\world050\\World050_ModularKit.blend",
+  "overview_render": "art/world050/modular_kit_overview.png",
+  "modules": [
+    {
+      "name": "Mod_Dock07_HangarFrame",
+      "collection": "01_Industrial_Core",
+      "tris": 384,
+      "lod1_tris": 36,
+      "pivot": "bottom_center_(0,0,0)",
+      "collision": "2_side_pillars_open_center_44u"
+    },
+    {
+      "name": "Mod_QuayWall_Fender",
+      "collection": "01_Industrial_Core",
+      "tris": 124,
+      "pivot": "bottom_center",
+      "collision": "box_22x8x6"
+    },
+    {
+      "name": "Mod_MooringPylon",
+      "collection": "01_Industrial_Core",
+      "tris": 80,
+      "pivot": "bottom_center",
+      "collision": "cylinder_r4.5_h12"
+    },
+    {
+      "name": "Mod_PortWarehouse",
+      "collection": "01_Industrial_Core",
+      "tris": 96,
+      "pivot": "bottom_center",
+      "collision": "box_24x46x22"
+    },
+    {
+      "name": "SH_OrientalPearl",
+      "collection": "02_Shanghai_Skyline",
+      "tris": 712,
+      "pivot": "bottom_center",
+      "collision": "none_skyline_backdrop"
+    },
+    {
+      "name": "SH_SWFC_BottleOpener",
+      "collection": "02_Shanghai_Skyline",
+      "tris": 72,
+      "pivot": "bottom_center",
+      "collision": "none_skyline_backdrop"
+    },
+    {
+      "name": "SH_ShanghaiTower",
+      "collection": "02_Shanghai_Skyline",
+      "tris": 168,
+      "pivot": "bottom_center",
+      "collision": "none_skyline_backdrop"
+    },
+    {
+      "name": "NY_Facade_ArtDeco",
+      "collection": "03_Manhattan_Facades",
+      "tris": 248,
+      "pivot": "bottom_center",
+      "collision": "box_56x42x84"
+    },
+    {
+      "name": "NY_SubwayEntrance",
+      "collection": "03_Manhattan_Facades",
+      "tris": 264,
+      "pivot": "bottom_center",
+      "collision": "non_blocking_curb_prop"
+    },
+    {
+      "name": "HL_Karst_UndercutStack",
+      "collection": "04_HaLong_Karst",
+      "tris": 72,
+      "pivot": "waterline_center",
+      "collision": "box_50x44x68"
+    },
+    {
+      "name": "HL_HonTrongMai",
+      "collection": "04_HaLong_Karst",
+      "tris": 96,
+      "pivot": "waterline_center",
+      "collision": "landmark_non_blocking"
+    }
+  ],
+  "first_module_roundtrip": {
+    "glb": {
+      "file": "Mod_Dock07_HangarFrame.glb",
+      "size_bytes": 24692,
+      "mesh_count": 1,
+      "tris": 384,
+      "materials": 5,
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "bbox_size": [
+        92.0,
+        20.02,
+        50.0
+      ],
+      "pivot_z_min": 0.0,
+      "pass": true
+    },
+    "fbx": {
+      "file": "Mod_Dock07_HangarFrame.fbx",
+      "size_bytes": 21996,
+      "mesh_count": 1,
+      "tris": 384,
+      "materials": 5,
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "bbox_size": [
+        92.0,
+        20.03,
+        50.0
+      ],
+      "pivot_z_min": -0.0,
+      "pass": true
+    }
+  },
+  "roblox_import_note": "Local game-ready GLB/FBX package only (not uploaded to Roblox). QA .rbxlx places use exact-size native Roblox Parts so every map opens immediately offline without asset upload."
+}

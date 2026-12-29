@@ -1,0 +1,200 @@
+[
+  {
+    "map": "Shanghai",
+    "asset": "ShanghaiTower_V2",
+    "lod0_glb": "art/world_rebuild_v2/exports/shanghai/ShanghaiTower_V2_LOD0.glb",
+    "lod0_fbx": "art/world_rebuild_v2/exports/shanghai/ShanghaiTower_V2_LOD0.fbx",
+    "lod1_fbx": "art/world_rebuild_v2/exports/shanghai/ShanghaiTower_V2_LOD1.fbx",
+    "col_fbx": "art/world_rebuild_v2/exports/shanghai/ShanghaiTower_V2_COL.fbx",
+    "tris_lod0": 1626,
+    "tris_lod1": 682,
+    "tris_col": 12,
+    "roblox_size_studs": [
+      56.0,
+      56.0,
+      220.48
+    ],
+    "materials": 4,
+    "roblox_mesh_limit_10k_ok": true
+  },
+  {
+    "map": "Shanghai",
+    "asset": "OrientalPearl_V2",
+    "lod0_glb": "art/world_rebuild_v2/exports/shanghai/OrientalPearl_V2_LOD0.glb",
+    "lod0_fbx": "art/world_rebuild_v2/exports/shanghai/OrientalPearl_V2_LOD0.fbx",
+    "lod1_fbx": "art/world_rebuild_v2/exports/shanghai/OrientalPearl_V2_LOD1.fbx",
+    "col_fbx": "art/world_rebuild_v2/exports/shanghai/OrientalPearl_V2_COL.fbx",
+    "tris_lod0": 5592,
+    "tris_lod1": 2348,
+    "tris_col": 12,
+    "roblox_size_studs": [
+      48.0,
+      48.0,
+      194.5
+    ],
+    "materials": 6,
+    "roblox_mesh_limit_10k_ok": true
+  },
+  {
+    "map": "Shanghai",
+    "asset": "SWFC_V2",
+    "lod0_glb": "art/world_rebuild_v2/exports/shanghai/SWFC_V2_LOD0.glb",
+    "lod0_fbx": "art/world_rebuild_v2/exports/shanghai/SWFC_V2_LOD0.fbx",
+    "lod1_fbx": "art/world_rebuild_v2/exports/shanghai/SWFC_V2_LOD1.fbx",
+    "col_fbx": "art/world_rebuild_v2/exports/shanghai/SWFC_V2_COL.fbx",
+    "tris_lod0": 352,
+    "tris_lod1": 147,
+    "tris_col": 12,
+    "roblox_size_studs": [
+      42.0,
+      42.0,
+      175.25
+    ],
+    "materials": 3,
+    "roblox_mesh_limit_10k_ok": true
+  },
+  {
+    "map": "Shanghai",
+    "asset": "JinMao_V2",
+    "lod0_glb": "art/world_rebuild_v2/exports/shanghai/JinMao_V2_LOD0.glb",
+    "lod0_fbx": "art/world_rebuild_v2/exports/shanghai/JinMao_V2_LOD0.fbx",
+    "lod1_fbx": "art/world_rebuild_v2/exports/shanghai/JinMao_V2_LOD1.fbx",
+    "col_fbx": "art/world_rebuild_v2/exports/shanghai/JinMao_V2_COL.fbx",
+    "tris_lod0": 1124,
+    "tris_lod1": 472,
+    "tris_col": 12,
+    "roblox_size_studs": [
+      36.0,
+      36.0,
+      181.25
+    ],
+    "materials": 3,
+    "roblox_mesh_limit_10k_ok": true
+  },
+  {
+    "map": "HaLong",
+    "asset": "HaLong_GateArch_V2",
+    "lod0_glb": "art/world_rebuild_v2/exports/halong/HaLong_GateArch_V2_LOD0.glb",
+    "lod0_fbx": "art/world_rebuild_v2/exports/halong/HaLong_GateArch_V2_LOD0.fbx",
+    "lod1_fbx": "art/world_rebuild_v2/exports/halong/HaLong_GateArch_V2_LOD1.fbx",
+    "col_fbx": "art/world_rebuild_v2/exports/halong/HaLong_GateArch_V2_COL.fbx",
+    "tris_lod0": 3688,
+    "tris_lod1": 1548,
+    "tris_col": 12,
+    "roblox_size_studs": [
+      77.72,
+      60.4,
+      82.19
+    ],
+    "materials": 1,
+    "roblox_mesh_limit_10k_ok": true
+  },
+  {
+    "map": "HaLong",
+    "asset": "HaLong_OverhangCliff_V2",
+    "lod0_glb": "art/world_rebuild_v2/exports/halong/HaLong_OverhangCliff_V2_LOD0.glb",
+    "lod0_fbx": "art/world_rebuild_v2/exports/halong/HaLong_OverhangCliff_V2_LOD0.fbx",
+    "lod1_fbx": "art/world_rebuild_v2/exports/halong/HaLong_OverhangCliff_V2_LOD1.fbx",
+    "col_fbx": "art/world_rebuild_v2/exports/halong/HaLong_OverhangCliff_V2_COL.fbx",
+    "tris_lod0": 3240,
+    "tris_lod1": 1360,
+    "tris_col": 12,
+    "roblox_size_studs": [
+      89.12,
+      58.13,
+      102.16
+    ],
+    "materials": 1,
+    "roblox_mesh_limit_10k_ok": true
+  },
+  {
+    "map": "HaLong",
+    "asset": "HaLong_HonTrongMai_V2",
+    "lod0_glb": "art/world_rebuild_v2/exports/halong/HaLong_HonTrongMai_V2_LOD0.glb",
+    "lod0_fbx": "art/world_rebuild_v2/exports/halong/HaLong_HonTrongMai_V2_LOD0.fbx",
+    "lod1_fbx": "art/world_rebuild_v2/exports/halong/HaLong_HonTrongMai_V2_LOD1.fbx",
+    "col_fbx": "art/world_rebuild_v2/exports/halong/HaLong_HonTrongMai_V2_COL.fbx",
+    "tris_lod0": 3136,
+    "tris_lod1": 1317,
+    "tris_col": 12,
+    "roblox_size_studs": [
+      48.34,
+      17.0,
+      38.7
+    ],
+    "materials": 1,
+    "roblox_mesh_limit_10k_ok": true
+  },
+  {
+    "map": "NewYork",
+    "asset": "OneWTC_V2",
+    "lod0_glb": "art/world_rebuild_v2/exports/newyork/OneWTC_V2_LOD0.glb",
+    "lod0_fbx": "art/world_rebuild_v2/exports/newyork/OneWTC_V2_LOD0.fbx",
+    "lod1_fbx": "art/world_rebuild_v2/exports/newyork/OneWTC_V2_LOD1.fbx",
+    "col_fbx": "art/world_rebuild_v2/exports/newyork/OneWTC_V2_COL.fbx",
+    "tris_lod0": 1572,
+    "tris_lod1": 660,
+    "tris_col": 12,
+    "roblox_size_studs": [
+      43.3,
+      43.3,
+      220.4
+    ],
+    "materials": 5,
+    "roblox_mesh_limit_10k_ok": true
+  },
+  {
+    "map": "NewYork",
+    "asset": "BrooklynBridge_V2",
+    "lod0_glb": "art/world_rebuild_v2/exports/newyork/BrooklynBridge_V2_LOD0.glb",
+    "lod0_fbx": "art/world_rebuild_v2/exports/newyork/BrooklynBridge_V2_LOD0.fbx",
+    "lod1_fbx": "art/world_rebuild_v2/exports/newyork/BrooklynBridge_V2_LOD1.fbx",
+    "col_fbx": "art/world_rebuild_v2/exports/newyork/BrooklynBridge_V2_COL.fbx",
+    "tris_lod0": 6684,
+    "tris_lod1": 2807,
+    "tris_col": 12,
+    "roblox_size_studs": [
+      236.0,
+      31.4,
+      82.2
+    ],
+    "materials": 5,
+    "roblox_mesh_limit_10k_ok": true
+  },
+  {
+    "map": "NewYork",
+    "asset": "Manhattan_BrownstoneBlock_V2",
+    "lod0_glb": "art/world_rebuild_v2/exports/newyork/Manhattan_BrownstoneBlock_V2_LOD0.glb",
+    "lod0_fbx": "art/world_rebuild_v2/exports/newyork/Manhattan_BrownstoneBlock_V2_LOD0.fbx",
+    "lod1_fbx": "art/world_rebuild_v2/exports/newyork/Manhattan_BrownstoneBlock_V2_LOD1.fbx",
+    "col_fbx": "art/world_rebuild_v2/exports/newyork/Manhattan_BrownstoneBlock_V2_COL.fbx",
+    "tris_lod0": 1020,
+    "tris_lod1": 428,
+    "tris_col": 12,
+    "roblox_size_studs": [
+      57.37,
+      44.2,
+      99.3
+    ],
+    "materials": 5,
+    "roblox_mesh_limit_10k_ok": true
+  },
+  {
+    "map": "NewYork",
+    "asset": "Manhattan_ArtDecoSetback_V2",
+    "lod0_glb": "art/world_rebuild_v2/exports/newyork/Manhattan_ArtDecoSetback_V2_LOD0.glb",
+    "lod0_fbx": "art/world_rebuild_v2/exports/newyork/Manhattan_ArtDecoSetback_V2_LOD0.fbx",
+    "lod1_fbx": "art/world_rebuild_v2/exports/newyork/Manhattan_ArtDecoSetback_V2_LOD1.fbx",
+    "col_fbx": "art/world_rebuild_v2/exports/newyork/Manhattan_ArtDecoSetback_V2_COL.fbx",
+    "tris_lod0": 808,
+    "tris_lod1": 339,
+    "tris_col": 12,
+    "roblox_size_studs": [
+      60.87,
+      53.2,
+      124.5
+    ],
+    "materials": 6,
+    "roblox_mesh_limit_10k_ok": true
+  }
+]

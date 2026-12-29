@@ -1,0 +1,23 @@
+{
+  "HaLong_V2": {
+    "lightingFX": 4,
+    "shadowLights": 0,
+    "shadowParts": 0,
+    "totalParts": 487,
+    "visibleParts": 475
+  },
+  "NewYork_V2": {
+    "lightingFX": 4,
+    "shadowLights": 0,
+    "shadowParts": 0,
+    "totalParts": 957,
+    "visibleParts": 942
+  },
+  "Shanghai_V2": {
+    "lightingFX": 4,
+    "shadowLights": 0,
+    "shadowParts": 0,
+    "totalParts": 1112,
+    "visibleParts": 1098
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "city": "Shanghai",
+  "hero_buildings": 20,
+  "midground_buildings": 223,
+  "skyline_buildings": 475,
+  "total_apparent_buildings": 718,
+  "rush_hour_vehicles": 108,
+  "destruction_exports": {
+    "State0": {
+      "tris_lod0": 1784,
+      "tris_lod1": 688,
+      "glb_bytes": 211940,
+      "fbx_bytes": 68316
+    },
+    "State1": {
+      "tris_lod0": 1916,
+      "tris_lod1": 742,
+      "glb_bytes": 727936,
+      "fbx_bytes": 74460
+    },
+    "State2": {
+      "tris_lod0": 2312,
+      "tris_lod1": 878,
+      "glb_bytes": 757084,
+      "fbx_bytes": 94476
+    },
+    "State3": {
+      "tris_lod0": 2052,
+      "tris_lod1": 816,
+      "glb_bytes": 737908,
+      "fbx_bytes": 99676
+    },
+    "State4": {
+      "tris_lod0": 2796,
+      "tris_lod1": 1258,
+      "glb_bytes": 769960,
+      "fbx_bytes": 136300
+    }
+  }
+}

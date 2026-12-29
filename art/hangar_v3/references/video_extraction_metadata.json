@@ -1,0 +1,69 @@
+{
+  "videos": {
+    "video_A": {
+      "video": "video_A",
+      "file": "C:\\Users\\QUANG DUY\\Downloads\\1798494112361_184451750253870373_3393570033027352498.mp4",
+      "width": 576,
+      "height": 1024,
+      "aspect": "portrait",
+      "fps": 30.0,
+      "frame_count": 1125,
+      "duration_sec": 37.5,
+      "extracted_frames": 57
+    },
+    "video_B": {
+      "video": "video_B",
+      "file": "C:\\Users\\QUANG DUY\\Downloads\\1798494112412_184451750253870373_3393570033027352498.mp4",
+      "width": 576,
+      "height": 1024,
+      "aspect": "portrait",
+      "fps": 30.0,
+      "frame_count": 1293,
+      "duration_sec": 43.1,
+      "extracted_frames": 52
+    },
+    "video_C": {
+      "video": "video_C",
+      "file": "C:\\Users\\QUANG DUY\\Downloads\\1798494112459_184451750253870373_3393570033027352498.mp4",
+      "width": 576,
+      "height": 1024,
+      "aspect": "portrait",
+      "fps": 30.0,
+      "frame_count": 1658,
+      "duration_sec": 55.27,
+      "extracted_frames": 28
+    },
+    "video_D": {
+      "video": "video_D",
+      "file": "C:\\Users\\QUANG DUY\\Downloads\\1798493341639_184451750253870373_3393570033027352498.mp4",
+      "width": 1024,
+      "height": 576,
+      "aspect": "landscape",
+      "fps": 30.0,
+      "frame_count": 997,
+      "duration_sec": 33.23,
+      "extracted_frames": 32
+    }
+  },
+  "claude_ts01_readonly": {
+    "found": true,
+    "path": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_MECH050\\art\\export\\TitanSync_HeroMech_RC.glb",
+    "mesh_count": 62,
+    "tris": 14762,
+    "bbox_min": [
+      -5.017,
+      -1.0,
+      -1.0
+    ],
+    "bbox_max": [
+      5.15,
+      21.744,
+      11.45
+    ],
+    "size_xyz": [
+      10.167,
+      22.744,
+      12.45
+    ]
+  }
+}

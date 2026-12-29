@@ -1,0 +1,19 @@
+{
+  "city": "NewYork",
+  "total_apparent_buildings": 593,
+  "vehicles": 58,
+  "exports": {
+    "NYC_Brick_State2": {
+      "tris": 936,
+      "glb_bytes": 765700
+    },
+    "NYC_Brick_State0": {
+      "tris": 540,
+      "glb_bytes": 229100
+    },
+    "NYC_Brick_State4": {
+      "tris": 660,
+      "glb_bytes": 554964
+    }
+  }
+}

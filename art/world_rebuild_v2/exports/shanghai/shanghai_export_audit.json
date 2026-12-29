@@ -1,0 +1,27 @@
+{
+  "ShanghaiTower_V2": {
+    "tris": 1626,
+    "glb_bytes": 727444,
+    "fbx_bytes": 69132,
+    "materials": 4
+  },
+  "OrientalPearl_V2": {
+    "tris": 5592,
+    "glb_bytes": 1076068,
+    "fbx_bytes": 142924,
+    "materials": 6
+  },
+  "SWFC_V2": {
+    "tris": 352,
+    "glb_bytes": 688884,
+    "fbx_bytes": 38396,
+    "materials": 3
+  },
+  "JinMao_V2": {
+    "tris": 1124,
+    "glb_bytes": 734668,
+    "fbx_bytes": 48316,
+    "materials": 3
+  },
+  "ShanghaiTower_RoundTrip_Pass": true
+}

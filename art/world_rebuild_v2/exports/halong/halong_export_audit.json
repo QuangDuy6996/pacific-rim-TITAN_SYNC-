@@ -1,0 +1,18 @@
+{
+  "HaLong_GateArch_V2": {
+    "tris": 3688,
+    "glb_bytes": 1061560,
+    "fbx_bytes": 116876
+  },
+  "HaLong_OverhangCliff_V2": {
+    "tris": 3240,
+    "glb_bytes": 1050912,
+    "fbx_bytes": 106188
+  },
+  "HaLong_HonTrongMai_V2": {
+    "tris": 3136,
+    "glb_bytes": 1038528,
+    "fbx_bytes": 90492
+  },
+  "HonTrongMai_RoundTrip_Pass": true
+}
