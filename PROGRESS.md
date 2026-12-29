@@ -277,3 +277,15 @@ QA d153531 + Claude 123aa00. Sửa hướng vung tay và chân LOD, build PASS, 
 - Mô phỏng: `repair060` đạt trên bốn robot; tay mới không chạm thân hay sàn treo, không nhảy khi nhả móc. `tools/build.py` thoát mã 0 (bản sao đúng nội dung commit này).
 - Studio Play (Gipsy, Cinema, hư hại gọi bằng lệnh QA): đã xem trọn cảnh lắp tay trái, rút lõi, cẩu tấm ngực, bung kiếm, mở nòng plasma. Chưa xem: tay phải và ba robot còn lại.
 - Chân gãy gối vẫn sửa bằng việc `Leg`, chân không bao giờ đứt rời.
+
+### P11 • Hợp đồng sự kiện với thế giới của Gemini
+- `src/client/CombatWorld.luau`: 20 loại sự kiện, luôn đủ 15 trường. Đòn máy chủ xác nhận (`confirmed = true`) có mã giống nhau ở mọi máy; bước chân, bọt nước, mảnh rơi là chi tiết riêng từng máy. `World.attach(adapter)` dịch sang đúng 14 trường của Gemini và tắt phần nhà cũ để không vỡ hai lần.
+- Hợp đồng: `reports/COMBAT_WORLD_CONTRACT060.md`. Chưa nối bộ của Gemini vào bản chơi vì thế giới 0.6.0 còn ở nhánh khác.
+- Mô phỏng: `world060` đạt 5524/5524; chạy cùng bộ `WorldCombatAdapter060` thật ở `f0df43a` thì 275 trên 275 sự kiện được nhận.
+- Studio Play: sự kiện có chảy trong trận thật (bước chân, ngã, đấm, đuôi, nước, mảnh rơi), bảng đếm nằm ở thuộc tính `WorldQA.Told` khi thử trong Studio.
+- Lỗi tự gây rồi sửa: nâng ngưỡng tiếng rơi làm đuôi Otachi rơi không tiếng, `mech060_limbs` bắt được. Nay lần chạm đất đầu luôn được báo, các lần nảy sau mới cần đủ mạnh.
+
+### P12 • Bài đấu tổ hợp (đang làm)
+- `tests/arena060.luau`: 1.296 trận mô phỏng, mỗi trận 22 giây theo luật máy chủ. Tổ hợp 4 robot × 3 Kaiju × 6 tình trạng (lành, mất tay trái, mất tay phải, gãy gối, Kaiju mất đuôi, mất chi) × Solo/Dual × 3 bản đồ × 3 chuyện (đánh, mất kết nối khi giữ G, bị ghì). Đạt, khoảng 21 giây chạy.
+- Kiểm cả hai phía: số hợp lệ, trong sân, không bị khóa quá 6 giây, không ai ra đòn bằng phần đã mất, mọi dòng đòn đọc được, có chuyển động, và thế giới nhận được. Người ở lại luôn cứu được lò khi bạn rời trận (432 lần).
+- Studio Play với Striker: đánh, ngã, đứng dậy, bị ghì, mất tay phải, hai kiểu kết liễu đều chạy. Leatherback rơi về LOD2 vì Striker dùng bốn tấm ảnh.

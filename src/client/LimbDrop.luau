@@ -175,7 +175,10 @@ function L:pose(pose: any, dt: number)
             if low < 0 then
                 cf += V(0, -low, 0)
                 local hard = -g.v.Y
-                if hard > 5 then table.insert(self.heard, { name = name, kind = "land", at = at, force = math.clamp(hard / 24, 0.2, 1.4) }) end
+                if hard > (if g.met then 9 else 5) then -- the first touch is always told, after that only a real bounce
+                    g.met = true
+                    table.insert(self.heard, { name = name, kind = "land", at = at, force = math.clamp(hard / 24, 0.2, 1.4) })
+                end
                 g.v = V(g.v.X * (1 - math.min(1, 3.4 * h)), if hard > 9 then hard * 0.2 else 0, g.v.Z * (1 - math.min(1, 3.4 * h)))
                 -- the end that is up falls over the one that touches
                 local middle = V(0, 0, 0)

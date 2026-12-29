@@ -12,6 +12,7 @@ local Body, Loco, Styles, Moves = require(P.MechBody) :: any, require(P.HeavyLoc
 local Gear, Damage, Wounds, Fx, Sound, Maint = require(P.MechGear) :: any, require(P.MechDamage) :: any, require(P.MechWounds) :: any, require(P.MechFx) :: any, require(P.MechSound) :: any, require(P.MechMaintenance) :: any
 local BodyWater = require(P.BodyWater) :: any
 local React, Kaiju, Answer, WaterFx = require(P.ReactMoves) :: any, require(P.KaijuReact) :: any, require(P.MechAnswer) :: any, require(P.WaterFx) :: any
+local World = require(P.CombatWorld) :: any -- what the fight tells the streets
 local Limb, Hide = require(P.LimbDrop) :: any, require(P.KaijuWounds) :: any
 local Clinch, Pairs = require(P.Clinch) :: any, require(P.ClinchMoves) :: any -- hands on the other body
 local Contact = (require(Titan.Impact) :: any)(require(Titan.Config)) -- the line the server writes for every blow
@@ -73,13 +74,29 @@ local function wall(x: number, z: number, dx: number, dz: number): boolean
     end
     return false
 end
+local told = 0
 function M.step(dt: number, lite: boolean?)
     if fx then
+        told += dt
+        if told > 1 then -- a test place shows what was told
+            told = 0
+            local gate = workspace:FindFirstChild("WorldQA")
+            if gate then
+                local list = {}
+                for k, n in World.counts do table.insert(list, `{k} {n}`) end
+                table.sort(list)
+                gate:SetAttribute("Told", table.concat(list, ", "))
+            end
+        end
         fx:step(dt)
         sound:step(dt)
         water.less = lite == true
         water:step(dt, M.live, M.level)
         for _, e in water.events do
+            local who = nil
+            for _, a in M.live do if a.loco == e.who then who = a end end
+            World.tell(e.kind, { sourceId = if who then who.id() else "world", position = e.at, normal = V(0, 1, 0), velocity = V(0, -(e.speed or 0), 0), direction = V(0, if e.kind == "WaterEntry" then -1 else 1, 0), massClass = World.heavy(who and who.name, who and who.size),
+                impactClass = World.class(e.force), radius = 4 + 6 * e.force, material = "Water", force = e.force, name = who and who.name })
             if e.kind == "WaterEntry" and e.force > 0.35 then sound:play("StepWet", e.at, math.min(1.3, e.force), 1.1 - 0.2 * math.min(1.5, e.force)) end
         end
     end
@@ -170,6 +187,16 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
         return if v.Magnitude > 0.05 then v.Unit else V(0, -1, 0)
     end
     self.play = play
+    -- Who this is for the world: "foe", "mech1", "mech2". A body in the bay fights nobody.
+    local fights = false
+    function self.id(): string return if foe then "foe" else "mech" .. (self.index or 1) end
+    local function tell(kind: string, at: Vector3, way: Vector3, force: number, radius: number, more: any?)
+        if not fights then return end -- in the bay nobody listens
+        local d: any = { sourceId = self.id(), position = at, direction = way, velocity = way * 14 * force, massClass = World.heavy(name, self.size), impactClass = World.class(force), radius = radius * self.size, force = force, name = name }
+        for k, v in more or {} do d[k] = v end
+        World.tell(kind, d)
+    end
+    local lifted = {} :: { [any]: boolean }
     -- Everything after the pose, for a match and for the hangar alike. at: where it stands. light: { reactor, visor, lamps }
     function self.show(pose: any, at: Vector3, dt: number, light: { number }, heal: { [string]: number }?)
         local body, loco, damage = self.body, self.loco, self.damage
@@ -225,7 +252,8 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
             else
                 s:play(if foe then "KaijuFall" else "MechFall", e.at, 0.55 * e.force, 1.3)
                 f:wave(e.at, 12 + 14 * e.force)
-                if City.active then City.active:hit(V(e.at.X, 2, e.at.Z), V(0, -1, 0), 0.5 * e.force, 5) end
+                if City.active and not World.owned then City.active:hit(V(e.at.X, 2, e.at.Z), V(0, -1, 0), 0.5 * e.force, 5) end
+                tell("DetachedPartImpact", e.at, V(0, -1, 0), e.force, 5, { attackType = e.name, material = if foe then "Flesh" else "Metal" })
             end
         end
         if self.hide then
@@ -241,7 +269,16 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
                 if to then to:struck("Torso", CFrame.Angles(0, loco.yaw, 0).LookVector, 0.9) end
             elseif e.kind == "mark" then
                 s:play(e.name, self.gear:mark(e), 1, if foe then 1.4 else 1)
-                if City.active and (e.name == "MechFall" or e.name == "KaijuFall" or e.name == "WallHit") then -- the street and the houses feel the weight
+                if e.name == "MechFall" or e.name == "KaijuFall" then
+                    tell(e.name, V(pose.Torso.Position.X, loco.ground(self.x, self.z), pose.Torso.Position.Z), V(0, -1, 0), 1.2, 12)
+                elseif e.name == "WallHit" then
+                    tell("WallImpact", pose.Torso.Position, (pose.Torso.Position - V(self.x, pose.Torso.Position.Y, self.z)) + CFrame.Angles(0, loco.yaw, 0).LookVector * -0.2, 1.1, 9)
+                elseif e.name == "Scrape" and fallen then
+                    local p = pose.Torso.Position
+                    local way = V(p.X - self.x, 0, p.Z - self.z)
+                    if way.Magnitude > 0.3 then tell("GroundSlide", V(p.X, loco.ground(p.X, p.Z), p.Z), way.Unit, 0.8, 7, { stop = p + way.Unit * 9 }) end
+                end
+                if City.active and not World.owned and (e.name == "MechFall" or e.name == "KaijuFall" or e.name == "WallHit") then -- the street and the houses feel the weight
                     local p = pose.Torso.Position
                     City.active:hit(V(p.X, math.min(p.Y, 9), p.Z), pose.Torso.Position - V(self.x, p.Y, self.z), if e.name == "KaijuFall" then 1.1 else 0.8, 9 * self.size)
                 end
@@ -249,7 +286,8 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
                 gait.falls += 1
                 gait.fallX, gait.fallZ, gait.fallPower, gait.fallSide = e.at.X, e.at.Z, math.clamp(e.force, 0, 1.2), if e.side == -1 then -1 else 1
                 s:play("Step", e.at, e.force * (if foe then 0.7 else 0.8))
-                if City.active then City.active:tread(e.at.X, e.at.Z, 2.6 * size / SCALE) end
+                if City.active and not World.owned then City.active:tread(e.at.X, e.at.Z, 2.6 * size / SCALE) end
+                tell(if e.force > 0.92 then "HeavyStomp" else "FootPlant", e.at, V(0, -1, 0), e.force, 3.4 + 3 * e.force, { eventId = `s{self.id()}:{gait.falls}`, attackType = if gait.air then "Dash" else "Walk" })
             end
         end
         f:events(loco.events, self, true)
@@ -257,6 +295,8 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
         for i = 1, math.min(2, #loco.limbs) do
             local q = loco.limbs[i]
             local g = gait.feet[q.side]
+            if q.swing and not lifted[i] then tell("FootLift", q.pos, V(0, 1, 0), 0.3, 3) end
+            lifted[i] = q.swing
             g.x, g.z, g.lift = q.pos.X, q.pos.Z, q.up
         end
     end
@@ -390,6 +430,7 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
     end
     local function drawMech(m: any, t: number, dt: number, stamp: number)
         local loco = self.loco
+        World.now = t
         if AnimMath.trackStep(track, m.x, m.z, m.yaw, m.step or 0, stamp, t, dt, 15, m.vx, m.vz) then
             loco:place(track.x, track.z, -track.yaw)
         end
@@ -405,6 +446,8 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
         holds(m, t, fresh)
         if b then -- one blow: the part that was met goes first, then the motion that fits the way, the strength and the feet
             local way = toward(b)
+            local e = self.match and self.match.enemy
+            World.blow(b, way, { id = "foe", name = e and Acts.foes[e.kind], size = e and Acts.grow[e.kind] }, { id = self.id(), foe = false })
             local power = math.clamp(b.force / 46, 0.35, 1.5)
             if fallen or stand == "RECOVERING" then
                 loco:struck(Answer.zone(b.part), way, power * 0.35)
@@ -471,10 +514,13 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
         local pose = loco:step(dt, { x = track.x, z = track.z, yaw = -track.yaw, guard = (m.guard or 0) > t and m.hp > 0 and not fallen, wary = if m.hp > 0 and not fallen and (self.near or 999) < 64 then 1 else 0, high = if dashing then 1.3 else 0, power = if m.mode == "Critical" or (m.od or 0) > t then 1 else 0 })
         local cell = math.clamp((m.energy or 100) / 100, 0, 1)
         local core = if m.hp <= 0 then 0.12 elseif m.mode == "Critical" or (m.od or 0) > t then 1.35 elseif m.mode == "Lock" then 0.45 else 0.78 + 0.22 * cell
+        fights = true
         self.show(pose, V(track.x, 0, track.z), dt, { core, if m.hp <= 0 then 0.1 else 1, if m.hp <= 0 or cell < 0.08 then 0 else 1 })
+        fights = false
     end
     local function drawFoe(e: any, t: number, dt: number, stamp: number)
         local loco = self.loco
+        World.now = t
         local ox, oz = trail.x, trail.z
         AnimMath.trailStep(trail, e.x, e.z, e.yaw, e.step or 0, stamp, t, dt)
         if not shown or (trail.x - ox) ^ 2 + (trail.z - oz) ^ 2 > 45 * 45 then
@@ -537,6 +583,8 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
         local feet = stunned and (e.fell or 0) > 0 and (e.fell or 0) <= t + 0.2 and (e.fell or 0) > t - 6 -- its balance was broken: this one is a fall
         if b then
             local way = toward(b)
+            local by = self.match and self.match.mechs[b.by]
+            World.blow(b, way, { id = "mech" .. b.by, name = by and Acts.mechs[by.frame] }, { id = "foe", foe = true }, by and by.lost)
             local power = math.clamp(b.force / 46, 0.35, 1.5)
             if fallen then
                 loco:struck(Answer.zone(b.part), way, power * 0.3)
@@ -601,7 +649,9 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
         Clinch.foe(clinch, if e.hp > 0 and not fallen then hold or own else nil, dt, self.partner(), loco)
         local pose = loco:step(dt, { x = trail.x, z = trail.z, yaw = -trail.yaw + twist, fly = (e.air or 0) > t, high = if (e.air or 0) > t then 14 else nil })
         self.damage.reactor = 1
+        fights = true
         self.show(pose, V(trail.x, if e.state == "Dive" then -18 else 0, trail.z), dt, { 1, 1, if e.hp <= 0 then 0 else 1 })
+        fights = false
     end
     -- m: the server's state of this body. t: match time as drawn. stamp: match time of m. Same call as Rig's.
     function self.draw(m: any, t: number, dt: number, lod: number, stamp: number?)
