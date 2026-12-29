@@ -67,8 +67,17 @@ function Lib.run(name, script, rate, each, style)
     local Creature = Lib.load("CreatureLocomotion", { HeavyLocomotion = Loco })
     local Moves, Styles = Lib.load("MechMoves"), Lib.load("MechStyles", { CreatureLocomotion = Creature })
     for k, m in Lib.load("KaijuMoves") do Moves[k] = m end
+    for k, m in Lib.load("ReactMoves").moves do Moves[k] = m end
     local L = Loco.new(Lib.spec(name), style or Styles[name], Lib.scale, 0, 0, 0)
     local p, at, plan = Lib.pilot(), 1, Lib.scripts[script]
+    if not plan then -- "react:<Name>[+<Name>...]": one reaction after the other, each when the one before it has run out
+        plan = { long = 0.4 }
+        for one in string.gmatch(string.match(script, "^react:(.+)$"), "[^+]+") do
+            table.insert(plan, { plan.long, function(_, l, M) l:play(M[one]) end })
+            plan.long += Moves[one].long
+        end
+        plan.long += 0.8
+    end
     local t = 0
     while t < plan.long - 1e-6 do
         local dt = if type(rate) == "function" then rate(t) else 1 / rate
