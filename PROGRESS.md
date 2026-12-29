@@ -216,3 +216,17 @@ QA d153531 + Claude 123aa00. Sửa hướng vung tay và chân LOD, build PASS, 
    - `..\kit\python.exe -X utf8 tools/build.py`: **EXIT 0** (`24 KLOC → 763 KB`, `76` nguồn nhúng, toàn bộ bộ test cốt lõi + `perf_leak` PASS).
 5. **Bàn giao đủ 11 báo cáo G26:** Xem tại `reports/{WORLD060_PROGRESS,ASSETLAB_INTEGRATION060,DESTRUCTION060,TRAFFIC060,CIVILIAN060,ENVIRONMENT_VFX060,WORLD_PERFORMANCE060,WORLD_COMBAT_CONTRACT060,GEMINI_TO_CLAUDE060,GEMINI_TO_CODEX060,NEXT_SESSION060}.md`.
 6. **Phần còn dở & bước tiếp theo:** Chờ Codex / Chủ dự án mở 2 file `.rbxlx` mới trong Roblox Studio để đo FPS thực tế trên Intel UHD Graphics, duyệt upload mesh `.glb` + PBR từ `TITAN_ASSETLAB060` lên Roblox Cloud, và nối sự kiện chiến đấu thật từ nhánh Claude theo `WORLD_COMBAT_CONTRACT060.md`.
+
+## Alpha 0.7.0 • Ha Long Bay Environment & Ocean Overhaul (`TITAN_HALONG_OCEAN`, nhánh `feature/gemini-halong-ocean`, nền `f0df43a`)
+1. **Nghiên cứu thực tế & Contact Sheet (`I`, commit `8fcc14c`):** Lập chỉ mục 50 ảnh mở Wikimedia Commons Hạ Long (`references/halong_ocean/REF_HALONG_BAY_SHEET_01.png`, `HALONG_RESEARCH.md`) + phân tích vật lý 11 từ khóa (địa chất karst, rãnh triều, hang biển, làng chài Cửa Vạn, du thuyền, rotor downwash NWE, splash crown & Worthington jet, sóng mũi chữ V Kelvin, bọt khí dưới nước).
+2. **Thư viện 12 Biến thể Đảo Đá Vôi Blender 5.3 + PBR + LOD0/LOD1 (`II`, `IX`, `XI`):**
+   - `art/halong_overhaul/blender/HaLong_KarstLibrary12.blend` (12 đảo karst bất đối xứng có rãnh khoét sóng triều thật, vòm xuyên núi Hang Luồn, cửa hang biển, Hòn Trống Mái, đảo nấm, cụm đá ngầm, dãy hậu cảnh + tán rừng nhiệt đới răng cưa nhiều tầng) và 24 file `.glb` LOD0/LOD1 + 10 map PBR `512×512`.
+   - `art/halong_overhaul/blender/HaLong_BayOverhaul_Master.blend` với đại dương Gerstner đa tầng phân màu theo độ sâu đáy biển, làng chài Cửa Vạn + lồng nuôi cá + 3 du thuyền + thuyền gỗ/kayak/phao/chim biển + 6 preset ánh sáng (`Dawn`, `ClearDay`, `Sunset`, `Overcast`, `Thunderstorm`, `Night`, chống sương trắng đục) + 12 góc nghiệm thu & ảnh Trước/Sau (`renders/halong_overhaul/HaLong_12Shots_VerificationSheet.png`, `HaLong_6LightingPresets_Sheet.png`, `BeforeAfter_01/02/06`).
+3. **6 Module Luau Hạ Long & Place Roblox XML QA (`III–X`):**
+   - `src/client/{HaLongBathymetry,HaLongOceanEngine,HaLongDropFXBridge,HaLongLivingBay,HaLongLighting070,HaLongBayOverhaul070}.luau` — độ sâu chuẩn hóa theo chiều cao robot `27u` (`11.0% / 32.5% / 49.4% / 84.0%`), hợp đồng 8 pha thả trực thăng chống gọi trùng (`AI_SHARED/NEXT_STEPS.md`), phá hủy tàu/nhà bè/cầu phao/vách đá phân cấp không tự nổ, 6 preset ánh sáng, pooling cố định `0` runtime `Instance.new`, culling & ngủ vật thể ở xa.
+   - `build/TitanSync_HaLongOverhaul_QA.rbxlx` (`387.0 KB` XML, `273` Parts, 12 đảo đa khối + làng chài + du thuyền + 6 module + HUD QA Studio chọn 6 ánh sáng, `Lite/Balanced/Cinema`, 8 pha thả trực thăng, 7 bookmark camera và đo FPS thật).
+4. **Bằng chứng kiểm thử CLI ngoại tuyến (CHƯA chạy Roblox Studio Play Mode do phiên Studio PID 32660 đang bận):**
+   - `lune run tests/halong_ocean_overhaul`: **18/18 PASS (0 FAIL)** (`reports/halong_overhaul_tests.json`, `combatAlloc=0`, `leaked=0`, `stepMs=3.117ms`).
+   - `lune run tests/world060_destruction_t01_t30`: **30/30 PASS (0 FAIL)**.
+   - `..\kit\python.exe -X utf8 tools/build.py`: **EXIT 0** (`26 KLOC → 808 KB`, `82` nguồn nhúng, toàn bộ bộ test hồi quy + `perf_leak` PASS).
+5. **Báo cáo đầy đủ:** Xem [`reports/GEMINI_HALONG_OCEAN.md`](reports/GEMINI_HALONG_OCEAN.md).

@@ -1,0 +1,86 @@
+[
+  {
+    "name": "HL_Karst_01_LuonSeaArch",
+    "lod0_tris": 16160,
+    "lod1_tris": 6140,
+    "glb_lod0": "HL_Karst_01_LuonSeaArch_LOD0.glb",
+    "glb_lod1": "HL_Karst_01_LuonSeaArch_LOD1.glb"
+  },
+  {
+    "name": "HL_Karst_02_SungSotSeaCave",
+    "lod0_tris": 17192,
+    "lod1_tris": 6532,
+    "glb_lod0": "HL_Karst_02_SungSotSeaCave_LOD0.glb",
+    "glb_lod1": "HL_Karst_02_SungSotSeaCave_LOD1.glb"
+  },
+  {
+    "name": "HL_Karst_03_HonTrongMai",
+    "lod0_tris": 12952,
+    "lod1_tris": 4920,
+    "glb_lod0": "HL_Karst_03_HonTrongMai_LOD0.glb",
+    "glb_lod1": "HL_Karst_03_HonTrongMai_LOD1.glb"
+  },
+  {
+    "name": "HL_Karst_04_CathedralSpire",
+    "lod0_tris": 15112,
+    "lod1_tris": 5742,
+    "glb_lod0": "HL_Karst_04_CathedralSpire_LOD0.glb",
+    "glb_lod1": "HL_Karst_04_CathedralSpire_LOD1.glb"
+  },
+  {
+    "name": "HL_Karst_05_TwinDomeCitadel",
+    "lod0_tris": 16552,
+    "lod1_tris": 6288,
+    "glb_lod0": "HL_Karst_05_TwinDomeCitadel_LOD0.glb",
+    "glb_lod1": "HL_Karst_05_TwinDomeCitadel_LOD1.glb"
+  },
+  {
+    "name": "HL_Karst_06_MushroomOverhang",
+    "lod0_tris": 7596,
+    "lod1_tris": 2886,
+    "glb_lod0": "HL_Karst_06_MushroomOverhang_LOD0.glb",
+    "glb_lod1": "HL_Karst_06_MushroomOverhang_LOD1.glb"
+  },
+  {
+    "name": "HL_Karst_07_LagoonBowl",
+    "lod0_tris": 24468,
+    "lod1_tris": 9297,
+    "glb_lod0": "HL_Karst_07_LagoonBowl_LOD0.glb",
+    "glb_lod1": "HL_Karst_07_LagoonBowl_LOD1.glb"
+  },
+  {
+    "name": "HL_Karst_08_SteppedTerrace",
+    "lod0_tris": 23908,
+    "lod1_tris": 9084,
+    "glb_lod0": "HL_Karst_08_SteppedTerrace_LOD0.glb",
+    "glb_lod1": "HL_Karst_08_SteppedTerrace_LOD1.glb"
+  },
+  {
+    "name": "HL_Karst_09_SplitCleftMonolith",
+    "lod0_tris": 15352,
+    "lod1_tris": 5833,
+    "glb_lod0": "HL_Karst_09_SplitCleftMonolith_LOD0.glb",
+    "glb_lod1": "HL_Karst_09_SplitCleftMonolith_LOD1.glb"
+  },
+  {
+    "name": "HL_Karst_10_RockslideCliff",
+    "lod0_tris": 9756,
+    "lod1_tris": 3706,
+    "glb_lod0": "HL_Karst_10_RockslideCliff_LOD0.glb",
+    "glb_lod1": "HL_Karst_10_RockslideCliff_LOD1.glb"
+  },
+  {
+    "name": "HL_Karst_11_ReefArchipelago",
+    "lod0_tris": 19428,
+    "lod1_tris": 7381,
+    "glb_lod0": "HL_Karst_11_ReefArchipelago_LOD0.glb",
+    "glb_lod1": "HL_Karst_11_ReefArchipelago_LOD1.glb"
+  },
+  {
+    "name": "HL_Karst_12_HorizonBackbone",
+    "lod0_tris": 26708,
+    "lod1_tris": 10149,
+    "glb_lod0": "HL_Karst_12_HorizonBackbone_LOD0.glb",
+    "glb_lod1": "HL_Karst_12_HorizonBackbone_LOD1.glb"
+  }
+]
