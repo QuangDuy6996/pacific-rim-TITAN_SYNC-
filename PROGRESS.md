@@ -194,3 +194,25 @@ QA d153531 + Claude 123aa00. Sửa hướng vung tay và chân LOD, build PASS, 
    - `lune run tests/world_matrix050`: **PASS** (`1908 PASS / 252 FILTERED / 0 FAIL`).
 5. **Phần còn dở & bước tiếp theo:** Chờ Codex mở `build/QA_Shanghai_LivingDestruction.rbxlx` trong Roblox Studio thật để đo FPS / FrameTime / MicroProfiler trên Intel UHD (`Lite`/`Balanced`/`Cinema`), chụp ảnh Play Mode live đối chiếu với `Shanghai_Living_RobloxFallback.png`, phê duyệt upload 9 gói `.glb` + 27 PBR `SurfaceAppearance` lên Roblox Asset Manager, và nối thật sự kiện `WorldDestructionSystem` với `Battle.luau` / `Rig.luau` theo `reports/WORLD_MECH_CONTRACT050.md`. Xem đủ 5 báo cáo tại `reports/WORLD050_{PROGRESS,DESTRUCTION,PERFORMANCE,VISUAL_REVIEW,CODEX_HANDOFF}.md`.
 6. **Bàn giao toàn diện cho Claude:** Đã hoàn tất hồ sơ độc lập tại `reports/GEMINI_TO_CLAUDE_HANDOFF.md` (liệt kê đầy đủ đường dẫn tuyệt đối, 17 `.blend`, 115 PBR, toàn bộ `.glb`/`.fbx`, 20 commit, 201 file untracked, bảng test CLI vs Pending Studio, 8 hạn chế còn mở và hướng dẫn rebuild từ đầu). Đóng băng chỉnh sửa phía Gemini trên `TITAN_WORLD050` (`feature/world050`) để tránh xung đột với Claude.
+
+## Alpha 0.6.0 • Hollywood Environment & Dynamic Destruction (`TITAN_WORLD060`, nhánh `feature/gemini-world060`, nền `6fd6ddb`)
+1. **Kiểm kê & Tích hợp AssetLab060 lên 4 Bản Đồ (`G00–G03`):**
+   - Khởi tạo worktree độc lập `TITAN_WORLD060` (`feature/gemini-world060`), tuyệt đối không chạm các worktree/nhánh của Claude và Codex.
+   - Tích hợp trực tiếp tài sản 3D đa khối từ `TITAN_ASSETLAB060` (`a8a5b05`) vào 4 cảnh Blender đầy đủ: `art/world060/blender/{Shanghai,NewYork,HaLong,ContainerPort}_World060.blend` + tinh chỉnh hình ảnh Pass 2 (`tools/w060_polish_4maps.py`), xuất 28 góc render (`7` góc/map), 4 Contact Sheets và 6 tấm hero (`01_Shanghai_BeforeAfter.png`, `02_NewYork_BeforeAfter.png`, `03_HaLong_BeforeAfter.png`, `ContainerPort_BeforeAfter.png`, `04_StreetDetail.png`, `05_TrafficAndCrowd.png`) [BLENDER RENDER].
+2. **7 Module Luau World060 Độc Lập (`G04–G21`):**
+   - `src/client/LocalizedDestruction060.luau`: Phá hủy theo ô mặt dựng `0..6`, lịch sử tích lũy, đồ thị chịu lực hướng sự kiện, cảnh báo sập `1.35s`, chặn cascade (`MAX_CASCADE_DEPTH=2`), `0` ghost colliders, bể marker cố định `0` runtime `Instance.new`.
+   - `src/client/StreetProps060.luau`: Phản ứng riêng cho 7 loại vật thể đường phố (`StreetLamp`, `TrafficLight`, `StreetSign`, `BarrierFence`, `Tree`, `FireHydrant` phun `12s`, `Transformer` sập điện khu vực).
+   - `src/client/VehicleCrush060.luau`: Biến dạng xe 5 trạng thái (`0..4`), cháy chọn lọc, 6 chế độ va chạm, tự vòng tránh đống đổ nát.
+   - `src/client/SurfaceDamage060.luau`: Dấu chân / nứt chạy / hố đáp / rãnh trượt trên 8 chất liệu mặt đường (bể cố định).
+   - `src/client/CivilianDirector060.luau`: Sơ tán dân cư, hầm trú ẩn, trường nguy hiểm, cứu hộ (`Lite 32 / Balanced 90 / Cinema 180`, `rubblePenetrations=0`, tập trung sơ tán an toàn).
+   - `src/client/HollywoodVFX060.luau`: VFX 8 nhóm × 6 pha, gió môi trường, lưới điện khu vực tắt dần + đèn đỏ dự phòng, 11 preset thời tiết/đại dương (mưa dập lửa, sóng ven biển), 18 nhóm âm thanh không gian có độ trễ tốc độ âm thanh.
+   - `src/client/WorldCombatAdapter060.luau`: Hợp đồng 19 sự kiện & 14 trường trừu tượng (`reports/WORLD_COMBAT_CONTRACT060.md`), `MockEventEmitter`, spatial grid `40×40`, adaptive quality scaling và đồng bộ snapshot nén 2-client / Late-Join.
+3. **2 File Roblox XML QA & 16 Video Phá Hủy G24 (`G22`, `G24`):**
+   - Xuất `build/TitanSync_World060_QA.rbxlx` (`283.9 KB` XML, 180 Parts, 4 phân khu, 7 module) và `build/TitanSync_DestructionLab060.rbxlx` (`151.9 KB` XML, Studio-Only Interactive Debug UI + Live Telemetry).
+   - Xuất 16 video minh họa phá hủy & đô thị sống tại `renders/world060/videos/06_StreetLightCollision.mp4 .. 21_FullCityDestructionShowcase.mp4` [BLENDER RENDER].
+4. **Bằng chứng kiểm thử CLI ngoại tuyến (CHƯA chạy Roblox Studio Live / chưa đo FPS Studio):**
+   - `lune run tests/world060_destruction_t01_t30`: **30/30 PASS (0 FAIL)** (`reports/world060_t01_t30_results.json`), `T24: 20 damaged buildings = 3.191ms/step`, `T28: 30x rematch runtimeAllocDelta=0`, `T30: combatNewInstances=0, leaked=0`.
+   - `lune run tests/world050_destruction_stress`: **10/10 PASS (0 FAIL)** (`runtimeAlloc=0, leaked=0`).
+   - `..\kit\python.exe -X utf8 tools/build.py`: **EXIT 0** (`24 KLOC → 763 KB`, `76` nguồn nhúng, toàn bộ bộ test cốt lõi + `perf_leak` PASS).
+5. **Bàn giao đủ 11 báo cáo G26:** Xem tại `reports/{WORLD060_PROGRESS,ASSETLAB_INTEGRATION060,DESTRUCTION060,TRAFFIC060,CIVILIAN060,ENVIRONMENT_VFX060,WORLD_PERFORMANCE060,WORLD_COMBAT_CONTRACT060,GEMINI_TO_CLAUDE060,GEMINI_TO_CODEX060,NEXT_SESSION060}.md`.
+6. **Phần còn dở & bước tiếp theo:** Chờ Codex / Chủ dự án mở 2 file `.rbxlx` mới trong Roblox Studio để đo FPS thực tế trên Intel UHD Graphics, duyệt upload mesh `.glb` + PBR từ `TITAN_ASSETLAB060` lên Roblox Cloud, và nối sự kiện chiến đấu thật từ nhánh Claude theo `WORLD_COMBAT_CONTRACT060.md`.
