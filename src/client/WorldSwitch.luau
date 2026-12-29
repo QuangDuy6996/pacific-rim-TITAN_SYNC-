@@ -1,6 +1,7 @@
 --!strict
 -- Bộ điều phối 3 chiến trường chính (Thượng Hải • New York • Vịnh Hạ Long) + hỗ trợ chuyển chế độ ánh sáng/thời tiết/trạng thái thành phố.
 local Land = require(script.Parent.WorldTerrain) :: any
+local Life = require(script.Parent.CityLife) :: any
 local Meta = require(script.Parent.WorldMeta)
 local Shanghai = require(script.Parent.WorldShanghai)
 local NewYork = require(script.Parent.WorldNewYork)
@@ -58,6 +59,10 @@ function WorldSwitch.create(initialMap: Meta.MapId?, qaMode: boolean?)
         end
         currentId = id
         Land.clear()
+        if Life.active then
+            Life.active:Destroy()
+            Life.active = nil
+        end
         if id == "NewYork" then
             active = NewYork.build(workspace, qaMode)
             if active.setCityPhase then active.setCityPhase(NY_PHASES[nyIdx], false) end
@@ -70,6 +75,7 @@ function WorldSwitch.create(initialMap: Meta.MapId?, qaMode: boolean?)
             active = Shanghai.build(workspace, qaMode)
             if active.setLighting then active.setLighting(SHANGHAI_LIGHTS[shIdx], false) end
         end
+        Life.active = active and active.life
         if id ~= "NightHarbor" then syncPostFX(id, false) end
         bloom.Enabled, cc.Enabled = id ~= "NightHarbor", id ~= "NightHarbor" -- the harbour brings its own
     end

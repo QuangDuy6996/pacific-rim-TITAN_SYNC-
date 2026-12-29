@@ -4,6 +4,7 @@
 -- nhìn sang bờ Đông qua sông Hoàng Phố tới Lục Gia Chủy (Trái->Phải: Đông Phương Minh Châu, Kim Mậu, SWFC, Shanghai Tower).
 -- Hỗ trợ đủ 3 ánh sáng (overcast_day, sunset, night_rain), phân vùng nguồn điện blackout 6 khu vực & đăng ký công trình phá hủy.
 local Kit = require(script.Parent.WorldKit)
+local Dress = require(script.Parent.CityDress) :: any
 local Meta = require(script.Parent.WorldMeta)
 
 local V, F, A = Kit.V, Kit.F, Kit.A
@@ -44,17 +45,17 @@ function WorldShanghai.applyLighting(preset: LightPreset, blackout: boolean, lit
         L.Brightness = if blackout then 0.72 else 2.20
         L.EnvironmentDiffuseScale = 0.1 -- the night sky gives nothing; what is seen comes from the ambient and the lamps
         L.EnvironmentSpecularScale = 1
-        L.Ambient = rgb("8698b2")
-        L.OutdoorAmbient = rgb("92a8c6")
-        L.FogColor = rgb("334c69")
+        L.Ambient = rgb("949ba6")
+        L.OutdoorAmbient = rgb("a2abb8")
+        L.FogColor = rgb("3d4957")
         L.FogStart = 165
         L.FogEnd = if blackout then 460 elseif lite then 880 else 800
     end
     Kit.applyAtmosphereFX({
         density = if blackout then 0.44 elseif preset == "overcast_day" then 0.28 elseif preset == "sunset" then 0.30 else 0.34,
         offset = 0.18,
-        color = if preset == "sunset" then rgb("b58272") elseif preset == "overcast_day" then rgb("8ea1b5") else rgb("2b4363"),
-        decay = if preset == "sunset" then rgb("5c3d48") else rgb("142338"),
+        color = if preset == "sunset" then rgb("b58272") elseif preset == "overcast_day" then rgb("8ea1b5") else rgb("46525f"),
+        decay = if preset == "sunset" then rgb("5c3d48") else rgb("252b33"),
         glare = if preset == "sunset" then 0.35 else 0.12,
         haze = if preset == "night_rain" then 2.1 else 1.5,
         bloomIntensity = if preset == "night_rain" then 0.24 else 0.16,
@@ -109,18 +110,23 @@ function WorldShanghai.build(parent: Instance, qaMode: boolean?)
     -- -------------------------------------------------------------------------
     -- 1. MẶT SÔNG HOÀNG PHỐ & SÀN BẾN DOCK 07 (giữ biên chiến đấu [-138..138] x [-147..147])
     -- -------------------------------------------------------------------------
+    local real = Dress.ready()
+    local life: any = if real then Dress.shanghai(root, function(zone: string, p: Part): Part return regLight(zone :: PowerZone, p) end) else nil
+    if not real then
     local river = Kit.box(root, V(2400, 4, 2000), F(0, -4.2, -160), rgb("0d3147"), Enum.Material.SmoothPlastic)
     river.Reflectance = 0.34
     local mainDeck = Kit.box(root, V(302, 3, 316), F(0, -1.5, 0), deckCol, concrete)
     mainDeck.Reflectance = 0.14
+    end
     local hangarFloor = Kit.box(root, V(156, 3, 50), F(0, -1.3, 166), slate, concrete)
     hangarFloor.Reflectance = 0.12
 
+    if not real then
     for i = -6, 6 do
         box(i * 23, 0.02, 0, 0.18, 0.04, 312, dark)
         box(0, 0.02, i * 24, 298, 0.04, 0.16, dark)
     end
-
+    end
     -- -------------------------------------------------------------------------
     -- 2. HANGAR DOCK 07 PHÍA NAM (Z = 128..184) — Cửa trượt cơ khí, cửa công nhân 1.45u,
     --    thang xuống bến, cầu bảo trì & đệm chống va tàu dọc bờ kè!
@@ -175,6 +181,7 @@ function WorldShanghai.build(parent: Instance, qaMode: boolean?)
     bundModel.Name = "Shanghai_TheBund_West"
     bundModel.Parent = root
     -- Lối đi bộ ven sông có lan can đá & quảng trường lịch sử Bến Thượng Hải
+    if not real then
     Kit.box(bundModel, V(14, 1.4, 210), F(-158, 0.7, 10), rgb("6a6258"), concrete)
     Kit.box(bundModel, V(0.9, 1.6, 210), F(-151.5, 2.0, 10), pale, steel)
     -- Tòa nhà Hải Quan Thượng Hải (Customs House với tháp đồng hồ phát sáng vàng ấm đặc trưng Bến Thượng Hải!)
@@ -195,6 +202,7 @@ function WorldShanghai.build(parent: Instance, qaMode: boolean?)
         table.insert(hsbcParts, regLight("Residential", Kit.box(bundModel, V(0.5, 2.2, 42), F(-165.8, 4 + fl * 6.5, -12), warmWin, glow)))
     end
     table.insert(destructibles, { id = "SH_Bund_DomeHall", kind = "building", x = -182, y = 13, z = -12, sx = 32, sy = 36, sz = 52, parts = hsbcParts })
+    end
     -- Cầu vượt công nghiệp & đường dẫn sơ tán cao dọc mép Tây-Nam (Z=72..124, X=-156) + hàng cây xanh Bến Thượng Hải
     Kit.box(bundModel, V(12, 1.8, 92), F(-156, 12.5, 92), slate, concrete)
     for _, pz in ipairs({ 54, 86, 118 }) do
@@ -222,6 +230,7 @@ function WorldShanghai.build(parent: Instance, qaMode: boolean?)
     end
 
     -- A09 Hành lang đường xe sơ tán dọc Z=90 + Cổng thoát X=+96 + Đèn giao thông góc tuyến
+    if not real then
     for _, edgeZ in ipairs({ 83.6, 96.4 }) do
         regLight("EvacuationRoute", box(-3, 0.08, edgeZ, 202, 0.08, 0.9, amber, true))
         box(-3, 0.07, edgeZ + (if edgeZ < 90 then -1.1 else 1.1), 202, 0.06, 0.55, white)
@@ -229,6 +238,7 @@ function WorldShanghai.build(parent: Instance, qaMode: boolean?)
     for cx = -86, 82, 24 do
         regLight("EvacuationRoute", box(cx, 0.08, 88.6, 4.4, 0.08, 1.0, amber, true, A(0, -0.58, 0)))
         regLight("EvacuationRoute", box(cx, 0.08, 91.4, 4.4, 0.08, 1.0, amber, true, A(0, 0.58, 0)))
+    end
     end
     -- Đèn giao thông tuyến sơ tán (2 cột 2 đầu giao cắt X=±88, Z=79)
     for _, sx in ipairs({ -88, 88 }) do
@@ -257,7 +267,7 @@ function WorldShanghai.build(parent: Instance, qaMode: boolean?)
     local bridge: { Part } = {}
 
     for _, sign in ipairs({ -1, 1 }) do
-        for _, x in ipairs({ 70, 139 }) do
+        for _, x in ipairs(if real then {} else { 70, 139 }) do
             box(sign * x, 0.04, 0, 0.6, 0.08, 308, if x == 70 then pale else amber)
             for i = -6, 6 do
                 local strip = box(sign * (x + 1), 0.06, 24 * i, 1.5, 0.09, 8, if x == 70 then amber else cyan, true)
@@ -266,7 +276,7 @@ function WorldShanghai.build(parent: Instance, qaMode: boolean?)
                 end
             end
         end
-        for _, ez in ipairs({ -56, 56 }) do
+        for _, ez in ipairs(if real then {} else { -56, 56 }) do
             local emg = box(sign * 24, 0.09, ez, 2.2, 0.1, 12, amber, true)
             emg.Transparency = 0.85
             table.insert(emergencyLamps, emg)
@@ -294,7 +304,7 @@ function WorldShanghai.build(parent: Instance, qaMode: boolean?)
             regLight("Docks", box(sign * 154, 25.5, lz, 4.8, 0.7, 1.2, white, true))
         end
         -- Cụm container bến có thể phá hủy (mép ngoài X=±164, Z=-78..-32)
-        for ci = -2, 0 do
+        for ci = -2, if real then -3 else 0 do
             local cParts: { Part } = {}
             local cz = ci * 26 - 24
             local ccol = if (ci % 2 == 0) then rgb("b54c33") else rgb("126173")
@@ -312,9 +322,10 @@ function WorldShanghai.build(parent: Instance, qaMode: boolean?)
     local pudong = Instance.new("Model")
     pudong.Name = "Lujiazui_Skyline"
     pudong.Parent = root
-
-    Kit.box(pudong, V(1360, 10, 145), F(0, 1, -445), rgb("182738"))
     local waterReflections: { Part } = {}
+
+    if not real then
+    Kit.box(pudong, V(1360, 10, 145), F(0, 1, -445), rgb("182738"))
     for lx = -380, 380, 44 do
         local col = if (lx % 88 == 0) then cyan else warmWin
         regLight("FinancialDistrict", Kit.box(pudong, V(28, 1.5, 2.0), F(lx, 6.4, -375), col, glow))
@@ -330,7 +341,7 @@ function WorldShanghai.build(parent: Instance, qaMode: boolean?)
         local ref = Kit.box(pudong, V(rc[3], 0.14, rc[4]), F(rc[1], -2.05, rc[2]), rc[5], glow, nil, 0.58)
         table.insert(waterReflections, ref)
     end
-
+    end
     -- (A03) ORIENTAL PEARL TOWER — 3 chân chống nghiêng + 3 trụ đứng song song + 3 cầu hồng/tím + đài ngắm cảnh
     local opX, opZ = -136, -402
     for _, ang in ipairs({ 0, 2.094, 4.188 }) do
@@ -340,15 +351,16 @@ function WorldShanghai.build(parent: Instance, qaMode: boolean?)
         Kit.box(pudong, V(3.0, 128, 3.0), F(opX + math.cos(ang) * 5.2, 68, opZ + math.sin(ang) * 5.2), rgb("536c85"))
     end
     Kit.box(pudong, V(6.5, 136, 6.5), F(opX, 68, opZ), rgb("455c73"))
-    regLight("FinancialDistrict", Kit.box(pudong, V(31, 31, 31), F(opX, 54, opZ), pearlPink, glow, "Ball"))
+    regLight("FinancialDistrict", Kit.box(pudong, V(31, 31, 31), F(opX, 54, opZ), if real then rgb("6d4152") else pearlPink, if real then steel else glow, "Ball"))
     regLight("FinancialDistrict", Kit.box(pudong, V(35, 2.4, 35), F(opX, 54, opZ), white, glow, "Tube"))
-    regLight("FinancialDistrict", Kit.box(pudong, V(23, 23, 23), F(opX, 112, opZ), pearlPurp, glow, "Ball"))
+    regLight("FinancialDistrict", Kit.box(pudong, V(23, 23, 23), F(opX, 112, opZ), if real then rgb("6d4152") else pearlPurp, if real then steel else glow, "Ball"))
     regLight("FinancialDistrict", Kit.box(pudong, V(27, 2.0, 27), F(opX, 112, opZ), pearlPink, glow, "Tube"))
-    regLight("FinancialDistrict", Kit.box(pudong, V(11.5, 11.5, 11.5), F(opX, 144, opZ), pearlPink, glow, "Ball"))
+    regLight("FinancialDistrict", Kit.box(pudong, V(11.5, 11.5, 11.5), F(opX, 144, opZ), if real then rgb("6d4152") else pearlPink, if real then steel else glow, "Ball"))
     regLight("FinancialDistrict", Kit.box(pudong, V(2.4, 44, 2.4), F(opX, 170, opZ), white, glow))
     Kit.box(pudong, V(3.2, 3.2, 3.2), F(opX, 193, opZ), rgb("ff3d52"), glow, "Ball")
 
     -- (A06) JIN MAO TOWER — 8 tầng giật cấp bảo tháp chi tiết
+    if not real then
     local jmX, jmZ = -26, -430
     for tier = 0, 7 do
         local w = 34 - tier * 3.4
@@ -427,7 +439,7 @@ function WorldShanghai.build(parent: Instance, qaMode: boolean?)
         end
         Kit.addVariedWindows(pudong, bx, 6, bz, bw, bh - 10, bd, "Z", 1, idx * 17 + 5, warmWin, coolWin, zoneLights.FinancialDistrict)
     end
-
+    end
     -- -------------------------------------------------------------------------
     -- 5. THÀNH PHẦN GAMEPLAY TƯƠNG TÁC + MARKER CHO CLAUDE
     -- -------------------------------------------------------------------------
@@ -484,6 +496,7 @@ function WorldShanghai.build(parent: Instance, qaMode: boolean?)
 
     local function resetForRematch()
         last = -1
+        if life then life:reset() end
         for _, p in ipairs(pins) do p.Parent = root end
         for _, p in ipairs(floods) do p.Transparency = 1 end
         for _, p in ipairs(floodEdges) do p.Color = amber end
@@ -568,6 +581,7 @@ function WorldShanghai.build(parent: Instance, qaMode: boolean?)
         setZonePower = setZonePower,
         zoneLights = zoneLights,
         destructibles = destructibles,
+        life = life,
         doors = { left = doorL, right = doorR },
     }
 end

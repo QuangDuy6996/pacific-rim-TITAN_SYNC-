@@ -24,6 +24,7 @@ function WorldKit.paint(c: Color3): Color3
     return Color3.fromHSV(h, s * (0.55 + 0.35 * v), 0.3 + 0.7 * v)
 end
 -- Neon at full value burns out to a flat yellow or white; at six tenths it keeps its colour and still glows.
+WorldKit.raw = false -- true while something is built whose colours are already right for real light
 function WorldKit.lamp(c: Color3): Color3
     return Color3.new(c.R * 0.6, c.G * 0.6, c.B * 0.6)
 end
@@ -46,7 +47,7 @@ function WorldKit.box(
     p.TopSurface = Enum.SurfaceType.Smooth
     p.BottomSurface = Enum.SurfaceType.Smooth
     p.Material = material or steel
-    p.Color = if material == glow then WorldKit.lamp(color) else WorldKit.paint(color)
+    p.Color = if material == glow then WorldKit.lamp(color) elseif WorldKit.raw then color else WorldKit.paint(color)
     p.Size = size
     p.CFrame = cf
     if alpha then

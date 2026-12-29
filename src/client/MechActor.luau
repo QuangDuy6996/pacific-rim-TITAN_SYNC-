@@ -6,6 +6,7 @@ local Rep = game:GetService("ReplicatedStorage")
 local P = script.Parent
 local Titan = Rep:WaitForChild("Titan")
 local rig = require(P.Rig) :: any
+local City = require(P.CityLife) :: any
 local AnimMath, Acts, Parts = require(P.AnimMath) :: any, require(P.MechActs) :: any, require(Titan.MechParts) :: any
 local Body, Loco, Styles, Moves = require(P.MechBody) :: any, require(P.HeavyLocomotion) :: any, require(P.MechStyles) :: any, require(P.MechMoves) :: any
 local Gear, Damage, Wounds, Fx, Sound, Maint = require(P.MechGear) :: any, require(P.MechDamage) :: any, require(P.MechWounds) :: any, require(P.MechFx) :: any, require(P.MechSound) :: any, require(P.MechMaintenance) :: any
@@ -27,6 +28,15 @@ local function shared()
         fx, sound = Fx.new(workspace), Sound.new(workspace, 0.7)
     end
     return fx, sound
+end
+-- What broke in the city since the last frame, heard where it broke.
+function M.hear(list: { any })
+    if #list == 0 then return end
+    local _, s = shared()
+    for i, e in list do
+        if i <= 4 then s:play(e[1], e[2], e[3], e[4]) end
+    end
+    table.clear(list)
 end
 function M.sound(): any
     shared()
@@ -136,6 +146,7 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
                 gait.falls += 1
                 gait.fallX, gait.fallZ, gait.fallPower, gait.fallSide = e.at.X, e.at.Z, math.clamp(e.force, 0, 1.2), if e.side == -1 then -1 else 1
                 s:play("Step", e.at, e.force * (if foe then 0.7 else 0.8))
+                if City.active then City.active:tread(e.at.X, e.at.Z, 2.6 * size / SCALE) end
             end
         end
         f:events(loco.events, self, nil, true)

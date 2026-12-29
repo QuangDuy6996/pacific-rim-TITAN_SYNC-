@@ -4,6 +4,7 @@
 -- 4 phong cách kiến trúc, lối Subway/biển báo/bốt kỹ thuật, đủ 4 loại xe (taxi, xe buýt, cứu thương, cứu hỏa),
 -- 3 trạng thái thành phố (pre_alert / evacuation / post_battle) & qua đủ 6 kiểm tra không gian (quay 90°/180°, vung tay 24u, camera, đoàn xe, tầm nhìn Boss).
 local Kit = require(script.Parent.WorldKit)
+local Dress = require(script.Parent.CityDress) :: any
 local Meta = require(script.Parent.WorldMeta)
 
 local V, F, A = Kit.V, Kit.F, Kit.A
@@ -41,20 +42,20 @@ function WorldNewYork.applyLighting(blackout: boolean, lite: boolean, phase: Cit
         L.FogStart = 135
         L.FogEnd = if lite then 740 else 620
     else
-        L.ClockTime = 17.75
+        L.ClockTime = 17.35
         L.Brightness = if blackout then 0.85 else 2.35
         L.EnvironmentDiffuseScale = 0.62
         L.EnvironmentSpecularScale = 0.70
-        L.Ambient = rgb("746b75")
-        L.OutdoorAmbient = rgb("a68d7a")
-        L.FogColor = rgb("5c525e")
+        L.Ambient = rgb("8a8488")
+        L.OutdoorAmbient = rgb("b8a698")
+        L.FogColor = rgb("8a8080")
         L.FogStart = 180
         L.FogEnd = if blackout then 480 elseif lite then 920 else 840
     end
     Kit.applyAtmosphereFX({
         density = if p == "post_battle" then 0.42 elseif p == "pre_alert" then 0.28 else 0.34,
         offset = 0.18,
-        color = if p == "post_battle" then rgb("6b565c") elseif p == "pre_alert" then rgb("8490a6") else rgb("5e6f8c"),
+        color = if p == "post_battle" then rgb("6b565c") elseif p == "pre_alert" then rgb("8490a6") else rgb("9a8f8c"),
         decay = if p == "post_battle" then rgb("38292e") else rgb("27334a"),
         glare = if p == "evacuation" then 0.24 else 0.15,
         haze = if p == "post_battle" then 2.4 else 1.7,
@@ -98,6 +99,9 @@ function WorldNewYork.build(parent: Instance, qaMode: boolean?)
     -- -------------------------------------------------------------------------
     -- 1. SÔNG HUDSON (TÂY), EAST RIVER (ĐÔNG) & ĐẠI LỘ GIAO LỘ HỞ SƯỜN MANHATTAN
     -- -------------------------------------------------------------------------
+    local real = Dress.ready()
+    local life: any = if real then Dress.newYork(root) else nil
+    if not real then
     local rivers = Kit.box(root, V(2400, 4, 2000), F(0, -4.8, -100), rgb("12344a"), Enum.Material.SmoothPlastic)
     rivers.Reflectance = 0.28
     box(0, -1.5, 8, 304, 3, 336, asphalt, false, slate)
@@ -120,7 +124,7 @@ function WorldNewYork.build(parent: Instance, qaMode: boolean?)
         box(cx, 0.08, 88.6, 4.2, 0.06, 0.9, amber, true, nil, A(0, -0.58, 0))
         box(cx, 0.08, 91.4, 4.2, 0.06, 0.9, amber, true, nil, A(0, 0.58, 0))
     end
-
+    end
     -- -------------------------------------------------------------------------
     -- 2. B04 & B06 CÁC BLOCK CAO TẦNG ĐA PHONG CÁCH + LỐI SUBWAY, BIỂN BÁO, BỐT KỸ THUẬT
     -- -------------------------------------------------------------------------
@@ -196,6 +200,7 @@ function WorldNewYork.build(parent: Instance, qaMode: boolean?)
         table.insert(destructibles, { id = id, kind = "building", x = cx, y = h * 0.5, z = cz, sx = w, sy = h, sz = d, parts = bParts })
     end
 
+    if not real then
     buildManhattanBlock("NY_Block_SW", -106, 142, 56, 78, 42, brick, 1, true, true)
     buildManhattanBlock("NY_Block_SW2", -156, 146, 36, 98, 48, limestone, 1, false, false)
     buildManhattanBlock("NY_Block_SE", 106, 142, 56, 92, 42, limestone, -1, true, false)
@@ -205,11 +210,12 @@ function WorldNewYork.build(parent: Instance, qaMode: boolean?)
     buildManhattanBlock("NY_Block_W3", -174, 18, 42, 86, 52, brick, 1, true, false)
     buildManhattanBlock("NY_Block_E3", 174, 18, 44, 134, 52, rgb("32465c"), -1, false, false)
     buildManhattanBlock("NY_Block_E4", 162, -78, 46, 106, 54, limestone, -1, true, false)
-
+    end
     -- -------------------------------------------------------------------------
     -- 3. B07 ĐẦY ĐỦ 4 LOẠI PHƯƠNG TIỆN (TAXI VÀNG, XE BUÝT, CỨU THƯƠNG, CỨU HỎA) + ĐÈN GIAO THÔNG
     -- -------------------------------------------------------------------------
     local emergLights: { Part } = {}
+    if not real then
     for _, s in ipairs({ -1, 1 }) do
         for _, gz in ipairs({ 49, 115 }) do
             box(s * 73, 4.4, gz, 0.7, 8.8, 0.7, darkSteel, false, steel)
@@ -238,7 +244,7 @@ function WorldNewYork.build(parent: Instance, qaMode: boolean?)
     box(60, 1.8, 104, 3.2, 3.2, 10.6, fireRed, false, steel)
     box(60, 3.7, 105.5, 1.6, 0.6, 8.2, white, false, steel)
     table.insert(emergLights, box(60, 3.6, 99.6, 2.0, 0.5, 0.6, red, true))
-
+    end
     -- B10 Dấu vết sau trận chiến (mặc định ẩn ở pre_alert/evacuation, hiện rõ ở post_battle!)
     local postBattleProps: { Part } = {}
     for _, dp in ipairs({ { -26, 0.6, 58, 6, 1.2, 4 }, { 34, 0.8, 66, 5, 1.6, 5 }, { -42, 0.5, 98, 7, 1.0, 4 }, { 18, 0.6, 40, 5, 1.2, 6 } }) do
@@ -257,6 +263,7 @@ function WorldNewYork.build(parent: Instance, qaMode: boolean?)
     landmarks.Name = "NYC_Landmarks"
     landmarks.Parent = root
 
+    if not real then
     Kit.box(landmarks, V(340, 6.2, 220), F(18, -2.6, -385), rgb("3a4048"), concrete)
     for kx = -130, 160, 32 do
         Kit.box(landmarks, V(16, 1.0, 1.4), F(kx, 1.2, -276), warmWin, glow)
@@ -294,7 +301,7 @@ function WorldNewYork.build(parent: Instance, qaMode: boolean?)
         Kit.box(landmarks, V(ft[3] * 0.72, ft[4] * 0.16, ft[5] * 0.72), F(ft[1], ft[4] * 1.08, ft[2]), darkSteel, steel)
         Kit.addVariedWindows(landmarks, ft[1], 8, ft[2], ft[3], ft[4] - 12, ft[5], "Z", 1, idx * 23 + 9, warmWin, glassBright)
     end
-
+    end
     -- Cầu Brooklyn bên bờ Đông (East River, X = +215..+390, Z = -75)
     local brZ = -75
     Kit.box(landmarks, V(220, 4.5, 22), F(300, 22, brZ), darkSteel, steel)
@@ -358,6 +365,7 @@ function WorldNewYork.build(parent: Instance, qaMode: boolean?)
 
     local function resetForRematch()
         last = -1
+        if life then life:reset() end
         for _, p in ipairs(pins) do p.Parent = root end
         for _, p in ipairs(floods) do p.Transparency = 1 end
         for _, p in ipairs(blackoutLamps) do p.Transparency = 0 end
@@ -406,6 +414,7 @@ function WorldNewYork.build(parent: Instance, qaMode: boolean?)
         reset = resetForRematch,
         setCityPhase = setCityPhase,
         destructibles = destructibles,
+        life = life,
     }
 end
 

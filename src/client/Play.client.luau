@@ -17,6 +17,8 @@ local CameraRig = require(script.Parent.CameraRig)
 local HangarLive, HangarPanel = require(script.Parent.HangarLive) :: any, require(script.Parent.HangarPanel) :: any
 local V, F, A = Vector3.new, CFrame.new, CFrame.Angles
 local port = W.build()
+local City = require(script.Parent.CityLife) :: any
+local townHit, townBlow, crowd = 0, nil :: any, {} :: { any }
 -- Map keys F1 to F4 are for a test place alone: a value named WorldQA in the workspace, and only inside Studio.
 local function worldQA(): boolean
     return Run:IsStudio() and workspace:FindFirstChild("WorldQA") ~= nil
@@ -522,6 +524,7 @@ local function update(dt: number)
         refresh(rendered)
     end
     if s or drop.on then port(s, state.lite, if s then t else clock) end -- in the bay the battlefield rests
+    if drop.on and City.active then City.active:step(safeDt, crowd) end
     actors.step(safeDt)
     if add and (not s or not s.add) then
         disposeRig(add)
@@ -613,6 +616,31 @@ local function update(dt: number)
         end
     end
     local me = team[d.index]
+    local town = City.active
+    if town then -- the city gives way to what the server has already decided: where the bodies are and which blows have landed
+        town.less = state.lite or reduceFx
+        if (m.impact or 0) ~= townHit then
+            townHit = m.impact or 0
+            local dx, dz = beast.x - me.x, beast.z - me.z
+            local far = math.max(0.1, math.sqrt(dx * dx + dz * dz))
+            if townHit > 0 then town:hit(V(beast.x, 9, beast.z), V(dx / far, 0, dz / far), 0.9, 10) end
+        end
+        if e.state == "Wind" or e.state == "Dive" then
+            townBlow = { e.tx or e.x, e.tz or e.z, e.radius or 18 }
+        elseif townBlow then
+            if (e.stun or 0) <= t and e.hp > 0 then
+                town:hit(V(townBlow[1], 6, townBlow[2]), V(townBlow[1] - e.x, 0, townBlow[2] - e.z), 1.2, townBlow[3] * 0.7)
+            end
+            townBlow = nil
+        end
+        table.clear(crowd)
+        for i, b in team do
+            if s.mechs[i] then table.insert(crowd, { id = "m" .. i, x = b.x, z = b.z, r = 5 }) end
+        end
+        table.insert(crowd, { id = "foe" .. tostring(e.kind), x = beast.x, z = beast.z, r = 6 })
+        town:step(freeze, crowd)
+        actors.hear(town.heard)
+    end
     local impulse, subKey = effects(m, e, clock, state.lite, s, reduceFx, me, t)
     waterFx(s, m, clock, state.lite, reduceFx, me, t)
     if subKey and hud and hud.pushSubtitle then

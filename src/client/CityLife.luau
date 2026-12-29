@@ -1,0 +1,383 @@
+--!strict
+-- What happens to a city when machines fight in it. Decoration only: it follows the positions and the blows the server has confirmed and never sends or decides anything.
+-- Cars, lamps and containers give way under feet and blows; houses go through INTACT, DAMAGED, HEAVY_DAMAGE, PARTIAL_COLLAPSE, COLLAPSED; traffic flees.
+local V, F, A = Vector3.new, CFrame.new, CFrame.Angles
+local L: any = {}
+L.__index = L
+L.STATES = { "INTACT", "DAMAGED", "HEAVY_DAMAGE", "PARTIAL_COLLAPSE", "COLLAPSED" }
+local AT = { 1, 34, 64, 100 } -- damage at which the next state begins
+-- how a kind of wall takes a blow, and the colour of its dust
+L.WALLS = {
+    Glass = { soft = 1.25, dust = Color3.fromRGB(150, 160, 166), bits = Color3.fromRGB(120, 140, 150) },
+    Office = { soft = 1, dust = Color3.fromRGB(150, 146, 138), bits = Color3.fromRGB(120, 116, 110) },
+    Stone = { soft = 0.7, dust = Color3.fromRGB(172, 160, 138), bits = Color3.fromRGB(146, 134, 112) },
+    Brick = { soft = 0.95, dust = Color3.fromRGB(150, 112, 96), bits = Color3.fromRGB(112, 62, 48) },
+    Flats = { soft = 1, dust = Color3.fromRGB(158, 152, 142), bits = Color3.fromRGB(134, 128, 118) },
+} :: { [string]: any }
+
+local function part(parent: Instance, size: Vector3, color: Color3, material: Enum.Material): Part
+    local p = Instance.new("Part")
+    p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+    p.Size, p.Color, p.Material = size, color, material
+    p.CFrame = F(0, -120, 0)
+    p.Parent = parent
+    return p
+end
+local function dust(host: Instance): any
+    local e = Instance.new("ParticleEmitter")
+    e.Texture = "rbxasset://textures/particles/smoke_main.dds"
+    e.Enabled, e.Rate = false, 14
+    e.Lifetime = NumberRange.new(2.2, 4.4)
+    e.Speed = NumberRange.new(5, 15)
+    e.SpreadAngle = Vector2.new(80, 80)
+    e.Drag, e.Acceleration = 2.2, V(0, 1.4, 0)
+    e.Rotation, e.RotSpeed = NumberRange.new(0, 360), NumberRange.new(-14, 14)
+    e.LightEmission, e.LightInfluence = 0, 1
+    e.Size = NumberSequence.new(5, 17)
+    e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(0.5, 0.72), NumberSequenceKeypoint.new(1, 1) })
+    e.Parent = host
+    return e
+end
+
+-- city: { props = {…}, houses = { { id, kind, x, z, w, h, d, lower = {parts}, upper = {parts} } }, lanes = { { x0, z0, x1, z1, speed } }, cars = { prop } }
+function L.new(parent: Instance, city: any): any
+    local folder = Instance.new("Folder")
+    folder.Name = "CityLife"
+    folder.Parent = parent
+    local self: any = setmetatable({ folder = folder, props = {}, houses = {}, lanes = city.lanes or {}, moving = {}, t = 0, clouds = {}, cloud = 0, bits = {}, bit = 0, less = false, heard = {}, last = {} }, L)
+    for _, p in city.props or {} do self:prop(p) end
+    for _, h in city.houses or {} do self:house(h) end
+    for i, c in city.moving or {} do
+        c.lane, c.along = (i - 1) % #self.lanes + 1, (i * 0.37) % 1
+        table.insert(self.moving, c)
+    end
+    for i = 1, 10 do
+        local p = part(folder, V(6, 1, 6), Color3.new(), Enum.Material.Concrete)
+        p.Transparency = 1
+        self.clouds[i] = { part = p, dust = dust(p) }
+    end
+    for i = 1, 42 do self.bits[i] = { part = part(folder, V(1, 1, 1), Color3.new(), Enum.Material.Concrete), live = false } end
+    return self
+end
+function L:prop(p: any)
+    p.state, p.v, p.spin, p.off = 0, V(), V(), CFrame.identity
+    p.sizes = {}
+    p.home, p.glows = p.cf, {}
+    for i, e in p.parts do
+        p.sizes[i] = e[1].Size
+        p.glows[i] = e[1].Material == Enum.Material.Neon
+    end
+    table.insert(self.props, p)
+end
+function L:house(h: any)
+    h.damage, h.state, h.since, h.lean, h.wounds, h.fall = 0, 0, -9, V(0, 0, 1), {}, 0
+    h.base = {}
+    for _, set in { h.lower, h.upper } do
+        for _, p in set do h.base[p] = p.CFrame end
+    end
+    self.houses[h.id] = h
+end
+function L:puff(at: Vector3, color: Color3, many: number, wide: number)
+    self.cloud = self.cloud % #self.clouds + 1
+    local c = self.clouds[self.cloud]
+    c.part.Size = V(wide, 1, wide)
+    c.part.CFrame = F(at)
+    c.dust.Color = ColorSequence.new(color)
+    c.dust:Emit(if self.less then math.ceil(many * 0.4) else many)
+end
+function L:throw(at: Vector3, way: Vector3, color: Color3, many: number, size: number)
+    for i = 1, if self.less then math.ceil(many / 2) else many do
+        self.bit = self.bit % #self.bits + 1
+        local b = self.bits[self.bit]
+        local r = math.random
+        b.part.Size = V(0.4 + r() * size, 0.3 + r() * size * 0.7, 0.4 + r() * size)
+        b.part.Color = color
+        b.at, b.v = at + V(r() - 0.5, r() - 0.5, r() - 0.5) * 3, way * (8 + r() * 14) + V((r() - 0.5) * 12, 4 + r() * 12, (r() - 0.5) * 12)
+        b.spin, b.turn, b.live, b.t = V(r() - 0.5, r() - 0.5, r() - 0.5) * 9, CFrame.identity, true, 0
+    end
+end
+
+-- power 0..2: what a blow of that strength does to everything within reach of a place on the ground
+function L:hit(at: Vector3, way: Vector3, power: number, wide: number)
+    local flat = V(way.X, 0, way.Z)
+    flat = if flat.Magnitude > 0.05 then flat.Unit else V(0, 0, 1)
+    for _, p in self.props do
+        if p.state < 2 then
+            local d = V(p.x - at.X, 0, p.z - at.Z)
+            local m = d.Magnitude
+            if m < wide + p.r then
+                local k = power * (1 - m / (wide + p.r) * 0.6)
+                local out = (if m > 0.3 then d.Unit else flat) * 0.6 + flat * 0.4
+                self:shove(p, out, k)
+            end
+        end
+    end
+    for _, h in self.houses do
+        if math.abs(at.X - h.x) < h.w / 2 + 3 and math.abs(at.Z - h.z) < h.d / 2 + 3 then self:strike(h, at, flat, 26 * power) end
+    end
+end
+function L:shove(p: any, way: Vector3, k: number)
+    if p.kind == "Lamp" then
+        if p.state == 0 then
+            p.state, p.t, p.way = 1, 0, way
+            for _, e in p.parts do
+                local light = e[1]:FindFirstChildWhichIsA("SpotLight")
+                if light then light.Enabled = false end
+                if e[1].Material == Enum.Material.Neon then e[1].Material = Enum.Material.Glass end
+            end
+        end
+        return
+    end
+    p.state, p.t = 1, 0
+    local lift = if p.kind == "Container" then 5 else 9
+    p.v = way * (10 + 16 * k) + V(0, lift * k + 2, 0)
+    p.spin = V(way.Z, 0, -way.X) * (2 + 4 * k) + V(0, (p.x * 7 % 3) - 1.5, 0)
+    p.pos = p.pos or V(p.x, 0, p.z)
+    p.turn = p.turn or p.cf.Rotation
+end
+-- A foot of a machine: a car under it is flat afterwards.
+function L:tread(x: number, z: number, r: number)
+    for _, p in self.props do
+        if p.state < 3 and p.kind ~= "Lamp" and (p.x - x) ^ 2 + (p.z - z) ^ 2 < (r + p.r * 0.6) ^ 2 then
+            local was = p.state
+            p.state = 3
+            local tall = if p.kind == "Container" then 0.5 else 0.3
+            for i, e in p.parts do
+                local s = p.sizes[i]
+                e[1].Size = V(s.X * 1.12, math.max(0.05, s.Y * tall), s.Z * 1.06)
+                e[1].CFrame = p.cf * F(e[2].Position * V(1.05, tall, 1.02)) * e[2].Rotation * A(0.05 * ((i % 3) - 1), 0, 0.06 * ((i % 2) - 0.5))
+                if e[1].Material == Enum.Material.Neon then e[1].Material = Enum.Material.Glass end
+            end
+            if was < 3 then
+                self:puff(V(p.x, 0.6, p.z), Color3.fromRGB(96, 96, 98), 5, 2)
+                self:throw(V(p.x, 0.8, p.z), V(0, 0.4, 0), Color3.fromRGB(70, 74, 78), 3, 0.35)
+                table.insert(self.heard, { "HitMetal", V(p.x, 0.5, p.z), 0.45 })
+            end
+        elseif p.kind == "Lamp" and p.state == 0 and (p.x - x) ^ 2 + (p.z - z) ^ 2 < (r + p.r) ^ 2 then
+            self:shove(p, (V(p.x - x, 0, p.z - z) + V(0.01, 0, 0)).Unit, 1)
+        end
+    end
+end
+
+-- A house is struck: a wound where it was hit, and the next state when enough has been taken.
+function L:strike(h: any, at: Vector3, way: Vector3, amount: number)
+    if h.state >= 4 or self.t - h.since < 0.35 then return end
+    h.since = self.t
+    local wall = L.WALLS[h.kind] or L.WALLS.Office
+    h.damage += amount * wall.soft
+    -- the point of the front that was hit
+    local dx, dz = at.X - h.x, at.Z - h.z
+    local px, pz = math.abs(dx) / (h.w / 2), math.abs(dz) / (h.d / 2)
+    local n = if px > pz then V(math.sign(dx), 0, 0) else V(0, 0, math.sign(dz))
+    if n.Magnitude < 0.5 then n = V(1, 0, 0) end
+    local y = math.clamp(at.Y, 4, h.h * 0.8)
+    local spot = V(h.x, y, h.z) + V(n.X * h.w / 2, 0, n.Z * h.d / 2) + (if n.X ~= 0 then V(0, 0, math.clamp(dz, -h.d / 2 + 4, h.d / 2 - 4)) else V(math.clamp(dx, -h.w / 2 + 4, h.w / 2 - 4), 0, 0))
+    self:puff(spot + n * 2, wall.dust, 12, 6)
+    self:throw(spot + n, n * 0.6 + V(0, 0.2, 0), wall.bits, 7, 1.3)
+    table.insert(self.heard, { "HitMetal", spot, 0.8, 0.55 })
+    if #h.wounds < 5 then self:wound(h, spot, n) end
+    local to = 0
+    for i, a in AT do
+        if h.damage >= a then to = i end
+    end
+    if to > h.state then
+        h.state = to
+        h.lean = way
+        if to >= 3 then
+            h.fall = 0
+            self:puff(V(h.x, h.h * 0.6, h.z), wall.dust, 26, math.min(h.w, 40))
+            table.insert(self.heard, { "Step", spot, 1.2, 0.5 })
+        end
+    end
+end
+-- Broken storeys: a dark hollow, floors that stick out of it, bent steel, embers inside.
+function L:wound(h: any, at: Vector3, n: Vector3)
+    local cf = CFrame.lookAt(at, at + n)
+    local set = if at.Y > h.split then h.upper else h.lower
+    local w, tall = 5 + math.random() * 3, 4.8 + math.random() * 2.4
+    local function add(size: Vector3, off: CFrame, col: Color3, m: Enum.Material)
+        local p = part(self.folder, size, col, m)
+        p.CFrame = cf * off
+        table.insert(set, p)
+        table.insert(h.wounds, p)
+        h.base[p] = p.CFrame
+    end
+    for k = 1, 4 do add(V(w * (0.5 + math.random() * 0.6), tall * (0.4 + math.random() * 0.4), 0.3), F((math.random() - 0.5) * w * 0.6, (math.random() - 0.5) * tall * 0.6, -0.06 - k * 0.02) * A(0, 0, math.random() * 0.9 - 0.45), Color3.fromRGB(17, 15, 14), Enum.Material.Slate) end
+    for k = -2, 2 do add(V(w * (0.45 + math.random() * 0.4), 0.18, 1.1 + math.random() * 1.3), F((math.random() - 0.5) * 2, k * 1.2, -0.5) * A(-0.12 - math.random() * 0.22, 0, (math.random() - 0.5) * 0.16), Color3.fromRGB(108, 104, 98), Enum.Material.Concrete) end
+    for _ = 1, 4 do add(V(0.1, 0.1, 2 + math.random() * 1.6), F((math.random() - 0.5) * w, (math.random() - 0.5) * tall, -1) * A(math.random() - 0.5, math.random() - 0.5, 0), Color3.fromRGB(86, 58, 40), Enum.Material.CorrodedMetal) end
+    for _ = 1, 2 do add(V(0.8 + math.random(), 0.16, 0.2), F((math.random() - 0.5) * w * 0.6, -tall * 0.25 - math.random(), -0.32), Color3.fromRGB(190, 74, 20), Enum.Material.Neon) end
+end
+
+local function rest(set: { any }, base: any, move: CFrame)
+    for _, p in set do
+        local b = base[p]
+        if b then p.CFrame = move * b end
+    end
+end
+function L:houseStep(h: any, dt: number)
+    if h.state < 3 or h.fall >= 1 and h.shown == h.state then return end
+    if h.shown ~= h.state then
+        h.shown, h.fall = h.state, 0
+        h.rubble = h.rubble or part(self.folder, V(h.w * 1.16, math.min(7, h.h * 0.08), h.d * 1.16), (L.WALLS[h.kind] or L.WALLS.Office).bits, Enum.Material.Slate)
+    end
+    h.fall = math.min(1, h.fall + dt / (if h.state == 3 then 3 else 3.8))
+    local k = h.fall ^ 2.1 -- it hangs, then it goes
+    local side = V(-h.lean.Z, 0, h.lean.X) * -1
+    if h.state == 3 then
+        -- the upper storeys break off, tip the way of the blow and go down through the front
+        local pivot = V(h.x, h.split, h.z) + h.lean * math.min(h.w, h.d) * 0.4
+        rest(h.upper, h.base, F(pivot + h.lean * k * 9 - V(0, k * (h.split + (h.h - h.split) * 0.72), 0)) * CFrame.fromAxisAngle(side, -k * 0.85) * F(-pivot))
+        h.rubble.CFrame = F(h.x + h.lean.X * h.w * 0.3, -h.rubble.Size.Y / 2 + k * h.rubble.Size.Y * 0.45, h.z + h.lean.Z * h.d * 0.3) * A(0.03, 0.05, -0.04)
+    else
+        local pivot = V(h.x, 0, h.z)
+        local move = F(pivot + h.lean * k * 3 - V(0, k * (h.split * 0.94), 0)) * CFrame.fromAxisAngle(side, -k * 0.16) * F(-pivot)
+        rest(h.lower, h.base, move)
+        if h.fall >= 1 or h.goneUpper then
+            h.goneUpper = true
+        else
+            rest(h.upper, h.base, F(0, -k * h.h, 0))
+        end
+        h.rubble.CFrame = F(h.x, -h.rubble.Size.Y / 2 + (0.45 + 0.4 * k) * h.rubble.Size.Y, h.z) * A(0.03, 0.05, -0.04)
+    end
+    if math.random() < dt * 7 then
+        local w = L.WALLS[h.kind] or L.WALLS.Office
+        self:puff(V(h.x + (math.random() - 0.5) * h.w, 2 + math.random() * h.split * (1 - k), h.z + (math.random() - 0.5) * h.d) + h.lean * 6, w.dust, 9, 14)
+        self:throw(V(h.x, h.split * (1 - k) + 2, h.z) + h.lean * h.w * 0.5, h.lean, w.bits, 3, 1.8)
+    end
+end
+
+-- bodies: { { id, x, z, r, feet = { {x, z, down} }? } } as they stand in the picture now
+function L:step(dt: number, bodies: { any })
+    self.t += dt
+    for _, b in bodies do
+        local was = self.last[b.id]
+        local vx, vz = 0, 0
+        if was and dt > 0 then vx, vz = (b.x - was.x) / dt, (b.z - was.z) / dt end
+        local speed = math.sqrt(vx * vx + vz * vz)
+        self.last[b.id] = { x = b.x, z = b.z }
+        if speed < 220 then
+            if b.feet then
+                for _, f in b.feet do
+                    if f[3] then self:tread(f[1], f[2], b.foot or 2.6) end
+                end
+            elseif speed > 1 then
+                self:tread(b.x, b.z, b.foot or 3)
+            end
+            if speed > 5 then
+                for _, h in self.houses do
+                    if h.state < 4 and math.abs(b.x - h.x) < h.w / 2 + b.r and math.abs(b.z - h.z) < h.d / 2 + b.r then
+                        self:strike(h, V(b.x, 10, b.z), V(vx, 0, vz).Unit, if speed > 26 then 44 else 13)
+                    end
+                end
+            end
+        end
+    end
+    for _, p in self.props do
+        if p.state == 1 then
+            if p.kind == "Lamp" then
+                p.t = math.min(1, p.t + dt * 1.3)
+                local axis = V(p.way.Z, 0, -p.way.X)
+                local a = p.t ^ 2.2 * 1.5
+                local root = p.cf.Position
+                for _, e in p.parts do e[1].CFrame = CFrame.fromAxisAngle(axis, a) * (p.cf * e[2] - root) + root end
+                if p.t >= 1 then p.state = 2 end
+            else
+                p.t += dt
+                p.v -= V(0, 32 * dt, 0)
+                p.pos += p.v * dt
+                p.turn = A(p.spin.X * dt, p.spin.Y * dt, p.spin.Z * dt) * p.turn
+                local floor = if p.kind == "Container" then 0.2 else 0.15
+                if p.pos.Y < floor then
+                    p.pos = V(p.pos.X, floor, p.pos.Z)
+                    p.v = V(p.v.X * 0.55, -p.v.Y * 0.28, p.v.Z * 0.55)
+                    p.spin *= 0.5
+                    if p.v.Magnitude < 2 or p.t > 4 then p.state, p.v = 2, V() end
+                end
+                p.cf, p.x, p.z = F(p.pos) * p.turn, p.pos.X, p.pos.Z
+                for _, e in p.parts do e[1].CFrame = p.cf * e[2] end
+            end
+        end
+    end
+    for _, h in self.houses do self:houseStep(h, dt) end
+    for _, b in self.bits do
+        if b.live then
+            b.t += dt
+            b.v -= V(0, 34 * dt, 0)
+            b.at += b.v * dt
+            b.turn = A(b.spin.X * dt, b.spin.Y * dt, b.spin.Z * dt) * b.turn
+            if b.at.Y < 0.2 then
+                b.at = V(b.at.X, 0.2, b.at.Z)
+                b.v = V(b.v.X * 0.4, -b.v.Y * 0.25, b.v.Z * 0.4)
+                b.spin *= 0.4
+            end
+            b.part.CFrame = F(b.at) * b.turn
+            if b.t > 9 then
+                b.live = false
+                b.part.CFrame = F(0, -120, 0)
+            end
+        end
+    end
+    -- traffic: everyone drives out of the city, and nobody drives through a machine
+    for _, c in self.moving do
+        local l = self.lanes[c.lane]
+        local dx, dz = l[3] - l[1], l[4] - l[2]
+        local long = math.sqrt(dx * dx + dz * dz)
+        local x, z = l[1] + dx * c.along, l[2] + dz * c.along
+        local slow = 1
+        for _, b in bodies do
+            local ahead = ((b.x - x) * dx + (b.z - z) * dz) / long
+            if ahead > -3 and ahead < 22 and (b.x - x) ^ 2 + (b.z - z) ^ 2 < 22 ^ 2 then slow = 0 end
+        end
+        c.pace = (c.pace or 1) + (slow - (c.pace or 1)) * math.min(1, dt * 2)
+        c.along += l[5] * c.pace * dt / long
+        if c.along > 1 then c.along -= 1 end
+        local cf = CFrame.lookAt(V(x, l[6] or 0, z), V(l[3], l[6] or 0, l[4]))
+        for _, e in c.parts do e[1].CFrame = cf * e[2] end
+    end
+end
+-- A new fight finds the city whole again.
+function L:reset()
+    table.clear(self.last)
+    for _, p in self.props do
+        if p.state > 0 then
+            p.state, p.pos, p.turn = 0, nil, nil
+            p.cf = p.home or p.cf
+            p.x, p.z = p.cf.X, p.cf.Z
+            for i, e in p.parts do
+                e[1].Size, e[1].CFrame = p.sizes[i], p.cf * e[2]
+                if p.glows and p.glows[i] then e[1].Material = Enum.Material.Neon end
+                local light = e[1]:FindFirstChildWhichIsA("SpotLight")
+                if light then light.Enabled = true end
+            end
+        end
+    end
+    for _, h in self.houses do
+        for _, p in h.wounds do
+            h.base[p] = nil
+            for _, set in { h.lower, h.upper } do
+                local i = table.find(set, p)
+                if i then table.remove(set, i) end
+            end
+            p:Destroy()
+        end
+        if h.rubble then
+            h.rubble:Destroy()
+            h.rubble = nil
+        end
+        table.clear(h.wounds)
+        h.damage, h.state, h.fall, h.shown, h.goneUpper, h.since = 0, 0, 0, nil, nil, -9
+        rest(h.lower, h.base, CFrame.identity)
+        rest(h.upper, h.base, CFrame.identity)
+    end
+    for _, b in self.bits do
+        b.live = false
+        b.part.CFrame = F(0, -120, 0)
+    end
+end
+function L:Destroy()
+    self.folder:Destroy()
+    table.clear(self.props)
+    table.clear(self.houses)
+    table.clear(self.moving)
+end
+return L
