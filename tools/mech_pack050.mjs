@@ -28,9 +28,16 @@ function half(src) {
     }
     return out;
 }
-function packed({ open, close, leaf }, name, file, cache) {
-    const keep = file + (SMALL.test(file) ? ".half" : "") + ".zst";
-    const src = SMALL.test(file) ? half(fs.readFileSync(file)) : fs.readFileSync(file);
+// halves: how often the side is halved. The engine's budget holds one large set beside the foe, so a model with many sheets gets smaller side maps.
+function halvesFor(file, sheets) {
+    if (!file.endsWith(".rgba")) return 0;
+    if (SMALL.test(file)) return sheets >= 4 ? 2 : 1;
+    return /_normal\.rgba$/.test(file) && sheets >= 3 ? 1 : 0;
+}
+function packed({ open, close, leaf }, name, file, cache, halves) {
+    const keep = file + (halves ? `.h${halves}` : "") + ".zst";
+    let src = fs.readFileSync(file);
+    for (let i = 0; i < halves; i++) src = half(src);
     let z;
     if (cache && fs.existsSync(keep) && fs.statSync(keep).mtimeMs > fs.statSync(file).mtimeMs) z = fs.readFileSync(keep);
     else { z = zlib.zstdCompressSync(src, { params: { [zlib.constants.ZSTD_c_compressionLevel]: 12 } }); fs.writeFileSync(keep, z); }
@@ -49,7 +56,12 @@ export function models(w, names) {
         w.open("Folder", m);
         w.leaf("StringValue", "Spec", `<string name="Value">${esc(JSON.stringify(spec))}</string>`);
         let mine = 0;
-        for (const f of fs.readdirSync(dir).filter((f) => /\.(rgba|bin)$/.test(f) && f !== "mesh.bin")) mine += packed(w, f.replace(/\.\w+$/, ""), path.join(dir, f), true);
+        const files = fs.readdirSync(dir).filter((f) => /\.(rgba|bin)$/.test(f) && f !== "mesh.bin"), sheets = files.filter((f) => /_color\.rgba$/.test(f)).length;
+        for (const f of files) {
+            const n = halvesFor(f, sheets), name = f.replace(/\.\w+$/, "");
+            mine += packed(w, name, path.join(dir, f), true, n);
+            if (f.endsWith(".rgba")) mine += packed(w, name + "_s", path.join(dir, f), true, SMALL.test(f) || n ? 2 : 1); // for the machines of the others
+        }
         w.close();
         bytes += mine;
         console.log(m, (mine / 1e6).toFixed(1), "MB packed, spec", JSON.stringify(spec).length);

@@ -71,8 +71,9 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
         local turn = M.queue
         local began = os.clock()
         local ok, body
+        local small = not foe and (level or 0) > 0 -- the machines of the others wear smaller pictures
         for try = level or 0, 2 do
-            ok, body = pcall(Body.build, data, size, try, function() return gone end, if foe and keyId == 3 then Color3.new(0.6, 0.47, 0.5) else nil)
+            ok, body = pcall(Body.build, data, size, try, function() return gone end, if foe and keyId == 3 then Color3.new(0.6, 0.47, 0.5) else nil, small)
             if ok or gone then break end
             warn(`TITAN model {name} level {try}: {body}`)
         end

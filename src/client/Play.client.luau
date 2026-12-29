@@ -442,7 +442,7 @@ local function view(pos: Vector3, focus: Vector3, fov: number, dt: number, fast:
 end
 local prev = 0
 local timeline = AnimMath.clockNew()
-local bayView = { home = false, focus = nil :: string?, rev = 0, skipped = "" }
+local bayView = { home = false, focus = nil :: string?, rev = 0, skipped = "", blind = 0, passed = -1 }
 local bay = HangarLive.new({ view = view, send = send })
 local bayPanel: any = nil
 -- the last seconds of a match; the report waits for them, and any key opens it at once
@@ -576,6 +576,15 @@ local function update(dt: number)
             bayView.rev, bayView.home, bayView.focus = d.bay.rev, false, nil
         end
         local less = state.lite or (hud ~= nil and hud.reduceFx ~= nil and hud.reduceFx())
+        if d.prep and not team[1].ready then -- no machine to show: nobody sits before a still picture until the film would be over
+            bayView.blind += dt
+            if bayView.blind > 3 and bayView.passed ~= d.prep.id then
+                bayView.passed = d.prep.id
+                send("Prep", 1)
+            end
+        else
+            bayView.blind = 0
+        end
         local shown
         if drop:wants(d, team[1], safeDt) then
             shown = drop:step(d, team[1], safeDt, { less = less })
