@@ -11,3 +11,7 @@ build/BossQA.rbxlx
 build/DropWarmQA.rbxlx
 backups/
 reports/world050_*.csv
+*.blend1
+*.blend2
+__pycache__/
+*.pyc
