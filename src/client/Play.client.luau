@@ -24,6 +24,12 @@ local function worldQA(): boolean
     return Run:IsStudio() and workspace:FindFirstChild("WorldQA") ~= nil
 end
 local effects = require(script.Parent.Effects)()
+do -- everything that splashes asks the same map
+    local Land = require(script.Parent.WorldTerrain) :: any
+    local function sea(): number? return Land.sea end
+    local bodies, crews = require(script.Parent.MechFx) :: any, require(script.Parent.DropAir) :: any
+    WaterFx.sea, bodies.sea, crews.sea = sea, sea, sea
+end
 local waterFx = WaterFx.new()
 local fightLight = require(script.Parent.MechLight).new(workspace) :: any
 local small = UIS.TouchEnabled and not UIS.MouseEnabled -- a phone or a tablet: lighter bodies when Lite is on

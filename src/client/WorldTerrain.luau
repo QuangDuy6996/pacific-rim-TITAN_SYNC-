@@ -15,7 +15,9 @@ end
 function T.ready(): boolean
     return terrain() ~= nil and T.off ~= true
 end
+T.sea = nil -- how high the water stands where the machines fight; nil on dry land
 function T.clear()
+    T.sea = nil
     local t = terrain()
     if t then t:Clear() end
     T.turn = (T.turn or 0) + 1

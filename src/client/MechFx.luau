@@ -2,6 +2,7 @@
 -- Dust, spray, sparks and sound that belong to a body. Everything is taken from a fixed pool, so a long fight makes nothing new.
 local Fx = {}
 Fx.__index = Fx
+Fx.sea = nil :: (() -> number?)? -- tells how high the water stands on this map, nil on dry land
 local V, F, C3 = Vector3.new, CFrame.new, Color3.fromRGB
 local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
 local SPARK = "rbxasset://textures/particles/sparkles_main.dds"
@@ -46,23 +47,21 @@ function Fx.new(parent: Instance, less: boolean?): any
     return self
 end
 
-local function inside(p: Vector3, box: BasePart?): boolean
-    if not box then
-        return false
-    end
-    local d = box.CFrame:PointToObjectSpace(p)
-    return math.abs(d.X) < box.Size.X / 2 and math.abs(d.Z) < box.Size.Z / 2 and p.Y < box.Position.Y + box.Size.Y / 2
+-- The height of the water over this point, or nil when it is dry.
+local function wetAt(p: Vector3): number?
+    local sea = Fx.sea and Fx.sea()
+    return if sea and p.Y < sea then sea else nil
 end
 
--- Shows what happened and returns how hard the ground shook. water: a box of water, or nil.
-function Fx:events(list: { any }, actor: any, water: BasePart?, quiet: boolean?): number
+-- Shows what happened and returns how hard the ground shook.
+function Fx:events(list: { any }, actor: any, quiet: boolean?): number
     local shake = 0
     for _, e in list do
         if e.kind == "step" then
             self.at = self.at % #self.spots + 1
             local s = self.spots[self.at]
-            local wet = inside(e.at, water)
-            local y = if wet then (water :: BasePart).Position.Y + (water :: BasePart).Size.Y / 2 else e.at.Y
+            local wet = wetAt(e.at)
+            local y = wet or e.at.Y
             s.part.CFrame = F(e.at.X, y + 0.2, e.at.Z)
             local many = if self.less then 0.4 else 1
             if wet then
@@ -82,8 +81,8 @@ function Fx:events(list: { any }, actor: any, water: BasePart?, quiet: boolean?)
         elseif e.kind == "mark" and (e.name == "GroundSlam" or e.name == "KneePlant" or e.name == "HandPlant" or e.name == "KaijuFall") then
             local pose, k = actor.loco.pose, if e.side == "L" then "_L" else "_R"
             local cf = pose[(if e.name == "KneePlant" then "Shin" elseif e.move == "Stomp" then "Foot" else "Hand") .. k] or pose.Torso
-            local wet = inside(cf.Position * V(1, 0, 1), water)
-            local y = if wet then (water :: BasePart).Position.Y + (water :: BasePart).Size.Y / 2 else actor.loco.floor.x
+            local wet = wetAt(cf.Position * V(1, 0, 1))
+            local y = wet or actor.loco.floor.x
             self.at = self.at % #self.spots + 1
             local s = self.spots[self.at]
             s.part.CFrame = F(cf.X, y + 0.2, cf.Z)
@@ -112,7 +111,8 @@ end
 function Fx:wave(at: Vector3, far: number)
     self.ring = self.ring % #self.rings + 1
     local r = self.rings[self.ring]
-    r.t, r.long, r.far, r.at = 0, 0.7, far, at
+    local wet = wetAt(at)
+    r.t, r.long, r.far, r.at = 0, if wet then 1.5 else 0.7, far, if wet then V(at.X, wet + 0.06, at.Z) else at
 end
 -- A blow that the server confirmed. what: MechImpact.attacks. A cut throws its sparks along the blade, a blow back along its own way.
 function Fx:impact(e: any, what: any)

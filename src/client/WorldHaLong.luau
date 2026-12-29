@@ -151,6 +151,7 @@ function WorldHaLong.build(parent: Instance, qaMode: boolean?)
         Land.fill(V(0, -5, -20), V(2040, 10, 1400), Enum.Material.Water)
         Land.fill(V(0, -5.2, 0), V(300, 8, 320), Enum.Material.Sand) -- the bank the machines stand on
         Land.fill(V(0, 0.4, -20), V(2040, 3, 1400), Enum.Material.Water)
+        Land.sea = 1.9
     end
     local bayWater = Kit.box(root, V(2600, 4, 2400), F(0, if real then -40 else -2.0, -180), deepBayWater, Enum.Material.SmoothPlastic)
     bayWater.Reflectance = 0.30

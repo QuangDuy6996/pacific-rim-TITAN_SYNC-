@@ -4,6 +4,7 @@
 -- It is also used without Deployment: come(lift) lets the crews fly to a machine that cannot walk any more (Finale).
 local Air: any = {}
 Air.__index = Air
+Air.sea = nil :: (() -> number?)? -- as in MechFx
 local V, F, A, C3 = Vector3.new, CFrame.new, CFrame.Angles, Color3.fromRGB
 local FAR = V(0, -500, 0)
 local LONG = 30 -- studs from the hook to the winch
@@ -85,7 +86,7 @@ function Air:build()
     end
     self.wash, self.washJet = jet("rbxasset://textures/particles/smoke_main.dds", 3, 11, 2.4, 26, 88, 1, 0.72, C3(170, 172, 172))
     self.burst, self.burstJet = jet("rbxasset://textures/particles/smoke_main.dds", 4, 17, 3.2, 34, 80, -3, 0.45, C3(150, 146, 138))
-    self.spray, self.sprayJet = jet("rbxasset://textures/particles/smoke_main.dds", 2, 7, 1.7, 44, 30, -52, 0.35, C3(214, 230, 236))
+    self.spray, self.sprayJet = jet("rbxasset://textures/particles/smoke_main.dds", 1.6, 7, 1.7, 62, 26, -58, 0.52, C3(168, 192, 196))
     for i = 1, if self.less then 8 else 18 do -- pieces of the road
         local s = 0.5 + (i * 7 % 5) * 0.32
         self.bits[i] = { part = part(V(s * 1.6, s * 0.7, s * 1.2), C3(96 + i % 3 * 9, 95 + i % 3 * 8, 92 + i % 3 * 7), M.Concrete), at = FAR, vel = V(0, 0, 0), turn = 0, on = false }
@@ -120,7 +121,7 @@ function Air:HandleEvent(name: string, data: any)
             c.held, c.old = false, c.tip + V(0, -0.02, 0)
             self.crews[i].vel += V(0, 7, 0) -- lighter by a machine
         end
-    elseif name == "GroundContact" then
+    elseif name == (if Air.sea and Air.sea() then "WaterEntry" else "GroundContact") then
         self:land(data.at, data.strength or 1)
     elseif name == "Activation" then
         self.state, self.since = "leave", 0
@@ -130,10 +131,13 @@ function Air:HandleEvent(name: string, data: any)
 end
 function Air:land(at: Vector3, power: number)
     if not self.live then return end
+    local sea = Air.sea and Air.sea()
     self.burst.CFrame = F(at + V(0, 0.5, 0))
-    if self.context and self.context.wet then
-        self.spray.CFrame = F(at)
-        self.sprayJet:Emit(math.floor(90 * power))
+    if sea then -- a column of water first, a white skirt around it, and what falls back
+        self.spray.CFrame, self.burst.CFrame = F(at.X, sea, at.Z), F(at.X, sea + 0.4, at.Z)
+        self.burstJet.Color, self.burstJet.Acceleration = ColorSequence.new(C3(158, 184, 188)), V(0, -34, 0)
+        self.sprayJet:Emit(math.floor((if self.less then 60 else 160) * power))
+        self.burstJet:Emit(math.floor((if self.less then 8 else 16) * power))
     else
         self.burstJet:Emit(math.floor((if self.less then 26 else 60) * power))
         for i, b in self.bits do

@@ -151,7 +151,7 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
                 if City.active then City.active:tread(e.at.X, e.at.Z, 2.6 * size / SCALE) end
             end
         end
-        f:events(loco.events, self, nil, true)
+        f:events(loco.events, self, true)
         table.clear(loco.events)
         for i = 1, math.min(2, #loco.limbs) do
             local q = loco.limbs[i]

@@ -41,7 +41,7 @@ function D:step(d: any, actor: any, dt: number, o: any): any
         loco:place(x, D.Z, 0)
         self.clock, self.dark, self.pose = 0, 1, nil
         self.run = Deployment.new({
-            map = d.prep.map, quality = if o.less then "Lite" else "Cinema", reduceFx = o.less, waterY = 0, yaw = 0, mine = 1, fov = 61, env = Air.new(o.less),
+            map = d.prep.map, quality = if o.less then "Lite" else "Cinema", reduceFx = o.less, waterY = Air.sea and Air.sea() or 0, yaw = 0, mine = 1, fov = 61, env = Air.new(o.less),
             gameCamera = function() return self.ctx.camera(V(x, 0, D.Z)) end,
             robots = { { id = 1, model = actor.name, loco = loco, spot = V(x, 0, D.Z) } },
             on = function(event: string, e: any)

@@ -26,7 +26,7 @@ end
 -- shots: { seconds, fov, function(k 0..1, s) -> place, look } ; s: me, foe (Vector3 on the ground), f, r (forward, right), h (height of the machine), head, chest
 local SHOTS = {
     Victory = {
-        { 2.8, 46, function(k, s) return s.foe + s.f * (10 - 3 * k) + s.r * (21 - 3 * k) + V(0, 3.4 + k, 0), s.me:Lerp(s.foe, 0.3) + V(0, s.h * 0.44, 0) end },
+        { 2.8, 44, function(k, s) return s.me:Lerp(s.foe, 0.35) + s.r * (43 - 5 * k) - s.f * (9 - 5 * k) + V(0, 3.6 + k, 0), s.me:Lerp(s.foe, 0.42) + V(0, s.h * 0.42, 0) end },
         { 2.4, 38, function(k, s) return s.head + s.f * (13 - 2 * k) + s.r * (7 - 3 * k) - V(0, 3.5, 0), s.head - V(0, 0.8, 0) end },
         { 3.6, 54, function(k, s) return s.me + s.f * (6 + 9 * k) - s.r * (31 - 3 * k) + V(0, 3 + 4 * ease(k), 0), s.me + V(0, s.h * (0.62 + 0.2 * ease(k)), 0) end },
     },
@@ -166,7 +166,7 @@ function E:step(dt: number, actor: any, beast: any)
     local k = left / shot[1]
     if k > 1 then k = 1 + (1 - math.exp(-(k - 1) * 0.5)) * 0.5 end -- a slow drift behind the report
     local at, look = shot[3](k, s)
-    at = clear(V(at.X, math.max(1.4, at.Y), at.Z), me + V(0, 12, 0))
+    at = clear(V(at.X, math.max(if Air.sea and Air.sea() then Air.sea() + 1.5 else 1.4, at.Y), at.Z), me + V(0, 12, 0))
     self.ctx.cam(CFrame.lookAt(at, look), shot[2])
 
     -- the crews come for it in the last shot

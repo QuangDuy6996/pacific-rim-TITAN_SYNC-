@@ -741,7 +741,7 @@ local function make(callback: any, beginHold: any, keyStore: any?)
     local swap = button(report, 434, 436, 386, 54, T("btnSwap"), "Swap", 0, "secondary")
     local replayBtn = button(report, 28, 500, 386, 48, T("btnReplay"), "Replay", 0, "secondary")
     local homeBtn = button(report, 434, 500, 386, 48, T("btnHome"), "Home", 0, "ghost")
-    report.Name, homeBtn.Name = "Report", "HomeBtn"
+    report.Name, homeBtn.Name, again.Name = "Report", "HomeBtn", "AgainBtn"
 
     -- Toast thông báo ngắn (cuối màn hình, dưới HUD)
     local toast = label(canvas, 240, 666, 800, 38, "", 18, col.amber, "center")

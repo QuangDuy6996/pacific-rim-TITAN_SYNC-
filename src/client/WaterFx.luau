@@ -59,6 +59,7 @@ type DropSlot = {
     part: Part,
 }
 
+WaterFx.sea = nil :: (() -> number?)? -- as in MechFx
 function WaterFx.new()
     local folder = Instance.new("Folder")
     folder.Name = "WaterInteractionPool"
@@ -92,6 +93,8 @@ function WaterFx.new()
     local lastDown = false
 
     local function spawnRing(now: number, ox: number, oz: number, y: number, r0: number, r1: number, dur: number, color: Color3)
+        local sea = WaterFx.sea and WaterFx.sea()
+        if sea then y = math.max(y, sea + 0.12) end
         local slot = rings[ringCur]
         ringCur = ringCur % RING_COUNT + 1
         slot.active = true
