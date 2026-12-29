@@ -18,12 +18,20 @@ A.blows = {
 } :: { [string]: { [string]: string } }
 A.beam = { Gipsy = { Gun = true } } :: { [string]: { [string]: boolean } } -- its own barrel draws the beam
 
-function A.act(name: string, action: string, chain: number?): (string?, string?)
+-- lost: "ArmL" or "ArmR" when that arm is gone. The shoulder then does the punch, the other arm everything else.
+A.oneArm = { BladeFinisher = "Finisher", Missiles = "Missiles", ChestBarrage = "ChestBarrage" } :: { [string]: string }
+function A.act(name: string, action: string, chain: number?, lost: string?): (string?, string?)
     local rows = A.acts[name] and A.acts[name][action]
     if not rows then
         return nil, nil
     end
     local r = rows[math.clamp(chain or 1, 1, #rows)]
+    if lost and lost == "Arm" .. r[2] then
+        if action == "Left" or action == "Right" then
+            return if (chain or 1) >= 3 then "BodyCheck" else "Shoulder", r[2]
+        end
+        return A.oneArm[r[1]] or r[1], if r[2] == "L" then "R" else "L"
+    end
     return r[1], r[2]
 end
 function A.blow(name: string, attack: string): string?

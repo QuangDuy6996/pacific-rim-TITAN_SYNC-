@@ -53,6 +53,10 @@ local function giveBack(key: string)
         for _, x in e.thing.own do x:Destroy() end
     end
 end
+-- Where a joint rests. A twin (tools/mech_cut060.py) sits where its joint sits.
+local function home(spec: any, name: string): any
+    return spec.joints[name] or spec.joints[spec.twins[name][1]]
+end
 -- One piece of a model as the engine's own mesh. nil when nobody wants it any more.
 local function knit(spec: any, row: any, raw: buffer, scale: number, stop: () -> boolean): any
     local at = row.at
@@ -83,7 +87,7 @@ local function knit(spec: any, row: any, raw: buffer, scale: number, stop: () ->
                 local j = buffer.readu8(raw, index + (i - 1) * 4 + k)
                 if not ids[j] then
                     local name = spec.order[j + 1]
-                    local r = spec.joints[name]
+                    local r = home(spec, name)
                     ids[j] = mesh:AddBone({ Name = name, Virtual = false, CFrame = F(V(r[1], r[2], r[3]) * scale - middle) })
                     table.insert(names, name)
                 end
@@ -150,15 +154,20 @@ local function assemble(self: any, data: Instance, scale: number, level: number,
         local glow = spec.glow[look]
         if glow then
             part.Material, part.Color = Enum.Material.Neon, Color3.new(glow[1], glow[2], glow[3])
-            table.insert(self.lamps, { part = part, color = part.Color, look = look })
+            if look ~= "Wound" then table.insert(self.lamps, { part = part, color = part.Color, look = look }) end
+        end
+        if look == "Flesh" or look == "Wound" or look == "Bone" then -- lies inside the closed body until something is torn off
+            if look == "Flesh" then part.Material, part.Color = Enum.Material.Slate, Color3.new(0.11, 0.2, 0.2) elseif look == "Bone" then part.Material, part.Color = Enum.Material.Sandstone, Color3.new(0.62, 0.64, 0.54) end
+            part.Transparency, part.CastShadow = 1, false
+            table.insert(self.raw, part)
         end
         local bones = {}
         for _, name in names do
-            local r = spec.joints[name]
+            local r = home(spec, name)
             local bone = Instance.new("Bone")
             bone.Name, bone.CFrame = name, F(V(r[1], r[2], r[3]) * scale - middle)
             bone.Parent = part
-            table.insert(bones, { bone, name, bone.CFrame:Inverse() })
+            table.insert(bones, { bone, name, bone.CFrame:Inverse(), if spec.twins and spec.twins[name] then spec.twins[name][1] else name })
         end
         part.Parent = self.model
         local entry = { part = part, bones = bones, middle = middle }
@@ -229,7 +238,7 @@ local function assemble(self: any, data: Instance, scale: number, level: number,
         p.Parent = self.model
         local bones = {}
         for _, b in from.bones do
-            table.insert(bones, { p:FindFirstChild(b[2]), b[2], b[3] })
+            table.insert(bones, { p:FindFirstChild(b[2]), b[2], b[3], b[4] })
         end
         table.insert(self.parts, { part = p, bones = bones, middle = from.middle })
         self.lit[kind] = self.lit[kind] or {}
@@ -247,7 +256,7 @@ end
 -- small: the smaller pictures, for the machines of the others.
 function Body.build(data: Instance, scale: number, level: number, stop: () -> boolean, paint: Color3?, small: boolean?): any
     local spec = Body.spec(data)
-    local self: any = setmetatable({ spec = spec, scale = scale, parts = {}, loose = {}, made = {}, skins = {}, lit = {}, lamps = {}, model = Instance.new("Model"), triangles = 0, bones = 0, level = level }, Body)
+    local self: any = setmetatable({ spec = spec, scale = scale, parts = {}, loose = {}, made = {}, skins = {}, lit = {}, lamps = {}, raw = {}, model = Instance.new("Model"), triangles = 0, bones = 0, level = level }, Body)
     local ok, done = pcall(assemble, self, data, scale, level, stop, paint, small)
     if not ok then -- whatever was lent goes back, or the next try has even less room
         self:Destroy()
@@ -263,7 +272,7 @@ function Body:show(pose: any, at: Vector3)
         e.part.CFrame = home
         local back = home:Inverse()
         for _, b in e.bones do
-            local cf = pose[b[2]]
+            local cf = pose[b[2]] or pose[b[4]]
             if cf then
                 b[1].Transform = b[3] * (back * cf)
             end
@@ -277,6 +286,12 @@ function Body:inside(on: boolean)
         for _, e in self.parts do
             e.part.LocalTransparencyModifier = if on then 1 else 0
         end
+    end
+end
+function Body:wound(open: boolean)
+    if self.open ~= open then
+        self.open = open
+        for _, p in self.raw do p.Transparency = if open then 0 else 1 end
     end
 end
 function Body:weapon(out: number)

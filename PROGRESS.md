@@ -223,3 +223,19 @@ QA d153531 + Claude 123aa00. Sửa hướng vung tay và chân LOD, build PASS, 
 - **Studio:** `reports/STUDIO_QA050.md`, số đo ở `reports/PERFORMANCE050.md`.
 - **Còn dở:** hai client thật, điện thoại, âm thanh chưa nghe đánh giá, Hạ Long chưa giữ 60 FPS.
 - **Bước tiếp theo:** `reports/NEXT_SESSION050.md`.
+
+## Alpha 0.6.0 • Claude • Nhân vật, chiến đấu, điện ảnh (`TITAN_MASTER060`, nhánh `qa/claude-master060`, nền `51e3d01`)
+### P1 • Phản ứng trúng đòn (`421ce8d`, `0cdc701`)
+- 60 phản ứng theo hướng cho robot, 17 cho Kaiju. Đòn được chọn theo điểm chạm, hướng đẩy, lực và bộ phận do máy chủ gửi (`m.blow`, `e.blow`).
+- Mô phỏng: `mech060_react` 2646/2646 trên cả bốn robot, `kaiju060_react` 172/172 và 191/191.
+- Studio Play (Gipsy với Leatherback, LITE, HUD hiện 60 FPS): đã xem trúng đòn theo hướng, chống tay, ngã ba hướng, ngồi dậy.
+### P2 • Thăng bằng (`3dc0d7f`)
+- STABLE, UNSTABLE, STAGGER, KNEEL, FALLING, GROUNDED, RECOVERING tính trên máy chủ, có 5 giây miễn nhiễm sau khi đứng dậy.
+- Mô phỏng: `impact060` đạt, 16 bộ cân bằng đạt.
+### P3 • Hư hại và mất bộ phận
+- Robot mất tối đa một tay mỗi trận. Đòn bên mất tay thành cú húc vai, đỡ bằng một tay lọt nhiều sát thương hơn. Gối gãy thì quỳ 3,4 giây, vẫn đánh được, sau đó đi khập khiễng tới khi sửa. Chân robot KHÔNG đứt rời: đây là lựa chọn thiết kế, chưa làm phần cụt chân.
+- Kaiju đứt đuôi, đứt một chi trước. Mất đuôi thì không quật đuôi được nữa, mất chi trước thì chậm và đập yếu hơn.
+- Mặt cắt kín hai bên (`tools/mech_cut060.py`), chi đứt rơi, nảy, trượt rồi nằm lại; vết thương nằm đúng điểm chạm, dịch xanh giảm hoặc tắt bằng thuộc tính `Fluid` của người chơi.
+- Mô phỏng: `mech060_limbs` đạt trên sáu mẫu, `mech050_damage` 6942/6942, `tools/build.py` thoát mã 0.
+- Studio Play: đã xem Gipsy mất tay trái và tay phải, gãy gối, húc vai; Leatherback đứt chi trước; Otachi đứt đuôi và cánh tay. Các cảnh này được gọi bằng lệnh QA, chưa thấy trong một trận đánh tự nhiên.
+- Hạn chế: Studio hết bộ nhớ EditableMesh nên Otachi chạy LOD2 khi Leatherback còn được nạp. Cánh, sừng, vuốt chưa tách riêng.

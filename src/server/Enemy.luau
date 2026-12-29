@@ -24,6 +24,24 @@ return function(C: any)
         return s.mode == 9 or s.serial == 1
     end
 
+    -- What a move is done with. A limb that is gone cannot strike.
+    local NEEDS = { Tail = "Tail", Lash = "Tail" } :: { [string]: string }
+    local function gone(e: any, limb: string): boolean
+        return e.lost ~= nil and e.lost ~= "" and string.find(e.lost, limb, 1, true) ~= nil
+    end
+    E.gone = gone
+    -- The moves of its kind; a foe that lost its tail learns to use its jaws instead.
+    local function repertoire(e: any, f: any): { string }
+        if not f.spare or not gone(e, "Tail") then
+            return f.moves
+        end
+        local out = {}
+        for _, name in ipairs(f.moves :: { string }) do
+            if NEEDS[name] ~= "Tail" then table.insert(out, name) end
+        end
+        table.insert(out, f.spare)
+        return out
+    end
     function E.init(s: any, e: any)
         e.target = 0
         e.tired = table.create(#s.mechs, 0)
@@ -118,9 +136,9 @@ return function(C: any)
             return f.moves[1]
         end
         local names: { string }, weights: { number }, total = {}, {}, 0
-        for _, name in ipairs(f.moves :: { string }) do
+        for _, name in ipairs(repertoire(e, f)) do
             local spec = C.attacks[name]
-            local usable = (not spec.self or d <= spec.radius + 4) and (name ~= "Tail" or e.tail <= t)
+            local usable = (not spec.self or d <= spec.radius + 4) and (name ~= "Tail" or e.tail <= t) and not (NEEDS[name] and gone(e, NEEDS[name]))
             if usable then
                 local w = 1
                 if name == e.attack then
@@ -132,7 +150,7 @@ return function(C: any)
             end
         end
         if total <= 0 then
-            return names[1] or f.moves[1]
+            return names[1] or repertoire(e, f)[1]
         end
         local pick = rng(s) * total
         for i, name in ipairs(names) do
@@ -194,7 +212,7 @@ return function(C: any)
         local d = dist(e, a)
         local x, z = unit(a.x - e.x, a.z - e.z)
         e.yaw = math.atan2(x, -z)
-        local speed = f.speed * (if e.limp > t then 0.52 else 1)
+        local speed = f.speed * (if e.limp > t then 0.52 else 1) * (if gone(e, "Arm") then C.tune.body.stump else 1)
         local function walk(dx: number, dz: number, mult: number)
             -- A wall turns the blocked part of the step into a slide; only a corner flips sides.
             local bx = math.abs(e.x) >= 137 and e.x * dx > 0

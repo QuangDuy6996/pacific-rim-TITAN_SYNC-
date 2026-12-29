@@ -217,3 +217,94 @@ do -- the same seed gives the same line of blows
     assert(lines() == lines())
     print("PASS replays")
 end
+do -- limbs of a machine: only a heavy blow nobody guarded, only from a hull that is nearly spent, one arm a match
+    local function beaten(part: string, hull: number, guard: boolean, times: number): (any, any)
+        local s, m, e = match()
+        e.x, e.z, e.attack = m.x + math.sin(m.yaw) * 20, m.z - math.cos(m.yaw) * 20, "Rush"
+        B.where = function() return part end
+        m.cover = true
+        for _ = 1, times do
+            m.hp = m.max * hull
+            m.sway, m.stand, m.steady = 0, "STABLE", 0
+            m.guard, m.parry = if guard then s.t + 1 else 0, 0
+            B.hurt(s, m, 40, true)
+            if m.lost ~= "" or m.knee ~= "" then break end
+        end
+        B.where = nil
+        return s, m
+    end
+    local s, m = beaten("LeftForearm", 0.4, false, 6)
+    assert(m.lost == "ArmL" and m.lostAt == s.t, "a spent arm comes off")
+    assert(string.find(s.notice, "TAY TRÁI"), "and the pilots are told")
+    for _ = 1, 12 do
+        B.where = function() return "RightArm" end
+        m.hp, m.sway, m.stand = m.max * 0.3, 0, "STABLE"
+        B.hurt(s, m, 40, true)
+    end
+    B.where = nil
+    assert(m.lost == "ArmL", "never both")
+    assert(select(2, beaten("LeftForearm", 0.9, false, 8)).lost == "", "not from a sound hull")
+    assert(select(2, beaten("LeftForearm", 0.3, true, 30)).lost == "", "not from behind a guard")
+    assert(select(2, beaten("Chest", 0.3, false, 12)).lost == "", "the chest is no limb")
+    local _, k = beaten("RightKnee", 0.5, false, 6)
+    assert(k.knee == "R" and k.leg <= 20 and k.stand == "KNEEL", "a broken knee takes it down on that knee")
+    -- what a lost arm means, blow by blow
+    local function blow(key: string, lost: string): number
+        local a, p, foe = match()
+        foe.x, foe.z, foe.ready, foe.evadeAt = p.x + math.sin(p.yaw) * 20, p.z - math.cos(p.yaw) * 20, 1e9, 1e9
+        foe.plates = { 0, 0, 0 }
+        p.lost = lost
+        B.act(a, 1, 1, "Solo", key, 1)
+        local was = foe.hp
+        run(a, 0.8)
+        return was - foe.hp
+    end
+    for key, arm in { Left = "ArmL", Right = "ArmR" } do
+        local whole, other, one = blow(key, ""), blow(key, if arm == "ArmL" then "ArmR" else "ArmL"), blow(key, arm)
+        assert(whole > 0 and whole == other, key .. ": the other arm does not matter")
+        assert(near(one / whole, T.ram, 0.04), key .. ": the shoulder does " .. one / whole)
+    end
+    assert(near(blow("Gun", "ArmR") / blow("Gun", ""), 0.8, 0.04), "the cannon of the other arm")
+    print("PASS a machine loses an arm or a knee, never two arms, never behind a guard; the shoulder strikes instead")
+    -- the field crew sets a knee, but brings no arm back
+    local r, q = match()
+    q.lost, q.knee, q.leg, q.hp = "ArmR", "L", 10, q.max * 0.4
+    assert(B.act(r, 1, 1, "Solo", "Repair", 1) == "Đã sửa")
+    assert(q.knee == "" and q.leg == 100 and q.lost == "ArmR")
+    print("PASS field repair: the knee holds again, the arm stays lost")
+end
+do -- limbs of a foe, and what it does without them
+    local function torn(kind: number, target: number): (any, any, number)
+        local s, m, e = match()
+        e.kind, e.max, e.hp = kind, C.foes[kind].hp, C.foes[kind].hp
+        m.target = target
+        local blows = 0
+        while e.lost == "" and blows < 200 and e.hp > 0 do
+            e.x, e.z, e.ready, e.evadeAt, e.stun, e.state = m.x + math.sin(m.yaw) * 20, m.z - math.cos(m.yaw) * 20, 1e9, 1e9, 0, "Chase"
+            m.heat, m.energy, s.core = 0, 100, 100
+            B.act(s, 1, 1, "Solo", if blows % 2 == 0 then "Left" else "Right", 1)
+            blows += 1
+            run(s, 1.1)
+        end
+        return s, e, blows
+    end
+    local s, e, n = torn(2, 3)
+    assert(e.lost == "Tail" and e.stun > s.t - 1.2 and s.cuts == 1, "the tail comes off")
+    assert(e.hp > 0.3 * e.max, "while it still fights: " .. e.hp / e.max)
+    local Enemy = require("../src/server/Enemy")(C)
+    local seen = {}
+    e.stun, e.opened = 0, 0
+    for i = 1, 300 do
+        local k = i / 301
+        local name = Enemy.choose(s, e, 20, function() k = (k * 7.13 + 0.317) % 1 return k end)
+        if name then seen[name], e.attack, e.repeats = true, name, 0 end
+    end
+    assert(not seen.Lash and not seen.Tail and seen.Gore and seen.Acid, "no tail blow without a tail, jaws instead")
+    local _, one, n1 = torn(1, 2)
+    assert(one.lost == "ArmL" or one.lost == "ArmR", "a foreleg: " .. one.lost)
+    local _, none = torn(1, 3)
+    assert(none.lost == "", "a foe without a tail loses none")
+    local _, chest = torn(1, 1)
+    assert(chest.lost == "", "nor by blows on the chest")
+    print(string.format("PASS foes: tail after %d blows, foreleg after %d, no blow with what is gone", n, n1))
+end

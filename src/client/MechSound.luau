@@ -19,6 +19,7 @@ S.kit = {
     MechFall = { { BOOM, 0.4, 1, 0 }, { CLANK, 0.34, 0.9, 0 }, { STEP, 0.28, 0.8, 0.04 }, { CLANK, 0.5, 0.5, 0.17 }, { CLANK, 0.66, 0.3, 0.33 } }, HeadDown = { { STEP, 0.36, 0.7, 0 }, { BOOM, 0.7, 0.4, 0 } }, FootPlant = { { STEP, 0.36, 0.45, 0 }, { BOOM, 0.5, 0.2, 0 } },
     Scrape = { { CLANK, 0.4, 0.35, 0 }, { WIND, 0.7, 0.4, 0, 0.45 } }, WallHit = { { BOOM, 0.5, 0.9, 0 }, { CLANK, 0.4, 0.7, 0.02 }, { STEP, 0.5, 0.5, 0.12 } }, WaterEntry = { { WATER, 0.45, 1, 0 }, { BOOM, 0.45, 0.6, 0 }, { WATER, 0.62, 0.6, 0.18 } }, WaterRise = { { WATER, 0.7, 0.5, 0 } },
     HitMetal = { { CLANK, 0.45, 0.9, 0 }, { BOOM, 0.8, 0.7, 0 }, { STEP, 0.4, 0.6, 0.05 } }, HitFlesh = { { STEP, 0.36, 0.9, 0 }, { BOOM, 0.55, 0.75, 0 } }, HitGuard = { { CLANK, 0.75, 0.9, 0 } }, Cut = { { CLANK, 1.6, 0.6, 0 }, { WIND, 2.5, 0.4, 0, 0.3 } },
+    TearMetal = { { BOOM, 0.7, 0.9, 0 }, { CLANK, 0.3, 0.9, 0.02 }, { CLANK, 1.4, 0.6, 0.09 }, { RISE, 0.8, 0.5, 0.12 }, { WIND, 3, 0.5, 0.15, 0.6 } }, TearFlesh = { { STEP, 0.26, 1, 0 }, { WATER, 0.5, 0.6, 0.03 }, { RISE, 0.22, 0.6, 0.05 }, { BOOM, 0.5, 0.6, 0.02 } },
     Step = { { STEP, 0.34, 0.5, 0 }, { BOOM, 0.42, 0.25, 0 }, { CLANK, 0.42, 0.16, 0.11 } }, StepWet = { { WATER, 0.6, 0.5, 0 }, { STEP, 0.34, 0.3, 0 } },
 } :: { [string]: { { any } } }
 

@@ -613,4 +613,58 @@ add("ProneGuard", { -- the face down, both forearms over the neck
     near = { { 0, 1.2, 0.8, 0, 1.5, 0.3 }, { 0.16, 2.7, 0.35, -0.5, 2.1, 0.5 }, { 0.95, 2.7, 0.35, -0.5, 2.1, 0.5 }, { 1.2, 1.2, 0.8, 0, 1.5, 0.3 } }, far = { { 0, 1.6, 0.75, 0, 0.9, 0.3 }, { 0.18, 2.6, 0.4, -0.5, 2.05, 0.5 }, { 0.95, 2.6, 0.4, -0.5, 2.05, 0.5 }, { 1.2, 1.6, 0.75, 0, 0.9, 0.3 } },
     marks = { { 0.03, "Servo" }, { 0.18, "Lock" } },
 })
+-- ---- a broken knee: down on the right one until the joint is locked; it goes on fighting there ------------------------------------------------
+local LEG = { 0, -0.46, 0.5, 0, -0.95, 0 }
+local function knee(name: string, m: any)
+    m.stance, m.kneel, m.stay, m.ease = 1.15, 1e9, true, m.ease or 0.14
+    m.legN = m.legN or { LEG }
+    m.heelN = m.heelN or { { 0, 0.95 } }
+    m.hip = m.hip or { { 0, 0.06, 0.07, 0.5, -0.02 } }
+    m.tilt = m.tilt or { { 0, -0.16, 0 } }
+    add(name, m)
+end
+local REST, KNEE = { 0.2, 0.16, 0, 0.3, FIST }, { 0.8, 0.1, -0.3, 1.2, FIST } -- the right fist beside the knee on the ground, the left arm over the other one
+local function at(t: number, a: { number }, snap: number?): any
+    return { t, a[1], a[2], a[3], a[4], a[5], snap = snap }
+end
+local FOLD = { 0.16, -0.5, -0.06 }
+knee("KneeBroken", { -- the joint is shot out sideways: the hips fall over that leg, the fist catches the rest
+    long = 1.5, ease = 0.06,
+    legN = { { 0, 0, 0, 0, 0, 0 }, { 0.1, 0.02, 0.16, 0.02, 0.2, 0.6, snap = 1.6 }, { 0.3, -0.34, 0.42, 0, -0.8, 1 }, { 0.42, LEG[2], LEG[3], LEG[4], LEG[5], 0 }, { 1.5, LEG[2], LEG[3], LEG[4], LEG[5], 0 } },
+    heelN = { { 0, 0 }, { 0.2, 0.5 }, { 0.42, 0.95 }, { 1.5, 0.95 } },
+    hip = { { 0, 0, 0, 0, 0 }, { 0.1, 0.12, -0.04, 0.12, 0.08, snap = 1.6 }, { 0.42, 0.1, 0.05, 0.54, 0.03, snap = 1.7 }, { 0.6, 0.07, 0.06, 0.48, 0 }, { 0.9, 0.06, 0.07, 0.5, -0.02 }, { 1.5, 0.06, 0.07, 0.5, -0.02 } },
+    tilt = { { 0, 0, 0 }, { 0.14, 0.05, -0.16 }, { 0.44, -0.2, -0.08 }, { 0.9, -0.16, 0 }, { 1.5, -0.16, 0 } },
+    chest = { { 0, 0, 0, 0 }, { 0.12, -0.15, 0.12, 0.14 }, { 0.46, 0.2, -0.66, -0.1, snap = 1.5 }, { 0.8, FOLD[1], -0.44, FOLD[3] }, { 1.2, FOLD[1], FOLD[2], FOLD[3] }, { 1.5, FOLD[1], FOLD[2], FOLD[3] } },
+    head = { { 0, 0, 0 }, { 0.14, 0.2, 0.2 }, { 0.48, 0, -0.4 }, { 0.9, 0, 0.3 }, { 1.5, 0, 0.26 } },
+    near = { off(0), { 0.16, 0.6, 1.0, 0, 0.4, 0.2 }, { 0.5, 0.3, 0.3, 0, 0.12, 0.5 }, at(0.9, REST), at(1.5, REST) }, far = { off(0), { 0.2, 0.9, 0.9, 0, 0.5, 0.2 }, { 0.6, 0.9, 0.1, -0.3, 1.25, 0.9 }, at(1.0, KNEE), at(1.5, KNEE) },
+    marks = { { 0.03, "Strain" }, { 0.42, "KneePlant" }, { 0.55, "HandPlant" }, { 1.0, "PistonLoad" } },
+})
+knee("KneelSwingNear", { -- the right arm strikes from the knee: the chest carries it, the hips stay
+    contact = 0.4, long = 1.2,
+    chest = { { 0, FOLD[1], FOLD[2], FOLD[3] }, { 0.22, -0.5, -0.12, 0.06 }, { 0.4, 0.6, -0.34, -0.08, snap = 1.7 }, { 0.62, 0.55, -0.36, -0.08 }, { 1.2, FOLD[1], FOLD[2], FOLD[3] } },
+    hip = { { 0, 0.06, 0.07, 0.5, -0.02 }, { 0.22, 0.02, 0.0, 0.5, 0 }, { 0.42, 0.08, 0.16, 0.47, -0.02 }, { 1.2, 0.06, 0.07, 0.5, -0.02 } },
+    head = { { 0, 0, 0.26 }, { 0.4, 0, 0.3 }, { 1.2, 0, 0.26 } },
+    near = { at(0, REST), { 0.22, 0.2, 0.3, 0.2, 1.7, FIST }, { 0.4, 1.75, -0.06, -0.1, 0.1, FIST, snap = 1.7 }, { 0.62, 1.7, -0.1, -0.1, 0.18, FIST }, at(1.2, REST) }, far = { at(0, KNEE), { 0.4, 0.7, 0.2, -0.3, 1.6, FIST }, at(1.2, KNEE) },
+    marks = { { 0.03, "Servo" }, { 0.2, "PistonLoad" }, { 0.4, "PistonFire" } },
+})
+knee("KneelSwingFar", { -- the left arm, over the foot that still stands
+    contact = 0.4, long = 1.2,
+    chest = { { 0, FOLD[1], FOLD[2], FOLD[3] }, { 0.22, 0.5, -0.14, -0.06 }, { 0.4, -0.55, -0.3, 0.08, snap = 1.7 }, { 0.62, -0.5, -0.32, 0.08 }, { 1.2, FOLD[1], FOLD[2], FOLD[3] } },
+    hip = { { 0, 0.06, 0.07, 0.5, -0.02 }, { 0.22, 0.08, 0.02, 0.51, 0 }, { 0.42, 0.0, 0.16, 0.47, 0.02 }, { 1.2, 0.06, 0.07, 0.5, -0.02 } },
+    head = { { 0, 0, 0.26 }, { 0.4, 0, 0.3 }, { 1.2, 0, 0.26 } },
+    far = { at(0, KNEE), { 0.22, 0.2, 0.3, 0.2, 1.7, FIST }, { 0.4, 1.75, -0.06, -0.1, 0.1, FIST, snap = 1.7 }, { 0.62, 1.7, -0.1, -0.1, 0.18, FIST }, at(1.2, KNEE) }, near = { at(0, REST), { 0.4, 0.3, 0.4, 0, 0.5, FIST }, at(1.2, REST) },
+    marks = { { 0.03, "Servo" }, { 0.2, "PistonLoad" }, { 0.4, "PistonFire" } },
+})
+knee("KneeLockRise", { -- the joint is locked with a jerk; the good leg does all the lifting, the bad one is dragged under the body
+    long = 1.5,
+    legN = { { 0, LEG[2], LEG[3], LEG[4], LEG[5], 0 }, { 0.3, LEG[2], LEG[3], LEG[4], LEG[5], 0 }, { 0.6, -0.4, 0.3, 0.04, -0.6, 0.6 }, { 0.95, -0.16, 0.1, 0.06, -0.1, 0.5 }, { 1.15, 0, 0, 0, 0, 0 }, { 1.5, 0, 0, 0, 0, 0 } },
+    heelN = { { 0, 0.95 }, { 0.4, 0.8 }, { 1.0, 0 }, { 1.5, 0 } },
+    hip = { { 0, 0.06, 0.07, 0.5, -0.02 }, { 0.2, -0.08, 0.08, 0.52, 0 }, { 0.75, -0.2, 0.1, 0.24, 0.04 }, { 1.1, -0.14, 0.04, 0.08, 0.03 }, { 1.45, 0, 0, 0, 0 } },
+    tilt = { { 0, -0.16, 0 }, { 0.5, -0.22, 0.05 }, { 1.45, 0, 0 } },
+    chest = { { 0, FOLD[1], FOLD[2], FOLD[3] }, { 0.35, -0.1, -0.6, 0.08 }, { 0.8, -0.1, -0.3, 0.06 }, { 1.45, 0, 0, 0 } },
+    head = { { 0, 0, 0.26 }, { 0.4, 0, -0.1 }, { 1.0, 0, 0.2 }, { 1.45, 0, 0 } },
+    near = { at(0, REST), { 0.3, 0.3, 0.2, 0, 0.12, FIST }, { 0.8, 0.5, 0.5, 0, 0.7, 0.5 }, off(1.5) }, far = { at(0, KNEE), { 0.4, 0.75, 0.05, -0.3, 1.1, 0.8 }, { 0.9, 0.5, 0.2, -0.1, 0.9, 0.7 }, off(1.5) },
+    marks = { { 0.08, "PanelLock" }, { 0.3, "PistonLoad" }, { 1.1, "FootPlant" } },
+})
+R.moves.KneeLockRise.stay, R.moves.KneeLockRise.kneel = nil, 0.5
 return R

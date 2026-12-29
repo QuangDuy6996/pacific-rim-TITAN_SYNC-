@@ -533,6 +533,45 @@ local function trial()
     elseif string.find(order, "Low$") then -- "1 Low": the foe is ready for the finisher
         match.enemy.hp = match.enemy.max * 0.1
         return
+    elseif string.find(order, "Act$") then -- "Left Act": the first pilot presses that key
+        for _, u in pairs(users) do
+            if u.index == 1 then B.act(match, 1, u.id, "Solo", (string.match(order, "^%a+")), 1) break end
+        end
+        return
+    elseif string.find(order, "Lost$") then -- "ArmL Lost", "KneeR Lost": one more blow and it is gone; "Tail Cut" the same for the foe
+        local m, limb = match.mechs[1], string.match(order, "^%a+")
+        m.lost, m.knee, m.hp, m.cover = "", "", m.max * 0.4, true
+        m.worn[string.gsub(limb, "Knee", "Leg")] = 1
+        local where = B.where
+        B.where = function() return (if string.sub(limb, -1) == "L" then "Left" else "Right") .. (if string.sub(limb, 1, 3) == "Arm" then "Forearm" else "Knee") end
+        match.enemy.attack, match.enemy.ready = "Rush", match.t + 6
+        B.hurt(match, m, 20, true)
+        B.where = where
+        return
+    elseif string.find(order, "Cut$") then
+        local limb = string.match(order, "^%a+")
+        local m, e = match.mechs[1], match.enemy
+        m.target = if limb == "Tail" then 3 else 2
+        e.plates[m.target], e.worn = 0, if limb == "Tail" then { Tail = 1 } else { ArmL = 1, ArmR = 1 }
+        e.x, e.z = m.x + math.sin(m.yaw) * 20, m.z - math.cos(m.yaw) * 20
+        e.state, e.stun, e.ready = "Chase", 0, match.t + 6
+        return
+    elseif string.find(order, "Strike$") or string.find(order, "Ripe$") then
+        -- "Slam 90 2 Strike": the foe stands 90 degrees to the right of the first machine and lands that blow twice. "0 Ripe": it stands there and the next blow topples it.
+        local m, e = match.mechs[1], match.enemy
+        local kind, angle = string.match(order, "^(%a+) "), math.rad(tonumber(string.match(order, "%-?%d+")) or 0)
+        e.x, e.z = m.x + math.sin(m.yaw + angle) * 22, m.z - math.cos(m.yaw + angle) * 22
+        e.yaw = math.atan2(m.x - e.x, e.z - m.z)
+        e.state, e.stun, e.ready = "Chase", 0, match.t + 6
+        if not kind then
+            e.immune, e.poise = 0, e.poiseMax - 1
+            return
+        end
+        m.cover, m.hp, e.attack = true, math.max(m.hp, m.max * 0.7), kind
+        for _ = 1, tonumber(string.match(order, "(%d+) Strike$")) or 1 do
+            B.hurt(match, m, 20, true)
+        end
+        return
     elseif string.find(order, "Lose$") then -- "1 Lose": the pilot's machine is lost; "2 Lose": the mission is lost while the machine still stands
         if string.sub(order, 1, 1) == "1" then
             for _, m in match.mechs do m.hp = 0 end

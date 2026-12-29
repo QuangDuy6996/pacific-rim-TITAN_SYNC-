@@ -160,6 +160,7 @@ C.foes = {
     {
         name = "VENOMJAW",
         tail = true,
+        spare = "Gore", -- what it does when the tail is gone
         hp = 710,
         speed = 16,
         damage = 32,
@@ -174,6 +175,7 @@ C.foes = {
     {
         name = "LEVIATHAN",
         tail = true,
+        spare = "Gore",
         hp = 5000,
         speed = 14,
         damage = 56,
@@ -308,6 +310,21 @@ C.tune = {
         immune = 5,
         taken = 0.5, -- share of a blow that still counts on a body that lies or gets up
         kick = 0.6, -- punches from the ground
+        -- Limbs. worn counts the share of the whole hull that one limb has taken; only a heavy blow nobody guarded takes it off, and only from a hull that is nearly spent.
+        armWorn = 0.14,
+        armHull = 0.55,
+        kneeWorn = 0.13,
+        kneeHull = 0.6,
+        kneeTime = 3.4, -- on that knee before the lock lets it limp
+        ram = 0.65, -- the shoulder instead of a lost arm
+        oneArm = 0.6, -- hold and haul with the arm that is left
+        oneGuard = 1.5, -- what gets through a guard of one arm
+        -- The foe: share of its hull that must go into one bare limb. The boss carries more of it.
+        tailCut = 0.2,
+        limbCut = 0.25,
+        bossCut = 0.55,
+        cutStun = 1.7,
+        stump = 0.78, -- pace and weight of a foe on three limbs
         slide = 9,
     },
     -- Enemy behaviour. Reaction times are measured from the visible wind-up, never from input.

@@ -81,6 +81,19 @@ function C.tick(self: any, h: number, input: any)
             hw += 1
         end
     end
+    -- A foreleg that is gone carries nothing: that shoulder hangs, and each time its turn to carry comes the body falls into the gap.
+    local lost = self.missing
+    local trip = 0
+    if lost and next(lost) then
+        for _, q in ipairs(self.limbs) do
+            if q.front and lost[if q.side < 0 then "ArmL" else "ArmR"] then
+                trip = math.max(trip, 0.35 + (if self.walking then q.load * self.gait else 0))
+                if q.side < 0 then fl, fr = 0, 1 else fl, fr = 1, 0 end
+            end
+        end
+    end
+    self.trip = self.trip or { x = 0, v = 0 }
+    spring(self.trip, trip, 2.1, 0.5, h)
     local slope = math.atan2(front / fw - hind / hw, math.max(1, math.abs(fz)))
     spring(self.nose, slope, 1.5, 0.9, h)
     spring(self.haunch, (fr - fl) * s.shoulderRoll, 1.7, 0.62, h) -- the shoulder over the carrying arm stays up, the other one drops
@@ -112,7 +125,8 @@ function C.solve(self: any): any
     local wide = clamp(smooth(self.fly) + ch.wing[1], 0, 1)
 
     local bob = if self.walking then -math.cos(TAU * 2 * (self.phase - 0.06)) * s.bob * leg * gait else 0
-    local drop = s.crouch * leg + hip[3] * leg + 0.1 * leg * guard - self.thud.x - bob - breath * 0.006 * leg
+    local trip = if self.trip then self.trip.x else 0
+    local drop = 0.07 * trip * leg * (1 - down) + s.crouch * leg + hip[3] * leg + 0.1 * leg * guard - self.thud.x - bob - breath * 0.006 * leg
     -- a crouch before the leap, a heave of the body against every beat of the wings
     local up = self.high.x - flap * 0.05 * leg * air
     drop += math.sin(math.pi * smooth(self.fly)) * 0.22 * leg * (1 - air)
@@ -120,7 +134,7 @@ function C.solve(self: any): any
     local lean = self.pitch.x * 0.6 + self.hitP.x * 0.3 - air * 0.16
     local yaw = self.facing + self.swing * s.hipYaw + hip[1] * side
     local torsoYaw = self.facing + self.twist.x + self.counter.x + chest[1] * side + self.hitY.x
-    local rise = self.nose.x + chest[2] + (if self.walking then math.cos(TAU * 2 * (self.phase + s.pitchPhase)) * s.pitchWave * gait else 0) - guard * 0.06
+    local rise = self.nose.x + chest[2] + (if self.walking then math.cos(TAU * 2 * (self.phase + s.pitchPhase)) * s.pitchWave * gait else 0) - guard * 0.06 - trip * 0.11 * (1 - down)
 
     local function chain(from: string, name: string, turn: CFrame): CFrame
         local parent = pose[from]
@@ -137,6 +151,9 @@ function C.solve(self: any): any
             local p = if q.side == side then ch.pawN else ch.pawF
             if p[2] > 0.004 or math.abs(p[1]) + math.abs(p[3]) > 0.01 then
                 q.paw, q.lifted = p, true
+            end
+            if self.missing and self.missing[if q.side < 0 then "ArmL" else "ArmR"] then -- the stump is held close and jerks with the steps
+                q.paw, q.lifted = { 0.04, 0.4 + 0.1 * trip * math.sin(self.phase * TAU), 0.2, 0 }, true
             end
         end
     end

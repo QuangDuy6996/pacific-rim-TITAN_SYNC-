@@ -99,6 +99,9 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any)
             unblockable = false,
             blow = "",
             fell = -9,
+            lost = "", -- "Tail", "ArmL", "ArmR", several with a space between
+            lostAt = -9,
+            worn = {},
         }
         AI.init(s, s.enemy)
         X.init(s.enemy)
@@ -215,6 +218,7 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any)
             slow = false,
             stats = {},
             blows = 0,
+            cuts = 0,
             nextCrisis = 70,
             crisis = 0,
             bonus = 0,
@@ -478,7 +482,7 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any)
                 note(s, "PARRY  •  F kéo ngược hoặc E phá giáp")
                 return "parry"
             end
-            dmg *= if C.alt(m.kit, 3) then 0.4 else 0.18
+            dmg *= (if C.alt(m.kit, 3) then 0.4 else 0.18) * (if m.lost ~= "" then T.body.oneGuard else 1)
             e.blocks += 1
             if heavy then
                 answered(s, true)
@@ -530,6 +534,13 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any)
                 m.action = ""
             end
             m.blow, met_on = I.text(b), b.book
+            local gone = I.maim(m, b, t, n / m.max, blocked)
+            if gone then
+                m.lostAt = t
+                m.pending = false
+                m.action = ""
+                note(s, if I.lostName[gone] then "MẤT " .. I.lostName[gone] .. "  /  Vai húc thay cú đấm, tay còn lại vẫn đỡ" else "GỐI GÃY  /  Quỳ đánh trả • H để nẹp khớp")
+            end
         end
         local books: ((...any) -> ...any)? = (B :: any).struck
         if books then
@@ -610,6 +621,17 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any)
         b.class = if e.stun > s.t and (e.fell or 0) == s.t then "FALL" elseif broke or k == "Burst" or k == "Finish" or m.chain >= 3 or e.air > s.t then "HEAVY" elseif dealt >= 45 then "MEDIUM" else "LIGHT"
         b.stand = if e.stun > s.t then (if b.class == "FALL" then "FALLING" else "STAGGER") else "STABLE"
         e.blow = I.text(b)
+        if bare and not s.drill then
+            local gone = I.sever(e, m.target, left, dealt, C.foes[e.kind].tail == true, e.kind == 3)
+            if gone then
+                e.lostAt = s.t
+                s.cuts += 1
+                stun(e, s.t, T.body.cutStun, true) -- whatever it was about to do with that limb is over
+                if e.stun > s.t then e.fell = s.t end
+                R.sync(m, 12)
+                note(s, if gone == "Tail" then "ĐỨT ĐUÔI  /  Nó không còn quật đuôi được" else "ĐỨT CHI TRƯỚC  /  Nó chậm lại, đập yếu hơn")
+            end
+        end
         return b
     end
     -- Second cut of the twin blades. Raising the guard or leaving reach gives it up.
@@ -678,8 +700,10 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any)
         end
         local combo = 0
         local finisher = PUNCH[k] and m.chain >= 3
+        local arm = if k == "Left" or k == "Pin" then "ArmL" elseif k == "Right" or k == "Pull" or (k == "Gun" and not shot) then "ArmR" else ""
+        local maimed = arm ~= "" and m.lost == arm -- the other arm or the shoulder does it
         if k == "Pin" then
-            local length = (if m.frame == 6 then 2.25 else 1.5) * (if e.kind == 3 then FT.bossPin else 1)
+            local length = (if m.frame == 6 then 2.25 else 1.5) * (if e.kind == 3 then FT.bossPin else 1) * (if maimed then T.body.oneArm else 1)
             -- Pin & Execute needs a grapple that actually held, not one shrugged off by immunity.
             if stun(e, t, length) then
                 m.pinned = t + length
@@ -711,7 +735,7 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any)
         local blocking = s.convoy and s.convoy.state == "Threat" and toCart(s, e) <= CONVOY.radius
         if k == "Pull" then
             local x, z = unit(m.x - e.x, m.z - e.z)
-            local haul = math.clamp(d - 19, 0, 23)
+            local haul = math.clamp(d - 19, 0, 23) * (if maimed then T.body.oneArm else 1)
             shift(e, x * haul, z * haul)
         end
         local f = C.frames[m.frame]
@@ -730,7 +754,10 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any)
         elseif k == "Pull" and C.alt(m.kit, 2) then
             damage += 15
         end
-        local blades = arms and arms.blades and PUNCH[k]
+        if maimed and k ~= "Pin" then
+            damage *= if PUNCH[k] then T.body.ram elseif k == "Gun" then 0.8 else T.body.oneArm
+        end
+        local blades = arms and arms.blades and PUNCH[k] and not maimed
         if blades then
             damage *= arms.punch
         elseif shot then
@@ -881,6 +908,7 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any)
             b.leg = 100
             b.chest = 100
             b.arm = 100
+            I.mended(b)
             st.aid += 1
             return "Đã sửa"
         end
@@ -1157,10 +1185,11 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any)
             s.hazard = { x = e.tx, z = e.tz, expire = t + 5 }
         end
         local spec = C.attacks[e.attack]
+        local weight = if (e.attack == "Slam" or e.attack == "Crush" or e.attack == "Gore") and AI.gone(e, "Arm") then T.body.stump else 1
         local landed, held = false, false
         for _, m in ipairs(s.mechs :: { any }) do
             if (m.x - e.tx) ^ 2 + (m.z - e.tz) ^ 2 <= e.radius ^ 2 then
-                local dmg, blockable = f.damage * spec.power * T.foeDamage * C.tiers[s.tier].damage, not spec.unblockable
+                local dmg, blockable = f.damage * spec.power * weight * T.foeDamage * C.tiers[s.tier].damage, not spec.unblockable
                 if m.hp > 0 and m.lagLeft > 0 and m.dash <= t and not (blockable and m.guard > t) then
                     -- The answer may still be on the wire. Hold this one blow for the pilot's own delay.
                     m.late = { by = t + m.lagLeft, damage = dmg, blockable = blockable, serial = s.serial }

@@ -180,8 +180,25 @@ function G:hurt(list: { any })
         end
     end
 end
+-- A shoulder without its arm: cut lines whip out sparks and oil for a while, in fits.
+function G:torn(name: string, seconds: number)
+    self.open = { joint = if string.sub(name, -1) == "L" then "Shoulder_L" else "Shoulder_R", side = if string.sub(name, -1) == "L" then -1 else 1, t = seconds, next = 0 }
+end
 function G:step(dt: number)
     self.clock += dt
+    local w = self.open
+    if w and w.t > 0 then
+        w.t -= dt
+        w.next -= dt
+        local cf = self.loco.pose[w.joint] or self.loco.pose.Torso
+        if w.next <= 0 and cf then
+            w.next = 0.05 + 0.4 * math.random() * (1.4 - math.min(1, w.t / 5))
+            local at = cf.Position
+            local out = cf:VectorToWorldSpace(V(w.side, -0.1 + 0.5 * math.random(), 0.6 * math.random() - 0.3))
+            self:puff(F(at + out * 1.2, at + out * 3), if math.random() < 0.6 then "spark" else "fluid", 8 + 14 * math.min(1, w.t / 5))
+            if math.random() < 0.3 then self:puff(F(at + out, at + out + V(0, 2, 0)), "puff", 5) end
+        end
+    end
     local pose, gear = self.loco.pose, self.loco.gear
     local flick = 0.86 + 0.28 * math.random()
     local many = if self.less then 0.4 else 1

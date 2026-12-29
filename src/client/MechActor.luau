@@ -11,6 +11,7 @@ local AnimMath, Acts, Parts = require(P.AnimMath) :: any, require(P.MechActs) ::
 local Body, Loco, Styles, Moves = require(P.MechBody) :: any, require(P.HeavyLocomotion) :: any, require(P.MechStyles) :: any, require(P.MechMoves) :: any
 local Gear, Damage, Wounds, Fx, Sound, Maint = require(P.MechGear) :: any, require(P.MechDamage) :: any, require(P.MechWounds) :: any, require(P.MechFx) :: any, require(P.MechSound) :: any, require(P.MechMaintenance) :: any
 local React, Kaiju, Answer, WaterFx = require(P.ReactMoves) :: any, require(P.KaijuReact) :: any, require(P.MechAnswer) :: any, require(P.WaterFx) :: any
+local Limb, Hide = require(P.LimbDrop) :: any, require(P.KaijuWounds) :: any
 local Contact = (require(Titan.Impact) :: any)(require(Titan.Config)) -- the line the server writes for every blow
 Moves = table.clone(Moves)
 for _, more in { require(P.KaijuMoves) :: any, React.moves, Kaiju.moves } do
@@ -83,6 +84,7 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
     local lastBlow, lastMove = nil :: string?, nil :: string?
     local fallen, wreck = nil :: any, false -- how this body lies: { name, side }; and whether it lay there as a wreck
     local guarded = false
+    local kneeling, knee = nil :: string?, "" -- the side of a broken knee while the body rests on it
     local gait: any = { falls = 0, fallX = 0, fallZ = 0, fallPower = 0, fallSide = 1, pace = 0, phase = 0, dirX = 0, dirZ = -1, moving = false, air = false, feet = { [-1] = { x = 0, z = 0, lift = 0 }, [1] = { x = 0, z = 0, lift = 0 } } }
 
     task.spawn(function()
@@ -106,6 +108,8 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
         self.body, self.loco = body, loco
         self.gear = Gear.new(workspace, loco, false)
         self.damage = Damage.new(loco)
+        self.limbs = Limb.new(loco)
+        self.hide = if foe and body.spec.skin then Hide.new(workspace, loco, if body.level == 0 then 16 else 9) else nil
         if not foe and loco.rest.Torso then -- what the reactor throws on the chest around it
             local p = Instance.new("Part")
             p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow, p.Transparency, p.Size, p.Parent = true, false, false, false, false, 1, V(0.2, 0.2, 0.2), body.model
@@ -149,6 +153,8 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
         local body, loco, damage = self.body, self.loco, self.damage
         self.gear:hurt(damage:step(dt))
         damage:pose(pose, dt)
+        self.limbs:pose(pose, dt)
+        body:wound(next(self.limbs.gone) ~= nil)
         body:light(light[1] * damage.reactor, light[2] * damage.visor, light[3] * damage.lamps, light[4])
         local core = self.core
         if core then
@@ -190,6 +196,20 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
             f:wave(down, 16)
             s:play("HitMetal", down, 0.8, 1.2)
         end
+        for _, e in self.limbs:events() do
+            if e.kind == "tear" then
+                s:play(if foe then "TearFlesh" else "TearMetal", e.at, 1, if foe then 1.2 else 1)
+                if self.hide then self.hide:tear(e.name) else self.gear:torn(e.name, 9) end
+            else
+                s:play(if foe then "KaijuFall" else "MechFall", e.at, 0.55 * e.force, 1.3)
+                f:wave(e.at, 12 + 14 * e.force)
+                if City.active then City.active:hit(V(e.at.X, 2, e.at.Z), V(0, -1, 0), 0.5 * e.force, 5) end
+            end
+        end
+        if self.hide then
+            self.hide.less = self.gear.less
+            self.hide:step(pose, dt, self.limbs)
+        end
         for _, e in loco.events do
             if e.kind == "mark" then
                 s:play(e.name, self.gear:mark(e), 1, if foe then 1.4 else 1)
@@ -214,8 +234,10 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
     end
     function self.reset()
         lastAct, lastHit, lastImpact, lastHp, lastDmg, wait, downed, vented, dashing = "", nil, nil, nil, nil, nil, false, false, false
-        lastBlow, lastMove, fallen, wreck, guarded = nil, nil, nil, false, false
+        lastBlow, lastMove, fallen, wreck, guarded, kneeling, knee = nil, nil, nil, false, false, nil, ""
         if self.ready then
+            self.limbs:reset()
+            if self.hide then self.hide:reset() end
             self.loco:stop()
             self.loco.keep.L, self.loco.keep.R = {}, {}
             self.bay:Reset()
@@ -241,15 +263,22 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
             end
             lastAct = key
             if fresh then
-                local move, side = Acts.act(name, act, m.chain)
+                local move, side = Acts.act(name, act, m.chain, m.lost)
                 local left = (m.when or t) - t
-                if act == "Gun" and name == "Gipsy" and self.loco.gear.R.caster > 0.6 then
+                if act == "Gun" and name == "Gipsy" and self.loco.gear[side or "R"].caster > 0.6 then
                     move = "PlasmaShot" -- the arm is still open from the last one
                 end
                 if name == "Striker" and (act == "Left" or act == "Right") then
                     self.loco.keep.L.blade, self.loco.keep.R.blade = true, true
                 end
                 if act == "Gun" then gunUntil = t + 2.4 end
+                if kneeling then -- from the broken knee
+                    if act == "Left" or act == "Right" or act == "Gun" then
+                        local arm = if act == "Left" then "L" else "R"
+                        if (m.lost or "") == "Arm" .. arm then arm = if arm == "L" then "R" else "L" end
+                        move, side = if arm == kneeling then "KneelSwingNear" else "KneelSwingFar", kneeling
+                    end
+                end
                 if fallen then move, side = Answer.ground(fallen.name, act), if act == "Left" then "L" else "R" end
                 if move then
                     local _, sec = Acts.when(left, Moves[move].contact or left)
@@ -273,6 +302,7 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
         self.told(m.dmg, fresh)
         local b = if not fresh and m.blow ~= lastBlow then Contact.read(m.blow) else nil
         lastBlow, lastHit, lastHp = m.blow or "", m.hit or 0, m.hp
+        self.limbs:tell(m.lost, if b then toward(b) else nil, fresh)
         local stand = m.stand or "STABLE"
         local down = m.hp <= 0 or stand == "FALLING" or stand == "GROUNDED"
         if b then -- one blow: the part that was met goes first, then the motion that fits the way, the strength and the feet
@@ -287,9 +317,12 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
                     leg = m.leg, last = lastMove, busy = m.pending == true and not down,
                     wet = WaterFx.waterDepthAt(self.match, m.x, m.z) > 1.5, wall = wall(m.x, m.z, way.X / len, way.Z / len),
                 })
+                if not down and m.knee ~= knee and (m.knee or "") ~= "" then name, side = "KneeBroken", m.knee end
+                if kneeling and not down and name ~= "KneeBroken" then name = nil end -- it is as low as it gets: only the springs answer
                 if name then
                     lastMove = name
                     play(name, nil, side)
+                    kneeling = if name == "KneeBroken" then side else nil
                 end
                 if down and name then fallen = { name = name, side = side } end
                 loco:struck(Answer.zone(b.part), way, power * soak)
@@ -305,6 +338,12 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
             fallen, lastMove = nil, way
             lastAct = `{m.action}{m.start}`
         end
+        if down or m.hp <= 0 then kneeling = nil end
+        if kneeling and stand ~= "KNEEL" then
+            play("KneeLockRise", nil, kneeling)
+            kneeling, lastAct = nil, `{m.action}{m.start}`
+        end
+        knee = m.knee or ""
         wreck = m.hp <= 0
         if m.hp > 0 then
             strike(m, t)
@@ -340,6 +379,11 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
         local fresh = lastHp == nil
         local b = if not fresh and e.blow ~= lastBlow then Contact.read(e.blow) else nil
         lastBlow, lastHit, lastHp = e.blow or "", e.hit or 0, e.hp
+        self.limbs:tell(e.lost, if b then toward(b) else nil, fresh)
+        if b and self.hide and loco.pose.Torso then
+            local p = CFrame.new(self.x, 0, self.z) * CFrame.Angles(0, loco.yaw, 0) * V(b.lx * self.size, b.ly * self.size, -b.lz * self.size)
+            self.hide:hit(b, loco.pose, p, toward(b))
+        end
         local stunned = (e.stun or 0) > t
         local feet = stunned and (e.fell or 0) > 0 and (e.fell or 0) <= t + 0.2 and (e.fell or 0) > t - 6 -- its balance was broken: this one is a fall
         if b then
@@ -420,7 +464,7 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
     end
     function self.muzzle(action: string): Vector3?
         local own = Acts.beam[name]
-        return if self.ready and own and own[action] then self.loco.pose.Hand_R.Position else nil
+        return if self.ready and own and own[action] then self.loco.pose[if self.limbs:has("ArmR") then "Hand_L" else "Hand_R"].Position else nil
     end
     function self.destroy()
         gone = true
@@ -430,6 +474,7 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
         if self.ready then
             self.ready = false
             if self.wounds then self.wounds:Destroy() end
+            if self.hide then self.hide:Destroy() end
             self.bay:Destroy()
             self.gear:Destroy()
             self.body:Destroy()

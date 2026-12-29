@@ -108,6 +108,8 @@ return function(C: any): any
         m.stand, m.standAt, m.standBy, m.steady = "STABLE", 0, 0, 0
         m.sway, m.swayAt, m.falls = 0, 0, 0
         m.blow = ""
+        m.lost, m.knee, m.lostAt = "", "", -9 -- "ArmL": torn off for this match; "L": that knee is broken until somebody repairs it
+        m.worn = { ArmL = 0, ArmR = 0, LegL = 0, LegR = 0 }
     end
     local function set(m: any, stand: string, t: number, long: number)
         if m.stand ~= stand then m.stand, m.standAt = stand, t end
@@ -158,6 +160,57 @@ return function(C: any): any
         b.stand, b.class = m.stand, class
         return class
     end
+    -- ---- limbs ------------------------------------------------------------------------------------------------------------------------
+    local LIMB = { Shoulder = "Arm", Arm = "Arm", Forearm = "Arm", Hand = "Arm", Leg = "Leg", Knee = "Leg", Foot = "Leg" } :: { [string]: string }
+    function I.limb(part: string): string? -- "LeftForearm" -> "ArmL"
+        local name, side = I.plain(part)
+        return if LIMB[name] and side ~= "" then LIMB[name] .. side else nil
+    end
+    I.lostName = { ArmL = "TAY TRÁI", ArmR = "TAY PHẢI", Tail = "ĐUÔI" } :: { [string]: string }
+    -- After I.hit. share: what the blow took, as a share of the whole hull. Returns what is lost now: "ArmL", "ArmR", "KneeL", "KneeR" or nil.
+    -- One arm a match at most, and never from behind a guard: a pilot always keeps a way to fight and to defend.
+    function I.maim(m: any, b: any, t: number, share: number, blocked: boolean): string?
+        local limb = I.limb(b.part)
+        if not limb then return nil end
+        m.worn[limb] += share * (if blocked then 0.5 else 1)
+        if blocked or m.hp <= 0 or m.boost > t then return nil end
+        local side = string.sub(limb, 4)
+        if limb == "ArmL" or limb == "ArmR" then
+            if m.lost == "" and m.worn[limb] >= T.armWorn and m.hp < m.max * T.armHull then
+                m.lost = limb
+                return limb
+            end
+        elseif m.knee == "" and m.worn[limb] >= T.kneeWorn and m.hp < m.max * T.kneeHull then
+            m.knee = side
+            m.leg = math.min(m.leg, 20) -- limps and cannot dash until it is repaired
+            if not I.down(m) then
+                set(m, "KNEEL", t, T.kneeTime)
+                m.reel = math.max(m.reel, t + T.kneeling)
+            end
+            return "Knee" .. side
+        end
+        return nil
+    end
+    function I.mended(m: any) -- the crew in the field: a knee can be set, an arm is gone
+        m.knee = ""
+        m.worn.LegL, m.worn.LegR = 0, 0
+        if m.lost ~= "ArmL" then m.worn.ArmL = 0 end
+        if m.lost ~= "ArmR" then m.worn.ArmR = 0 end
+    end
+    function I.has(lost: string?, limb: string): boolean
+        return lost ~= nil and lost ~= "" and string.find(lost, limb, 1, true) ~= nil
+    end
+    -- The foe. target: 1 chest, 2 legs, 3 tail. Only what goes into a limb without armour counts. tail: it has one. boss: it carries more.
+    function I.sever(e: any, target: number, left: boolean, dealt: number, tail: boolean, boss: boolean): string?
+        if e.hp <= 0 then return nil end
+        local limb = if target == 3 and tail then "Tail" elseif target == 2 then (if left then "ArmL" else "ArmR") else nil
+        if not limb or I.has(e.lost, limb) or (limb ~= "Tail" and I.has(e.lost, "Arm")) then return nil end
+        e.worn[limb] = (e.worn[limb] or 0) + dealt / e.max
+        if e.worn[limb] < (if limb == "Tail" then T.tailCut else T.limbCut) * (if boss then T.bossCut else 1) then return nil end
+        e.lost = if e.lost == "" then limb else e.lost .. " " .. limb
+        return limb
+    end
+
     -- The dash of somebody on the ground: rolls out and is up before the slow way would be half done.
     function I.roll(m: any, t: number)
         set(m, "RECOVERING", t, T.rolling)

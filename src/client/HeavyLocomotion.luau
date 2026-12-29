@@ -434,7 +434,7 @@ function Loco:feet(h: number)
         end
         if busy == 0 or (n == 4 and busy == 1 and walks) then
             local act = self.action
-            local locked = act and not act.move.steps and act.t > (act.move.contact or 0.4) - 0.3 and act.t < act.move.long - 0.5 -- no shuffling while a blow lands
+            local locked = act and not act.move.steps and (kneel and act.t > 0.4 or act.t > (act.move.contact or 0.4) - 0.3 and act.t < act.move.long - 0.5) -- no shuffling while a blow lands
             local worst, pick = if locked then 4 else 1, nil
             for _, q in ipairs(limbs) do
                 local d = V(q.goal.X - q.pos.X, 0, q.goal.Z - q.pos.Z).Magnitude
@@ -830,7 +830,7 @@ function Loco:solve(): any
                     tip = math.min(tip, -1.1 * hip[1] * hold) -- the back heel turns up with the hip
                 end
                 local raised = (if q.side == side then ch.heelN else ch.heelF)[1] * hold -- a knee that goes down needs its heel up
-                if raised > 0 and not q.swing then tip = math.min(tip, -raised) end
+                if raised > 0 then tip = math.min(tip, -raised) end
                 local ankle = sole(self, q, tip) * q.ankle
                 if (ankle - root).Magnitude > far and not q.swing and yawed(-q.facing, ankle - root).Z > 0 then
                     local a, b = math.min(tip, 0), -0.95

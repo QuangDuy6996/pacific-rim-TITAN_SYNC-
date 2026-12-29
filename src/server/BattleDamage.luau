@@ -136,11 +136,27 @@ return function(P: any)
         end
         return name
     end
+    -- An arm came off. Nothing of it is left to repair in the field; the bay needs a new one.
+    local TORN = { ArmL = { "LeftArm", "LeftForearm", "LeftHand", "WeaponLeft" }, ArmR = { "RightArm", "RightForearm", "RightHand", "WeaponRight" } } :: { [string]: { string } }
+    function D.tear(r: any, limb: string)
+        for i, n in ipairs(TORN[limb] or {}) do
+            local p = r.parts[n]
+            p.Integrity, p.ArmorIntegrity, p.DamageType, p.Torn = 0, 0, "Torn", true
+            p.HydraulicDamage, p.ElectricalDamage = 100, math.max(p.ElectricalDamage, 60)
+            p.MissingPanels = table.clone(P.plates[n] or {})
+            judge(p)
+            if i == 1 then
+                wear(r, side("Shoulder", limb == "ArmL"), 30, "Crush", 0, 0)
+            end
+        end
+        r.lost = limb
+    end
     -- The three old values went up: a repair in the field. It closes wounds, it does not bring plates back.
     function D.mend(r: any, group: string, share: number)
         for _, e in ipairs(GROUP[group] or {}) do
             for _, left in ipairs({ true, false }) do
                 local p = r.parts[side(e[1], left)]
+                if p.Torn then continue end
                 p.Integrity = math.min(100, p.Integrity + (100 - p.Integrity) * share * 0.6)
                 judge(p)
             end
@@ -154,6 +170,9 @@ return function(P: any)
                 D.mend(r, g, math.clamp((m[g] - was) / 100, 0, 1))
             end
             r[g] = m[g]
+        end
+        if (m.lost or "") ~= "" and r.lost ~= m.lost then
+            D.tear(r, m.lost)
         end
         if m.mode ~= r.mode then
             if m.mode == "Lock" or m.mode == "Critical" then
@@ -214,7 +233,7 @@ return function(P: any)
         return {
             Schema = D.schema, MatchId = meta.MatchId, MechId = meta.MechId, PilotIds = meta.PilotIds, MissionId = meta.MissionId, MapId = meta.MapId, MatchResult = meta.MatchResult,
             PartDamage = parts, Overall = round(sum / #P.list), ArmorDamage = round(100 - armor / #P.list), WeaponDamage = round(100 - weapon), ReactorCondition = round(r.parts.Reactor.Integrity), HeatCondition = round(r.heat or 0),
-            HydraulicCondition = round(r.parts.HydraulicSystem.Integrity), MissingParts = gone, CosmeticDamage = dirt, RepairRequirements = { Jobs = jobs, Seconds = long }, Packed = D.pack(r),
+            HydraulicCondition = round(r.parts.HydraulicSystem.Integrity), MissingParts = gone, LostLimb = r.lost or "", CosmeticDamage = dirt, RepairRequirements = { Jobs = jobs, Seconds = long }, Packed = D.pack(r),
         }
     end
 
