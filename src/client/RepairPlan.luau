@@ -13,6 +13,9 @@ P.work = {
     Cooling = { title = "LÀM MÁT", tool = "Weld", crew = { "Reactor", "Hydraulic" }, act = { "Lever", "Wrench" }, open = "Vent", steps = { "Đưa sàn ra sau lưng", "Tìm chỗ rò", "Xả áp", "Vá ống, thay phin", "Nối ống bơm", "Chạy thử dòng lạnh" } },
     Weapon = { title = "VŨ KHÍ", tool = "Grind", crew = { "Electric", "Welder" }, act = { "Wrench", "Grind" }, open = "Weapon", steps = { "Đưa sàn tới bệ vũ khí", "Quét nòng và ray", "Bung cơ cấu", "Mài nòng, căn đốt kiếm", "Thu cơ cấu", "Thử nạp không tải" } },
     Head = { title = "ĐẦU / KÍNH", tool = "Weld", crew = { "Electric", "Lead" }, act = { "Wrench", "Tablet" }, open = "Visor", steps = { "Nâng sàn lên cổ", "Đọc cảm biến", "Ngắt kính", "Thay cảm biến, dán kính", "Khóa viền kính", "Quét thử hai bên" } },
+    Limb = { title = "THAY CẢ CÁNH TAY", tool = "Weld", crew = { "Hydraulic", "Welder" }, act = { "Wrench", "Weld" }, open = "None", steps = { "Cẩu tay mới từ kho", "Làm sạch khớp gãy", "Đưa tay vào ổ vai", "Siết chốt, nối ống và cáp", "Nhả móc cẩu", "Thử nắm tay" } },
+    Blade = { title = "KIẾM ĐỐT", tool = "Grind", crew = { "Electric", "Welder" }, act = { "Wrench", "Grind" }, open = "Blade", steps = { "Đưa sàn tới cẳng tay", "Đếm đốt gãy", "Bung từng đốt kiếm", "Thay đốt, mài lưỡi", "Thu kiếm", "Căng cáp, thử khóa" } },
+    Plasma = { title = "MÔ-ĐUN PLASMA", tool = "Weld", crew = { "Electric", "Reactor" }, act = { "Wrench", "Tablet" }, open = "Plasma", steps = { "Đưa sàn tới cẳng tay", "Đo cuộn từ", "Mở nòng plasma", "Thay cuộn, nối ống lạnh", "Khép nòng", "Nạp thử một nhịp" } },
     MissingPart = { title = "THAY TẤM GIÁP", tool = "Weld", crew = { "Welder", "Crane" }, act = { "Weld", "Signal" }, open = "None", crane = true, steps = { "Cẩu tấm mới từ kho", "Dọn mép gãy", "Đưa tấm vào vị trí", "Hàn chân đế", "Bắt khóa từ", "Giật thử tấm" } },
     Light = { title = "XÂY XÁT", tool = "Wipe", crew = { "Loader", "Lead" }, act = { "Wipe", "Tablet" }, open = "None", steps = { "Đưa sàn tới vết xước", "Soi bề mặt", "Rửa bụi", "Mài phẳng, sơn dặm", "Lau khô", "Nghiệm thu" } },
 } :: { [string]: any }
@@ -31,6 +34,15 @@ function P.step(u: number): (string, number, number)
         from = s[2]
     end
     return "Test", 1, 6
+end
+-- The procedure of a job. A weapon is opened as what it is: the caster if this arm has one, else the blade, else what the machine carries there.
+function P.of(job: any, has: ((string) -> boolean)?): any
+    if job.Work == "Weapon" and has then
+        if job.Part == "WeaponRight" and has("Plasma") then return P.work.Plasma end
+        if has("Blade") then return P.work.Blade end
+        if has("Plasma") then return P.work.Plasma end
+    end
+    return P.work[job.Work] or P.work.Light
 end
 -- How much of the wound is mended: it begins when the hull is open and is over before the test.
 function P.heal(u: number): number

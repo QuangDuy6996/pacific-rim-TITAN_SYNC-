@@ -278,6 +278,7 @@ function S.new(parent: Instance): any
     end
     mover("Bridge", { { V(72, 2, 1.4), F(0, 0, -2), YELLOW:Lerp(RUST, 0.15) }, { V(72, 2, 1.4), F(0, 0, 2), YELLOW:Lerp(RUST, 0.15) }, { V(2.4, 1.4, 6.4), F(-36, -0.5, 0), DARK }, { V(2.4, 1.4, 6.4), F(36, -0.5, 0), DARK } })
     mover("Trolley", { { V(4, 1.5, 5), F(0, 0.6, 0), DARK }, { V(3, 1.1, 1.1), F(0, 1.7, 0), GREY, M.Metal, Enum.PartType.Cylinder }, { V(0.5, 0.5, 0.5), F(1.6, -0.3, 2), C3(255, 120, 40), M.Neon } })
+    for i = 1, 2 do mover("Sling" .. i, { { V(1, 0.16, 0.16), F(0, 0, 0), C3(34, 34, 36), M.Metal, Enum.PartType.Cylinder } }) end
     mover("Hook", { { V(1.5, 1.1, 0.9), F(0, 0.9, 0), YELLOW }, { V(0.5, 0.9, 0.4), F(0, 0, 0), DARK }, { V(3.4, 0.35, 0.35), F(0, -0.6, 0), DARK } })
     for k = 1, 2 do mover("Fall" .. k, { { V(1, 0.12, 0.12), F(0, 0, 0), C3(26, 26, 28), M.Metal, Enum.PartType.Cylinder } }) end
     for i, x in { -24, 24 } do

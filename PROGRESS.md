@@ -269,4 +269,11 @@ QA d153531 + Claude 123aa00. Sửa hướng vung tay và chân LOD, build PASS, 
 ### P9 • Nước quanh cơ thể
 - `BodyWater`: sóng mũi, vệt chân, bọt, tia, cột nước khi ngã, bong bóng khi chìm. Nước chảy khỏi thân theo thứ tự vai, ngực, tay, hông, bàn tay (khô sau 2,1 / 4,7 / 4,1 / 7,7 / 8,2 giây). Dùng chung cho robot và Kaiju, tối đa ba thân, Lite giảm hạt. Phát sự kiện `WaterEntry`, `WaterExit` cho phần thế giới của Gemini.
 - Mô phỏng: `water060` 66153/66153. `tools/build.py` thoát mã 0 (9 phút 19 giây, chạy trong bản sao đúng bằng nội dung commit này).
-- Studio Play (bản đồ Hạ Long, Gipsy với Leatherback): đã xem đi, lướt, ngã xuống biển, đứng dậy và nước chảy khỏi thân. Khi quay màn hình đo được 30 đến 37 FPS với bản hạt dày đầu tiên; bản đã giảm hạt chưa đo lại.
+- Studio Play (bản đồ Hạ Long, Gipsy với Leatherback): đã xem đi, lướt, ngã xuống biển, đứng dậy và nước chảy khỏi thân. Bản hạt dày đầu tiên đo 30 đến 37 FPS trong lúc quay màn hình. Bản đã giảm hạt đo trên máy này, Cinema: 60 FPS khi đứng và đi, 48 FPS lúc ngã và mất tay (đang có một bản dựng khác chạy cùng lúc).
+### P10 • Trở về và sửa chữa theo đúng hư hại
+- Máy mất tay thì về khoang thiếu tay, vai còn tóe lửa. Máy chủ gộp cả cánh tay thành một việc đứng đầu (`Work = "Limb"`). Cẩu lấy tay mới từ kho, đưa qua đầu máy, hạ cạnh vai, trượt vào ổ; hai thợ hàn quanh khớp, nhả móc, cuối cùng thử nắm đúng tay vừa thay.
+- Lõi lò hỏng nặng thì được rút ra theo trục, cẩu lên, đưa lõi khác vào (Gipsy và Hunter có khớp Turbine; Striker, Atlas xả hơi và hàn như cũ). Vũ khí mở đúng loại: kiếm đốt bung từng đốt, mô-đun plasma mở nòng. Lúc về cổng có đèn rọi.
+- Bấm hoàn tất ngay lúc nào máy cũng nguyên vẹn. Không đổi thời gian tối đa (45 giây) và không tốn gì.
+- Mô phỏng: `repair060` đạt trên bốn robot; tay mới không chạm thân hay sàn treo, không nhảy khi nhả móc. `tools/build.py` thoát mã 0 (bản sao đúng nội dung commit này).
+- Studio Play (Gipsy, Cinema, hư hại gọi bằng lệnh QA): đã xem trọn cảnh lắp tay trái, rút lõi, cẩu tấm ngực, bung kiếm, mở nòng plasma. Chưa xem: tay phải và ba robot còn lại.
+- Chân gãy gối vẫn sửa bằng việc `Leg`, chân không bao giờ đứt rời.

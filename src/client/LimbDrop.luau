@@ -55,6 +55,22 @@ function L:tell(text: string?, dir: Vector3?, quiet: boolean?): { string }
     end
     return fresh
 end
+-- The bay: a new arm on a hook. cf: the world frame of its first joint, or nil = put away. It keeps the bend the arm on the body would have, so nothing jumps
+-- when it is let go at its seat with tell(""). seat(): where that joint belongs now. was(): where any joint of the lost limb would be.
+function L:hang(name: string, cf: CFrame?)
+    local g = self.gone[name]
+    if g then g.held = cf end
+end
+function L:seat(name: string): CFrame?
+    local g = self.gone[name]
+    return if g and g.own then g.own[self.cuts[name].root] else nil
+end
+function L:was(joint: string): CFrame?
+    for _, g in self.gone do
+        if g.own and g.own[joint] then return g.own[joint] end
+    end
+    return nil
+end
 function L:reset()
     table.clear(self.gone)
     table.clear(self.heard)
@@ -118,8 +134,15 @@ function L:pose(pose: any, dt: number)
         if g.t == 0 or (not g.cf and g.t < KEEP) then start(self, name, g, pose) end
         g.t += math.max(dt, 1e-4)
         if g.t >= KEEP + 3 or not g.cf then
+            local own = g.own or {}
+            g.own = own
+            local seat = pose[cut.root]
             for _, j in cut.go do
-                if pose[j] then pose[j] = F(pose[j].X, -400, pose[j].Z) end
+                local p = pose[j]
+                if p then
+                    own[j] = p
+                    pose[j] = if g.held then g.held * seat:ToObjectSpace(p) else F(p.X, -400, p.Z)
+                end
             end
             continue
         end

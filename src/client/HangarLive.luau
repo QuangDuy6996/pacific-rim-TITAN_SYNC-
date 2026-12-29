@@ -104,8 +104,9 @@ end
 -- where a wound is now, in the bay's frame, and which way it looks
 function L:site(part: string, i: number): (Vector3, Vector3)
     local joint, off = self.actor.damage:where(part, i)
-    local loco = self.actor.loco
-    local cf = self.set.home:Inverse() * ((loco.pose[joint] or (F(loco.at) * A(0, loco.yaw, 0) * F(loco.rest[joint]))) * off)
+    local loco, limbs = self.actor.loco, self.actor.limbs
+    local was = limbs and limbs:was(joint) -- a lost arm: the place where it belongs
+    local cf = self.set.home:Inverse() * ((was or loco.pose[joint] or (F(loco.at) * A(0, loco.yaw, 0) * F(loco.rest[joint]))) * off)
     local out = cf.LookVector
     local flat = V(out.X, 0, out.Z)
     if flat.Magnitude < 0.25 then
@@ -449,6 +450,113 @@ function L:close(part: string, i: number, dt: number, key: string)
     self:look(key, V(flat.X, from.Y, flat.Z), p + out * 0.7 + V(0, 0.2, 0), 40, dt, side * s * -1.8 + V(0, 0.6, 0))
 end
 
+-- ---- a part so heavy that only the crane carries it ----------------------------------------------------------------------------------------------------
+local FAR = F(0, -60, 0)
+local LIFT = 44 -- how high the hook crosses the bay: whatever hangs on it passes over the heads
+-- Hangs `cf` (bay frame) on the hook with two slings.
+function L:sling(cf: CFrame, top: number, wide: number)
+    local h, set = self.hook, self.set
+    local at = V(cf.X, math.min(cf.Y + top, 49.5), cf.Z)
+    h.load, h.fast, h.x, h.y, h.z, h.tx, h.ty, h.tz = true, 60, at.X, at.Y, at.Z, at.X, at.Y, at.Z
+    for i = 1, 2 do set:rope("Sling" .. i, at - V(0, 0.5, 0), cf.Position + V(if i == 1 then -wide else wide, 0.1, 0), 0.16) end
+    self.slung = true
+end
+function L:unsling()
+    if self.slung then
+        self.slung = nil
+        self.set:put("Sling1", FAR)
+        self.set:put("Sling2", FAR)
+    end
+end
+-- The new arm: from the store over the heads to the outside of the shoulder, in from the side, held until its bolts are in. t: seconds of the repair;
+-- it leaves the store while the machine still comes home. Everything follows from t, so a client that comes late sees the same.
+local LEAVE = -4.6
+function L:newArm(t: number, dt: number): boolean
+    local job, a, set = self.limb, self.actor, self.set
+    if not job or not a.limbs or not a.limbs:has(job.name) then return false end
+    local seat = a.limbs:seat(job.name)
+    if not seat then return true end
+    local u = (t - job.at) / job.long
+    if u >= 0.8 then -- let go: it is the arm of this machine now
+        a.limbs:hang(job.name, nil)
+        a.limbs:tell("", nil, true)
+        self:unsling()
+        self.hook.load = nil
+        return false
+    end
+    if t < LEAVE then return true end
+    if not job.new then -- what hangs there is new
+        job.new = true
+        local whole = {}
+        for _, part in job.parts do
+            whole[part] = 1
+            local d = self.snap.PartDamage[part]
+            for _, plate in d and d.MissingPanels or {} do a.damage:mount(plate) end
+        end
+        a.damage:set(whole)
+    end
+    seat = set.home:Inverse() * seat
+    job.seat = seat.Position
+    local side = if seat.X < 0 then -1 else 1
+    local s = math.clamp((t - LEAVE) / (job.at + 0.27 * job.long - LEAVE), 0, 1)
+    local store = V(Dress.store.arm.X, math.max(Dress.store.arm.Y, seat.Y * 0.62), 36.6)
+    local out = V(side * (math.abs(seat.X) + 5), seat.Y + 0.4, seat.Z)
+    local at = store:Lerp(V(store.X, LIFT, store.Z), smooth(s / 0.32))
+    at = at:Lerp(V(out.X, LIFT, out.Z), smooth((s - 0.28) / 0.46))
+    at = V(at.X, towards(at.Y, out.Y, smooth((s - 0.7) / 0.3)), at.Z)
+    local slide = smooth((u - 0.33) / 0.12)
+    -- it swings behind the hook and is still before it touches
+    local h = math.clamp(dt, 1e-3, 1 / 20)
+    local w = job.swing or { last = at, v = V(0, 0, 0), x = V(0, 0, 0), vx = V(0, 0, 0) }
+    job.swing = w
+    local v = (at - w.last) / h
+    v = if v.Magnitude > 40 then w.v else v
+    local push = (v - w.v) / h
+    w.last, w.v = at, w.v:Lerp(v, 0.35)
+    w.vx += (-w.x * 4.4 - w.vx * 1.5 - push * 0.35 / 12) * h
+    w.x += w.vx * h
+    if w.x.Magnitude > 0.22 then w.x = w.x.Unit * 0.22 end
+    local calm = 1 - smooth((u - 0.24) / 0.09)
+    local turn = A(w.x.Z * calm, side * 1.5 * (1 - smooth((s - 0.35) / 0.6)), -w.x.X * calm)
+    local hang = F(at + V(0, 3, 0)) * turn * F(0, -3, 0) * seat.Rotation
+    local cf = if slide > 0 then hang:Lerp(seat, slide) else hang
+    a.limbs:hang(job.name, set.home * cf)
+    if slide >= 1 and not job.home then
+        job.home = true
+        local sound = self.ctx.sound and self.ctx.sound()
+        if u < 0.6 and sound then
+            sound:play("LimbSeat", set.home * seat.Position, 1, 2)
+            set:puff(8, CFrame.lookAt(seat.Position, seat.Position + V(side, 0.4, -0.6)), 12)
+        end
+    end
+    self:sling(cf, 3.6, 0.9)
+    return true
+end
+-- The core of the reactor: drawn out along its axis, taken up by the crane, and the other one the same way back.
+function L:newCore(u: number): boolean
+    local a, set = self.actor, self.set
+    local loco = a.loco
+    local rest = loco.rest
+    if not rest.Turbine or not loco.pose.Torso then return false end
+    if u < 0.29 or u >= 0.76 then
+        if a.damage.seat.Turbine then
+            a.damage:mount("Turbine")
+            self:unsling()
+        end
+        return false
+    end
+    local seat = set.home:Inverse() * (loco.pose.Torso * F(rest.Turbine - rest.Torso))
+    local way = seat.LookVector
+    local pull = smooth((u - 0.29) / 0.1) * (1 - smooth((u - 0.64) / 0.1))
+    local up = smooth((u - 0.4) / 0.08) * (1 - smooth((u - 0.54) / 0.1))
+    local at = seat.Position + way * 5.6 * pull + V(0, (LIFT - 3 - seat.Y) * up, 0)
+    local cf = F(at) * seat.Rotation * A(0, 0, u * 9)
+    a.damage.gone.Turbine = a.damage.gone.Turbine or { t = 99 }
+    a.damage.seat.Turbine = set.home * cf
+    if pull > 0.15 then self:sling(F(at), 4.2, 1.5) else self:unsling() end
+    return true
+end
+
 -- ---- the repair -----------------------------------------------------------------------------------------------------------------------------------------
 local OPENS = {
     Chest = { { "Chest_L", "Chest", 0.55 }, { "Chest_R", "Chest", 0.55 }, { "ChestCollar", "Chest", -0.3 } },
@@ -470,8 +578,8 @@ function L:open(kind: string, part: string, k: number)
         end
     end
 end
-function L:fit(work: string, used: { [any]: boolean }): any
-    local need = Plan.work[work].crew
+function L:fit(work: any, used: { [any]: boolean }): any
+    local need = work.crew
     local best, most = nil, -1
     for _, c in self.cradles do
         if not used[c] then
@@ -484,12 +592,22 @@ function L:fit(work: string, used: { [any]: boolean }): any
 end
 -- who does what is settled once, when the report arrives
 function L:assign(snap: any)
-    self.snap, self.roster, self.plates = snap, {}, {}
+    self.snap, self.roster, self.plates, self.work, self.limb = snap, {}, {}, {}, nil
     local last = nil
+    local loco = self.actor.loco
+    local function has(what: string): boolean
+        if what == "Plasma" then return loco ~= nil and loco.clips ~= nil and loco.clips.caster ~= nil end
+        return self.actor.name == "Gipsy" or self.actor.name == "Striker"
+    end
     for i, j in snap.RepairRequirements.Jobs do
+        self.work[i] = Plan.of(j, has)
+        if j.Work == "Limb" then
+            self.limb = self.limb or { name = snap.LostLimb, at = j.Start, long = math.max(0.5, j.Seconds), parts = {} }
+            table.insert(self.limb.parts, j.Part)
+        end
         local c = nil
         if not j.Aside then
-            c = self:fit(j.Work, if last then { [last] = true } else {})
+            c = self:fit(self.work[i], if last then { [last] = true } else {})
             last = c
         end
         self.roster[i] = c
@@ -498,7 +616,7 @@ function L:assign(snap: any)
     end
 end
 function L:dim()
-    self.set.flood.Brightness = 0
+    self.set.flood.Brightness, self.set.flood.Range = 0, 30
     self.set:put("Flood", F(0, -60, 0))
 end
 function L:repair(t: number, dt: number): any
@@ -507,6 +625,7 @@ function L:repair(t: number, dt: number): any
     local jobs = snap.RepairRequirements.Jobs
     local health = {}
     for i, j in jobs do
+        if j.Work == "Limb" then continue end -- the new arm brings its own
         local h = now.heal[j.Part] or 0
         health[j.Part] = Plan.health(snap, j.Part, if h >= 1 then 1 elseif h > 0.55 then 0.5 else 0)
         for _, plate in self.plates[i] do
@@ -519,23 +638,43 @@ function L:repair(t: number, dt: number): any
     self.hook.load = nil
     self:dim()
     local cur = now.current
+    now.arm = self:newArm(t, dt)
+    if not now.arm and not (cur and cur.Part == "Reactor") then
+        self:unsling()
+        if a.damage.seat.Turbine then a.damage:mount("Turbine") end
+    end
     if cur then
-        local w = Plan.work[cur.Work]
+        local w = self.work[now.index]
+        now.work = w
         local c = self.roster[now.index]
         local p, out = self:site(cur.Part, 1)
         local swing = w.crane and #self.plates[now.index] > 0 and now.u < 0.52 -- a plate comes in on the hook: the platform waits below it
         local deck = V(p.X, math.max(0.35, p.Y - (if swing then 4.6 else 0.75)), p.Z) + out * (if swing then 3 else 1.35)
+        local limb = cur.Work == "Limb"
+        local core = cur.Part == "Reactor" and cur.Severity >= 3 and self:newCore(now.u)
+        if limb then -- before the shoulder: the arm comes down beside it
+            local k = if p.X < 0 then -1 else 1
+            local q = self.limb.seat or p -- as high as the joint: the forearm hangs below the deck
+            deck, out = V(q.X + k * 1.2, q.Y - 1, q.Z - 4.5), V(0, 0, -1)
+        elseif core then -- beside the way of the core
+            deck, out = V(p.X + 5.6, p.Y - 1.6, p.Z - 4.6), V(0.8, 0, -0.6)
+        end
         c.acts = if now.step == "Work" then w.act elseif now.step == "Inspect" then { "Point", "Tablet" } elseif now.step == "Test" then { "Signal", "Tablet" } else { "Wrench", "Wrench" }
         self:send(c, deck, -out, cur.Seconds * 0.15)
         local along = V(-out.Z, 0, out.X)
         if along.Z > 0 then along = -along end
-        set:put("Flood", CFrame.lookAt(p + out * 5.5 + along * 5.4 + V(0, 2.8, 0), p))
+        if limb then
+            local q = self.limb.seat or p
+            set:put("Flood", CFrame.lookAt(q + V((if q.X < 0 then -1 else 1) * 8, 4.5, -5.5), q - V(0, 1.5, 0)))
+        else
+            set:put("Flood", CFrame.lookAt(p + out * 5.5 + along * 5.4 + V(0, 2.8, 0), p))
+        end
         set.flood.Brightness = 3.6
         -- the next team is already on its way
         for i = now.index + 1, #jobs do
             if not jobs[i].Aside then
                 local n = self.roster[i]
-                if n ~= c then
+                if n ~= c and not (limb and now.u < 0.8) then
                     local q, way = self:site(jobs[i].Part, 1)
                     n.acts = { "Look", "Tablet" }
                     self:send(n, V(q.X, math.max(0.35, q.Y - 0.75), q.Z) + way * 6, -way, cur.Seconds * 0.8)
@@ -546,7 +685,7 @@ function L:repair(t: number, dt: number): any
         local opened = if now.step == "Open" then smooth(now.k) elseif now.step == "Work" then 1 elseif now.step == "Close" then 1 - smooth(now.k) else 0
         self:open(w.open, cur.Part, opened)
         local work = now.step == "Work"
-        if (work or now.step == "Close") and w.tool ~= "Wipe" then
+        if (work or now.step == "Close") and w.tool ~= "Wipe" and not limb and not core then
             for _, arm in self.arms do
                 local tip = p + out * 0.35 + V(math.sin(self.clock * 1.3) * 0.5, math.cos(self.clock * 0.9) * 0.4, 0)
                 if arm.k * (p.X + 0.01) > 0 and self:reach(arm, tip) then
@@ -559,6 +698,16 @@ function L:repair(t: number, dt: number): any
                 set:spark(4, CFrame.lookAt(q + out * 0.2, q + out + V(0, 0.5, 0)), 0.55 + 0.45 * math.sin(self.clock * 1.7))
             end
         end
+        if limb and work and now.u > 0.47 and self.limb.seat then -- the two on the deck weld round the joint; the machine arm would stand before it
+            local q = self.limb.seat
+            local k = if q.X < 0 then -1 else 1
+            local a1 = self.clock * 0.55
+            for i, on in { 0.75, 0.6 } do
+                local b = a1 + i * 2.4
+                local at = q + V(k * (0.7 + 0.5 * math.sin(b)), 1.1 * math.cos(b), -1.7)
+                set:spark(i + 2, CFrame.lookAt(at, at + V(k * 0.5, 0.4, -1)), on * (0.55 + 0.45 * math.sin(self.clock * (1.3 + i * 0.4) + i)))
+            end
+        end
         if w.open == "Vent" and now.step == "Open" then
             self.vented = (self.vented or 0) - dt
             if self.vented <= 0 then
@@ -566,10 +715,12 @@ function L:repair(t: number, dt: number): any
                 set:puff(8, CFrame.lookAt(p, p + out + V(0, 0.5, 0)), 9)
             end
         end
-        local gun = w.open == "Weapon" and opened > 0.3
-        local side = if string.find(cur.Part, "Left") then "L" else "R"
-        a.loco.keep[side].blade = gun or nil
-        if w.open == "Weapon" and not gun then a.loco.keep.L.blade, a.loco.keep.R.blade = nil, nil end
+        local gun = opened > 0.3
+        for _, k in { "L", "R" } do
+            local mine = gun and (k == "L") == (string.find(cur.Part, "Left") ~= nil)
+            a.loco.keep[k].blade = if mine and (w.open == "Weapon" or w.open == "Blade") then true else nil
+            a.loco.keep[k].caster = if mine and w.open == "Plasma" then 1 else nil
+        end
         -- a lost plate comes on the hook and is held there until its bolts are in
         local plate = self.plates[now.index][1]
         if plate and self.free and self.free[plate] and a.damage.gone[plate] then
@@ -586,7 +737,12 @@ function L:repair(t: number, dt: number): any
     end
     -- what is done beside: small repairs in turn, by whoever hangs free
     local aside = {}
-    for _, j in jobs do if j.Aside then table.insert(aside, j) end end
+    for _, j in jobs do
+        if j.Aside and j.Work ~= "Limb" then
+            local q = self:site(j.Part, 1)
+            if not (now.arm and self.limb.seat and q.X * self.limb.seat.X > 3) then table.insert(aside, j) end -- nobody hangs where the arm comes in
+        end
+    end
     if #aside > 0 and not now.done then
         local j = aside[math.min(#aside, math.floor(t / now.total * #aside) + 1)]
         for _, c in self.cradles do
@@ -609,6 +765,7 @@ function L:rest(long: number, far: number?)
     for i = 1, 8 do self.set:spark(i, nil, 0) end
     self:dim()
     self.hook.load = nil
+    self:unsling()
 end
 
 -- ---- one frame of the bay -------------------------------------------------------------------------------------------------------------------------------
@@ -662,7 +819,12 @@ function L:step(d: any, actor: any, dt: number, o: any): any
     local closed = true -- do the towers belong at the machine now
     if ready and own and not self.told then -- the machine as the match left it, also for a client that came back later
         self.told = true
+        self:assign(self.report)
         actor.told(self.report.Packed, true)
+        if self.limb and actor.limbs then
+            actor.limbs:tell(self.report.LostLimb, nil, true)
+            if actor.gear.torn then actor.gear:torn(self.report.LostLimb, 8) end -- the stump still spits
+        end
         actor.damage:set((function()
             local list = {}
             for part, p in self.report.PartDamage do list[part] = p.Integrity / math.max(1, p.MaximumIntegrity) end
@@ -802,6 +964,10 @@ function L:step(d: any, actor: any, dt: number, o: any): any
                 end
             end
             self:rest(2.5, 5)
+            self:newArm(t, dt)
+            local z = if bad then carry.Z else input.z - home.Z
+            set:put("Flood", CFrame.lookAt(V(-12, 6, z + 19), V(0, 17, z))) -- the gate is the darkest place of the bay, and the cameras look out of it
+            set.flood.Brightness, set.flood.Range = 7, 52
             shot = function()
                 local z = if bad then carry.Z else input.z - home.Z
                 if back < 0.5 then self:look("back1", V(14, 3.2, -17), V(0, 14, z), 56, dt, V(-2, 0, 3)) else self:look("back2", V(-18, 9, -31), V(0, 15, z * 0.6), 50, dt, V(5, 4, 3)) end
@@ -821,14 +987,25 @@ function L:step(d: any, actor: any, dt: number, o: any): any
                 for part in actor.damage.level do actor.damage:set({ [part] = 1 }) end
                 for plate in table.clone(actor.damage.gone) do actor.damage:mount(plate) end
                 for kind in OPENS do self:open(kind, "", 0) end
-                actor.loco.keep.L.blade, actor.loco.keep.R.blade = nil, nil
+                for _, k in { "L", "R" } do actor.loco.keep[k].blade, actor.loco.keep[k].caster = nil, nil end
+                if actor.limbs then actor.limbs:tell("", nil, true) end
                 self.state, self.standing = "Check", "Check"
                 local main = snap.RepairRequirements.Jobs[1]
-                actor.bay:play((Startup.after(actor.name, if main then main.Part else "Chest")))
+                actor.bay:play(Startup.after(actor.name, if main then main.Part else "Chest"))
             end
             shot = function()
                 if o.focus and snap.PartDamage[o.focus] then
                     self:close(o.focus, 1, dt, "focus" .. o.focus)
+                elseif now.arm and now.current and now.current.Work == "Limb" and now.u < 0.47 then
+                    local k = if snap.LostLimb == "ArmL" then -1 else 1
+                    if now.u < 0.2 then self:look("crane", V(-k * 13, 8, -33), V(k * 5, 27, 8), 58, dt, V(k * 3, 1, 1)) else self:look("seat", V(k * 17, 23, -21), V(k * 6.5, 21, 0), 46, dt, V(-k * 2, 0.6, 1.5)) end
+                elseif now.current and now.current.Work == "Limb" and self.limb and self.limb.seat then -- from the side, past the deck, into the joint
+                    local q = self.limb.seat
+                    local k = if q.X < 0 then -1 else 1
+                    self:look("joint", V(k * 16.5, q.Y + 2.4, -8.5), q + V(k * 0.6, -1.6, 0), 40, dt, V(k * -1.6, -0.5, -0.5))
+                elseif now.current and now.current.Part == "Reactor" and now.current.Severity >= 3 and actor.loco.rest.Turbine and now.u > 0.24 and now.u < 0.8 then
+                    local y = self:site("Reactor", 1).Y
+                    self:look("core", V(12, y + 2.5, -20), V(-0.5, y + 0.6, -5), 46, dt, V(-2, -0.6, 1))
                 elseif now.current and not (now.stepIndex == 1 and now.index % 2 == 0) then
                     self:close(now.current.Part, 1, dt, "job" .. now.index .. (if now.stepIndex >= 4 then "b" else "a"))
                 else

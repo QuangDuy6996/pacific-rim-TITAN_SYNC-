@@ -556,6 +556,10 @@ local function trial()
         B.hurt(match, m, 20, true)
         B.where = where
         return
+    elseif string.find(order, "Hurt$") then -- "Reactor Hurt": that part comes home critical, for the repair in the bay
+        local m, part = match.mechs[1], string.match(order, "^%a+")
+        for _ = 1, 3 do if books[m] and books[m].parts[part] then BD.hit(books[m], { amount = m.max * 0.4, max = m.max, group = "chest", attack = "Rush", part = part, x = m.x, z = m.z - 20, mx = m.x, mz = m.z, yaw = m.yaw }) end end
+        return
     elseif string.find(order, "Cut$") then
         local limb = string.match(order, "^%a+")
         local m, e = match.mechs[1], match.enemy

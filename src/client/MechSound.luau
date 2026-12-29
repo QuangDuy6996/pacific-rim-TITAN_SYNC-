@@ -11,6 +11,7 @@ S.kit = {
     Servo = { { RISE, 0.42, 0.22, 0 } }, PistonLoad = { { RISE, 0.3, 0.35, 0 }, { WIND, 1.6, 0.12, 0, 0.35 } }, PistonFire = { { CLANK, 0.5, 0.45, 0 }, { WIND, 2.2, 0.25, 0, 0.25 } },
     PanelUnlock = { { CLANK, 0.9, 0.3, 0 }, { CLANK, 1.15, 0.2, 0.06 } }, PanelLock = { { CLANK, 0.62, 0.5, 0 }, { STEP, 0.45, 0.35, 0.03 } }, PanelClose = { { RISE, 0.5, 0.28, 0 } },
     BitLight = { { CLANK, 1.9, 0.22, 0 } }, BitHeavy = { { CLANK, 0.85, 0.5, 0 }, { BOOM, 1.4, 0.3, 0 }, { CLANK, 1.3, 0.2, 0.09 } }, WireOff = { { CLANK, 1.4, 0.3, 0 }, { WIND, 3, 0.3, 0, 0.45 } }, FlapUp = { { RISE, 0.5, 0.3, 0 }, { CLANK, 0.8, 0.25, 0.5 } },
+    LimbSeat = { { BOOM, 0.6, 0.45, 0 }, { CLANK, 0.32, 0.9, 0 }, { CLANK, 0.75, 0.4, 0.22 }, { CLANK, 0.8, 0.35, 0.4 } },
     TowerGo = { { CLANK, 0.4, 0.6, 0 }, { RISE, 0.22, 0.5, 0 }, { WIND, 0.5, 0.35, 0, 2.6 } }, TowerStop = { { CLANK, 0.36, 0.8, 0 }, { BOOM, 0.5, 0.35, 0 }, { CLANK, 0.6, 0.3, 0.16 } },
     RackLock = { { CLANK, 0.7, 0.45, 0 }, { CLANK, 0.8, 0.35, 0.07 } }, ChestLamps = { { CLANK, 2.2, 0.12, 0 } }, Lock = { { CLANK, 0.55, 0.5, 0 } }, Settle = { { STEP, 0.4, 0.3, 0 } }, Strain = { { RISE, 0.26, 0.4, 0 } },
     ThrustPilot = { { WIND, 2.6, 0.2, 0, 0.3 } }, ThrustFire = { { BOOM, 0.75, 0.7, 0 }, { WIND, 1.3, 0.6, 0, 0.8 } }, ThrustOut = { { WIND, 0.8, 0.25, 0, 0.5 } }, Vent = { { WIND, 2.9, 0.35, 0, 0.9 } }, Overheat = { { WIND, 3.2, 0.4, 0, 0.7 }, { CLANK, 1.8, 0.25, 0 } },

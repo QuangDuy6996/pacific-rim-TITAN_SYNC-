@@ -161,7 +161,7 @@ function M.new(on: (string, any) -> ()): any
             more.Text = if #self.order > 8 then `+{#self.order - 8} bộ phận khác xây xát nhẹ` elseif #self.order == 0 then "Không có hư hại" else "Chạm vào một bộ phận để xem gần"
             local now = v.now
             local cur = now and now.current
-            local w = cur and Plan.work[cur.Work]
+            local w = cur and (now.work or Plan.work[cur.Work])
             jobTitle.Text = if v.state == "Return" then "ĐƯA MÁY VỀ KHOANG" elseif v.state == "Check" then "KIỂM TRA SAU SỬA CHỮA" elseif w then `{w.title}  •  {string.upper(Parts.name[cur.Part] or cur.Part)}` else ""
             jobStep.Text = if w then w.steps[now.stepIndex] elseif v.state == "Return" then "Khóa kẹp, nối ống cấp" else "Thử chuyển động phần vừa thay"
             jobTime.Text = if now then `{math.ceil(now.left)} giây` else ""

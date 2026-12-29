@@ -229,7 +229,7 @@ return function(P: any)
         for _, n in ipairs(P.dirt) do
             dirt[n] = math.floor(r.dirt[n] * 100 + 0.5) / 100
         end
-        local jobs, long = D.jobs(parts)
+        local jobs, long = D.jobs(parts, r.lost)
         return {
             Schema = D.schema, MatchId = meta.MatchId, MechId = meta.MechId, PilotIds = meta.PilotIds, MissionId = meta.MissionId, MapId = meta.MapId, MatchResult = meta.MatchResult,
             PartDamage = parts, Overall = round(sum / #P.list), ArmorDamage = round(100 - armor / #P.list), WeaponDamage = round(100 - weapon), ReactorCondition = round(r.parts.Reactor.Integrity), HeatCondition = round(r.heat or 0),
@@ -249,12 +249,17 @@ return function(P: any)
     end
     -- Safety first (reactor, cooling, hydraulics), then what carries the body, then the worst wound. At most five are shown; the rest is done beside them.
     local URGENT = { Reactor = 60, CoolingSystem = 45, HydraulicSystem = 40, LeftKnee = 20, RightKnee = 20, LeftLeg = 20, RightLeg = 20, Pelvis = 15, Chest = 10, Head = 8 } :: { [string]: number }
-    function D.jobs(parts: any): (any, number)
-        local list = {}
+    -- lost: "ArmL" or "ArmR" is replaced whole: one job ("Limb"), the first; what hung on that arm is new together with it.
+    function D.jobs(parts: any, lost: string?): (any, number)
+        local list, with = {}, {}
+        local torn = TORN[lost or ""] or {}
         local worst = 0
         for _, n in ipairs(P.list) do
             local p = parts[n]
-            if p then
+            if p and table.find(torn, n) then
+                worst = 5
+                if n == torn[1] then table.insert(list, { Part = n, Work = "Limb", Severity = 5, Priority = 999 }) else table.insert(with, n) end
+            elseif p then
                 worst = math.max(worst, p.DamageSeverity, if #p.MissingPanels > 0 then 3 else 0)
                 table.insert(list, { Part = n, Work = D.work(n, p), Severity = p.DamageSeverity, Priority = p.DamageSeverity * 30 + #p.MissingPanels * 25 + (if p.DamageSeverity >= 2 then URGENT[n] or 0 else 0) })
             end
@@ -268,15 +273,16 @@ return function(P: any)
         local show = math.min(#list, 5)
         local sum = 0
         for i = 1, show do
-            sum += 1 + list[i].Severity
+            sum += if list[i].Work == "Limb" then 10 else 1 + list[i].Severity
         end
         local at, jobs = 0, {}
         for i, j in ipairs(list) do
             if i > show then
                 table.insert(jobs, { Part = j.Part, Work = j.Work, Severity = j.Severity, Start = 0, Seconds = round(long), Aside = true })
             else
-                local mine = long * (1 + j.Severity) / sum
+                local mine = long * (if j.Work == "Limb" then 10 else 1 + j.Severity) / sum
                 table.insert(jobs, { Part = j.Part, Work = j.Work, Severity = j.Severity, Start = round(at), Seconds = round(mine) })
+                if j.Work == "Limb" then for _, n in ipairs(with) do table.insert(jobs, { Part = n, Work = "Limb", Severity = 5, Start = round(at), Seconds = round(mine), Aside = true }) end end
                 at += mine
             end
         end

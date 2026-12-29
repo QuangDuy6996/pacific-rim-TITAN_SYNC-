@@ -210,14 +210,14 @@ local function fire(self: any, name: string, data: any?)
     d.time, d.clip = self.t, self.clip and self.clip.name
     self.on(name, d)
 end
-function M:play(name: string)
+function M:play(name: string, side: string?)
     if self.clip then
         self:Skip()
     end
     local c = M.clips[name]
     assert(c, `no clip {name}`)
     self.clip, self.t, self.event, self.shake = c, 0, 1, 1
-    self.loco:play(c)
+    self.loco:play(c, nil, side)
 end
 local function tracks(self: any)
     local c, t = self.clip, self.t
