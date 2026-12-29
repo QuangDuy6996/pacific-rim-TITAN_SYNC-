@@ -1,5 +1,6 @@
 --!strict
 -- Bộ điều phối 3 chiến trường chính (Thượng Hải • New York • Vịnh Hạ Long) + hỗ trợ chuyển chế độ ánh sáng/thời tiết/trạng thái thành phố.
+local Land = require(script.Parent.WorldTerrain) :: any
 local Meta = require(script.Parent.WorldMeta)
 local Shanghai = require(script.Parent.WorldShanghai)
 local NewYork = require(script.Parent.WorldNewYork)
@@ -41,7 +42,7 @@ function WorldSwitch.create(initialMap: Meta.MapId?, qaMode: boolean?)
             cc.Saturation = 0.08
         elseif id == "HaLong" then
             local m = HALONG_MODES[hlIdx]
-            cc.TintColor = if m == "afternoon_sun" then Color3.fromHex("fff3dc") elseif m == "moonlight" then Color3.fromHex("d8ebff") else Color3.fromHex("e6faf8")
+            cc.TintColor = if m == "afternoon_sun" then Color3.fromHex("fff3dc") elseif m == "moonlight" then Color3.fromHex("d8ebff") else Color3.fromHex("fbfaf4")
             cc.Saturation = 0.05
         else
             local sh = SHANGHAI_LIGHTS[shIdx]
@@ -56,6 +57,7 @@ function WorldSwitch.create(initialMap: Meta.MapId?, qaMode: boolean?)
             active = nil
         end
         currentId = id
+        Land.clear()
         if id == "NewYork" then
             active = NewYork.build(workspace, qaMode)
             if active.setCityPhase then active.setCityPhase(NY_PHASES[nyIdx], false) end

@@ -23,6 +23,10 @@ function WorldKit.paint(c: Color3): Color3
     local h, s, v = c:ToHSV()
     return Color3.fromHSV(h, s * (0.55 + 0.35 * v), 0.3 + 0.7 * v)
 end
+-- Neon at full value burns out to a flat yellow or white; at six tenths it keeps its colour and still glows.
+function WorldKit.lamp(c: Color3): Color3
+    return Color3.new(c.R * 0.6, c.G * 0.6, c.B * 0.6)
+end
 function WorldKit.box(
     parent: Instance,
     size: Vector3,
@@ -38,11 +42,11 @@ function WorldKit.box(
     p.CanCollide = canCollide == true
     p.CanQuery = canCollide == true
     p.CanTouch = false
-    p.CastShadow = false
+    p.CastShadow = material ~= glow and size.X * size.Y * size.Z > 700 and size.Y > 5 -- what is big throws a shadow, small things do not pay for one
     p.TopSurface = Enum.SurfaceType.Smooth
     p.BottomSurface = Enum.SurfaceType.Smooth
     p.Material = material or steel
-    p.Color = if material == glow then color else WorldKit.paint(color)
+    p.Color = if material == glow then WorldKit.lamp(color) else WorldKit.paint(color)
     p.Size = size
     p.CFrame = cf
     if alpha then
@@ -79,19 +83,19 @@ function WorldKit.tag3d(parent: Instance, adornee: BasePart, text: string, color
         local bb = Instance.new("BillboardGui")
         bb.Adornee = adornee
         bb.AlwaysOnTop = false
-        bb.MaxDistance = maxDist
-        bb.Size = UDim2.fromOffset(180, 32)
+        bb.MaxDistance = math.min(maxDist, 130) -- a hint for who is near, not a board across the picture
+        bb.Size = UDim2.fromOffset(150, 18)
         bb.StudsOffset = V(0, yOff, 0)
         bb.Parent = parent
         local lbl = Instance.new("TextLabel")
         lbl.BackgroundColor3 = rgb("08131f")
-        lbl.BackgroundTransparency = 0.25
+        lbl.BackgroundTransparency = 1
         lbl.Size = UDim2.fromScale(1, 1)
         lbl.Font = Enum.Font.GothamBold
         lbl.Text = text
         lbl.TextColor3 = color
-        lbl.TextSize = 14
-        lbl.TextStrokeTransparency = 0.25
+        lbl.TextSize = 11
+        lbl.TextStrokeTransparency = 0.45
         lbl.Parent = bb
     end)
 end
@@ -99,7 +103,6 @@ end
 -- Bộ 4 trụ neo tiêu chuẩn gameplay tại (-62,-55), (62,-55), (-62,55), (62,55)
 function WorldKit.buildPylons(root: Instance, accent: Color3, tagText: string): { Model }
     local dark = rgb("132132")
-    local white = rgb("eef7ff")
     local pale = rgb("7d95aa")
     local pins: { Model } = {}
     for _, sz in ipairs({ -1, 1 }) do
@@ -107,13 +110,22 @@ function WorldKit.buildPylons(root: Instance, accent: Color3, tagText: string): 
             local post = Instance.new("Model")
             post.Name = "MooringPylon"
             post.Parent = root
-            WorldKit.box(post, V(8, 11, 8), F(x, 5, sz * 55), dark)
-            WorldKit.box(post, V(9.2, 1.2, 9.2), F(x, 9.2, sz * 55), accent, glow)
-            WorldKit.box(post, V(8.8, 0.9, 8.8), F(x, 4.4, sz * 55), white, glow)
-            WorldKit.box(post, V(12, 1, 12), F(x, 0.8, sz * 55), pale)
-            WorldKit.box(post, V(15.5, 0.12, 2.2), F(x, 0.12, sz * 55), accent, glow)
-            WorldKit.box(post, V(2.2, 0.12, 15.5), F(x, 0.12, sz * 55), accent, glow)
-            local cap = WorldKit.box(post, V(3.4, 2.2, 3.4), F(x, 11.8, sz * 55), accent, glow, "Tube")
+            -- a mooring bollard for a machine of 2 000 tons: stepped concrete foot, cast body, worn rings, the cable of the last ship still on it
+            local tube = "Tube"
+            local up = A(0, 0, math.pi / 2)
+            WorldKit.box(post, V(1.6, 15, 15), F(x, 0.5, sz * 55) * up, rgb("77797a"), concrete, tube)
+            WorldKit.box(post, V(1.4, 11.6, 11.6), F(x, 1.9, sz * 55) * up, rgb("8b8c8a"), concrete, tube)
+            WorldKit.box(post, V(8, 6.6, 6.6), F(x, 6, sz * 55) * up, rgb("4a4f52"), steel, tube)
+            WorldKit.box(post, V(1.1, 7.6, 7.6), F(x, 3.2, sz * 55) * up, dark, steel, tube)
+            WorldKit.box(post, V(1.5, 7.1, 7.1), F(x, 7.4, sz * 55) * up, rgb("b3752c"), steel, tube)
+            for k = 0, 3 do WorldKit.box(post, V(0.5, 7.3, 7.3), F(x, 4.3 + k * 0.52, sz * 55) * A(0, k * 0.7, 0.05) * up, rgb("5d5648"), Enum.Material.Fabric, tube) end
+            for k = 0, 5 do
+                local a = k * math.pi / 3
+                WorldKit.box(post, V(0.9, 1, 0.9), F(x + math.cos(a) * 6.6, 1.5, sz * 55 + math.sin(a) * 6.6), dark, steel)
+                WorldKit.box(post, V(0.8, 0.5, 0.35), F(x + math.cos(a) * 3.55, 8.6, sz * 55 + math.sin(a) * 3.55) * A(0, -a + math.pi / 2, 0), accent, glow)
+            end
+            WorldKit.box(post, V(2.1, 9, 9), F(x, 10.6, sz * 55) * up, rgb("5a6063"), steel, tube)
+            local cap = WorldKit.box(post, V(0.5, 5.4, 5.4), F(x, 11.8, sz * 55) * up, pale, steel, tube)
             WorldKit.tag3d(post, cap, tagText, accent, 3.4, 200)
             table.insert(pins, post)
         end
@@ -136,12 +148,30 @@ function WorldKit.buildConvoy(root: Instance, label: string?): { model: Model, s
         return p
     end
     local lead: Part? = nil
+    local boat = label ~= nil and string.find(label, "TÀU") ~= nil
     for j = -1, 1 do
-        local hull = add(V(9.4, 3.4, 4.4), F(j * 12, 0.2, 0), rgb("f2a52c"))
-        add(V(5.2, 2.0, 4.1), F(j * 12, 2.3, 0), dark)
-        add(V(7.6, 0.35, 1.2), F(j * 12, 3.45, 0), white, glow)
-        add(V(1.3, 0.75, 4.4), F(j * 12 + 2.1, 3.4, 0), amber, glow)
-        add(V(0.5, 1.0, 3.4), F(j * 12 + 4.85, 0.3, 0), white, glow)
+        local x = j * 12
+        local hull: Part
+        if boat then -- an evacuation boat: hull with a raised bow, cabin, awning, lamps
+            hull = add(V(8.6, 1.9, 3.7), F(x - 0.4, 0.5, 0), rgb("c9cdc8"), Enum.Material.Wood)
+            add(V(3, 1.7, 2.6), F(x + 4.4, 0.85, 0) * A(0, math.pi / 4, 0.1), rgb("c9cdc8"), Enum.Material.Wood)
+            add(V(8.7, 0.35, 3.8), F(x - 0.4, 1.3, 0), rgb("8a3b2c"), Enum.Material.Wood)
+            add(V(3.6, 2, 2.9), F(x - 1.4, 2.4, 0), rgb("e6e2d4"), Enum.Material.Wood)
+            add(V(3.7, 0.7, 3), F(x - 1.4, 2.7, 0), rgb("22303a"), Enum.Material.Glass)
+            add(V(6.4, 0.2, 3.5), F(x - 1, 3.6, 0), rgb("35688a"), Enum.Material.Fabric)
+            add(V(0.16, 2.6, 0.16), F(x + 0.8, 4.8, 0), dark)
+        else -- an eight wheeled evacuation bus of the fleet: cab, windows, roof rack, wheels
+            hull = add(V(9.2, 2.6, 3.7), F(x, 0.7, 0), rgb("c98a2e"))
+            add(V(9.3, 0.85, 3.8), F(x - 0.2, 1.35, 0), rgb("1f2a33"), Enum.Material.Glass)
+            add(V(9.0, 0.3, 3.5), F(x, 2.15, 0), rgb("dfe3e2"))
+            add(V(9.3, 0.4, 3.8), F(x, 0.2, 0), rgb("e4e6e2"))
+            add(V(3.4, 0.5, 2.6), F(x - 1.6, 2.5, 0), dark)
+            add(V(0.5, 1, 3.6), F(x + 4.6, -0.2, 0), dark)
+            for _, wx in { -3, -1.6, 2.9 } do add(V(4, 1.3, 1.3), F(x + wx, -0.75, 0) * A(0, math.pi / 2, 0), rgb("17191b"), Enum.Material.Rubber).Shape = Enum.PartType.Cylinder end
+        end
+        add(V(0.16, 0.35, 0.6), F(x + (if boat then 5.4 else 4.7), 0.4, 1.2), white, glow)
+        add(V(0.16, 0.35, 0.6), F(x + (if boat then 5.4 else 4.7), 0.4, -1.2), white, glow)
+        add(V(0.9, 0.3, 0.5), F(x + (if boat then -1.4 else 2.6), if boat then 3.9 else 2.45, 0), amber, glow)
         if j == 0 then
             lead = hull
         end
@@ -270,7 +300,7 @@ function WorldKit.applyAtmosphereFX(cfg: {
             if terrain.FindFirstChild then
                 local cl = terrain:FindFirstChild("TS_WorldClouds") or Instance.new("Clouds")
                 cl.Name = "TS_WorldClouds"
-                cl.Enabled = not cfg.lite
+                cl.Enabled = true
                 cl.Cover = cfg.cloudCover or 0.52
                 cl.Density = 0.65
                 cl.Color = cfg.cloudColor or Color3.fromRGB(160, 175, 195)

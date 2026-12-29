@@ -13,6 +13,7 @@ local steel = Kit.mat.steel
 local slate = Kit.mat.slate
 local grass = Kit.mat.grass
 
+local Land = require(script.Parent.WorldTerrain) :: any
 local WorldHaLong = {}
 
 export type WeatherMode = "dawn_mist" | "afternoon_sun" | "moonlight" | "sea_storm"
@@ -86,28 +87,28 @@ function WorldHaLong.applyLighting(mode: WeatherMode, blackout: boolean, lite: b
         L.FogEnd = if lite then 720 else 560
     else
         -- dawn_mist (mặc định: bình minh có sương biển tách 3 lớp đảo)
-        L.ClockTime = 8.4
-        L.Brightness = if blackout then 1.05 else 2.45
-        L.EnvironmentDiffuseScale = 0.68
-        L.EnvironmentSpecularScale = 0.60
-        L.Ambient = rgb("6c8d8e")
-        L.OutdoorAmbient = rgb("8eb0b0")
-        L.FogColor = if lite then rgb("75a1a6") else rgb("679399")
+        L.ClockTime = 7.3
+        L.Brightness = if blackout then 1.3 else 2.6
+        L.EnvironmentDiffuseScale = 0.5
+        L.EnvironmentSpecularScale = 0.8
+        L.Ambient = rgb("66706f")
+        L.OutdoorAmbient = rgb("848f8e")
+        L.FogColor = rgb("a9b6b5")
         L.FogStart = if lite then 190 else 155
         L.FogEnd = if blackout then 460 elseif lite then 860 else 740
     end
     Kit.applyAtmosphereFX({
-        density = if mode == "sea_storm" then 0.48 elseif mode == "moonlight" then 0.34 elseif mode == "afternoon_sun" then 0.28 else 0.36,
-        offset = 0.20,
-        color = if mode == "afternoon_sun" then rgb("c4b49a") elseif mode == "moonlight" then rgb("254259") elseif mode == "sea_storm" then rgb("455e66") else rgb("8ab5b8"),
-        decay = if mode == "afternoon_sun" then rgb("8c7056") elseif mode == "moonlight" then rgb("122230") else rgb("4b7a80"),
+        density = if mode == "sea_storm" then 0.48 elseif mode == "moonlight" then 0.34 elseif mode == "afternoon_sun" then 0.28 else 0.42,
+        offset = 0.1,
+        color = if mode == "afternoon_sun" then rgb("c4b49a") elseif mode == "moonlight" then rgb("254259") elseif mode == "sea_storm" then rgb("455e66") else rgb("b9c4c2"),
+        decay = if mode == "afternoon_sun" then rgb("8c7056") elseif mode == "moonlight" then rgb("122230") else rgb("7f8f8f"),
         glare = if mode == "dawn_mist" or mode == "afternoon_sun" then 0.32 else 0.08,
-        haze = if mode == "dawn_mist" then 2.2 elseif mode == "sea_storm" then 2.8 else 1.4,
+        haze = if mode == "dawn_mist" then 2.6 elseif mode == "sea_storm" then 2.8 else 1.4,
         bloomIntensity = 0.18,
         contrast = 0.08,
         saturation = 0.10,
         sunRays = if mode == "dawn_mist" or mode == "afternoon_sun" then 0.16 else 0,
-        cloudCover = if mode == "sea_storm" then 0.88 elseif mode == "dawn_mist" then 0.48 else 0.38,
+        cloudCover = if mode == "sea_storm" then 0.88 elseif mode == "dawn_mist" then 0.74 else 0.38,
         cloudColor = if mode == "sea_storm" then rgb("55666e") elseif mode == "dawn_mist" then rgb("f0e2ce") else rgb("dce6ed"),
         lite = lite,
     })
@@ -143,12 +144,20 @@ function WorldHaLong.build(parent: Instance, qaMode: boolean?)
     -- -------------------------------------------------------------------------
     -- 1. C09 MẶT NƯỚC 3 TẦNG ĐỘ SÂU & PHAO RANH GIỚI |X| = 70
     -- -------------------------------------------------------------------------
-    local bayWater = Kit.box(root, V(2600, 4, 2400), F(0, -2.0, -180), deepBayWater, Enum.Material.SmoothPlastic)
+    local real = Land.ready() -- the engine's own water and rock; the solid shapes below are for tests without an engine
+    if real then
+        Land.tint({ [Enum.Material.Limestone] = rgb("a7a392"), [Enum.Material.Slate] = rgb("6a6d66"), [Enum.Material.Basalt] = rgb("3b3d38"), [Enum.Material.LeafyGrass] = rgb("48663a"), [Enum.Material.Grass] = rgb("5d7446"), [Enum.Material.Sand] = rgb("8c8a6c"), [Enum.Material.Mud] = rgb("4a5648") })
+        Land.water({ color = rgb("24524c"), clear = 0.3, mirror = 0.55, wave = 0.22, speed = 9 })
+        Land.fill(V(0, -5, -20), V(2040, 10, 1400), Enum.Material.Water)
+        Land.fill(V(0, -5.2, 0), V(300, 8, 320), Enum.Material.Sand) -- the bank the machines stand on
+        Land.fill(V(0, 0.4, -20), V(2040, 3, 1400), Enum.Material.Water)
+    end
+    local bayWater = Kit.box(root, V(2600, 4, 2400), F(0, if real then -40 else -2.0, -180), deepBayWater, Enum.Material.SmoothPlastic)
     bayWater.Reflectance = 0.30
-    local channelStrip = Kit.box(root, V(136, 0.32, 304), F(0, -0.06, 0), midChannelWater, Enum.Material.SmoothPlastic, nil, 0.18)
+    local channelStrip = Kit.box(root, V(136, 0.32, 304), F(0, if real then -40 else -0.06, 0), midChannelWater, Enum.Material.SmoothPlastic, nil, 0.18)
     channelStrip.Reflectance = 0.20
     -- Vùng nước cạn trong sáng quanh bến nổi & làng nổi phía Nam
-    local shallowStrip = Kit.box(root, V(164, 0.24, 68), F(-12, -0.02, 128), shallowLagoon, Enum.Material.SmoothPlastic, nil, 0.26)
+    local shallowStrip = Kit.box(root, V(164, 0.24, 68), F(-12, if real then -40 else -0.02, 128), shallowLagoon, Enum.Material.SmoothPlastic, nil, 0.26)
     shallowStrip.Reflectance = 0.16
 
     for _, s in ipairs({ -1, 1 }) do
@@ -317,7 +326,32 @@ function WorldHaLong.build(parent: Instance, qaMode: boolean?)
         { 19, -76, -390, limestoneFar, foliageFar, 0.15, false },
         { 20, 198, -365, limestoneFar, foliageFar, -0.22, false },
     }
-    for _, pl in ipairs(placements) do
+    if real then
+        local groups: { any } = {}
+        for i, pl in ipairs(placements) do
+            if i <= 6 then pl[2] += math.sign(pl[2]) * 66 end -- the machines walk as far as 138: no rock may stand in their way
+            local prof = WorldHaLong.KARST_VARIANTS[pl[1]]
+            local far = math.sqrt(pl[2] ^ 2 + pl[3] ^ 2)
+            local r, h = math.max(prof.w, prof.d) * 0.4, prof.h * (if far > 240 then 1.25 else 1.05)
+            local g = { { x = pl[2], z = pl[3], r = r * 0.8, h = h, seed = i * 3.7, wide = 1.15 } }
+            for k = 1, if i % 3 == 0 then 3 elseif i % 3 == 1 then 2 else 1 do -- lower towers lean against the great one, away from the arena
+                local a = i * 1.9 + k * 2.2
+                local out = V(pl[2], 0, pl[3]).Unit * r * 0.7 + V(math.cos(a), 0, math.sin(a)) * r * 0.75
+                table.insert(g, { x = pl[2] + out.X, z = pl[3] + out.Z, r = r * (0.62 - k * 0.09), h = h * (0.78 - k * 0.14), seed = i * 3.7 + k })
+            end
+            table.insert(groups, g)
+        end
+        table.insert(groups, { { x = 44, z = -205, r = 9, h = 34, seed = 91 }, { x = 62, z = -207, r = 8, h = 29, seed = 92 } })
+        for i = 1, 16 do -- the horizon: row behind row, as the bay is
+            local a = -math.pi / 2 + (i - 8.5) * 0.33
+            local d = 440 + (i * 37 % 5) * 38
+            local x, z = math.cos(a) * d, math.sin(a) * d
+            table.insert(groups, { { x = x, z = z, r = 30 + i * 7 % 16, h = 70 + i * 31 % 58, seed = i * 5.3 }, { x = x + 34, z = z - 12, r = 22, h = 48 + i * 17 % 30, seed = i * 5.3 + 2 } })
+        end
+        table.sort(groups, function(a: any, b: any) return a[1].x ^ 2 + a[1].z ^ 2 < b[1].x ^ 2 + b[1].z ^ 2 end)
+        Land.islands(groups, 1.9)
+    end
+    for _, pl in ipairs(if real then {} else placements) do
         buildKarstVariant(WorldHaLong.KARST_VARIANTS[pl[1]], pl[2], pl[3], pl[4], pl[5], pl[6], pl[7])
     end
 
@@ -336,6 +370,10 @@ function WorldHaLong.build(parent: Instance, qaMode: boolean?)
     Kit.box(htm, V(9.8, 9.2, 8.6), hcf * F(5.6, 25.0, 0) * A(0, 0, 0.45), limestoneNear, slate, "Ball")
     Kit.box(htm, V(5.4, 4.2, 4.4), hcf * F(1.8, 25.8, 0) * A(0, 0, 0.56), limestoneNear, slate, "Ball")
     Kit.box(htm, V(6.8, 4.8, 6.2), hcf * F(9.0, 29.0, 0), foliageNear, grass, "Ball")
+    if real then -- the two rocks are part of the voxels now
+        for _, p in htm:GetChildren() do p:Destroy() end
+        hcf = F(53, 0, -205)
+    end
     local htmTagPart = Kit.box(htm, V(0.22, 32, 18), hcf * F(0, 0.14, 0) * A(0, 0, math.pi / 2), white, glow, "Tube", 0.68)
     Kit.tag3d(htm, htmTagPart, "◈ HÒN TRỐNG MÁI", amber, 32, 300)
 
