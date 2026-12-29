@@ -1,0 +1,116 @@
+{
+  "WeldingArm_6DOF_V3": {
+    "source_object": "WeldingArm_Hero_ShoulderL",
+    "tris_lod0": 1680,
+    "tris_lod1": 756,
+    "lod1_reduction_pct": 55.0,
+    "tris_col": 12,
+    "glb_lod0_bytes": 2817260,
+    "fbx_lod0_bytes": 99516,
+    "glb_lod1_bytes": 2774332,
+    "glb_col_bytes": 1532,
+    "roundtrip_tris": 1680,
+    "roundtrip_materials": 6,
+    "roundtrip_ok": true,
+    "bounds_xyz": [
+      6.58,
+      5.2,
+      3.85
+    ]
+  },
+  "DoubleGirderCrane_V3": {
+    "source_object": "DoubleGirderCrane_Main",
+    "tris_lod0": 2212,
+    "tris_lod1": 990,
+    "lod1_reduction_pct": 55.2,
+    "tris_col": 12,
+    "glb_lod0_bytes": 1911748,
+    "fbx_lod0_bytes": 84268,
+    "glb_lod1_bytes": 1843236,
+    "glb_col_bytes": 1536,
+    "roundtrip_tris": 2212,
+    "roundtrip_materials": 6,
+    "roundtrip_ok": true,
+    "bounds_xyz": [
+      54.2,
+      6.33,
+      17.64
+    ]
+  },
+  "PipeNetwork_Umbilicals_V3": {
+    "source_object": "Shatterdock07_Piping_Umbilicals",
+    "tris_lod0": 6400,
+    "tris_lod1": 2880,
+    "lod1_reduction_pct": 55.0,
+    "tris_col": 12,
+    "glb_lod0_bytes": 2859328,
+    "fbx_lod0_bytes": 179308,
+    "glb_lod1_bytes": 2695820,
+    "glb_col_bytes": 1536,
+    "roundtrip_tris": 6400,
+    "roundtrip_materials": 7,
+    "roundtrip_ok": true,
+    "bounds_xyz": [
+      52.24,
+      58.0,
+      26.45
+    ]
+  },
+  "CatwalkModule_V3": {
+    "source_object": "Shatterdock07_Catwalks_Scaffolding",
+    "tris_lod0": 30796,
+    "tris_lod1": 13252,
+    "lod1_reduction_pct": 57.0,
+    "tris_col": 12,
+    "glb_lod0_bytes": 3658760,
+    "fbx_lod0_bytes": 466668,
+    "glb_lod1_bytes": 2676304,
+    "glb_col_bytes": 1496,
+    "roundtrip_tris": 30796,
+    "roundtrip_materials": 6,
+    "roundtrip_ok": true,
+    "bounds_xyz": [
+      47.42,
+      38.06,
+      31.0
+    ]
+  },
+  "HBeamPortal_V3": {
+    "source_object": "Shatterdock07_SteelFrame",
+    "tris_lod0": 7456,
+    "tris_lod1": 3110,
+    "lod1_reduction_pct": 58.3,
+    "tris_col": 12,
+    "glb_lod0_bytes": 1460820,
+    "fbx_lod0_bytes": 149004,
+    "glb_lod1_bytes": 1222500,
+    "glb_col_bytes": 1480,
+    "roundtrip_tris": 7456,
+    "roundtrip_materials": 5,
+    "roundtrip_ok": true,
+    "bounds_xyz": [
+      64.1,
+      74.0,
+      52.9
+    ]
+  },
+  "TechCrew_PPE_V3": {
+    "source_object": "Shatterdock07_Crew_PPE",
+    "tris_lod0": 24312,
+    "tris_lod1": 10938,
+    "lod1_reduction_pct": 55.0,
+    "tris_col": 12,
+    "glb_lod0_bytes": 1479640,
+    "fbx_lod0_bytes": 603340,
+    "glb_lod1_bytes": 986232,
+    "glb_col_bytes": 1524,
+    "roundtrip_tris": 24312,
+    "roundtrip_materials": 6,
+    "roundtrip_ok": true,
+    "bounds_xyz": [
+      37.27,
+      22.71,
+      31.0
+    ]
+  }
+}
