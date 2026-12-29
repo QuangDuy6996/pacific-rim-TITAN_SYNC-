@@ -105,6 +105,7 @@ function Body.build(data: Instance, scale: number, level: number, stop: () -> bo
         local part = Assets:CreateMeshPartAsync(Content.fromObject(fixed))
         mark("engine")
         part.Name, part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch = row.look, true, false, false, false
+        part.DoubleSided = level == 0 -- plates are thin shells: without it bent fingers and the chin show holes
         local look, apart = string.match(row.look, "^([^@~]+)@?(.*)$")
         local glow = spec.glow[look]
         if glow then

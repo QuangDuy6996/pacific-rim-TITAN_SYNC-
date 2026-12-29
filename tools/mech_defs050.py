@@ -19,7 +19,8 @@ MECHS = {
         "at": {"ChestArmor": (0, -1.5, 66), "ChestCollar": (0, 1.8, 70), "ChestBack": (0, 6, 66), "Turbine": (0, -3.85, 60.33), "Sword_L": (18.14, 1.42, 46.96), "Sword_R": (-18.14, 1.42, 46.96)},
         "sheets": {"Main": (0, 0, 0, 1), "Metal": (1, 0, 0, 0.5), "Metal1": (1, 0.5, 0, 0.5), "Gold": (1, 0, 0.5, 0.25), "Piston": (1, 0.25, 0.5, 0.25), "Red": (1, 0, 0.75, 0.25), "Turbine": (1, 0.5, 0.5, 0.5), "Visor": (1, 0.25, 0.75, 0.125), "Sword1": (1, 0.375, 0.75, 0.125), "Sword": (1, 0.25, 0.875, 0.125), "Visor2": (1, 0.375, 0.875, 0.125)},
         "glow": {"Lights": ((1.0, 0.83, 0.35), 1), "Plasma": ((0.12, 0.73, 1.0), 1)}, "shine": {"Turbine": 0.9, "Visor": 0.25},
-        "detail": {"Head": 1.8, "TorsoArmor": 1.7, "Main": 1.5, "Thigh": 1.4, "Shin": 1.5, "Foot": 1.6, "Cylinder": 0.8, "BackneckPieces": 0.5, "neckpiston": 0.45, "NeckBar": 0.5, "Enginel": 0.6},
+        "detail": {"Head": 1.8, "TorsoArmor": 1.7, "Main": 1.5, "Thigh": 1.4, "Shin": 1.5, "Foot": 1.6, "Cylinder": 0.8, "BackneckPieces": 0.5, "neckpiston": 0.45, "NeckBar": 0.5, "Enginel": 0.6,
+                   **{f"Main.arm.00{n}": 3.2 for n in (2, 3, 4, 6, 7, 8)}},
     },
     "Striker": {
         "rig": "Striker_Eureka", "budget": (66000, 26000, 9000), "bones": BIPED, "skip": {"ChestFoillerMesh"}, "raw": set(), "objects": {"L_Blade1": "Blade_L", "L_Blade2": "Blade_L", "R_Blade1": "Blade_R", "R_Blade2": "Blade_R"}, "at": {},

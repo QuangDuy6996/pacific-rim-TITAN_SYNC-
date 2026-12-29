@@ -18,7 +18,7 @@ from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
 ROOT = Path(__file__).resolve().parents[1]
-args = sys.argv[sys.argv.index("--") + 1:]
+args = [v for v in sys.argv[sys.argv.index("--") + 1:] if v != "list"]
 NAME, SIDE = args[0], int(args[1]) if len(args) > 1 else 1024
 OUT = ROOT / "assets_local" / "game" / NAME
 OUT.mkdir(parents=True, exist_ok=True)
@@ -251,6 +251,10 @@ def goals(budget):
     return want
 
 
+if "list" in sys.argv:  # which part gets how many triangles; writes nothing
+    for (name, _, _, n, area), g in sorted(zip(sizes, goals(SET["budget"][0])), key=lambda x: -x[1]):
+        say("part", name, "source", n, "keeps", round(g), "area", round(area, 1))
+    sys.exit()
 order = [j for j, _ in sorted(joints.items(), key=lambda x: x[1])]
 base = []
 for name, bm, mats, n, area in sizes:
