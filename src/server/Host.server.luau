@@ -538,6 +538,14 @@ local function trial()
             if u.index == 1 then B.act(match, 1, u.id, "Solo", (string.match(order, "^%a+")), 1) break end
         end
         return
+    elseif string.find(order, "Grab$") then -- "Gore Grab": the foe closes in and that blow takes hold of the first machine
+        local m, e = match.mechs[1], match.enemy
+        match.serial, m.freeTill, m.hp, m.guard, m.dash = math.max(2, match.serial), 0, m.max, 0, 0
+        m.stand, m.sway, m.reel = "STABLE", 0, 0
+        e.x, e.z = m.x + math.sin(m.yaw) * 20, m.z - math.cos(m.yaw) * 20
+        e.attack, e.state, e.stun, e.grabs, e.unblockable, e.feintAt = string.match(order, "^%a+"), "Wind", 0, 0, false, 0
+        e.duration, e.untilAt, e.tx, e.tz, e.radius = 1, match.t + 1, m.x, m.z, C.attacks[e.attack].radius
+        return
     elseif string.find(order, "Lost$") then -- "ArmL Lost", "KneeR Lost": one more blow and it is gone; "Tail Cut" the same for the foe
         local m, limb = match.mechs[1], string.match(order, "^%a+")
         m.lost, m.knee, m.hp, m.cover = "", "", m.max * 0.4, true

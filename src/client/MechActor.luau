@@ -12,10 +12,20 @@ local Body, Loco, Styles, Moves = require(P.MechBody) :: any, require(P.HeavyLoc
 local Gear, Damage, Wounds, Fx, Sound, Maint = require(P.MechGear) :: any, require(P.MechDamage) :: any, require(P.MechWounds) :: any, require(P.MechFx) :: any, require(P.MechSound) :: any, require(P.MechMaintenance) :: any
 local React, Kaiju, Answer, WaterFx = require(P.ReactMoves) :: any, require(P.KaijuReact) :: any, require(P.MechAnswer) :: any, require(P.WaterFx) :: any
 local Limb, Hide = require(P.LimbDrop) :: any, require(P.KaijuWounds) :: any
+local Clinch, Pairs = require(P.Clinch) :: any, require(P.ClinchMoves) :: any -- hands on the other body
 local Contact = (require(Titan.Impact) :: any)(require(Titan.Config)) -- the line the server writes for every blow
 Moves = table.clone(Moves)
-for _, more in { require(P.KaijuMoves) :: any, React.moves, Kaiju.moves } do
+for _, more in { require(P.KaijuMoves) :: any, React.moves, Kaiju.moves, Pairs.moves } do
     for k, m in more do Moves[k] = m end
+end
+Moves.KDieHeld = Pairs.late(Moves.KDieSide)
+local HANDS = { Clamp = "HeldClamp", BiteArm = "HeldArm", TailWrap = "HeldTail", CatchClaw = "CatchClaw", JawLock = "JawLock" } :: { [string]: string }
+local CLAWS = { Clamp = { "KClamp", "KClampThrow" }, BiteArm = { "KBiteHold", "KBiteThrow" }, TailWrap = { "KTailHold", "KTailThrow" } } :: { [string]: { string } }
+local HANGS = { Plasma = true, Blade = true, Rocket = true, DualPilot = true } :: { [string]: boolean } -- these endings keep the foe on its feet until they are over
+-- What a pilot holds: "number;kind;until", as the server writes it.
+local function caught(text: string?): (string?, string, number)
+    local n, kind, till = string.match(text or "", "^(%d+);(%a+);([%d%.]+)$")
+    return n, kind or "", tonumber(till) or 0
 end
 local V = Vector3.new
 local SCALE = 27 / 79.299
@@ -85,6 +95,8 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
     local fallen, wreck = nil :: any, false -- how this body lies: { name, side }; and whether it lay there as a wreck
     local guarded = false
     local kneeling, knee = nil :: string?, "" -- the side of a broken knee while the body rests on it
+    local clinch, hold, own, ends = Clinch.new(), nil :: any, nil :: any, nil :: any -- hold: a foe has a machine; own: a pilot has a foe; ends: the last blow and what the free hand does meanwhile
+    local lastCatch, twist, spin = "", 0, 0 -- twist: how far a foe has turned its back while its tail holds
     local gait: any = { falls = 0, fallX = 0, fallZ = 0, fallPower = 0, fallSide = 1, pace = 0, phase = 0, dirX = 0, dirZ = -1, moving = false, air = false, feet = { [-1] = { x = 0, z = 0, lift = 0 }, [1] = { x = 0, z = 0, lift = 0 } } }
 
     task.spawn(function()
@@ -211,7 +223,13 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
             self.hide:step(pose, dt, self.limbs)
         end
         for _, e in loco.events do
-            if e.kind == "mark" then
+            if e.kind == "mark" and e.name == "NextContact" then -- the second and the third of one blow: heard, seen, and felt by the body that takes them
+                local hand = pose[if e.side == "L" then "Hand_L" else "Hand_R"].Position
+                local to = self.partner and self.partner()
+                s:play("HitMetal", hand, 0.7, 1.1)
+                f:impact({ ContactPosition = hand, ContactNormal = -(CFrame.Angles(0, loco.yaw, 0).LookVector), ImpactStrength = 1, MaterialType = "Flesh" }, {})
+                if to then to:struck("Torso", CFrame.Angles(0, loco.yaw, 0).LookVector, 0.9) end
+            elseif e.kind == "mark" then
                 s:play(e.name, self.gear:mark(e), 1, if foe then 1.4 else 1)
                 if City.active and (e.name == "MechFall" or e.name == "KaijuFall" or e.name == "WallHit") then -- the street and the houses feel the weight
                     local p = pose.Torso.Position
@@ -235,9 +253,11 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
     function self.reset()
         lastAct, lastHit, lastImpact, lastHp, lastDmg, wait, downed, vented, dashing = "", nil, nil, nil, nil, nil, false, false, false
         lastBlow, lastMove, fallen, wreck, guarded, kneeling, knee = nil, nil, nil, false, false, nil, ""
+        clinch, hold, own, ends, lastCatch, twist, spin = Clinch.new(), nil, nil, nil, "", 0, 0
         if self.ready then
             self.limbs:reset()
             if self.hide then self.hide:reset() end
+            self.loco.grips, self.loco.bite, self.loco.coil = {}, nil, nil
             self.loco:stop()
             self.loco.keep.L, self.loco.keep.R = {}, {}
             self.bay:Reset()
@@ -253,6 +273,69 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
         return fall
     end
 
+    -- The body this one has to do with: the foe of the match for a machine, the machine it holds for a foe.
+    function self.partner(): any?
+        local i = if foe then (if hold then hold.i elseif own then own.i else nil) else nil
+        for _, a in M.live do
+            if a ~= self and a.ready and a.foe ~= foe and (if foe then a.index == i else a.main) then return a.loco end
+        end
+        return nil
+    end
+    local function letGoMove() -- a pose that only makes sense with the other body
+        local a = self.loco.action
+        if a and a.move.held then self.loco:stop() end
+    end
+    local function strain(at: Vector3)
+        local _, s = shared()
+        s:play("Strain", at, 1)
+        s:play("Scrape", at, 0.8)
+    end
+    -- A foe has this machine. Returns true in the frame it closes: the blow that came with it is this motion and no other.
+    local function heldBy(t: number): boolean
+        local e = self.match and self.match.enemy
+        local h = if e then Contact.readHold(e.grip) else nil
+        local mine = h and h.i == self.index
+        if mine and h.state == "HOLD" and (not hold or hold.id ~= "h" .. h.n) and not fallen then
+            hold = { id = "h" .. h.n, kind = h.kind, side = if h.side == "" then "R" else h.side, pulls = h.pulls, i = h.i }
+            own, kneeling = nil, nil
+            play(HANDS[h.kind], nil, hold.side)
+            return true
+        end
+        if hold then
+            local state = if mine and "h" .. h.n == hold.id then h.state else "CUT"
+            if state == "HOLD" then
+                if h.pulls > hold.pulls then
+                    hold.pulls = h.pulls
+                    self.loco:impact(0.5, if h.pulls % 2 == 1 then "L" else "R")
+                    strain(self.loco.pose.Torso.Position)
+                end
+            else
+                hold = nil
+                if state == "BROKEN" then play("BreakFree") elseif state == "REVERSED" then play("Reversal", nil, clinch.side) elseif state == "CUT" then letGoMove() end
+            end
+        end
+        return false
+    end
+    -- This machine has the foe.
+    local function holds(m: any, t: number, quiet: boolean)
+        if (m.catch or "") ~= lastCatch then
+            lastCatch = m.catch or ""
+            local n, kind, till = caught(m.catch)
+            if n and not quiet and t < till and kind ~= "Throw" then
+                own = { id = "c" .. n, kind = kind, side = "R", till = till }
+                if HANDS[kind] then play(HANDS[kind]) end
+            end
+        end
+        if own then
+            local a, e = self.loco.action, self.match and self.match.enemy
+            local other = a and a.move.contact and (not a.move.grab or (a.move.name == "HipThrow" and a.hit)) -- the hands have something else to do
+            if t > own.till or other or m.hp <= 0 or not e or e.hp <= 0 or (e.stun or 0) <= t or fallen or hold then
+                own = nil
+                letGoMove()
+            end
+        end
+    end
+
     local function strike(m: any, t: number)
         local act = m.action or ""
         local key = if act == "" then "" else `{act}{m.start}`
@@ -264,6 +347,9 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
             lastAct = key
             if fresh then
                 local move, side = Acts.act(name, act, m.chain, m.lost)
+                if act == "Finish" then move, side = Acts.finish(name, m.finish, m.lost) end
+                if act == "Pull" and own and (m.lost or "") == "" then move = "HipThrow" end
+                if act == "Gun" and hold and name == "Gipsy" then move = "PointBlank" end
                 local left = (m.when or t) - t
                 if act == "Gun" and name == "Gipsy" and self.loco.gear[side or "R"].caster > 0.6 then
                     move = "PlasmaShot" -- the arm is still open from the last one
@@ -305,6 +391,8 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
         self.limbs:tell(m.lost, if b then toward(b) else nil, fresh)
         local stand = m.stand or "STABLE"
         local down = m.hp <= 0 or stand == "FALLING" or stand == "GROUNDED"
+        local closes = heldBy(t)
+        holds(m, t, fresh)
         if b then -- one blow: the part that was met goes first, then the motion that fits the way, the strength and the feet
             local way = toward(b)
             local power = math.clamp(b.force / 46, 0.35, 1.5)
@@ -318,6 +406,7 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
                     wet = WaterFx.waterDepthAt(self.match, m.x, m.z) > 1.5, wall = wall(m.x, m.z, way.X / len, way.Z / len),
                 })
                 if not down and m.knee ~= knee and (m.knee or "") ~= "" then name, side = "KneeBroken", m.knee end
+                if (closes or hold) and not down then name = nil end -- it is held: the grip has the body, only the springs answer
                 if kneeling and not down and name ~= "KneeBroken" then name = nil end -- it is as low as it gets: only the springs answer
                 if name then
                     lastMove = name
@@ -363,6 +452,12 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
         gait.moving, gait.air = loco.walking, dashing
         if speed > 0.5 then gait.dirX, gait.dirZ = track.vx / speed, track.vz / speed end
         gait.phase = loco.phase * 2 * math.pi
+        local want = hold or own
+        local act = loco.action
+        if not want and act and act.move.finish and act.t > act.move.contact - 0.22 and act.t < act.move.contact + 1.5 and (act.move.name == "PlasmaFinisher" or act.move.name == "OceanFinisher") then
+            want = { id = `f{m.start}`, kind = if act.move.name == "PlasmaFinisher" then "Throat" else "ShoulderHold", side = "R" }
+        end
+        Clinch.mech(clinch, if down then nil else want, dt, loco, self.partner())
         local pose = loco:step(dt, { x = track.x, z = track.z, yaw = -track.yaw, guard = (m.guard or 0) > t and m.hp > 0 and not fallen, wary = if m.hp > 0 and not fallen and (self.near or 999) < 64 then 1 else 0, high = if dashing then 1.3 else 0, power = if m.mode == "Critical" or (m.od or 0) > t then 1 else 0 })
         local cell = math.clamp((m.energy or 100) / 100, 0, 1)
         local core = if m.hp <= 0 then 0.12 elseif m.mode == "Critical" or (m.od or 0) > t then 1.35 elseif m.mode == "Lock" then 0.45 else 0.78 + 0.22 * cell
@@ -385,6 +480,50 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
             self.hide:hit(b, loco.pose, p, toward(b))
         end
         local stunned = (e.stun or 0) > t
+        do -- it has a machine
+            local h = Contact.readHold(e.grip)
+            if h and h.state == "HOLD" and (not hold or hold.id ~= "h" .. h.n) and not fallen and not fresh then
+                local act = loco.action
+                hold = { id = "h" .. h.n, kind = h.kind, side = if h.side ~= "" then h.side elseif act then act.side else "R", pulls = h.pulls, i = h.i, by = h.by }
+                own, wait = nil, nil
+                play(CLAWS[h.kind][1], nil, hold.side)
+            elseif hold then
+                local state = if h and "h" .. h.n == hold.id then h.state else "CUT"
+                if state == "HOLD" then
+                    if h.pulls > hold.pulls then
+                        hold.pulls = h.pulls
+                        loco:struck("Torso", CFrame.Angles(0, loco.yaw, 0).LookVector * -1, 0.45)
+                    end
+                    local last = CLAWS[hold.kind][2]
+                    if hold.by - t <= Moves[last].contact and not hold.ends then
+                        hold.ends = true
+                        play(last, math.max(0.06, hold.by - t), hold.side)
+                    end
+                else
+                    hold = nil
+                    if state == "BROKEN" or state == "SHOT" then play("KTornOff")
+                    elseif state == "REVERSED" then
+                        play("KChinPlough")
+                        dashing = true -- this is the stagger: no other
+                    elseif state == "CUT" then letGoMove() end
+                end
+            end
+            -- or a machine has it
+            local n, by, kind, till = nil :: string?, 0, "", 0
+            for i, m in (if self.match then self.match.mechs else {}) :: { any } do
+                local a, b, c = caught(m.catch)
+                if a and b ~= "Throw" and t < c and stunned and m.hp > 0 then n, by, kind, till = `{i}c{a}`, i, b, c end
+            end
+            if n and not (own and own.id == n) and lastCatch ~= n and not fallen and not hold and not fresh then
+                lastCatch = n
+                own = { id = n, kind = kind, side = "R", i = by, till = till }
+                play("KHeld")
+                dashing = true
+            elseif own and (n ~= own.id or fallen or e.hp <= 0 or not (loco.action and loco.action.move.held)) then
+                own = nil
+                letGoMove()
+            end
+        end
         local feet = stunned and (e.fell or 0) > 0 and (e.fell or 0) <= t + 0.2 and (e.fell or 0) > t - 6 -- its balance was broken: this one is a fall
         if b then
             local way = toward(b)
@@ -393,7 +532,9 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
                 loco:struck(Answer.zone(b.part), way, power * 0.3)
             else
                 if b.class == "FALL" and not feet then b.class = "HEAVY" end
-                local name, side, soak = Kaiju.pick(b, { last = lastMove, dead = e.hp <= 0, busy = wait ~= nil or (loco.action ~= nil and Moves[loco.action.move.name].contact ~= nil and not loco.action.hit) or (e.air or 0) > t })
+                local name, side, soak = Kaiju.pick(b, { last = lastMove, dead = e.hp <= 0, busy = hold ~= nil or wait ~= nil or (loco.action ~= nil and Moves[loco.action.move.name].contact ~= nil and not loco.action.hit) or (e.air or 0) > t })
+                if hold and e.hp > 0 or own and b.class ~= "FALL" and b.kind == "Pin" then name = nil end -- both have their hands full
+                if e.hp <= 0 and b.kind == "Finish" and self.match and self.match.mechs[b.by] and HANGS[self.match.mechs[b.by].finish] then name = "KDieHeld" end
                 if name then
                     lastMove = name
                     wait = if e.hp <= 0 or stunned then nil else wait
@@ -444,7 +585,11 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
                 end
             end
         end
-        local pose = loco:step(dt, { x = trail.x, z = trail.z, yaw = -trail.yaw, fly = (e.air or 0) > t, high = if (e.air or 0) > t then 14 else nil })
+        local back = if hold and hold.kind == "TailWrap" and not hold.ends then (if hold.side == "L" then 1.9 else -1.9) else 0
+        spin += math.clamp(math.clamp((back - twist) * 7, -4, 4) - spin, -14 * dt, 14 * dt)
+        twist = if back == 0 and math.abs(twist) < 0.01 and math.abs(spin) < 0.05 then 0 else twist + spin * dt
+        Clinch.foe(clinch, if e.hp > 0 and not fallen then hold or own else nil, dt, self.partner(), loco)
+        local pose = loco:step(dt, { x = trail.x, z = trail.z, yaw = -trail.yaw + twist, fly = (e.air or 0) > t, high = if (e.air or 0) > t then 14 else nil })
         self.damage.reactor = 1
         self.show(pose, V(trail.x, if e.state == "Dive" then -18 else 0, trail.z), dt, { 1, 1, if e.hp <= 0 then 0 else 1 })
     end

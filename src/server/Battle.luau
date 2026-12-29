@@ -830,6 +830,7 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any)
             if stun(e, t, length) then
                 m.pinned = t + length
                 m.catch = `{s.blows + 1};{catch};{math.floor((t + length) * 100) / 100}`
+                m.haul = t + 0.5
             end
         elseif k == "Pull" and m.countered then
             combo = 3
@@ -1469,6 +1470,20 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any)
         local nearest: any = nil
         local escort = false
         if s.grip then gripStep(s, dt) end
+        for _, m in ipairs(s.mechs :: { any }) do -- the last blow goes in close: the machine steps up to the foe while it winds up
+            if m.pending and m.action == "Finish" and e.hp > 0 and e.state ~= "Dive" then
+                local x, z = unit(e.x - m.x, e.z - m.z)
+                local by = math.clamp(dist(m, e) - T.body.catchGap[e.kind] + 2, 0, 40 * dt)
+                move(m, x * by, z * by)
+            end
+        end
+        for _, m in ipairs(s.mechs :: { any }) do -- a pilot's own hold: for half a second the foe is hauled to where the hands really have it
+            if (m.haul or 0) > t and m.pinned > t and e.stun > t and e.hp > 0 and e.air <= t then
+                local x, z = unit(e.x - m.x, e.z - m.z)
+                local by = math.clamp(T.body.catchGap[e.kind] - dist(m, e), -40 * dt, 40 * dt)
+                if by < 0 or (e.x - m.x) * (CORE.x - e.x) + (e.z - m.z) * (CORE.z - e.z) <= 0 then move(e, x * by, z * by) end
+            end
+        end
         for i, m in ipairs(s.mechs :: { any }) do
             R.tick(m, t, dt)
             I.step(m, t, dt)

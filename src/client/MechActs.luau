@@ -34,6 +34,16 @@ function A.act(name: string, action: string, chain: number?, lost: string?): (st
     end
     return r[1], r[2]
 end
+-- How a foe ends: the kind the server found possible (Impact.finisher), else the machine's own.
+A.ends = { Plasma = "PlasmaFinisher", Rocket = "RapidFinisher", Ground = "GroundFinisher", Wall = "WallFinisher", Ocean = "OceanFinisher", Aerial = "AerialFinisher", OneArm = "OneArmFinisher", DualPilot = "DualFinisher" } :: { [string]: string }
+function A.finish(name: string, kind: string?, lost: string?): (string?, string?)
+    local move, side = A.act(name, "Finish", 1, lost)
+    if not move then return nil, nil end
+    local own = kind and A.ends[kind]
+    if not own then return move, side end
+    if lost and lost ~= "" then side = if lost == "ArmL" then "R" else "L" end
+    return own, side
+end
 function A.blow(name: string, attack: string): string?
     return A.blows[name] and A.blows[name][attack]
 end

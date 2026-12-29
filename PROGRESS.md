@@ -239,3 +239,12 @@ QA d153531 + Claude 123aa00. Sửa hướng vung tay và chân LOD, build PASS, 
 - Mô phỏng: `mech060_limbs` đạt trên sáu mẫu, `mech050_damage` 6942/6942, `tools/build.py` thoát mã 0.
 - Studio Play: đã xem Gipsy mất tay trái và tay phải, gãy gối, húc vai; Leatherback đứt chi trước; Otachi đứt đuôi và cánh tay. Các cảnh này được gọi bằng lệnh QA, chưa thấy trong một trận đánh tự nhiên.
 - Hạn chế: Studio hết bộ nhớ EditableMesh nên Otachi chạy LOD2 khi Leatherback còn được nạp. Cánh, sừng, vuốt chưa tách riêng.
+### P4 • Vật lộn hai chiều, vũ khí dí sát, đòn kết liễu (máy chủ `73f94bc`, phần nhìn thấy ở commit này)
+- Kaiju giữ robot theo ba kiểu: kẹp vai, cắn tay, đuôi quấn eo. Người chơi thoát bằng cách đấm trái, phải luân phiên; bấm đúng nhịp thì lật ngược thế; pháo bắn dí sát được khi tay pháo còn rảnh; chậm quá thì bị ném. Mỗi lần giữ cách nhau ít nhất 17 giây.
+- Robot giữ Kaiju: chụp chi trước, khóa hàm, ghì vai, rồi vật qua hông.
+- 10 kiểu kết liễu, máy chủ chọn theo tình huống có thật (tường, nước, quái đang ngã, còn một tay, hai phi công). Bàn tay, hàm và đuôi bám đúng vào thân đối phương bằng IK hai phía.
+- Mô phỏng: `clinch060` 9/9, `mech060_clinch` đạt trên bốn robot, `mech060_react` 2646/2646, `tools/build.py` thoát mã 0.
+- Studio Play (Gipsy, LITE, gọi bằng lệnh QA): đã xem kẹp vai, ném, vùng thoát, cắn tay, đuôi quấn, khóa hàm, vật qua hông, pháo dí sát, kết liễu plasma và kết liễu một tay. Chưa xem trong Studio: lật ngược thế, sáu kiểu kết liễu còn lại, ba robot kia.
+### P5 • Kaiju đổi chiến thuật (`73f94bc`)
+- Mất đuôi hoặc chi thì đổi đòn, bị thương nặng thì rút lui lần hai hoặc phản đòn, bị đánh dồn vào một điểm thì che, hụt nhiều thì đánh nhử. Mọi quyết định chỉ dựa trên những gì đã xảy ra, không đọc phím người chơi.
+- Mô phỏng: `ai060` 4/4. Người chơi tầm trung thắng 335/336 trận, trước đây 336/336. Người mới ở Hard khoảng 52 %, trước đây khoảng 57 %. Bot kiểm thử được dạy thêm cách trả lời khi bị giữ.

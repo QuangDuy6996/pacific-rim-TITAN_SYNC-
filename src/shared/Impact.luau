@@ -264,7 +264,7 @@ return function(C: any): any
     end
     -- What a pilot holds with F, and what the finisher becomes, by what is really there.
     function I.catch(e: any): string
-        if e.state == "Wind" and (e.attack == "Gore" or e.attack == "Slam" or e.attack == "Crush") then return "CatchClaw" end
+        if e.kind == 1 and e.state == "Wind" and (e.attack == "Gore" or e.attack == "Slam" or e.attack == "Crush") then return "CatchClaw" end
         return if e.kind ~= 1 then "JawLock" else "ShoulderHold"
     end
     -- open: { ground, air, wall, wet, two, sync }

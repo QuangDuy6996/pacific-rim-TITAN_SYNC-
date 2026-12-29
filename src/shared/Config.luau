@@ -335,7 +335,8 @@ C.tune = {
         turnFrom = 0.35, -- a guard raised in this window turns the hold round; one try a hold
         turnTo = 0.85,
         -- how far apart the two stand, by kind of foe: an ape's arms are short, the snout of the winged kind is long, a tail needs room
-        holdGap = { Clamp = { 16, 24, 32 }, BiteArm = { 16, 26, 35 }, TailWrap = { 16, 18, 24 } },
+        holdGap = { Clamp = { 16, 24, 32 }, BiteArm = { 16, 28, 35 }, TailWrap = { 16, 18, 24 } },
+        catchGap = { 16, 28, 36 }, -- and when the pilot is the one who holds
         holdBack = 30, -- after a broken hold never further than this: the answer still reaches
         shotClose = 1.2, -- the cannon against the body that holds it
         throwFar = 17,

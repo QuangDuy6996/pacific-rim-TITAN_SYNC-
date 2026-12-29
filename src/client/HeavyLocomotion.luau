@@ -68,6 +68,7 @@ function Loco.new(spec: any, style: any, scale: number, x: number, z: number, ya
         gear = { L = { caster = 0, rocket = 0, ring = 0, thrust = 0, charge = 0, beam = 0, hot = 0 }, R = { caster = 0, rocket = 0, ring = 0, thrust = 0, charge = 0, beam = 0, hot = 0 }, chest = 0, rack = 0, tube = 0 }, keep = { L = {}, R = {} } :: any, clips = {}, target = nil,
         snapP = rest0(), snapY = rest0(), snapR = rest0(), slack = rest0(), wave = {} :: { any }, joltL = rest0(), joltR = rest0(), jostle = rest0(), kick = { L = 0, R = 0 },
         ground = function(_: number, _: number): (number, Vector3) return 0, UP end,
+        grips = {} :: { [string]: any }, bite = nil :: any, coil = nil :: any,
     }, Loco)
     -- the limbs that carry weight
     for i, l in ipairs(style.limbs) do
@@ -1003,6 +1004,44 @@ function Loco:moved(base: string, t: string, k: number): CFrame?
     return nil
 end
 
+-- Two bones to a point: the elbow stays on the side it is on. Returns the turns of both and where elbow and wrist come to lie.
+local function reach(from: Vector3, upper: CFrame, fore: CFrame, toFore: Vector3, toHand: Vector3, goal: Vector3, aside: Vector3, own: number?): (CFrame, CFrame, Vector3, Vector3)
+    local elbow = from + upper:VectorToWorldSpace(toFore)
+    local a, b = toFore.Magnitude, toHand.Magnitude
+    local line = goal - from
+    local d = clamp(line.Magnitude, math.abs(a - b) + 0.05, (a + b) * 0.995)
+    local dir = line.Unit
+    local out = elbow - from
+    out = out - dir * out:Dot(dir)
+    out = if out.Magnitude > 0.02 then out.Unit else aside
+    if own and own > 0 then -- the elbow is led to a side of its own, so that it never has to jump over the line
+        out = out:Lerp(aside, own)
+        out -= dir * out:Dot(dir)
+        out = if out.Magnitude > 0.02 then out.Unit else aside
+    end
+    local along = (a * a - b * b + d * d) / (2 * d)
+    local e2 = from + dir * along + out * math.sqrt(math.max(0, a * a - along * along))
+    local h2 = from + dir * d
+    local function turnTo(p0: Vector3, p1: Vector3): CFrame
+        local axis = p0:Cross(p1)
+        return if axis.Magnitude > 1e-4 then CFrame.fromAxisAngle(axis.Unit, math.atan2(axis.Magnitude, p0:Dot(p1))) else CFrame.new()
+    end
+    return turnTo((elbow - from).Unit, (e2 - from).Unit) * upper, turnTo(fore:VectorToWorldSpace(toHand).Unit, (h2 - e2).Unit) * fore, e2, h2
+end
+
+-- Something holds on to this body, or it holds on to something (Clinch):
+-- grips.L / grips.R = { at = the point in the world the palm lies on, w = how much, close = how far the fingers are shut }
+-- bite = { at, w }: the jaws go there. coil = { at, turn = 1 or -1, clear, w }: the tail lies round that point.
+function Loco:mouth(): Vector3
+    local head, hull, jaw = self.pose.Head, self.hull.Head, self.rest.Jaw
+    if not self.mouthAt then
+        local far = 0
+        for _, p in ipairs(hull or {}) do far = math.min(far, p.Z) end
+        self.mouthAt = V(0, if jaw then (jaw.Y - self.rest.Head.Y) * 0.9 else 0, far * 0.66)
+    end
+    return head * self.mouthAt
+end
+
 function Loco:arms(ch: any, side: number, hold: number, guard: number, breath: number)
     local s, rest, pose = self.style, self.rest, self.pose
     local torso = pose.Torso
@@ -1054,34 +1093,29 @@ function Loco:arms(ch: any, side: number, hold: number, guard: number, breath: n
                 end
             end
         end
+        local grip = self.grips[if k < 0 then "L" else "R"]
+        if grip and grip.w > 0.001 then -- the palm lies on the other body: the wrist stops short of it
+            local from = pose[up].Position
+            local toFore, toHand = rest[fo] - rest[up], rest[ha] - rest[fo]
+            local wristAt = from + upper:VectorToWorldSpace(toFore) + fore:VectorToWorldSpace(toHand)
+            local palm = if rest["Index1" .. t] then (rest["Index1" .. t] - rest[ha]).Magnitude * 0.7 else 0.07 * self.leg
+            local line = grip.at - from
+            upper, fore = reach(from, upper, fore, toFore, toHand, wristAt:Lerp(grip.at - (if line.Magnitude > palm + 1 then line.Unit * palm else ZERO), grip.w), (torso.RightVector * k * 0.8 - torso.UpVector * 0.6), math.min(1, grip.w * 1.5))
+            c = lerp(c, grip.close or 0.9, grip.w * claw)
+            pose[up] = upper + from
+        end
         local prop = (if k == side then ch.propN else ch.propF)[1] * hold
         if prop > 0.001 then -- the fist carries weight: elbow and shoulder find the ground wherever it is
             local from = pose[up].Position
             local toFore, toHand = rest[fo] - rest[up], rest[ha] - rest[fo]
-            local elbow = from + upper:VectorToWorldSpace(toFore)
-            local wristAt = elbow + fore:VectorToWorldSpace(toHand)
-            local a, b = toFore.Magnitude, toHand.Magnitude
+            local wristAt = from + upper:VectorToWorldSpace(toFore) + fore:VectorToWorldSpace(toHand)
             local knuckle = if rest["Index1" .. t] then (rest["Index1" .. t] - rest[ha]).Magnitude else 0.1 * self.leg
             local y = self.ground(wristAt.X, wristAt.Z)
             local tall = knuckle * 1.25
             for _ = 1, 2 do
-                local goal = wristAt:Lerp(V(wristAt.X, y + tall, wristAt.Z), prop)
-                local line = goal - from
-                local d = clamp(line.Magnitude, math.abs(a - b) + 0.05, (a + b) * 0.995)
-                local dir = line.Unit
-                local out = elbow - from
-                out = out - dir * out:Dot(dir)
-                out = if out.Magnitude > 0.02 then out.Unit else torso.RightVector * k
-                local along = (a * a - b * b + d * d) / (2 * d)
-                local e2 = from + dir * along + out * math.sqrt(math.max(0, a * a - along * along))
-                local h2 = from + dir * d
-                local function turnTo(p0: Vector3, p1: Vector3): CFrame
-                    local axis = p0:Cross(p1)
-                    return if axis.Magnitude > 1e-4 then CFrame.fromAxisAngle(axis.Unit, math.atan2(axis.Magnitude, p0:Dot(p1))) else CFrame.new()
-                end
-                upper = turnTo((elbow - from).Unit, (e2 - from).Unit) * upper
-                fore = turnTo(fore:VectorToWorldSpace(toHand).Unit, (h2 - e2).Unit) * fore
-                elbow, wristAt = e2, V(h2.X, wristAt.Y, h2.Z)
+                local e2, h2
+                upper, fore, e2, h2 = reach(from, upper, fore, toFore, toHand, wristAt:Lerp(V(wristAt.X, y + tall, wristAt.Z), prop), torso.RightVector * k)
+                wristAt = V(h2.X, wristAt.Y, h2.Z)
                 tall = knuckle * (0.35 + 0.9 * math.abs((h2 - e2).Unit.Y))
             end
             pose[up] = upper + from

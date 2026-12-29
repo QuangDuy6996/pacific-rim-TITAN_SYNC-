@@ -68,6 +68,17 @@ end
 -- Slow parts of the body. input.fly: wings open and off the ground. input.high: how high, in studs.
 function C.tick(self: any, h: number, input: any)
     local s = self.style
+    local act = self.action
+    local free = act and act.move.hands
+    if free and act.t >= free[1] and act.t < free[2] then -- both hands are off the ground while the body turns: they come down under the shoulders, wherever these are then
+        for _, q in ipairs(self.limbs) do
+            if q.front then
+                local p = self.at + CFrame.Angles(0, self.yaw, 0) * q.spot
+                local y, n = self.ground(p.X, p.Z)
+                q.pos, q.facing, q.flat, q.swing, q.u, q.up, q.tip = V(p.X, y, p.Z), self.yaw, n, false, 0, 0, 0
+            end
+        end
+    end
     local front, hind, fw, hw, fl, fr, fz = 0, 0, 0, 0, 0, 0, 0
     for _, q in ipairs(self.limbs) do
         if q.front then
@@ -106,6 +117,56 @@ function C.tick(self: any, h: number, input: any)
     self.crawl = self.crawl + h * lerp(0.35, 1.1, clamp(self.vel.Magnitude / s.fast, 0, 1)) -- phase of the tail's wave
     for i = 1, 4 do -- each piece follows the one before it, later
         spring(self.tailTurn[i], if i == 1 then clamp(-self.turn * 0.4, -0.5, 0.5) else self.tailTurn[i - 1].x, 1.5, 0.6, h)
+    end
+end
+
+-- The tail runs straight to the side of somebody and then round behind: each piece is laid along that line.
+function C.wrap(self: any, pose: any, coil: any)
+    local rest, root, mid = self.rest, pose.Tail1.Position, coil.at
+    local function flat(v: Vector3): Vector3 return V(v.X, 0, v.Z) end
+    local long, most = {}, 0
+    for i = 1, 4 do
+        local off = if i < 4 then rest["Tail" .. i + 1] - rest["Tail" .. i] else V(0, -0.1, 1) * (rest.Tail4 - rest.Tail3).Magnitude
+        long[i] = off
+        if i > 2 then most = math.max(most, off.Magnitude) end
+    end
+    local r = math.sqrt((most / 2) ^ 2 + coil.clear ^ 2) -- the middle of a piece still lies outside the body
+    local to = flat(mid - root)
+    local d = math.max(to.Magnitude, r + 0.5)
+    local free = math.sqrt(d * d - r * r)
+    local open = math.asin(r / d) * coil.turn
+    local dir = CFrame.Angles(0, open, 0):VectorToWorldSpace(to.Unit)
+    local touch = flat(root) + dir * free
+    local arm = touch - flat(mid)
+    local function at(s: number): Vector3
+        local y = lerp(root.Y, mid.Y, clamp(s / free, 0, 1)) + math.max(0, s - free) * 0.1
+        if s <= free then return flat(root) + dir * s + V(0, y, 0) end
+        return flat(mid) + CFrame.Angles(0, -coil.turn * (s - free) / r, 0):VectorToWorldSpace(arm) + V(0, y, 0)
+    end
+    local s, from = 0, root
+    for i = 1, 4 do
+        local want = long[i].Magnitude
+        local lo, hi = s, s + want * 1.7
+        for _ = 1, 12 do -- so far along that the next joint is exactly one piece away
+            local m = (lo + hi) / 2
+            if (at(m) - from).Magnitude < want then lo = m else hi = m end
+        end
+        s = hi
+        local name = "Tail" .. i
+        local cf = pose[name]
+        local is, wish = cf:VectorToWorldSpace(long[i]).Unit, (at(s) - from).Unit
+        -- round the outside, never the short way through the body: the further along the tail, the further round
+        local way = -coil.turn
+        local yaw = ((math.atan2(wish.X, wish.Z) - math.atan2(is.X, is.Z)) * way + 0.6) % TAU - 0.6
+        local lift = (math.asin(clamp(wish.Y, -1, 1)) - math.asin(clamp(is.Y, -1, 1))) * coil.w
+        local across = A(0, way * yaw * coil.w, 0) * V(is.Z, 0, -is.X)
+        cf = (CFrame.fromAxisAngle(if across.Magnitude > 1e-3 then -across.Unit else V(1, 0, 0), lift) * A(0, way * yaw * coil.w, 0) * cf.Rotation) + cf.Position
+        pose[name] = cf
+        if i < 4 then
+            local nextAt = cf * long[i]
+            pose["Tail" .. i + 1] = pose["Tail" .. i + 1].Rotation + nextAt
+            from = nextAt
+        end
     end
 end
 
@@ -152,6 +213,8 @@ function C.solve(self: any): any
             if p[2] > 0.004 or math.abs(p[1]) + math.abs(p[3]) > 0.01 then
                 q.paw, q.lifted = p, true
             end
+            local grip = self.grips[if q.side < 0 then "L" else "R"]
+            if grip and grip.w > 0.002 then q.lifted = true end
             if self.missing and self.missing[if q.side < 0 then "ArmL" else "ArmR"] then -- the stump is held close and jerks with the steps
                 q.paw, q.lifted = { 0.04, 0.4 + 0.1 * trip * math.sin(self.phase * TAU), 0.2, 0 }, true
             end
@@ -176,6 +239,10 @@ function C.solve(self: any): any
             local g = if q.front then nil elseif q.side == side then ch.legN else ch.legF
             local home = self.at + yawed(self.yaw, q.spot)
             foot = F((home + V(0, q.pos.Y, 0) - q.pos) * down + (if g then yawed(self.yaw, V(q.side * g[3], g[2], -g[1])) * (leg * g[5]) else V(0, 0, 0))) * foot * A(if g then g[4] * g[5] else 0, 0, 0)
+        end
+        local grip = q.front and self.grips[if q.side < 0 then "L" else "R"]
+        if grip and grip.w > 0 and not (self.missing and self.missing[if q.side < 0 then "ArmL" else "ArmR"]) then -- the paw lies on the other body
+            foot = foot + (grip.at - foot.Position) * grip.w
         end
         return foot, flat
     end
@@ -216,6 +283,19 @@ function C.solve(self: any): any
 
     -- the head stays with the prey while the shoulders roll
     local headTurn = A(0, self.yaw + self.headYaw.x + ch.head[1] * side + self.snapY.x, 0) * A(self.headPitch.x * 0.6 + rise * 0.35 + ch.head[2] + self.snapP.x, 0, self.hitR.x * 0.4 + self.snapR.x)
+    local bite = self.bite
+    if bite and bite.w > 0.001 and rest.Neck then -- the neck bends until the jaws are there, as far as a neck goes
+        self:mouth()
+        for _ = 1, 3 do
+            local neck = torsoTurn:Lerp(headTurn, 0.35)
+            local from = pose.Torso * (rest.Neck - rest.Torso)
+            local jaws = from + neck:VectorToWorldSpace(rest.Head - rest.Neck) + headTurn:VectorToWorldSpace(self.mouthAt)
+            local a, b = (jaws - from).Unit, (bite.at - from).Unit
+            local axis = a:Cross(b)
+            if axis.Magnitude < 1e-3 then break end
+            headTurn = CFrame.fromAxisAngle(axis.Unit, clamp(math.atan2(axis.Magnitude, a:Dot(b)), 0, 0.5) * bite.w) * headTurn
+        end
+    end
     if rest.Neck then
         chain("Torso", "Neck", torsoTurn:Lerp(headTurn, 0.35))
         if rest.Neck2 then chain("Neck", "Neck2", torsoTurn:Lerp(headTurn, 0.7)) end
@@ -320,22 +400,32 @@ function C.solve(self: any): any
     end
 
     if rest.Tail1 then
+        self.lash = self.lash or { { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 } }
         local turn = pelvis.Rotation:Lerp(A(0, yaw, 0), 0.5)
         local from = "Pelvis"
         local act = self.action
         for i = 1, 4 do
             local yawAt = self.tailTurn[i].x * 0.4 + math.sin(self.crawl * TAU - i * 0.85) * lerp(0.07, 0.13, gait) * (0.6 + 0.2 * i)
             local pitch = math.sin(self.crawl * TAU * 0.5 - i * 0.7) * 0.03 - air * 0.05
-            if act and act.move.tail then -- the blow runs from the root to the tip
+            local own = self.lash[i] -- the blow runs from the root to the tip; what one move leaves there the next one takes over, a tail has too much mass to jump
+            local t1, t2, t3 = 0, 0, 0
+            if act and act.move.tail then
                 local out = { 0, 0 }
                 Loco.read(act.move.tail, act.t - (i - 1) * (act.move.lag or 0.08), out)
-                yawAt = lerp(yawAt, 0, ch.hold) + out[1] * side * ch.hold
-                pitch += out[2] * ch.hold
+                t1, t2, t3 = out[1] * side * ch.hold, out[2] * ch.hold, ch.hold
             end
+            local k = 1 - math.exp(-26 * (self.dt or 0.016))
+            own[1] += (t1 - own[1]) * k
+            own[2] += (t2 - own[2]) * k
+            own[3] += (t3 - own[3]) * k
+            yawAt = lerp(yawAt, 0, own[3]) + own[1]
+            pitch += own[2]
             turn = turn * A(-pitch, yawAt, 0)
             pose["Tail" .. i] = turn + pose[from] * (rest["Tail" .. i] - rest[from])
             from = "Tail" .. i
         end
+        local coil = self.coil
+        if coil and coil.w > 0.001 then C.wrap(self, pose, coil) end
     end
     if math.abs(lay[1]) + math.abs(lay[2]) + down > 0.001 then -- over it goes; whatever is lowest then touches the ground
         local pivot = F(self.at + V(0, self.floor.x, 0)) * A(0, self.facing, 0)
