@@ -248,7 +248,7 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
         gait.moving, gait.air = loco.walking, dashing
         if speed > 0.5 then gait.dirX, gait.dirZ = track.vx / speed, track.vz / speed end
         gait.phase = loco.phase * 2 * math.pi
-        local pose = loco:step(dt, { x = track.x, z = track.z, yaw = -track.yaw, guard = (m.guard or 0) > t and m.hp > 0, high = if dashing then 1.3 else 0, power = if m.mode == "Critical" or (m.od or 0) > t then 1 else 0 })
+        local pose = loco:step(dt, { x = track.x, z = track.z, yaw = -track.yaw, guard = (m.guard or 0) > t and m.hp > 0, wary = if m.hp > 0 and (self.near or 999) < 64 then 1 else 0, high = if dashing then 1.3 else 0, power = if m.mode == "Critical" or (m.od or 0) > t then 1 else 0 })
         local cell = math.clamp((m.energy or 100) / 100, 0, 1)
         local core = if m.hp <= 0 then 0.12 elseif m.mode == "Critical" or (m.od or 0) > t then 1.35 elseif m.mode == "Lock" then 0.45 else 0.78 + 0.22 * cell
         self.show(pose, V(track.x, 0, track.z), dt, { core, if m.hp <= 0 then 0.1 else 1, if m.hp <= 0 or cell < 0.08 then 0 else 1 })

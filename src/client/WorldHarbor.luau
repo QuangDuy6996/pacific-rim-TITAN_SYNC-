@@ -335,7 +335,7 @@ function W.build()
         rainFar.Enabled = rainOn
         cc.Enabled = rainOn
         local t = if s then s.t else 0
-        if s and (s.enemy.state == "Wind" or s.enemy.state == "Dive") then
+        if s and s.enemy.hp > 0 and (s.enemy.state == "Wind" or s.enemy.state == "Dive") then
             local e = s.enemy
             local r = e.radius * 2
             tele.Size = V(0.15, r, r)

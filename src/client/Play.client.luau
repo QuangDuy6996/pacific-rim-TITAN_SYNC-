@@ -489,7 +489,11 @@ bayPanel = HangarPanel.new(function(k: string, v: any)
         state.chosen = true
     end
 end)
--- The engine's chat steps back while a film runs, and comes back the way it was.
+-- The engine's list of players lies on the panels of the HUD, which names the team itself.
+pcall(function()
+    game:GetService("StarterGui"):SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false)
+end)
+-- The engine's chat steps back while a film runs, and while there is nobody to write to; it comes back the way it was.
 local chatOff, chatWas = false, false
 local function quiet(on: boolean)
     if on == chatOff then return end
@@ -558,7 +562,7 @@ local function update(dt: number)
         if W.controller and W.controller.selectMap and C.map[s.mode] then W.controller.selectMap(C.map[s.mode]) end
         refresh(rendered)
     end
-    quiet(state.finale == true or (d.prep ~= nil and not s))
+    quiet(state.finale == true or (d.prep ~= nil and not s) or (d.team ~= nil and #d.team < 2))
     if s or drop.on then port(s, state.lite, if s then t else clock) end -- in the bay the battlefield rests
     if drop.on and City.active then City.active:step(safeDt, crowd) end
     actors.step(safeDt)
@@ -660,6 +664,7 @@ local function update(dt: number)
         lodCache[lKey] = lod
         team[i].inside = own and camMode == "Cockpit" and not state.watch
         if own or lod == 0 or lowRate then
+            team[i].near = if s.status == "Play" and e.hp > 0 then math.sqrt((e.x - b.x) ^ 2 + (e.z - b.z) ^ 2) else nil -- a foe at hand: the fists come up
             team[i].draw(b, t, if own or lod == 0 then freeze else math.max(freeze, 1 / 30), lod, s.t)
         end
     end

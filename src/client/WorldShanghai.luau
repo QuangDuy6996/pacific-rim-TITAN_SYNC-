@@ -542,7 +542,7 @@ function WorldShanghai.build(parent: Instance, qaMode: boolean?)
         end
 
         local t = s.t or 0
-        if s.enemy and (s.enemy.state == "Wind" or s.enemy.state == "Dive") then
+        if s.enemy and s.enemy.hp > 0 and (s.enemy.state == "Wind" or s.enemy.state == "Dive") then
             local e = s.enemy
             local r = (e.radius or 18) * 2
             tele.Size = V(0.15, r, r)

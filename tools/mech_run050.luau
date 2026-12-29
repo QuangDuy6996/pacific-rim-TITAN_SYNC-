@@ -48,6 +48,7 @@ Lib.scripts = {
     fly = { long = 12, { 1, function(p) p.fly = true p.high = 16 end }, { 3, function(p) p.want = 16 end }, { 6.5, function(p) p.want = 5 end }, { 7, function(p) p.fly = false end }, { 9, function(p) p.want = 0 end } },
     walk = { long = 9, { 0.6, function(p) p.want = 7.4 end }, { 7.6, function(p) p.want = 0 end } },
     game = { long = 11, { 0.5, function(p) p.accel = 55 p.want = 23 end }, { 2.5, function(p) p.want = 30 end }, { 4.5, function(p) p.want = 39 end }, { 6.5, function(p) p.want = 0 end }, { 7.6, function(p) p.want = 30 p.turn = 0.8 end }, { 9.4, function(p) p.want, p.turn = 0, 0 end } },
+    wary = { long = 9, { 0.2, function(p) p.want = 9 end }, { 2.4, function(p) p.wary = 1 end }, { 4, function(p) p.want = 0 end }, { 6.2, function(_, L, M) L:play(M.Straight) end } },
     fast = { long = 9, { 0.6, function(p) p.want = 14 end }, { 6.6, function(p) p.want = 0 end } },
     combo = { long = 6.4, { 0.4, function(_, L, M) L:play(M.Jab) end }, { 1.0, function(_, L, M) L:play(M.Straight) end }, { 1.85, function(_, L, M) L:play(M.Hook, nil, "L") end }, { 2.95, function(_, L, M) L:play(M.Uppercut) end }, { 4.3, function(_, L, M) L:play(M.Overhand) end } },
     heavy = { long = 3, { 0.4, function(_, L, M) L:play(M.Heavy) end } },
@@ -77,7 +78,7 @@ function Lib.run(name, script, rate, each, style)
         end
         local parts = math.ceil(dt * 240)
         for _ = 1, parts do p.step(dt / parts) end
-        local pose = L:step(dt, { x = p.x, z = p.z, yaw = p.yaw, guard = p.guard, fly = p.fly, high = p.high })
+        local pose = L:step(dt, { x = p.x, z = p.z, yaw = p.yaw, guard = p.guard, wary = p.wary, fly = p.fly, high = p.high })
         t += dt
         each(t, L, pose, p)
         table.clear(L.events)

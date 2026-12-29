@@ -526,6 +526,9 @@ local function trial()
     if string.find(order, "Foe$") then -- "2 Foe": the foe becomes that kind
         match.enemy.kind = math.clamp(tonumber(string.match(order, "%d+")) or 1, 1, #C.foes)
         return
+    elseif string.find(order, "Low$") then -- "1 Low": the foe is ready for the finisher
+        match.enemy.hp = match.enemy.max * 0.1
+        return
     elseif string.find(order, "Lose$") then -- "1 Lose": the pilot's machine is lost; "2 Lose": the mission is lost while the machine still stands
         if string.sub(order, 1, 1) == "1" then
             for _, m in match.mechs do m.hp = 0 end
@@ -534,7 +537,8 @@ local function trial()
             match.core = -1
         end
         return
-    elseif string.find(order, "Win$") then -- the last foe of the last wave is all but dead
+    elseif string.find(order, "Win$") then -- the last foe of the last wave is all but dead; asked again until it holds, a new foe may be on its way
+        if match.status == "Play" then gate:SetAttribute("Order", order) end
         match.wave, match.remaining, match.enemy.hp = 5, 1, 0
         if match.mode == 6 then match.t = math.max(match.t, 331) end
         match.cart, match.saved, match.breaks = 100, 3, 3

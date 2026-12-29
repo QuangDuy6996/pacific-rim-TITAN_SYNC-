@@ -64,7 +64,7 @@ function Loco.new(spec: any, style: any, scale: number, x: number, z: number, ya
         phase = 0, walking = false, clock = 0, limbs = {}, pose = {}, events = {},
         hipX = rest0(), hipZ = rest0(), hipY = rest0(), thud = rest0(), floor = rest0(), pitch = rest0(), roll = rest0(),
         twist = rest0(), counter = rest0(), headYaw = rest0(), headPitch = rest0(), swingL = rest0(), swingR = rest0(), nose = rest0(), haunch = rest0(), high = rest0(), wing = 0, fly = 0, beat = 0, crawl = 0, tailTurn = { rest0(), rest0(), rest0(), rest0() }, hitP = rest0(), hitY = rest0(), hitR = rest0(), plate = rest0(),
-        stance = 0, stanceSide = 1, guard = 0, spin = 0, panels = {}, hurt = { L = 0, R = 0, ArmL = 0, ArmR = 0 }, limp = rest0(), deploy = { L = 0, R = 0 }, action = nil, jaw = 0, sway = 0,
+        stance = 0, stanceSide = 1, guard = 0, proud = 0, spin = 0, panels = {}, hurt = { L = 0, R = 0, ArmL = 0, ArmR = 0 }, limp = rest0(), deploy = { L = 0, R = 0 }, action = nil, jaw = 0, sway = 0,
         gear = { L = { caster = 0, rocket = 0, ring = 0, thrust = 0, charge = 0, beam = 0, hot = 0 }, R = { caster = 0, rocket = 0, ring = 0, thrust = 0, charge = 0, beam = 0, hot = 0 }, chest = 0, rack = 0, tube = 0 }, keep = { L = {}, R = {} } :: any, clips = {}, target = nil,
         snapP = rest0(), snapY = rest0(), snapR = rest0(), slack = rest0(), wave = {} :: { any }, joltL = rest0(), joltR = rest0(), jostle = rest0(), kick = { L = 0, R = 0 },
         ground = function(_: number, _: number): (number, Vector3) return 0, UP end,
@@ -554,9 +554,12 @@ function Loco:tick(h: number, input: any)
             end
         end
     end
-    local wantGuard = if input.guard then 1 else 0
-    self.guard += (wantGuard - self.guard) * (1 - math.exp(-7 * h))
-    local wantStance = if act and (act.move.stay or act.t < act.move.long - 0.55) then (act.move.stance or 0) elseif input.guard then 0.55 else 0
+    -- wary: a foe is near. The arms come half up, the chest stays high and one foot goes ahead; the real guard is still clearly more than that.
+    local wary = if input.guard or not s.guardPose then 0 else (input.wary or 0)
+    local wantGuard = if input.guard then 1 else 0.55 * wary
+    self.guard += (wantGuard - self.guard) * (1 - math.exp(-(if input.guard then 7 else 3.2) * h))
+    self.proud += ((if act then 0 else 0.085 * wary) - self.proud) * (1 - math.exp(-3 * h))
+    local wantStance = if act and (act.move.stay or act.t < act.move.long - 0.55) then (act.move.stance or 0) elseif input.guard then 0.55 else 0.4 * wary
     self.stance = wantStance
     self.stanceSide = (if act and act.side == "L" then -1 else 1) * (if act and act.move.lead then -1 else 1)
     if (input.high or 0) > 0.4 and not s.solve then -- carried or falling: the marks of the feet stay under the body, no steps
@@ -740,12 +743,12 @@ function Loco:solve(): any
 
     -- chest: arrives later than the hips and works against them
     local torsoYaw = self.facing + self.twist.x + self.counter.x + chest[1] * side + self.hitY.x - self.jostle.x * 0.35
-    local torsoTurn = A(0, torsoYaw, 0) * A(lean + chest[2] - 0.05 * guard + breath * 0.004, 0, -self.roll.x * s.torsoRoll + self.hitR.x + (chest[3] or 0) * side)
+    local torsoTurn = A(0, torsoYaw, 0) * A(lean + chest[2] - 0.05 * guard + self.proud + breath * 0.004, 0, -self.roll.x * s.torsoRoll + self.hitR.x + (chest[3] or 0) * side)
     if self.tilt and air > 0 then
         torsoTurn = torsoTurn * self.tilt
     end
     local headYaw = self.yaw + self.headYaw.x + ch.head[1] * side
-    local headTurn = A(0, headYaw + self.snapY.x, 0) * A(lean + self.headPitch.x + ch.head[2] - 0.05 * guard + self.snapP.x, 0, self.hitR.x * 0.5 + self.snapR.x)
+    local headTurn = A(0, headYaw + self.snapY.x, 0) * A(lean + self.headPitch.x + ch.head[2] - 0.05 * guard + self.proud * 1.2 + self.snapP.x, 0, self.hitR.x * 0.5 + self.snapR.x)
 
     -- reach: a trailing heel comes up first, only then do the hips come down
     local sink = 0
