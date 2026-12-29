@@ -17,6 +17,23 @@ check(Finale.kind("Win", 0.2) == "HeavyVictory", "a broken machine wins and knee
 check(Finale.kind("Loss", 0) == "Defeat", "no machine left")
 check(Finale.kind("Loss", 0.6) == "Extraction", "the mission is lost, the machine is not")
 
+-- The first picture of a win holds the whole machine, crest to sole, between the two bars (9.5% of the height each).
+for _, size in { 0.9, 1, 1.12 } do
+    local seen
+    local test = Finale.new({ sound = function() return nil end, cam = function(cf, fov) seen = { cf, fov } end })
+    test:start("Victory", { less = true })
+    local actor = { ready = true, name = "Gipsy", size = size, x = 0, z = 0, loco = { yaw = 0, pose = { Head = F(0, 23 * size, 0), Torso = F(0, 16 * size, 0) } }, play = function() end }
+    for _ = 1, 27 do
+        test:step(0.1, actor, { x = 0, z = -26, ready = true })
+        for _, y in { 0, 27.5 * size } do
+            local p = seen[1]:PointToObjectSpace(V(0, y, 0))
+            local up, side = p.Y / -p.Z / math.tan(math.rad(seen[2] / 2)), p.X / -p.Z / math.tan(math.rad(seen[2] / 2))
+            check(math.abs(up) < 0.81 and math.abs(side) < 1.2, `the winner of size {size} is cut at height {y}: {up} {side}`)
+        end
+    end
+    test:stop()
+end
+
 local shots, played, last = 0, {}, nil
 local film = Finale.new({ sound = function() return nil end, cam = function(cf, fov)
     shots += 1

@@ -26,39 +26,20 @@ local function signal()
     return s
 end
 
-local registry = {}
-local createdInstances = 0
+-- Instances come from the stage of the other suites (parents, children, property types as in the engine); here they are counted.
+local stage = require("./rc_stage").new()
+local registry, ws = stage.parts, stage.workspace
 local function node(kind)
-    createdInstances += 1
-    local x = {
-        ClassName = kind,
-        Activated = signal(),
-        InputBegan = signal(),
-        AbsoluteSize = rb.Vector2.new(1280, 720),
-    }
-    if kind == "Part" then
-        table.insert(registry, x)
-    end
-    function x:GetPropertyChangedSignal(_)
-        return signal()
-    end
-    function x:PivotTo(cf)
-        self.cf = cf
-    end
-    function x:Destroy()
-        self.dead = true
+    local x = stage.node(kind)
+    for _, k in { "Activated", "InputBegan", "InputEnded" } do
+        local s = x[k]
+        local connect = s.Connect
+        s.Connect = function(...)
+            totalConnections += 1
+            return connect(...)
+        end
     end
     return x
-end
-
-local ws = { CurrentCamera = { CFrame = rb.CFrame.new() } }
-function ws:FindFirstChild(_)
-    return nil
-end
-function ws:BulkMoveTo(parts, frames)
-    for i, p in parts do
-        p.CFrame = frames[i]
-    end
 end
 
 local runner = { Heartbeat = signal() }
@@ -84,8 +65,15 @@ end
 local remote = { OnServerEvent = signal() }
 local frames = { OnClientEvent = signal() }
 local rep = { Command = remote, Frame = frames, Titan = shared.Titan }
-function rep:WaitForChild(_)
-    return self
+local book = setmetatable({}, { __index = function(_, k) return shared.Titan[k] end })
+function book:WaitForChild(k)
+    return shared.Titan[k]
+end
+function rep:WaitForChild(k)
+    return if k == "Titan" then book else self
+end
+function rep:FindFirstChild()
+    return nil
 end
 
 local players = { PlayerAdded = signal(), PlayerRemoving = signal(), members = {} }
@@ -97,7 +85,7 @@ local uuid = 0
 local game = {
     Players = players,
     RunService = runner,
-    Lighting = {},
+    Lighting = node("Lighting"),
     ReplicatedStorage = rep,
     UserInputService = controller,
     GuiService = {},
@@ -120,7 +108,7 @@ local env = {
         new = function()
             return {
                 NextNumber = function(_, x, y)
-                    return (x + y) / 2
+                    return ((x or 0) + (y or 1)) / 2
                 end,
                 NextInteger = function(_, x, y)
                     return math.floor((x + y) / 2)
@@ -144,6 +132,8 @@ for _, k in {
     "UDim2",
     "ColorSequence",
     "NumberSequence",
+    "NumberSequenceKeypoint",
+    "ColorSequenceKeypoint",
     "NumberRange",
 } do
     env[k] = rb[k]
@@ -190,8 +180,8 @@ local function pilot(n)
         GetNetworkPing = function()
             return 0.05
         end,
-        WaitForChild = function()
-            return {}
+        WaitForChild = function(_, k)
+            return node(k)
         end,
     }
     table.insert(players.members, p)
@@ -245,6 +235,15 @@ local function aliveParts(): number
     return n
 end
 
+-- No model here: the client passes the film by itself after three seconds, so the match is waited for, not timed.
+local function battle(frames)
+    for _ = 1, frames do
+        loop(1)
+        if a.data.s then break end
+    end
+    loop(30)
+end
+
 loop(35)
 local baseConnections = totalConnections
 local baseLobbyParts = aliveParts()
@@ -259,7 +258,7 @@ for round = 1, 30 do
     local partner = nil
     if round % 5 == 0 then
         partner = pilot(100 + round)
-        loop(5)
+        loop(10) -- the lobby speaks five times a second
         -- Ghép Dual cùng khung: Pilot 1 (a) sang Left (1 lần Seat), partner sang Right (2 lần Seat)
         cmd(a, nextHostSeq(), "Seat")
         cmd(partner, 1, "Seat")
@@ -267,11 +266,11 @@ for round = 1, 30 do
         loop(3)
         cmd(partner, 3, "Join")
         press("Return")
-        loop(210)
+        battle(400)
         assert(a.data.s and a.data.s.status == "Play" and a.data.dual and a.data.seat == "Left", "Round " .. round .. " failed to enter Dual battle")
     else
         press("Return")
-        loop(60)
+        battle(270)
         assert(a.data.s and a.data.s.status == "Play", "Round " .. round .. " failed to enter Solo battle")
     end
 
@@ -282,7 +281,7 @@ for round = 1, 30 do
         assert(a.data.s and a.data.seat == "Solo", "Round " .. round .. " Dual dropout must hand over to Solo")
     end
 
-    local instBefore = createdInstances
+    local instBefore = stage.made
     for step = 1, 120 do
         if step == 15 or step == 75 then
             press("E")
@@ -301,7 +300,7 @@ for round = 1, 30 do
         runner.render(1 / 30)
         totalRenderFrames += 1
     end
-    local instDelta = createdInstances - instBefore
+    local instDelta = stage.made - instBefore
     assert(instDelta == 0, string.format("Runtime Instance.new leak at round %d: %d", round, instDelta))
 
     local inBattleParts = aliveParts()

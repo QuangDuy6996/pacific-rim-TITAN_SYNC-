@@ -48,7 +48,7 @@ for item in xml.parse(place).iter('Item'):
         seen.add(k)
 assert seen==set(files)
 results.append('PASS exact source equality '+str(len(seen))+' scripts')
-finish(start([['lune','run','tests/check'],['lune','run','tests/perf_leak']],ThreadPoolExecutor(2)))
+finish(start([['lune','run','tests/check'],['lune','run','tests/perf_leak'],['lune','run','tests/perf_stress30']],ThreadPoolExecutor(3)))
 finish(side)
 # These load the built place and lay the whole city out, so they come last and alone.
 for name in ('world050_destruction_stress','world_matrix050'): call('lune','run',f'tests/{name}')

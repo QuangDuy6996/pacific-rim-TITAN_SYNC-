@@ -26,7 +26,8 @@ end
 -- shots: { seconds, fov, function(k 0..1, s) -> place, look } ; s: me, foe (Vector3 on the ground), f, r (forward, right), h (height of the machine), head, chest
 local SHOTS = {
     Victory = {
-        { 2.8, 44, function(k, s) return s.me:Lerp(s.foe, 0.35) + s.r * (43 - 5 * k) - s.f * (9 - 5 * k) + V(0, 3.6 + k, 0), s.me:Lerp(s.foe, 0.42) + V(0, s.h * 0.42, 0) end },
+        -- far enough for the whole machine, crest included, between the two bars
+        { 2.8, 50, function(k, s) return s.me:Lerp(s.foe, 0.35) + s.r * (48 - 5 * k) * s.h / 27 - s.f * (9 - 5 * k) + V(0, 3.6 + k, 0), s.me:Lerp(s.foe, 0.42) + V(0, s.h * 0.5, 0) end },
         { 2.4, 38, function(k, s) return s.head + s.f * (13 - 2 * k) + s.r * (7 - 3 * k) - V(0, 3.5, 0), s.head - V(0, 0.8, 0) end },
         { 3.6, 54, function(k, s) return s.me + s.f * (6 + 9 * k) - s.r * (31 - 3 * k) + V(0, 3 + 4 * ease(k), 0), s.me + V(0, s.h * (0.62 + 0.2 * ease(k)), 0) end },
     },

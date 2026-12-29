@@ -1,5 +1,5 @@
-$ luau-compile --null src/client/AnimMath.luau src/client/CameraRig.luau src/client/Cinematic.luau src/client/CodexData.luau src/client/Dock.luau src/client/Effects.luau src/client/Gait.luau src/client/HeroParts.luau src/client/HeroRig.luau src/client/Highlights.luau src/client/Hud.luau src/client/HudLocale.luau src/client/HudModals.luau src/client/HudTheme.luau src/client/HudTutorial.luau src/client/Keybinds.luau src/client/Play.client.luau src/client/Port.luau src/client/Rig.luau src/client/WaterFx.luau src/server/Battle.luau src/server/Boss.luau src/server/Deals.luau src/server/Enemy.luau src/server/Host.server.luau src/server/Inventory.luau src/server/Journal.luau src/server/Operations.luau src/server/Profiles.luau src/server/Reactor.luau src/server/Record.luau src/server/Season.luau src/server/Trade.luau src/shared/Config.luau
-Compiled 13 KLOC into 430 KB bytecode (read 0.01s, parse 0.01s, compile 0.03s)
+$ luau-compile --null src/client/AnimMath.luau src/client/BuildingDamage.luau src/client/CameraRig.luau src/client/Cinematic.luau src/client/CityDress.luau src/client/CityKit.luau src/client/CityLife.luau src/client/CitySimulation.luau src/client/CockpitSet.luau src/client/CodexData.luau src/client/CreatureLocomotion.luau src/client/DebrisPool.luau src/client/Deployment.luau src/client/DestructionConfig.luau src/client/DestructionController.luau src/client/DestructionLOD.luau src/client/Dock.luau src/client/DropAir.luau src/client/DropScene.luau src/client/Effects.luau src/client/EnvAudio.luau src/client/EnvironmentalFX.luau src/client/Facade.luau src/client/Finale.luau src/client/FireSmokeController.luau src/client/FractureLibrary.luau src/client/Gait.luau src/client/HangarCrew.luau src/client/HangarDoor.luau src/client/HangarEnvironment.luau src/client/HangarFacility.luau src/client/HangarLive.luau src/client/HangarPanel.luau src/client/HangarSet.luau src/client/HeavyLocomotion.luau src/client/HeroParts.luau src/client/HeroRig.luau src/client/Highlights.luau src/client/Hud.luau src/client/HudLocale.luau src/client/HudModals.luau src/client/HudTheme.luau src/client/HudTutorial.luau src/client/IndustrialArm.luau src/client/IndustrialLighting.luau src/client/KaijuMoves.luau src/client/Keybinds.luau src/client/LightingZones.luau src/client/MaintenanceBridge.luau src/client/MaintenanceWorkers.luau src/client/MechActor.luau src/client/MechActs.luau src/client/MechBody.luau src/client/MechCamera.luau src/client/MechCombo.luau src/client/MechDamage.luau src/client/MechFx.luau src/client/MechGear.luau src/client/MechImpact.luau src/client/MechLight.luau src/client/MechMaintenance.luau src/client/MechMoves.luau src/client/MechReact.luau src/client/MechSound.luau src/client/MechStartup.luau src/client/MechStyles.luau src/client/MechWeapons.luau src/client/MechWounds.luau src/client/OceanController.luau src/client/Play.client.luau src/client/Port.luau src/client/PowerConnector.luau src/client/RepairCrane.luau src/client/RepairPlan.luau src/client/Rig.luau src/client/ServicePlatform.luau src/client/StructuralState.luau src/client/TrafficController.luau src/client/TrafficGraph.luau src/client/VehiclePool.luau src/client/WaterDisplacement.luau src/client/WaterFx.luau src/client/WeatherController.luau src/client/WeldingFX.luau src/client/WorldBridge.luau src/client/WorldDestructionSystem.luau src/client/WorldHaLong.luau src/client/WorldHarbor.luau src/client/WorldKit.luau src/client/WorldLabUI.luau src/client/WorldMapUI.luau src/client/WorldMeta.luau src/client/WorldNewYork.luau src/client/WorldOptimizer.luau src/client/WorldPrototypes.luau src/client/WorldShanghai.luau src/client/WorldSwitch.luau src/client/WorldTerrain.luau src/server/Battle.luau src/server/BattleDamage.luau src/server/Boss.luau src/server/Deals.luau src/server/Enemy.luau src/server/Host.server.luau src/server/Inventory.luau src/server/Journal.luau src/server/Operations.luau src/server/Profiles.luau src/server/Reactor.luau src/server/Record.luau src/server/Season.luau src/server/Trade.luau src/shared/Config.luau src/shared/MechParts.luau src/shared/PrepPlan.luau
+Compiled 33 KLOC into 1409 KB bytecode (read 0.05s, parse 0.03s, compile 0.06s)
 
 $ luau-analyze src/client/AnimMath.luau src/client/Cinematic.luau src/client/CodexData.luau src/client/Gait.luau src/client/Highlights.luau src/client/HudLocale.luau src/client/HudTutorial.luau src/client/Keybinds.luau src/server/Battle.luau src/server/Boss.luau src/server/Deals.luau src/server/Enemy.luau src/server/Inventory.luau src/server/Journal.luau src/server/Reactor.luau src/server/Record.luau src/server/Season.luau src/server/Trade.luau src/shared/Config.luau
 
@@ -8,7 +8,8 @@ Building project 'TitanSync'
 Built project to TitanSync.rbxlx
 
 $ lune run tests/check
-PASS place roundtrip, embedded sources 34
+PASS place roundtrip, embedded sources 115
+PASS a client without models leaves the film by itself, match after 3.5 s
 PASS lobby -> Solo, camera, rig transforms, ranged damage, desktop/touch HUD
 PASS Solo keyboard hold, focus cancellation, re-hold and release
 PASS unattended defeat + report 155
@@ -21,11 +22,12 @@ Win 5 +120 CR  /  Common  B 529.0666666668428
 PASS five-wave client/server bridge, reward receipt, rematch
 
 $ lune run tools/stage
-PASS edit view 830 parts
+PASS edit view 2476 parts
 
-PASS exact source equality 34 scripts
+PASS exact source equality 115 scripts
 $ lune run tests/check
-PASS place roundtrip, embedded sources 34
+PASS place roundtrip, embedded sources 115
+PASS a client without models leaves the film by itself, match after 3.5 s
 PASS lobby -> Solo, camera, rig transforms, ranged damage, desktop/touch HUD
 PASS Solo keyboard hold, focus cancellation, re-hold and release
 PASS unattended defeat + report 155
@@ -38,7 +40,10 @@ Win 5 +120 CR  /  Common  B 529.0666666668428
 PASS five-wave client/server bridge, reward receipt, rematch
 
 $ lune run tests/perf_leak
-PASS perf_leak: 10 rounds Lite/Cinema, 0 runtime Instance.new in 300f combat, parts=883/960, connections=121
+PASS perf_leak: 10 rounds Lite/Cinema, 0 runtime Instance.new in 300f combat, parts=2596/2673, connections=141
+
+$ lune run tests/perf_stress30
+PASS perf_stress30 (Lune CLI simulation, NOT Studio FPS): 30 rounds (incl. 6 Dual->Solo dropouts), 0 runtime Instance.new across 3600 combat frames, parts=2596/2673, connections=141, wall=38.76s
 
 $ lune run tests/rc_hero040
 PASS hero model: accepted wherever it stands and at any scale, 8 kinds of broken model refused, built-in chassis instead
@@ -51,7 +56,7 @@ $ lune run tests/rc_soak040 dual
 PASS whole matches through the real client: dual
 
 $ lune run tests/rc_soak040 1
-     Cảng Đêm: won in 510 s
+     Cảng Đêm: won in 523 s
 PASS whole matches through the real client: 1
 
 $ lune run tests/rc_soak040 4
@@ -120,6 +125,69 @@ PASS leaving at the reward pays exactly once
 PASS both drop at once, then fifteen reconnects
 PASS stale sessions, matches, sequences and malformed packets are ignored
 PASS rematch starts clean, Home leaves the partner in Solo
+
+$ lune run tests/mech050_drop
+[WARN]
+Deployment: environment dropped at Initialize: C:\Users\QUANG DUY\Documents\TITAN_SYNC\TITAN_INTEGRATION050\tests/mech050_drop:154: broken on purpose
+[WARN]
+Deployment: environment dropped at Start: C:\Users\QUANG DUY\Documents\TITAN_SYNC\TITAN_INTEGRATION050\tests/mech050_drop:154: broken on purpose
+[WARN]
+Deployment: environment dropped at Update: C:\Users\QUANG DUY\Documents\TITAN_SYNC\TITAN_INTEGRATION050\tests/mech050_drop:154: broken on purpose
+[WARN]
+Deployment: environment dropped at HandleEvent: C:\Users\QUANG DUY\Documents\TITAN_SYNC\TITAN_INTEGRATION050\tests/mech050_drop:154: broken on purpose
+mech050 drop: 307 of 307 right
+
+$ lune run tests/mech050_weapons
+mech050 weapons: 307 of 307 right
+
+$ lune run tests/mech050_impact
+mech050 impact: 258 of 258 right
+
+$ lune run tests/mech050_feel
+mech050 feel: 55 of 55 right
+
+$ lune run tests/mech050_bay
+reports after 30 matches: 30
+mech050 bay: 55 of 55 right
+
+$ lune run tests/hangar050
+hangar050: 7678 of 7678 right
+
+$ lune run tests/hangar_v3
+HANGAR_V3_STRESS_TEST: 11/11 PASS (0 FAIL) | runtimeAlloc=0 | leaked=0
+
+$ lune run tests/citylife050
+Shanghai: 2663 parts, 6 houses, 286 things that break, 8 cars on the road
+NewYork: 2302 parts, 8 houses, 73 things that break, 16 cars on the road
+PASS citylife050: 4640/4640
+
+$ lune run tests/finale050
+30722 pictures, 27618 parts made, 0 still in the world
+finale050: 94902/94902
+
+$ lune run tests/mech050_motion proof
+mech050 motion proof: 10 of 10 right
+
+$ lune run tests/mech050_motion mechs
+mech050 motion mechs: 72 of 72 right
+
+$ lune run tests/mech050_motion foes
+mech050 motion foes: 54 of 54 right
+
+$ lune run tests/mech050_motion ratesGipsy
+mech050 motion ratesGipsy: 42 of 42 right
+
+$ lune run tests/mech050_motion ratesLeatherback
+mech050 motion ratesLeatherback: 42 of 42 right
+
+$ lune run tests/mech050_motion blows
+mech050 motion blows: 452 of 452 right
+
+$ lune run tests/mech050_motion bay
+mech050 motion bay: 867 of 867 right
+
+$ lune run tests/mech050_motion skip
+mech050 motion skip: 1585 of 1585 right
 
 $ luau tests/tiers.luau
      Thường moi     thang 12/12
@@ -331,7 +399,7 @@ PASS stays inside the arena and slides off walls
 PASS one short retreat when badly hurt
 PASS delayed, limited, deterministic evasion	63/200
 PASS guard breaker is marked unblockable and rate limited
-PASS step cost 63.1 us per foe (CLI, not Studio)
+PASS step cost 13.9 us per foe (CLI, not Studio)
 PASS Razorback skids only after a missed charge
 PASS practice drill repeats the missed blow, slow then full speed
 
@@ -366,3 +434,18 @@ PASS anim_fx: AnimMath (IK2D, footLock, spring, 4-phase strike, bladeEcho, traum
 
 $ luau tests/client_systems.luau
 PASS client_systems: Keybinds (rebind/swap/reserved), CodexData (unlock/loadout), Cinematic (safe abort/skip)
+
+$ luau tests/mech050_damage.luau
+seconds in the bay: 15% lost 7, 60% lost 22, all lost 42; 36 different orders of work in 60
+largest snapshot about 8593 letters
+mech050 damage: 6942 of 6942 right
+
+$ luau tests/world050.luau
+PASS world050: 3 maps, 27 markers, NYC 3-geometry checks, Shanghai 3-signal LOS, HaLong wave-reveal LOS & surfaces
+
+$ lune run tests/world050_destruction_stress
+WORLD050_DESTRUCTION_STRESS: 10/10 PASS (0 FAIL) | runtimeAlloc=0 | leaked=0
+
+$ lune run tests/world_matrix050
+PASS Matrix 2160: PASS=1908 FILTERED_DESIGN=252 FAIL=0 runtimeNew=0
+PASS world_matrix050: 2160 matrix, 100x resets/weather/time, 50x destruction, 30x rematch, Hangar, Bridge, Lab, 10 Prototypes!
