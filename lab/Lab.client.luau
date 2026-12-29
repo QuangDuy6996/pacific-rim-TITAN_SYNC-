@@ -5,6 +5,9 @@ assert(Run:IsStudio(), "MechLab is a Studio copy")
 local Store = game:GetService("ReplicatedStorage"):WaitForChild("MechLab")
 local Body, Loco, Styles, Moves, Fx = require(Store.MechBody) :: any, require(Store.HeavyLocomotion) :: any, require(Store.MechStyles) :: any, require(Store.MechMoves) :: any, require(Store.MechFx) :: any
 local Maint = require(Store.MechMaintenance) :: any
+local Deployment = require(Store.Deployment) :: any
+local drop: any = nil -- the ocean drop, while it runs
+local dropView: any = nil
 for k, m in require(Store.KaijuMoves) :: any do
     Moves[k] = m
 end
@@ -130,6 +133,10 @@ end
 local function reset()
     pilot.x, pilot.z, pilot.yaw, pilot.speed, pilot.rate, pilot.side = 0, 0, 0, 0, 0, 0
     demo = nil
+    if drop then
+        drop:Skip()
+        drop = nil
+    end
     if actor then
         actor.bay:Reset()
         actor.loco:stop()
@@ -208,7 +215,27 @@ Input.InputBegan:Connect(function(key: InputObject, taken: boolean)
             actor.bay:play(CLIPS[clipAt])
             clipAt = clipAt % #CLIPS + 1
         end
+    elseif k == Enum.KeyCode.O then -- the drop into the pool; N skips
+        if actor and actor.index <= 4 and not drop then
+            reset()
+            local home = V(0, 0, 118)
+            drop = Deployment.new({
+                map = "HaLong", quality = "Balanced", reduceFx = false, waterY = 3.6, yaw = 0, mine = 1, fov = 50,
+                robots = { { id = 1, model = actor.name, loco = actor.loco, spot = home } },
+                gameCamera = function() return CFrame.lookAt(home + V(9, 24, 42), home + V(0, 13, -8)) end,
+                on = function(event, d)
+                    if event == "WaterEntry" and actor then -- a stand-in; the sea itself is the environment's work
+                        for _, p in d.feet do
+                            table.insert(actor.loco.events, { kind = "step", at = V(p.X, 1, p.Z), side = 1, force = 2 * d.strength })
+                        end
+                    end
+                    workspace:SetAttribute("Drop", string.format("%s%.2f %s; ", if event == "TransportStart" then "" else workspace:GetAttribute("Drop") or "", d.time, event))
+                end,
+            })
+            drop:Start()
+        end
     elseif k == Enum.KeyCode.N then
+        if drop then drop:Skip() end
         if actor then actor.bay:Skip() end
     elseif k == Enum.KeyCode.Space then
         flying = not flying
@@ -303,9 +330,28 @@ Run.RenderStepped:Connect(function(real: number)
             local more = actor.bay:step(dt)
             go.spin, go.blade = more.spin, more.blade
         end
-        local pose = loco:step(dt, go)
-        actor.body:light(actor.bay.reactor, actor.bay.visor, actor.bay.lamps)
-        actor.body:show(pose, V(pilot.x, 0, pilot.z))
+        local scene = drop and drop:Update(dt)
+        dropView = nil
+        if scene and scene.control then -- the scene hands over: the pilot stands where it ended
+            if not drop.taken then
+                drop.taken = true
+                pilot.x, pilot.z, pilot.yaw = loco.at.X, loco.at.Z, loco.yaw
+                go = drive(0)
+            end
+            if scene.done then
+                drop = nil
+            end
+        end
+        if scene and not scene.control then
+            dropView = scene
+            local r = drop.robots[1]
+            actor.body:light(r.light.reactor, r.light.visor, r.light.lamps)
+            actor.body:show(r.pose, r.at)
+        else
+            local pose = loco:step(dt, go)
+            actor.body:light(actor.bay.reactor, actor.bay.visor, actor.bay.lamps)
+            actor.body:show(pose, V(pilot.x, 0, pilot.z))
+        end
         actor.body:weapon(math.max(loco.deploy.L, loco.deploy.R))
         shake = math.max(shake, fx:events(loco.events, actor, water))
         table.clear(loco.events)
@@ -358,7 +404,9 @@ Run.RenderStepped:Connect(function(real: number)
         cam.CFrame = F(focus) * CFrame.Angles(0, free.yaw, 0) * CFrame.Angles(free.pitch, 0, 0) * F(0, 0, free.far)
     end
     cam.FieldOfView = 50
-    if actor and actor.bay.camera then
+    if dropView and dropView.camera then
+        cam.CFrame, cam.FieldOfView = dropView.camera, dropView.fov
+    elseif actor and actor.bay.camera then
         local at, fov = Maint.lens(actor.bay.camera, actor.loco, actor.bay.cameraAt)
         cam.CFrame, cam.FieldOfView = at, fov
     end
@@ -380,7 +428,7 @@ Run.RenderStepped:Connect(function(real: number)
         local l = actor and actor.loco
         text.Text = `{if actor then TITLES[actor.index] else "..."}{if busy then "  (đang dựng)" else ""}\n{stat}\n`
             .. (if actor then string.format("LOD%d   %d tam giác   %d mesh   %d xương\ntốc độ %.1f   nhịp %.2f s   bước %.1f stud\nđòn (F, đổi G): %s%s", actor.body.level, actor.body.triangles, #actor.body.parts, actor.body.bones, math.abs(pilot.speed), l.T or 0, l.stepLen or 0, actor.blows[blowAt], if l.action then string.format("  %.2f s", l.action.t) else "") else "")
-            .. `\n\n1-6 chọn model   WASD đi   Shift nhanh\nQ đỡ   E vũ khí   X trúng đòn   V tự diễn\nC camera: {CAMERAS[camera]}   T tốc độ {speedScale}x\nP dừng   B chân trụ/trọng tâm   L LOD\nJ thêm Leatherback   R đặt lại   H ẩn bảng\nM bảo dưỡng: {CLIPS[clipAt]}   N bỏ qua   Space bay (Otachi)`
+            .. `\n\n1-6 chọn model   WASD đi   Shift nhanh\nQ đỡ   E vũ khí   X trúng đòn   V tự diễn\nC camera: {CAMERAS[camera]}   T tốc độ {speedScale}x\nP dừng   B chân trụ/trọng tâm   L LOD\nJ thêm Leatherback   R đặt lại   H ẩn bảng\nM bảo dưỡng: {CLIPS[clipAt]}   N bỏ qua   O thả xuống biển   Space bay (Otachi)`
     end
 end)
 lamp.CanQuery = false

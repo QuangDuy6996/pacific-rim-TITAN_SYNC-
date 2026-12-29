@@ -353,6 +353,9 @@ for name, (sheet, x, y, size) in SET["sheets"].items():
     if name in SET["shine"]:
         lum = got["color"].max(2, keepdims=True)
         s["glow"][row:row + side, col:col + side] = SET["shine"][name] * np.clip(lum * 1.3 - 0.15, 0, 1)
+        if name in SET.get("lit", ()):  # dark metal that gets hot: by its own relief, not by how pale it is
+            top = max(float(np.quantile(lum, 0.97)), 1e-3)
+            s["glow"][row:row + side, col:col + side] = 0.18 + 0.82 * np.clip(lum / top, 0, 1) ** 0.8
         shine.add(sheet)
     say("sheet", sheet, name, side, "mean colour", got["color"].mean((0, 1)).round(3).tolist(), "metal", round(float(got["metal"].mean()), 2), "rough", round(float(got["rough"].mean()), 2))
 missing = worn - set(SET["sheets"]) - set(SET["glow"])

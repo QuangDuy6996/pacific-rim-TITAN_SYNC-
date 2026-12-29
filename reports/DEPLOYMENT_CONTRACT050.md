@@ -1,7 +1,7 @@
 # HỢP ĐỒNG TRIỂN KHAI TRÊN BIỂN 050 (Claude ↔ Gemini)
 
 Bản 1. Claude giữ timeline, robot, camera, điểm móc. Gemini giữ trực thăng, cáp, biển, thời tiết, nước bám.
-Trạng thái: hợp đồng đã chốt để hai bên làm song song; module phía Claude (`Deployment.luau`) **chưa viết**.
+Trạng thái: phía Claude đã có `src/client/Deployment.luau`, chạy được cả khi không có module môi trường. Kiểm thử: `lune run tests/mech050_drop` (mô phỏng, không phải Studio).
 
 ## Quy ước chung
 
@@ -85,4 +85,7 @@ Thời điểm dưới đây là mặc định cho bản 14 giây, suy từ 0–
 
 - Gemini không đổi model, rig hay camera. Claude không đổi biển, trời, trực thăng.
 - Thời gian giữ: nếu `Initialize` lâu hơn 4 giây, timeline chạy không có môi trường thay vì bắt người chơi chờ.
+- Sau sự kiện `Cleanup` timeline gọi `Destroy()` đúng một lần. Sau `Skip` cũng vậy.
+- Từ `GameplayStart` đến `Cleanup` người chơi đã lái robot: `context.robots[i].root` khi đó là vị trí thật trong trận.
+- Dual: robot thứ hai rơi trễ 0,55 giây; mọi sự kiện có `robot` đến riêng cho từng robot, còn `GameplayStart` và `Cleanup` chỉ đến một lần, theo robot rơi sau.
 - Nếu `HandleEvent` hay `Update` báo lỗi, timeline ngắt module đó, ghi một `warn` và chạy tiếp.

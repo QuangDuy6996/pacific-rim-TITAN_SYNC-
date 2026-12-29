@@ -35,7 +35,7 @@ call('rojo','build','-o',place)
 # These read src alone, so they run beside the checks of the place itself. Longest first.
 suites=['tiers','pacing','claude_balance040','squad','rc_gait040','claude_ai040','claude_combat040','claude_regression040','harbor040','rewards040','stories','missions','weapons','latency','record','trade','sim','boss','enemy','combat','ledger','highlights','hud_ui','anim_fx','client_systems']
 # The other modes of rc_soak040 run by hand: lune run tests/rc_soak040
-side=start([['lune','run',*f'tests/{n}'.split()] for n in ['rc_hero040','rc_soak040 dual','rc_soak040 1','rc_soak040 4','rc_legs040','rc_strike050','rc_launch040','rc_net040 clean','rc_net040 bad','rc_client040','rc_play040','rc_motion040','claude_dual040']]+[['luau',f'tests/{n}.luau'] for n in suites])
+side=start([['lune','run',*f'tests/{n}'.split()] for n in ['rc_hero040','rc_soak040 dual','rc_soak040 1','rc_soak040 4','rc_legs040','rc_strike050','rc_launch040','rc_net040 clean','rc_net040 bad','rc_client040','rc_play040','rc_motion040','claude_dual040','mech050_drop']+[f'mech050_motion {k}' for k in ('proof','mechs','foes','ratesGipsy','ratesLeatherback','blows','bay','skip')]]+[['luau',f'tests/{n}.luau'] for n in suites])
 call('lune','run','tests/check',export=True)
 call('lune','run','tools/stage')
 files={Path(path).name.split('.')[0]:Path(path).read_text(encoding='utf-8') for path in paths}

@@ -447,7 +447,18 @@ function Loco:tick(h: number, input: any)
     local wantStance = if act and act.t < act.move.long - 0.55 then (act.move.stance or 0) elseif input.guard then 0.55 else 0
     self.stance = wantStance
     self.stanceSide = if act and act.side == "L" then -1 else 1
-    self:feet(h)
+    if (input.high or 0) > 0.4 and not s.solve then -- carried or falling: the marks of the feet stay under the body, no steps
+        self.walking, self.phase, self.gait = false, 0, 0
+        for _, q in ipairs(self.limbs) do
+            local p = self.at + yawed(self.yaw, q.spot)
+            local y, n = self.ground(p.X, p.Z)
+            q.pos, q.facing, q.flat = V(p.X, y, p.Z), self.yaw, n
+            q.swing, q.u, q.up, q.tip, q.load, q.off0 = false, 0, 0, 0, 1 / #self.limbs, nil
+        end
+        self.floor.x, self.floor.v = self.ground(self.at.X, self.at.Z), 0
+    else
+        self:feet(h)
+    end
 
     -- what the body does with it
     local limbs = self.limbs
@@ -620,6 +631,11 @@ function Loco:solve(): any
             local down = parent.Rotation * A(-0.05 + 0.09 * q.side * (0.6 + 0.4 * idle), 0, 0)
             ankle = ankle:Lerp(root + down * V(q.side * 0.03, -0.965 + self.thud.x / leg * 0.2, 0.05) * leg, air)
             foot = foot:Lerp(F(ankle) * down * A(-0.32, 0, 0), air)
+            local under = 0 -- just before the landing the hanging toes must not dip into the ground: the knee gives
+            for _, p in ipairs({ q.heel, V(0, 0, q.ball.Z) }) do
+                under = math.max(under, q.pos.Y - (ankle + foot:VectorToWorldSpace(p - q.ankle)).Y)
+            end
+            ankle += V(0, under, 0)
         end
         local line = ankle - root
         local d = clamp(line.Magnitude, math.abs(q.a - q.b) + 0.05, (q.a + q.b) * 0.998)

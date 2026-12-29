@@ -7,6 +7,7 @@ side: the camera stands still. A red mark lies where each foot came down, so a s
 Pictures that exist are skipped, so a render can be stopped, started again or shared between two processes.
 """
 import bpy, json, math, sys, time, zlib
+import numpy as np
 from pathlib import Path
 from mathutils import Matrix, Vector
 
@@ -30,6 +31,27 @@ def box(size, at, mat, turn=0):
     o.scale = size
     o.data.materials.append(mat)
     return o
+
+
+def lit_parts(model):
+    """Emission of each lit mesh, by its own copy of the material."""
+    dials, heat = {}, []
+    for o in bpy.data.collections[f"{model}_LOD0"].objects:
+        kind = "Turbine" if "~Turbine" in o.name else "Visor" if "~Visor" in o.name else "Lights" if "Lights" in o.name else None
+        if kind:
+            m = o.data.materials[0].copy()
+            o.data.materials[0] = m
+            bsdf = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+            dials.setdefault(kind, []).append(bsdf.inputs["Emission Strength"])
+            if kind == "Visor":
+                for l in list(bsdf.inputs["Emission Color"].links):
+                    m.node_tree.links.remove(l)
+                bsdf.inputs["Emission Color"].default_value = (1, 0.62, 0.08, 1)
+            if kind == "Turbine":  # the blades glow by their own shading, tinted by the heat
+                for l in list(bsdf.inputs["Emission Color"].links):
+                    m.node_tree.links.remove(l)
+                heat.append(bsdf.inputs["Emission Color"])
+    return dials, heat
 
 
 def film(path, folder, shot, step, first, last, height):
@@ -67,7 +89,7 @@ def film(path, folder, shot, step, first, last, height):
     # a lorry (12 m, 1 stud is 0.41 m here) and stacked containers behind the walk
     steel, cab = material("Box", (0.33, 0.12, 0.07), 0.6), material("Cab", (0.62, 0.63, 0.6), 0.45)
     side_x = -1 if shot != "front" else 1
-    for i, (dy, lift) in enumerate(((-34, 0), (-34, 2.7), (30, 0), (42, 0), (30, 2.7))):
+    for i, (dy, lift) in enumerate(() if shot == "sea" else ((-34, 0), (-34, 2.7), (30, 0), (42, 0), (30, 2.7))):
         box((2.6, 6.6, 2.6), (mid.x + 24 * side_x * -1, mid.y + dy, 1.3 + lift), steel if i % 2 else material("Box2", (0.06, 0.16, 0.24), 0.6))
     box((2.5, 7.5, 2.6), (mid.x + 17 * -side_x, mid.y + 4, 2.0), cab)
     box((2.4, 1.9, 2.5), (mid.x + 17 * -side_x, mid.y - 1.4, 1.7), steel)
@@ -86,7 +108,7 @@ def film(path, folder, shot, step, first, last, height):
     r.resolution_y, r.resolution_x, r.resolution_percentage = height, height * 16 // 9, 100
     r.use_persistent_data = True
     r.image_settings.file_format, r.image_settings.color_mode, r.image_settings.compression = "PNG", "RGB", 20
-    scene.eevee.taa_render_samples = 12
+    scene.eevee.taa_render_samples = 8
     scene.eevee.use_raytracing = False
     scene.view_settings.view_transform = "Standard"
     scene.view_settings.exposure = 0.0
@@ -105,6 +127,7 @@ def film(path, folder, shot, step, first, last, height):
             l = bpy.data.objects.new("Bay", bpy.data.lights.new("Bay", "AREA"))
             scene.collection.objects.link(l)
             l.data.energy, l.data.color, l.data.size = power, col, size
+            l.data.use_shadow = power > 20000  # the two big lamps are enough; each shadow costs a third of a second
             l.matrix_world = Matrix.Translation(at) @ (Vector((0, 0, 15)) - Vector(at)).to_track_quat("-Z", "Y").to_matrix().to_4x4()
         fan = bpy.data.objects.new("Fan", bpy.data.lights.new("Fan", "POINT"))
         scene.collection.objects.link(fan)
@@ -119,28 +142,64 @@ def film(path, folder, shot, step, first, last, height):
         box((320, 1, 140), (0, -90, 70), dark)
         for s in (-1, 1):
             box((1, 130, 140), (s * 95, -27, 70), dark)
-        heat = []
-        dials = {}  # emission of each lit mesh, by its own copy of the material
-        for o in bpy.data.collections[f"{run['model']}_LOD0"].objects:
-            kind = "Turbine" if "~Turbine" in o.name else "Visor" if "~Visor" in o.name else "Lights" if "Lights" in o.name else None
-            if kind:
-                m = o.data.materials[0].copy()
-                o.data.materials[0] = m
-                bsdf = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
-                dials.setdefault(kind, []).append(bsdf.inputs["Emission Strength"])
-                if kind == "Visor":
-                    for l in list(bsdf.inputs["Emission Color"].links):
-                        m.node_tree.links.remove(l)
-                    bsdf.inputs["Emission Color"].default_value = (1, 0.62, 0.08, 1)
-                if kind == "Turbine":  # the blades glow by their own shading, tinted by the heat
-                    for l in list(bsdf.inputs["Emission Color"].links):
-                        m.node_tree.links.remove(l)
-                    heat.append(bsdf.inputs["Emission Color"])
+        dials, heat = lit_parts(run["model"])
+
+    if shot == "sea":  # a grey morning at sea; helicopters and spray are stand-ins, the real ones are the environment's work
+        import random
+        rnd = random.Random(5)
+        for o in list(bpy.data.objects):  # no test floor under water
+            if o.type == "MESH" and o.name.startswith(("Cube", "Plane")):
+                bpy.data.objects.remove(o)
+        world.node_tree.nodes["Background"].inputs[0].default_value, world.node_tree.nodes["Background"].inputs[1].default_value = (0.42, 0.52, 0.6, 1), 0.7
+        sun.data.energy, sun.data.color, sun.rotation_euler = 2.4, (1, 0.93, 0.84), (math.radians(62), math.radians(-8), math.radians(150))
+        rim.data.energy = 1.2
+        water, steel2, foam = material("Sea", (0.012, 0.05, 0.06), 0.12), material("Heli", (0.05, 0.06, 0.06), 0.5), material("Foam", (0.75, 0.82, 0.85), 0.9)
+        bpy.ops.mesh.primitive_grid_add(x_subdivisions=300, y_subdivisions=300, size=520, location=(0, 0, run["sea"]))
+        sea = bpy.context.object
+        sea.data.materials.append(water)
+        sea.data.polygons.foreach_set("use_smooth", [True] * len(sea.data.polygons))
+        wave = np.empty(len(sea.data.vertices) * 3)
+        sea.data.vertices.foreach_get("co", wave)
+        wave = wave.reshape(-1, 3)
+        box((9000, 9000, 1), (0, 0, run["sea"] - 1.6), water)
+        helis, ropes = [], []
+        for i in range(4):
+            body = bpy.data.objects.new("H", None)
+            scene.collection.objects.link(body)
+            for size, at in (((3.2, 10, 3.4), (0, 0, 0)), ((0.9, 12, 1.0), (0, 10.5, 0.6)), ((0.3, 1.8, 3.4), (0, 16, 1.8)), ((0.5, 0.5, 2.2), (0, 0, 2.4)), ((5.6, 1.6, 0.3), (0, 1, -1.8))):
+                b = box(size, at, steel2)
+                b.parent = body
+                if size[1] == 10:
+                    b.modifiers.new("Round", "BEVEL").width = 0.12
+            blade = bpy.data.objects.new("R", None)
+            scene.collection.objects.link(blade)
+            blade.parent, blade.location = body, (0, 0, 3.6)
+            for k in range(4):
+                b = box((0.6, 11, 0.08), (math.sin(k * math.pi / 2) * -5.5, math.cos(k * math.pi / 2) * 5.5, 0), steel2, k * math.pi / 2)
+                b.parent = blade
+            helis.append((body, blade))
+            ropes.append(box((0.16, 0.16, 1), (0, 0, 0), steel2))
+        drops = []
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=0.55)
+        first_drop = bpy.context.object
+        first_drop.data.materials.append(foam)
+        for i in range(900):
+            o = bpy.data.objects.new("D", first_drop.data)
+            scene.collection.objects.link(o)
+            ang, wide_, up = rnd.uniform(0, 6.283), rnd.uniform(3, 17), rnd.uniform(8, 44) * rnd.random() ** 0.4
+            drops.append((o, ang, wide_, up, rnd.uniform(0.12, 0.7), rnd.uniform(0, 0.22)))
+        first_drop.hide_render = True
+        splash = next((f["t"] for f in frames if f["root"][1] <= run["sea"]), 1e9)
+        gone = next((f["t"] for f in frames if not f["hang"]), 1e9)
+        fan = bpy.data.objects.new("Fan", bpy.data.lights.new("Fan", "POINT"))
+        scene.collection.objects.link(fan)
+        dials, heat = lit_parts(run["model"])
 
     long = max(max(zs) - min(zs), max(xs) - min(xs))
     tall = run.get("tall", 27)
     if shot == "side":
-        wide = max(long + tall * 0.85, tall * 1.9)
+        room = {"Leatherback": 1.5, "Otachi": 2.5}.get(run["model"], 0.85)  # long or wide bodies need more
+        wide = max(long + tall * room, tall * 1.9)
         d = wide / 16 * 9 / 2 / math.tan(math.radians(13))
         look(Vector((mid.x - d, mid.y - d * 0.16, tall * 0.42)), Vector((mid.x, mid.y, tall * 0.46)), 26)
     elif shot == "front":
@@ -161,7 +220,45 @@ def film(path, folder, shot, step, first, last, height):
             deform = Matrix.Translation(p) @ R.to_4x4() @ Matrix.Translation(-rest[name])
             pb = arm.pose.bones[name]
             pb.matrix_basis = back[name] @ deform @ basis[name]
-        if shot == "lens":
+        if shot == "sea":
+            t = f["t"]
+            r2 = np.hypot(wave[:, 0], wave[:, 1])
+            z = 0.35 * np.sin(wave[:, 0] * 0.11 + t * 1.1) + 0.28 * np.sin(wave[:, 1] * 0.17 - t * 1.4 + wave[:, 0] * 0.05) + 0.16 * np.sin((wave[:, 0] + wave[:, 1]) * 0.33 + t * 2.1) + 0.1 * np.sin((wave[:, 0] * 0.8 - wave[:, 1]) * 0.61 - t * 2.9)
+            s = t - splash
+            home = to @ Vector(f["root"])
+            r2 = np.hypot(wave[:, 0] - home.x, wave[:, 1] - home.y)
+            if s > 0:
+                z = z + 3.2 * math.exp(-s * 0.7) * np.exp(-((r2 - 5 - 15 * s) / 3.5) ** 2) - 3.5 * math.exp(-s * 3) * np.exp(-(r2 / 6) ** 2)
+            now = wave.copy()
+            now[:, 2] = z
+            sea.data.vertices.foreach_set("co", now.ravel())
+            sea.data.update()
+            for o, ang, wide_, up, size, wait in drops:
+                u = s - wait
+                high = up * u - 30 * u * u if u > 0 else -1
+                o.hide_render = high <= 0
+                if high > 0:
+                    far = 3.5 + wide_ * u
+                    o.location = (home.x + math.cos(ang) * far, home.y + math.sin(ang) * far, run["sea"] + high)
+                    o.scale = [size * (0.6 + u)] * 3
+            for i, (body, blade) in enumerate(helis):
+                hook = to @ Vector(f["lift"][i])
+                if t <= gone:
+                    place = hook + Vector(((-1 if i % 2 else 1) * 17, (12 if i > 1 else -12), 34))
+                    last_place = place
+                    body["at"] = list(place)
+                else:
+                    k = t - gone
+                    base = Vector(body["at"]) if "at" in body else Vector((((-1 if i % 2 else 1) * 20), (14 if i > 1 else -14), 62))
+                    place = base + Vector(((-1 if i % 2 else 1) * 1.6 * k * k, 1.2 * k * k, 5 * (1 - math.exp(-k * 2)) + 1.5 * k))
+                body.location = place
+                body.rotation_euler = (math.radians(4), 0, 0)
+                blade.rotation_euler = (0, 0, t * 41 + i)
+                line = (hook if t <= gone else place + Vector((0, 0, -14))) - place
+                ropes[i].location = place + line / 2
+                ropes[i].rotation_euler = line.to_track_quat("Z", "Y").to_euler()
+                ropes[i].scale = (0.16, 0.16, line.length)
+        if shot in ("lens", "sea"):
             c = f["lens"]
             at = to @ Vector(c[:3])
             look(at, at - to @ Vector((c[5], c[8], c[11])), f["fov"])
