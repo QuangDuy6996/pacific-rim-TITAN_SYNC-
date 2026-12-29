@@ -11,7 +11,7 @@ const at = /<Item class="ReplicatedStorage"[^>]*>\s*<Properties>[\s\S]*?<\/Prope
 if (!at) throw new Error("no ReplicatedStorage in the built place");
 const w = writer("M");
 w.open("Folder", "MechData");
-models(w, names);
+models(w, [...names, ...(fs.existsSync(path.join(root, "assets_local/game/Pilot/mech.json")) && !names.includes("Pilot") ? ["Pilot"] : [])]); // the pilots: our own model, tools/pilot_*060.py
 w.close();
 const cut = at.index + at[0].length, file = path.join(root, "build/TitanSync_Play060.rbxlx");
 fs.writeFileSync(file, src.slice(0, cut) + "\n" + w.out.join("\n") + src.slice(cut));

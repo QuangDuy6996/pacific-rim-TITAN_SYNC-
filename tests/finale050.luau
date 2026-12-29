@@ -88,7 +88,10 @@ for round = 1, 12 do
         local p, l, fov = room:step(t)
         check(p.X == p.X and l.Y == l.Y and (p - l).Magnitude > 1 and fov > 30 and fov < 70, "a picture inside")
     end
-    for _, w in room.people do for _, b in w.bits do check(b.p.CFrame.Position.Y > 419 and b.p.CFrame.Position.Y < 429, "the pilot stands in the room") end end
+    for _, w in room.people do
+        check(#w.bits > 20, "a figure of parts where there is no model")
+        for _, b in w.bits do check(b.p.CFrame.Position.Y > 419 and b.p.CFrame.Position.Y < 429, "the pilot stands in the room") end
+    end
     room:Destroy()
     check(alive() == 0, "the room is gone")
 end

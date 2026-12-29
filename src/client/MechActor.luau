@@ -105,12 +105,14 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
         local began = os.clock()
         local ok, body
         local small = not foe and (level or 0) > 0 -- the machines of the others wear smaller pictures
-        for try = level or 0, 2 do
+        local try = level or 0
+        while try <= 2 do
             ok, body = pcall(Body.build, data, size, try, function() return gone end, if foe and keyId == 3 then Color3.new(0.6, 0.47, 0.5) else nil, small)
             if ok or gone then break end
             warn(`TITAN model {name} level {try}: {body}`)
+            if not small and string.find(tostring(body), "picture") then small = true else try += 1 end -- no room for large pictures: smaller ones, the same shape
         end
-        if gone or not body then
+        if gone or not ok or not body then
             if ok == false then M.failed[name] = tostring(body) end
             if ok and body then body:Destroy() end
             return

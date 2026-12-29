@@ -34,6 +34,7 @@ local waterFx = WaterFx.new()
 local fightLight = require(script.Parent.MechLight).new(workspace) :: any
 local small = UIS.TouchEnabled and not UIS.MouseEnabled -- a phone or a tablet: lighter bodies when Lite is on
 local cockpitOverlay = CameraRig.makeCockpitOverlay()
+local headRoom = (require(script.Parent.CockpitLive) :: any).new() -- pilots and machinery round the lens in the cockpit view
 local dock = require(script.Parent.Dock).new()
 local berthX, berthZ, berthYaw = 0, 0, 0 -- where the launch shot found the chassis
 local cam = workspace.CurrentCamera :: Camera
@@ -596,6 +597,7 @@ local function update(dt: number)
         effects(nil, nil, clock, state.lite)
         waterFx(nil, nil, clock, state.lite, false)
         cockpitOverlay(false, cam.CFrame, nil, nil, 0)
+        headRoom:close()
         fightLight:off()
         team[1] = ensure(team[1], false, d.frame, d.tint, 0)
         if d.bay and d.bay.rev ~= bayView.rev then
@@ -642,7 +644,7 @@ local function update(dt: number)
     end
     do
         local hour = game:GetService("Lighting").ClockTime
-        fightLight:step(V(m.x, 0, m.z), if e.hp > 0 then V(e.x, 0, e.z) else nil, cam.CFrame.LookVector, safeDt, if hour < 6.4 or hour > 17.6 then 1 else 0)
+        fightLight:step(V(m.x, 0, m.z), if e.hp > 0 then V(e.x, 0, e.z) else nil, cam.CFrame.LookVector, safeDt, if hour < 6.4 or hour > 17.6 then 1 else 0, if headRoom.on then cam.CFrame.Position else nil)
     end
     local reduceFx = hud ~= nil and hud.reduceFx ~= nil and hud.reduceFx()
     local camMode: CameraRig.Mode = if state.cockpit then "Cockpit" else state.camMode
@@ -898,9 +900,15 @@ local function update(dt: number)
             view(combatPos:Lerp(finPos, ease * 0.55) + shakeVec * 0.35, combatFocus:Lerp(finLook, ease * 0.65), camPose.fov - 4 * ease, safeDt, false, sroll * 0.3)
         end
     else
+        if headRoom.on and me.body and me.ready then -- a foe that comes close stays outside the glass; the own body is not drawn then
+            local back = facing * math.clamp(27 - dir.Magnitude, 0, 13) * 0.75
+            combatPos -= back
+            combatFocus -= back
+        end
         view(combatPos, combatFocus, camPose.fov, safeDt, camPose.snap, camPose.roll)
         showCockpit3D = camMode == "Cockpit" and not state.watch and not state.lite
     end
-    cockpitOverlay(showCockpit3D, cam.CFrame, m, d, t)
+    local inHead = headRoom:step(showCockpit3D and me ~= nil, safeDt, cam.CFrame, me, m, d.dual == true, t, reduceFx, m.frame)
+    cockpitOverlay(showCockpit3D and not inHead, cam.CFrame, m, d, t) -- the plain frame until the pilots stand there
 end
 Run:BindToRenderStep("TSBridge", Enum.RenderPriority.Camera.Value + 1, update)

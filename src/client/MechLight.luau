@@ -24,12 +24,12 @@ function L.new(parent: Instance): any
     end
     return self
 end
--- own, foe: where the bodies stand. look: the way of the lens. night: 0..1
-function L:step(own: Vector3, foe: Vector3?, look: Vector3, dt: number, night: number)
+-- own, foe: where the bodies stand. look: the way of the lens. night: 0..1. eye: the lens, when it looks out of the head: then only the foe is lit and the room stays as dark as it is
+function L:step(own: Vector3, foe: Vector3?, look: Vector3, dt: number, night: number, eye: Vector3?)
     local mid = own
     if foe then
         local d = foe - own
-        if d.Magnitude < 90 then mid = own + (if d.Magnitude > 1 then d.Unit * math.min(d.Magnitude * 0.5, 15) else V(0, 0, 0)) end
+        if eye then mid = foe elseif d.Magnitude < 90 then mid = own + (if d.Magnitude > 1 then d.Unit * math.min(d.Magnitude * 0.5, 15) else V(0, 0, 0)) end
     end
     mid = V(mid.X, 13, mid.Z)
     local flat = V(look.X, 0, look.Z)
@@ -45,6 +45,11 @@ function L:step(own: Vector3, foe: Vector3?, look: Vector3, dt: number, night: n
     for _, l in self.list do
         local d = l.d
         local from = self.at + self.way * d[1] + right * d[3] + V(0, d[2], 0)
+        local range = 60
+        if eye then
+            if d[1] < 0 then from = eye + self.way * 7 + right * d[3] + V(0, 9, 0) else range = 38 end -- the warm one stands before the glass, the cold ones do not reach it
+        end
+        if l.light.Range ~= range then l.light.Range = range end
         l.part.CFrame = CFrame.lookAt(from, self.at)
         local b = (d[6] + (d[5] - d[6]) * night) * self.on
         if math.abs(l.light.Brightness - b) > 0.03 then l.light.Brightness = b end

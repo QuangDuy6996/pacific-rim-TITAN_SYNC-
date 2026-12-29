@@ -1,233 +1,532 @@
 --!strict
--- Inside the head, for the seconds in which the pilots join: the spine clamps come down, the suits lock in, two people (or one) raise the same arms.
--- A room of its own far above the bay, made when it is needed and gone right after. Everything moves by hand here; nothing of it is known to the server.
+-- Inside the head: a room of machinery built round the people who drive. Two uses, one room:
+--   the joining, in the hangar: K.new, then room:step(seconds) gives the lens, K.long seconds in all;
+--   the fight, seen over the pilots' shoulders: K.new(..., { unit = 1, fight = true }), then room:live(dt, at, input).
+-- Layers: hull and window frame, desks and lamps, the shock absorbers under each plate, the arm that holds each back, cuffs with their linkage, pedals, hoses.
+-- Everything that touches a pilot follows the joints of that pilot, so nothing is moved twice. All lengths in metres; unit is studs for a metre.
+local Pilot = require(script.Parent.PilotActor) :: any
+local Moves = require(script.Parent.PilotMoves) :: any
 local V, F, A, C3 = Vector3.new, CFrame.new, CFrame.Angles, Color3.fromRGB
 local M = Enum.Material
-local U = 3 -- studs for a metre
+local R = Moves.rest
+local TUBE = Enum.PartType.Cylinder
+local QUARTER = math.pi / 2
 local K = {}
 K.__index = K
-K.long = 2.9 -- seconds inside
+K.long = 3.9 -- seconds inside while the pilots join
+local DEEP = -0.24 -- the floor lies below the plates: the soles of the pilots are at 0
+K.eye = V(0, 1.98, 1.72) -- where the lens is in a fight
+local STEEL, DARK, BRASS, BLACK = C3(70, 74, 80), C3(30, 32, 37), C3(168, 118, 44), C3(16, 17, 20)
+local GLOW = C3(255, 190, 128) -- what an amber lamp throws on the walls
+local AMBER, RED, CYAN, GREEN = C3(255, 158, 60), C3(255, 52, 40), C3(96, 206, 255), C3(80, 240, 150)
 
 local function ease(k: number): number
     k = math.clamp(k, 0, 1)
     return k * k * (3 - 2 * k)
 end
-local STEEL, DARK, SUIT, PLATE = C3(58, 66, 76), C3(24, 28, 34), C3(46, 50, 58), C3(92, 98, 108)
+local function along(a: Vector3, b: Vector3): CFrame -- a cylinder from a to b
+    return CFrame.lookAt((a + b) / 2, b) * A(0, QUARTER, 0)
+end
+local function knee(a: Vector3, b: Vector3, l1: number, l2: number, pole: Vector3): (Vector3, Vector3) -- two bars from a to b: the joint between them, and the end they reach
+    local way = b - a
+    local d = way.Unit
+    local far = math.clamp(way.Magnitude, math.abs(l1 - l2) + 0.02, l1 + l2 - 0.004)
+    local side = pole - d * pole:Dot(d)
+    side = if side.Magnitude > 1e-3 then side.Unit else V(0, 1, 0)
+    local x = (l1 * l1 - l2 * l2 + far * far) / (2 * far)
+    return a + d * x + side * math.sqrt(math.max(0, l1 * l1 - x * x)), a + d * far
+end
 
--- two: a pilot on each side; less: fewer lamps
-function K.new(at: CFrame, two: boolean, less: boolean): any
+-- two: a pilot on each side; less: fewer small things; opt: { unit, fight, paint }
+function K.new(at: CFrame, two: boolean, less: boolean, opt: any?): any
+    local o = opt or {}
+    local U = o.unit or 3
     local root = Instance.new("Folder")
     root.Name = "CockpitSet"
-    local self: any = setmetatable({ root = root, at = at, two = two, less = less, parts = {}, frames = {}, lamps = {}, people = {}, rings = {}, t = 0 }, K)
-    local function part(size: Vector3, cf: CFrame, color: Color3, mat: Enum.Material, shape: Enum.PartType?, clear: number?): any
+    local self: any = setmetatable({ root = root, at = at, two = two, less = less, unit = U, fight = o.fight == true, still = {}, lamps = {}, people = {}, seats = {}, shine = if o.fight then 0.2 else 1, t = 0, clock = 0, heat = 0, fear = 0, jolt = 0, sway = { x = 0, z = 0, vx = 0, vz = 0 } }, K)
+    local function part(size: Vector3, cf: CFrame?, color: Color3, mat: Enum.Material, shape: Enum.PartType?, clear: number?): any
+        if self.fight and (mat == M.DiamondPlate or mat == M.Metal and math.max(size.X, size.Y, size.Z) > 0.45 and math.min(size.X, size.Y, size.Z) > 0.055) then
+            mat, color = M.SmoothPlastic, color:Lerp(BLACK, 0.72) -- at this size the grain of the engine's metal would be as large as a hand
+        end
         local p = Instance.new("Part")
         p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
         p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
-        p.Size, p.CFrame, p.Color, p.Material, p.Transparency = size, at * cf, color, mat, clear or 0
+        p.Size, p.Color, p.Material, p.Transparency = size * U, color, mat, clear or 0
         if shape then p.Shape = shape end
+        if cf then -- part of the hull: goes where the room goes
+            local off = F(cf.Position * U) * cf.Rotation
+            p.CFrame = at * off
+            table.insert(self.still, { p, off })
+        end
         p.Parent = root
         return p
     end
     self.part = part
-    local TUBE = Enum.PartType.Cylinder
-    local UP = A(0, 0, math.pi / 2) -- a cylinder lies along X: this stands it up
-    -- room: floor, ribs and panels in a ring, open toward the window (-Z)
-    part(V(0.4, 7.4 * U, 7.4 * U), F(0, -0.2, 0) * UP, DARK, M.DiamondPlate, TUBE)
-    part(V(0.3, 2.3 * U, 2.3 * U), F(0, 0.05, -0.2 * U) * UP, STEEL, M.Metal, TUBE)
-    for i = 0, 11 do
-        local a = i / 12 * math.pi * 2
-        local dir = V(math.sin(a), 0, math.cos(a))
-        if dir.Z > -0.6 then
-            local face = CFrame.lookAt(dir * 3.5 * U + V(0, 1.6 * U, 0), V(0, 1.6 * U, 0))
-            part(V(1.86 * U, 3.6 * U, 0.3), face, STEEL:Lerp(DARK, 0.35 + 0.3 * (i % 3) / 2), M.Metal)
-            part(V(1.3 * U, 0.8 * U, 0.5), face * F(0, 0.5 * U, -0.3), DARK, M.SmoothPlastic) -- a rack of boxes
-            part(V(1.2 * U, 0.34 * U, 0.9), face * F(0, -0.62 * U, -0.5) * A(-0.5, 0, 0), DARK, M.Metal) -- a desk
-            for k = 0, (if less then 2 else 6) do -- small lamps, never two walls alike
-                local warm = (i * 5 + k * 3) % 7 < 2
-                local lamp = part(V(0.24, 0.1, 0.08), face * F((k - 3) * 0.5, 0.5 * U + ((i + k) % 3 - 1) * 0.5, -0.58), if warm then C3(255, 150, 60) else C3(70, 170, 235), M.Neon)
-                table.insert(self.lamps, { p = lamp, on = 0.35 + (i * 7 + k * 11) % 13 / 13 * 1.4 })
-            end
-            if i % 2 == 0 then part(V(0.9 * U, 0.44 * U, 0.06), face * F(0, -0.36 * U, -0.75) * A(-0.35, 0, 0), C3(26, 74, 108), M.Neon, nil, 0.35) end
-        end
-        local rib = CFrame.lookAt(V(math.sin(a + 0.26), 0, math.cos(a + 0.26)) * 3.42 * U + V(0, 1.7 * U, 0), V(0, 1.7 * U, 0))
-        part(V(0.34, 3.8 * U, 0.7), rib, DARK, M.Metal)
+    local function beam(a: Vector3, b: Vector3, w: number, h: number, color: Color3, mat: Enum.Material?): any
+        return part(V(w, h, (b - a).Magnitude), CFrame.lookAt((a + b) / 2, b), color, mat or M.Metal)
     end
-    part(V(0.5, 7.2 * U, 7.2 * U), F(0, 3.5 * U, 0) * UP, DARK, M.Metal, TUBE)
-    for i = 1, 3 do part(V(0.3, 0.3, 6 * U), F((i - 2) * 1.3 * U, 3.3 * U, 0), STEEL, M.Metal) end
-    -- the window: amber glass in two halves, and the bay as a glow behind it
-    for s = -1, 1, 2 do part(V(2.1 * U, 1.7 * U, 0.1), F(s * 1.05 * U, 1.85 * U, -3.3 * U) * A(0.12, s * -0.16, s * 0.1), C3(255, 176, 70), M.Glass, nil, 0.72) end
-    part(V(0.5, 2.2 * U, 0.5), F(0, 1.8 * U, -3.3 * U), DARK, M.Metal)
-    -- cables from the ceiling
-    for i = 1, if less then 4 else 9 do
+    local function pipe(a: Vector3, b: Vector3, d: number, color: Color3, mat: Enum.Material?): any
+        return part(V((b - a).Magnitude, d, d), along(a, b), color, mat or M.Metal, TUBE)
+    end
+    local function lamp(size: Vector3, cf: CFrame, color: Color3, on: number, shape: Enum.PartType?): any
+        local p = part(size, cf, color, M.Neon, shape)
+        table.insert(self.lamps, { p = p, on = on, color = color })
+        return p
+    end
+    -- ---- hull: a drum of ribs, narrower at the window. In a fight the window is nearer and as wide as the picture allows: the foe is what the pilot looks at.
+    local fight = self.fight
+    local high = if fight then 3.95 else 3.35
+    self.high = high
+    part(V(0.16, 6.4, 6.4), F(0, DEEP - 0.1, 0) * A(0, 0, QUARTER), DARK, M.DiamondPlate, TUBE)
+    part(V(0.2, 6.2, 6.2), F(0, high, 0) * A(0, 0, QUARTER), BLACK, M.Metal, TUBE)
+    local first, last = if self.fight then -3 else -5, if self.fight then 3 else 6 -- in a fight nobody sees what is behind the lens
+    for i = first, last do
+        local a = i / 12 * math.pi * 2 + math.pi -- 0 is ahead
+        if math.abs(i) >= (if fight then 3 else 2) then
+            local dir = V(math.sin(a), 0, math.cos(a))
+            local face = CFrame.lookAt(dir * 2.95 + V(0, 1.6, 0), V(0, 1.6, 0))
+            part(V(1.62, high * 2 - 2.8, 0.16), face, STEEL:Lerp(DARK, 0.4 + 0.25 * (i % 3)), M.Metal)
+            part(V(1.16, 0.66, 0.2), face * F(0, 0.62, -0.14), DARK, M.Metal) -- a rack
+            part(V(1.16, 0.07, 0.42), face * F(0, -0.5, -0.24) * A(-0.42, 0, 0), DARK, M.Metal) -- a desk
+            part(V(1.0, 0.7, 0.24), face * F(0, -1.1, -0.14), BLACK, M.Metal)
+            if i % 2 == 0 then
+                part(V(0.5, 0.3, 0.02), face * F(-0.2, 0.62, -0.25), C3(34, 92, 126), M.Neon, nil, 0.3)
+                part(V(0.4, 0.015, 0.022), face * F(-0.2, 0.66, -0.262), C3(150, 225, 255), M.Neon)
+            else
+                part(V(0.5, 0.26, 0.02), face * F(0.24, 0.62, -0.25), C3(120, 66, 20), M.Neon, nil, 0.35)
+                part(V(0.3, 0.015, 0.022), face * F(0.24, 0.58, -0.262), AMBER, M.Neon)
+            end
+            for k = 0, if less then 1 else 5 do -- small lamps, no two walls alike
+                local warm = (i * 5 + k * 3) % 7 < 4
+                lamp(V(0.055, 0.03, 0.02), face * F(0.42 - k * 0.1, 0.22 + 0.06 * (k % 2), -0.25), if warm then AMBER else CYAN, 0.5 + ((i + 9) * 7 + k * 11) % 13 / 13 * 1.6)
+            end
+            if not less then
+                pipe(face * V(-0.5, 1.6, -0.18), face * V(-0.5, 0.98, -0.18), 0.07, BRASS)
+                pipe(face * V(-0.38, 1.6, -0.16), face * V(-0.38, 0.98, -0.16), 0.045, BLACK, M.Rubber)
+                pipe(face * V(0.52, -0.7, -0.3), face * V(0.52, 1.6, -0.16), 0.05, BLACK, M.Rubber)
+            end
+        end
+        local b = a + math.pi / 12
+        local dir = V(math.sin(b), 0, math.cos(b))
+        if dir.Z > (if fight then -0.3 else -0.8) then
+            beam(dir * 2.84 + V(0, DEEP, 0), dir * 2.78 + V(0, high - 0.05, 0), 0.2, 0.26, DARK)
+            beam(dir * 2.7 + V(0, high - 1.15, 0), dir * 2.0 + V(0, high - 0.11, 0), 0.12, 0.14, STEEL) -- knees under the roof
+        end
+    end
+    for i = -1, 1 do beam(V(i * 1.15, high - 0.23, if fight then -1.8 else -2.5), V(i * 1.15, high - 0.23, if fight then 1.2 else 2.6), 0.16, 0.2, STEEL) end
+    beam(V(-2.5, high - 0.35, 0.45), V(2.5, high - 0.35, 0.45), 0.24, 0.3, DARK)
+    beam(V(-2.3, high - 0.33, -1.2), V(2.3, high - 0.33, -1.2), 0.14, 0.18, DARK)
+    if fight then -- the cheeks between the window and the walls
+        for s = -1, 1, 2 do
+            local cheek = CFrame.lookAt(V(s * 3.0, 1.9, -1.35), V(0, 1.9, 0.1))
+            part(V(1.0, 4.0, 0.12), cheek, STEEL:Lerp(DARK, 0.5), M.Metal)
+            part(V(0.5, 0.36, 0.1), cheek * F(0, 0.1, -0.08), BLACK, M.Metal)
+            part(V(0.42, 0.28, 0.02), cheek * F(0, 0.1, -0.14), C3(120, 66, 20), M.Neon, nil, 0.35)
+            for k = 0, 2 do lamp(V(0.06, 0.03, 0.02), cheek * F(-0.12 + k * 0.12, -0.2, -0.08), if k == 1 then CYAN else AMBER, 0) end
+            pipe(cheek * V(0.36, -1.6, -0.1), cheek * V(0.36, 1.9, -0.1), 0.07, BRASS)
+            pipe(cheek * V(0.24, -1.6, -0.1), cheek * V(0.24, 1.9, -0.1), 0.045, BLACK, M.Rubber)
+        end
+    end
+    -- ---- the window: a wide hexagon, two thin bars well away from the middle
+    local edge = if fight then { V(-2.1, 0.5, -1.8), V(-2.85, 1.75, -1.66), V(-2.05, 3.62, -1.76), V(2.05, 3.62, -1.76), V(2.85, 1.75, -1.66), V(2.1, 0.5, -1.8) }
+        else { V(-1.75, 0.98, -2.42), V(-2.3, 1.75, -2.2), V(-1.7, 2.78, -2.36), V(1.7, 2.78, -2.36), V(2.3, 1.75, -2.2), V(1.75, 0.98, -2.42) }
+    for i = 1, 6 do
+        local a, b = edge[i], edge[i % 6 + 1]
+        beam(a, b, 0.2, 0.22, DARK)
+    end
+    for s = -1, 1, 2 do
+        if fight then beam(V(s * 1.35, 0.5, -1.82), V(s * 1.6, 3.62, -1.78), 0.05, 0.07, DARK) else beam(V(s * 1.02, 0.98, -2.44), V(s * 1.2, 2.78, -2.38), 0.06, 0.08, DARK) end
+        if fight then
+            part(V(2.5, 0.6, 0.18), F(s * 1.2, 0.2, -1.86) * A(0, s * -0.1, 0), DARK, M.Metal)
+            part(V(2.5, 0.4, 0.16), F(s * 1.2, 3.86, -1.8) * A(0, s * -0.06, 0), DARK, M.Metal)
+            continue
+        end
+        part(V(2.2, 1.28, 0.18), F(s * 1.1, 0.36, -2.46) * A(0, s * -0.1, 0), DARK, M.Metal)
+        part(V(2.2, 0.5, 0.16), F(s * 1.1, 3.02, -2.4) * A(0, s * -0.06, 0), DARK, M.Metal)
+    end
+    if not self.fight then
+        for s = -1, 1, 2 do part(V(1.9, 1.75, 0.03), F(s * 0.98, 1.88, -2.46), C3(255, 176, 90), M.Glass, nil, 0.8) end
+        part(V(7, 4, 0.05), F(0, 1.8, -4.4), C3(24, 38, 56), M.SmoothPlastic) -- the bay outside: work lights, girders, haze
+        for i = -3, 3 do
+            part(V(0.42, 0.05, 0.03), F(i * 0.8 + 0.2, 2.55 - 0.1 * math.abs(i), -4.34), C3(196, 220, 255), M.Neon, nil, 0.1)
+            part(V(0.07, 3.4, 0.05), F(i * 0.8 - 0.2, 1.6, -4.3), C3(12, 18, 27), M.Metal)
+            if i % 2 == 0 then part(V(0.12, 0.05, 0.03), F(i * 0.8, 1.35, -4.28), AMBER, M.Neon) end
+        end
+        part(V(6, 0.12, 0.05), F(0, 1.95, -4.3), C3(12, 18, 27), M.Metal)
+    end
+    -- ---- the desk under the window
+    local desk = (if fight then F(0, 0.52, -1.52) else F(0, 0.86, -2.12)) * A(0.5, 0, 0)
+    part(V(3.3, 0.08, 0.52), desk, DARK, M.Metal)
+    part(V(3.34, 0.05, 0.05), desk * F(0, 0.05, 0.27), BRASS, M.Metal)
+    for i = -2, 2 do
+        part(V(0.46, 0.012, 0.28), desk * F(i * 0.6, 0.045, -0.04), if i % 2 == 0 then C3(28, 84, 118) else C3(108, 60, 20), M.Neon, nil, 0.25)
+        if not less then
+            for k = 0, 2 do part(V(0.3 - 0.07 * k, 0.014, 0.012), desk * F(i * 0.6 - 0.04, 0.047, -0.12 + k * 0.07), if i % 2 == 0 then C3(150, 226, 255) else C3(255, 206, 140), M.Neon) end
+        end
+    end
+    self.tell = {} -- six lamps that say how the machine is: power, heat, sync, reactor, limbs, the other pilot
+    for i = 1, 6 do self.tell[i] = part(V(0.13, 0.03, 0.05), desk * F(-0.95 + (i - 1) * 0.38, 0.05, 0.2), DARK, M.Neon) end
+    -- ---- cables hanging from the roof
+    for i = 1, if less then 3 else 8 do
         local a = i * 2.399
-        local top = V(math.cos(a) * 1.9 * U, 3.3 * U, math.sin(a) * 1.4 * U + 0.8 * U)
-        local last = top
+        local top = V(math.cos(a) * 1.6, high - 0.15, if self.fight then -0.6 - 1.2 * ((i * 0.37) % 1) else math.sin(a) * 1.4 + 0.5)
+        local prev = top
         for k = 1, 4 do
             local u = k / 4
-            local p = top + V(math.sin(a) * 0.9 * U * u, -1.1 * U * math.sin(u * math.pi) - 0.25 * U * u, 0.5 * U * u)
-            part(V((p - last).Magnitude + 0.06, 0.13, 0.13), CFrame.lookAt((p + last) / 2, p) * A(0, math.pi / 2, 0), DARK, M.Rubber, TUBE)
-            last = p
+            local p = top + V(math.sin(a) * 0.7 * u, -0.42 * math.sin(u * math.pi), 0.6 * u * math.cos(a * 1.7))
+            pipe(prev, p, 0.035 + 0.012 * (i % 3), BLACK, M.Rubber)
+            prev = p
         end
     end
-    -- light: cold from the front, warm behind the backs, a cone on each head
-    local function light(kind: string, cf: CFrame, color: Color3, far: number, strong: number): any
-        local p = part(V(0.2, 0.2, 0.2), cf, color, M.SmoothPlastic, nil, 1)
+    -- ---- light: amber from the roof and the walls, cold from the window
+    local function light(kind: string, cf: CFrame, color: Color3, far: number, strong: number, wide: number?): any
+        local p = part(V(0.06, 0.06, 0.06), cf, color, M.SmoothPlastic, nil, 1)
         local l = Instance.new(kind) :: any
-        l.Color, l.Range, l.Brightness, l.Shadows = color, far, strong, false
-        if kind == "SpotLight" then l.Angle, l.Face = 62, Enum.NormalId.Front end
+        l.Color, l.Range, l.Brightness, l.Shadows = color, far * U, strong, false
+        if kind == "SpotLight" then l.Angle, l.Face = wide or 62, Enum.NormalId.Front end
         l.Parent = p
         return l
     end
-    self.cold = light("PointLight", F(-1.2 * U, 1.2 * U, -2.5 * U), C3(70, 140, 235), 30, 0)
-    self.warm = light("PointLight", F(1.7 * U, 1.9 * U, 1.9 * U), C3(255, 138, 52), 26, 1.6)
-    self.head = light("SpotLight", CFrame.lookAt(V(0, 3.2 * U, -1.6 * U), V(0, 1.2 * U, 0)), C3(206, 226, 255), 26, 0)
-    self.wave = {}
-    local many = if less then 16 else 30
-    for w = 1, 2 do
-        for i = 1, many do
-            table.insert(self.wave, { p = part(V(4.4 * U / many * 0.8, 0.07, 0.03), F(), if w == 1 then C3(80, 215, 255) else C3(255, 160, 60), M.Neon, nil, 1), w = w, x = ((i - 0.5) / many - 0.5) * 4.4 * U })
+    self.cold = light("PointLight", F(0, 1.9, if fight then -1.5 else -2.0), C3(150, 190, 240), 9, 0)
+    self.warm = light("PointLight", F(0, high - 0.7, 0.75), GLOW, 8, 1)
+    self.side = { light("PointLight", F(-2.3, 1.7, -0.6), GLOW, 5, 1), light("PointLight", F(2.3, 1.7, -0.6), GLOW, 5, 1) }
+    self.foot = light("PointLight", F(0, 0.3, -0.8), GLOW, 4, 1)
+    for s = -1, 1, 2 do
+        lamp(V(0.34, 0.07, 0.07), F(s * 0.62, high - 0.39, -0.9), AMBER, 0, TUBE)
+        for k = -1, 1, 2 do part(V(0.03, 0.12, 0.12), F(s * 0.62 + k * 0.1, high - 0.39, -0.9), BLACK, M.Metal, TUBE) end
+    end
+    self.alarm = {}
+    for s = -1, 1, 2 do table.insert(self.alarm, part(V(0.12, 0.09, 0.12), if fight then F(s * 1.7, 3.42, -1.66) else F(s * 1.45, 2.62, -2.2), RED, M.Neon, nil, 0.75)) end
+    -- ---- steam at three joints of the hull, sparks from the roof
+    self.vents = {}
+    if not less then
+        for i, p in { V(-2.0, 0.05, -1.2), V(2.0, 0.05, -1.2), V(0.7, high - 0.3, -1.1) } do
+            local box = part(V(0.06, 0.06, 0.06), F(p) * (if i == 3 then A(math.pi, 0, 0) else A(0, 0, if i == 1 then -0.7 else 0.7)), BLACK, M.Metal)
+            local e = Instance.new("ParticleEmitter") :: any
+            e.Rate, e.LightEmission, e.EmissionDirection = 0, if i == 3 then 1 else 0.15, Enum.NormalId.Top
+            if i == 3 then
+                e.Color, e.Size, e.Transparency = ColorSequence.new(C3(255, 214, 140), C3(255, 110, 30)), NumberSequence.new(0.02 * U, 0.006 * U), NumberSequence.new(0, 0.4)
+                e.Speed, e.SpreadAngle, e.Lifetime, e.Acceleration = NumberRange.new(1.2 * U, 3 * U), Vector2.new(60, 60), NumberRange.new(0.25, 0.7), V(0, -9 * U, 0)
+            else
+                e.Texture, e.Color = "rbxasset://textures/particles/smoke_main.dds", ColorSequence.new(C3(214, 206, 196))
+                e.Size, e.Transparency = NumberSequence.new(0.12 * U, 0.75 * U), NumberSequence.new(0.78, 1)
+                e.Speed, e.SpreadAngle, e.Lifetime, e.Drag = NumberRange.new(1.1 * U, 2 * U), Vector2.new(14, 14), NumberRange.new(0.6, 1.3), 2
+            end
+            e.Parent = box
+            self.vents[i] = e
         end
     end
-    for _, s in if two then { -1, 1 } else { -1 } do self:pilot(s) end
-    for _, s in { -1, 1 } do self:rig(s, two or s == -1) end
+    for _, s in { -1, 1 } do self:seat(s, two or s == -1, o.paint) end
     root.Parent = workspace
     return self
 end
--- The frame a pilot stands in: a column with a clamp for the back, a plate for the feet, a ring of light for each arm.
-function K:rig(s: number, used: boolean)
-    local part = self.part
-    local x = s * 1.05 * U
-    part(V(0.35, 0.95 * U, 0.95 * U), F(x, 0.2, 0) * A(0, 0, math.pi / 2), C3(44, 50, 58), M.DiamondPlate, Enum.PartType.Cylinder)
-    local e: any = { s = s, x = x, used = used, bits = {} }
-    local function bit(size: Vector3, off: CFrame, color: Color3, mat: Enum.Material) table.insert(e.bits, { part(size, F(), color, mat), off }) end
-    bit(V(0.8, 5.0, 0.8), F(0, 5.4, 0.9), STEEL, M.Metal) -- comes down with the clamp
-    bit(V(1.3, 1.5, 0.6), F(0, 1.25, 0.2), DARK, M.Metal)
-    bit(V(2.5, 0.35, 0.8), F(0, 2.3, 0.1), C3(196, 140, 44), M.Metal)
-    bit(V(2.3, 0.3, 0.7), F(0, 0.9, 0.1), STEEL, M.Metal)
-    e.lamp = part(V(0.4, 0.12, 0.12), F(), C3(255, 70, 50), M.Neon)
-    e.halo = {}
-    local many = if self.less then 8 else 14
+
+-- One place to stand, and the person in it.
+function K:seat(s: number, used: boolean, paint: Color3?)
+    local part, less = self.part, self.less
+    local x = s * (if self.fight then 0.74 else 0.86)
+    local e: any = { s = s, x = x, used = used, bits = {}, cuffs = {}, rods = {}, hoses = {}, links = {}, pedals = {} }
+    -- the plate and what it rests on
+    part(V(0.09, 1.5, 1.5), F(x, DEEP + 0.045, 0) * A(0, 0, QUARTER), BLACK, M.Metal, TUBE)
+    e.plate = part(V(0.07, 1.16, 1.16), nil, C3(52, 55, 60), M.DiamondPlate, TUBE)
+    e.rim = part(V(0.05, 1.24, 1.24), nil, BRASS, M.Metal, TUBE)
+    for i = 0, if less then 1 else 3 do -- shock absorbers from the floor to the rim
+        local a = QUARTER * i + 0.785
+        e.rods[i + 1] = { part(V(0.24, 0.075, 0.075), nil, DARK, M.Metal, TUBE), part(V(0.26, 0.042, 0.042), nil, C3(178, 184, 190), M.Metal, TUBE), V(math.cos(a) * 0.86, DEEP + 0.03, math.sin(a) * 0.86), V(math.cos(a) * 0.57, -0.05, math.sin(a) * 0.57) }
+    end
+    -- the column behind, its carriage, the clamp on the back
+    part(V(0.26, self.high - DEEP, 0.16), F(x, (self.high + DEEP) / 2, 0.98), DARK, M.Metal)
+    for k = -1, 1, 2 do part(V(0.04, self.high - DEEP, 0.05), F(x + k * 0.1, (self.high + DEEP) / 2, 0.88), C3(150, 156, 162), M.Metal) end
+    part(V(0.5, 0.3, 0.22), F(x, 2.75, 0.94), STEEL, M.Metal)
+    e.sled = part(V(0.42, 0.34, 0.14), nil, STEEL, M.Metal)
+    local function bit(size: Vector3, off: CFrame, color: Color3, mat: Enum.Material, shape: Enum.PartType?) table.insert(e.bits, { part(size, nil, color, mat, shape), off }) end
+    bit(V(0.24, 0.42, 0.07), F(0, 0.07, 0.235), DARK, M.Metal)
+    bit(V(0.46, 0.06, 0.09), F(0, 0.17, 0.215), BRASS, M.Metal)
+    bit(V(0.4, 0.05, 0.08), F(0, -0.06, 0.21), STEEL, M.Metal)
+    bit(V(0.1, 0.12, 0.1), F(0, 0.07, 0.3), STEEL, M.Metal, TUBE)
+    e.lamp = part(V(0.09, 0.03, 0.02), nil, RED, M.Neon)
+    e.rams = {}
+    for k = -1, 1, 2 do table.insert(e.rams, { part(V(0.34, 0.075, 0.075), nil, DARK, M.Metal, TUBE), part(V(0.36, 0.042, 0.042), nil, C3(186, 192, 198), M.Metal, TUBE), k }) end
+    -- cuffs round the forearms, each held by two bars and an elbow from the column; a grip in the fist
+    for _, n in { "L", "R" } do
+        local h = if n == "R" then 1 else -1
+        local a, b = R["Fore" .. n], R["Hand" .. n]
+        local frame = CFrame.lookAt((b - a) * 0.60, b - a) -- in the frame of the forearm
+        local many = if less then 6 else 9
+        for i = 1, many do table.insert(e.cuffs, { part(V(0.058, 0.026, 0.10), nil, if i % 3 == 0 then BRASS else DARK, M.Metal), h, frame, i / many * math.pi * 2, 0.088 }) end
+        if not less then
+            for i = 1, 8 do table.insert(e.cuffs, { part(V(0.075, 0.012, 0.014), nil, CYAN, M.Neon), h, frame * F(0, 0, -0.056), i / 8 * math.pi * 2 + 0.2, 0.094, true }) end
+        end
+        local grip = CFrame.lookAt((R["Middle1" .. n] - b) * 0.82, (R["Index1" .. n] - b) * 0.82 + V(0, 0, -0.02)) * F(-0.03 * h, -0.02, 0) * A(0, QUARTER, 0)
+        table.insert(e.links, {
+            n = n, h = h,
+            up = part(V(0.78, 0.07, 0.07), nil, STEEL, M.Metal, TUBE), low = part(V(0.7, 0.05, 0.05), nil, C3(150, 156, 162), M.Metal, TUBE),
+            joint = part(V(0.1, 0.11, 0.11), nil, BRASS, M.Metal, TUBE), grip = part(V(0.15, 0.03, 0.03), nil, BLACK, M.Rubber, TUBE), gripAt = grip,
+        })
+        -- pedals: a plate, two jaws over the boot, the lever below
+        e.pedals[n] = { plate = part(V(0.17, 0.03, 0.34), nil, DARK, M.DiamondPlate), jaws = { part(V(0.022, 0.06, 0.13), nil, BRASS, M.Metal), part(V(0.022, 0.06, 0.13), nil, BRASS, M.Metal) }, lever = part(V(0.05, 0.05, 0.3), nil, STEEL, M.Metal) }
+    end
+    -- hoses from the back to the roof
+    for i = 1, if less then 1 else 3 do
+        local bits = {}
+        for k = 1, 5 do bits[k] = part(V(0.36, 0.034 + 0.008 * (i % 2), 0.034 + 0.008 * (i % 2)), nil, if i == 2 then C3(120, 66, 24) else BLACK, M.Rubber, TUBE) end
+        e.hoses[i] = { bits = bits, from = V((i - 2) * 0.1, 0.12, 0.2), to = V(x + (i - 2) * 0.34, self.high - 0.15, 0.5 + 0.1 * i) }
+    end
+    -- the lever for the reactor, by the outer hand
+    e.pull = part(V(0.04, 0.34, 0.04), nil, RED, M.Metal)
+    part(V(0.1, 0.12, 0.16), F(x + s * 0.5, 2.5, -0.2), BLACK, M.Metal)
+    part(V(0.04, self.high - 2.5, 0.05), F(x + s * 0.5, (self.high + 2.5) / 2, -0.2), STEEL, M.Metal)
+    self.seats[if s < 0 then 1 else 2] = e
+    if used then
+        e.who = Pilot.new(self.root, { unit = self.unit, paint = paint, level = if self.fight then Pilot.fight.level else 0, small = self.fight or self.less })
+        e.who.s = s
+        table.insert(self.people, e.who)
+    end
+end
+
+-- Puts one seat and its pilot where they are now. pose is nil for an empty place. lock: clamp and jaws, cuff: the rings on the arms, 0..1.
+function K:place(e: any, pose: any, lock: number, cuff: number, live: number, put: (any, CFrame) -> ())
+    local base = F(e.x, 0, 0)
+    local tilt = A(-self.sway.z * 0.9, 0, self.sway.x * 0.9)
+    local plate = base * F(0, -0.055, 0) * tilt
+    put(e.plate, plate * A(0, 0, QUARTER))
+    put(e.rim, plate * F(0, -0.02, 0) * A(0, 0, QUARTER))
+    for _, r in e.rods do
+        local low, high = base * r[3], plate * (r[4] - V(0, -0.055, 0))
+        local d = (high - low).Unit
+        put(r[1], along(low, low + d * 0.24))
+        put(r[2], along(high - d * 0.26, high))
+    end
+    local function j(name: string): CFrame return base * pose[name] end
+    local chest = if pose then j("Chest") else base * F(0, 1.27, 0)
+    local clamp = chest * F(0, (1 - lock) * 0.62, (1 - lock) * 0.22)
+    for _, b in e.bits do put(b[1], clamp * b[2]) end
+    put(e.lamp, clamp * F(0, 0.24, 0.27))
+    e.lamp.Color = if not e.used then C3(110, 78, 30) elseif lock > 0.98 then GREEN else RED
+    local sled = base * F(0, math.clamp((clamp * V(0, 0.07, 0.3)).Y + 0.12, 0.9, 2.5), 0.84)
+    put(e.sled, sled)
+    for _, r in e.rams do
+        local a, b = sled * V(r[3] * 0.16, 0.08, -0.06), clamp * V(r[3] * 0.09, 0.12, 0.27)
+        local d = b - a
+        d = if d.Magnitude > 0.01 then d.Unit else V(0, 0, -1)
+        put(r[1], along(a + d * -0.1, a + d * 0.24))
+        put(r[2], along(b - d * 0.36, b))
+    end
+    -- the open rings wait in front of the chest; the hands go through them, then they close on the forearms and stay there
+    local rings: { [number]: CFrame }, open = {}, 1 - cuff
     for h = -1, 1, 2 do
-        for i = 1, many do table.insert(e.halo, { p = part(V(0.05, 0.05, 1.45 * math.pi * 2 / many * 0.72), F(), C3(80, 210, 255), M.Neon, nil, 1), h = h, a = i / many * math.pi * 2 }) end
+        local n = if h > 0 then "R" else "L"
+        local wait = base * F(h * (if pose then 0.27 else 0.18), 1.2 + (if pose then 0 else 1.15), if pose then -0.36 else 0.42) * A(if pose then 0.12 else 1.1, -h * 0.05, 0) -- where nobody stands they are folded up
+        rings[h] = wait
+        if pose and cuff > 0 then
+            local a, b = R["Fore" .. n], R["Hand" .. n]
+            rings[h] = wait:Lerp(j("Fore" .. n) * CFrame.lookAt((b - a) * 0.60, b - a), cuff)
+        end
     end
-    table.insert(self.rings, e)
+    for _, c in e.cuffs do
+        put(c[1], rings[c[2]] * F(0, 0, if c[6] then -0.056 else 0) * A(0, 0, c[4]) * F(0, c[5] * (1 + 0.35 * open), 0))
+        if c[6] then c[1].Transparency = 1 - 0.9 * math.min(cuff, live) end
+    end
+    for _, l in e.links do
+        local n, h = l.n, l.h
+        local shoulder = base * V(h * 0.2, 1.72, 0.86)
+        local hold = rings[h].Position + V(h * 0.06, 0.09, 0.03)
+        local mid, tip = knee(shoulder, hold, 0.74, 0.68, V(h * (if h == e.s then 1 else -0.3), 0.4, 0.7)) -- the elbow of the linkage stands out to the side
+        put(l.up, along(shoulder, mid))
+        put(l.low, along(mid, tip))
+        put(l.joint, CFrame.lookAt(mid, mid + (mid - shoulder):Cross(tip - mid) + V(0, 0, 1e-4)) * A(0, QUARTER, 0))
+        local grip = rings[h] * F(0, 0, -0.22) * A(0, 0, QUARTER)
+        put(l.grip, if pose and cuff > 0 then grip:Lerp(j("Hand" .. n) * l.gripAt, cuff) else grip)
+        local pedal = e.pedals[n]
+        local sole = base * F(h * 0.165, -0.012, -0.05) * A(0, -h * 0.12, 0)
+        if pose then -- it follows the boot
+            local foot = j("Foot" .. n)
+            sole = foot * F(0, -0.112, -0.055)
+        end
+        put(pedal.plate, sole)
+        for i, p in pedal.jaws do
+            local side = if i == 1 then -1 else 1
+            put(p, sole * F(side * (0.072 + 0.02 * (1 - lock)), 0.04, -0.02) * A(0, 0, -side * 0.7 * (1 - lock)))
+        end
+        put(pedal.lever, sole * F(0, -0.05, 0.12) * A(0.3, 0, 0))
+    end
+    for _, hose in e.hoses do
+        local a, b = clamp * hose.from, hose.to
+        local prev = a
+        for k = 1, 5 do
+            local u = k / 5
+            local p = a:Lerp(b, u) + V(math.sin(self.clock * 1.3 + k + e.s) * 0.012, -0.05 * math.sin(u * math.pi), 0.36 * math.sin(u * math.pi) + self.sway.z * 0.5 * math.sin(u * math.pi))
+            local mid, d = (p + prev) / 2, (p - prev)
+            put(hose.bits[k], CFrame.lookAt(mid, mid + d) * A(0, QUARTER, 0))
+            prev = p
+        end
+    end
+    put(e.pull, base * F(e.s * 0.5, 2.36 - 0.42 * (e.pulled or 0), -0.24) * A(0.5 * (e.pulled or 0), 0, 0))
 end
--- One person in a drive suit: dark cloth, pale plates, a helmet with amber glass.
-function K:pilot(s: number)
-    local part = self.part
-    local BALL, TUBE = Enum.PartType.Ball, Enum.PartType.Cylinder
-    local w: any = { s = s, x = s * 1.05 * U, bits = {} }
-    local function bit(joint: string, size: Vector3, off: CFrame, color: Color3, mat: Enum.Material, shape: Enum.PartType?, clear: number?)
-        table.insert(w.bits, { p = part(size, F(), color, mat, shape, clear), j = joint, off = off })
+
+local function glowing(self: any, live: number, t: number, fear: number, flick: number)
+    local wave, flick = 0.5 + 0.5 * math.sin(t * 7), flick * self.shine -- a smaller room needs less light
+    self.cold.Brightness = (1 + 2.6 * live) * self.shine
+    self.warm.Brightness = (2.4 - 0.7 * live) * flick
+    self.foot.Brightness = (1.0 + 0.4 * live) * flick
+    self.warm.Color = GLOW:Lerp(RED, fear * (0.35 + 0.65 * wave))
+    for _, l in self.side do
+        l.Brightness = (1.0 + 0.6 * live) * flick
+        l.Color = GLOW:Lerp(RED, fear * wave)
     end
-    local UP = A(0, 0, math.pi / 2)
-    bit("Hip", V(1.05, 0.62, 0.68), F(0, 0, 0), SUIT, M.Fabric)
-    bit("Hip", V(1.14, 0.2, 0.76), F(0, 0.24, 0), PLATE, M.SmoothPlastic)
-    bit("Chest", V(0.9, 0.92, 0.92), F(0, 0.36, 0), SUIT, M.Fabric, BALL)
-    bit("Chest", V(1.26, 0.98, 0.74), F(0, 0.98, 0), SUIT, M.Fabric)
-    bit("Chest", V(1.12, 0.62, 0.3), F(0, 1.12, -0.3) * A(0.14, 0, 0), PLATE, M.SmoothPlastic)
-    bit("Chest", V(0.7, 0.34, 0.26), F(0, 0.56, -0.32), PLATE, M.SmoothPlastic)
-    bit("Hip", V(0.86, 0.7, 0.62), F(0, 0.5, 0.02), SUIT, M.Fabric)
-    bit("Chest", V(1.5, 0.3, 0.6), F(0, 1.36, 0.04), SUIT, M.Fabric)
-    bit("Chest", V(0.1, 0.6, 0.06), F(-0.4, 1.08, -0.45) * A(0.14, 0, 0), C3(196, 140, 44), M.SmoothPlastic)
-    bit("Chest", V(0.16, 0.16, 0.08), F(0, 1.1, -0.47), C3(90, 200, 255), M.Neon)
-    bit("Chest", V(0.86, 1.2, 0.34), F(0, 0.94, 0.42), DARK, M.Metal) -- the spine that the clamp takes
-    bit("Head", V(0.3, 0.42, 0.42), F(0, -0.02, 0) * UP, SUIT, M.Rubber, TUBE)
-    bit("Head", V(0.94, 0.94, 0.94), F(0, 0.5, 0), PLATE, M.SmoothPlastic, BALL)
-    bit("Head", V(0.8, 0.72, 0.8), F(0, 0.47, -0.16), C3(214, 118, 26), M.Glass, BALL, 0)
-    bit("Head", V(0.46, 0.05, 0.05), F(0, 0.56, -0.545), C3(255, 206, 120), M.Neon) -- the room mirrored in the glass
-    bit("Head", V(0.14, 0.2, 0.8), F(0, 0.93, 0.06), DARK, M.Metal)
-    bit("Head", V(0.62, 0.16, 0.3), F(0, 0.14, -0.36), DARK, M.Metal)
-    bit("Head", V(0.2, 0.3, 0.3), F(0.46, 0.46, 0.02), DARK, M.Metal, TUBE)
-    bit("Head", V(0.2, 0.3, 0.3), F(-0.46, 0.46, 0.02), DARK, M.Metal, TUBE)
-    for _, h in { -1, 1 } do
-        local n = if h < 0 then "L" else "R"
-        bit("Arm" .. n, V(0.56, 0.56, 0.56), F(0, 0, 0), PLATE, M.SmoothPlastic, BALL)
-        bit("Arm" .. n, V(0.86, 0.36, 0.36), F(0, -0.46, 0) * UP, SUIT, M.Fabric, TUBE)
-        bit("Fore" .. n, V(0.36, 0.36, 0.36), F(0, 0, 0), SUIT, M.Fabric, BALL)
-        bit("Fore" .. n, V(0.72, 0.4, 0.4), F(0, -0.4, 0) * UP, PLATE, M.SmoothPlastic, TUBE)
-        bit("Fore" .. n, V(0.12, 0.46, 0.46), F(0, -0.68, 0) * UP, C3(80, 210, 255), M.Neon, TUBE, 0.3)
-        bit("Fore" .. n, V(0.28, 0.34, 0.32), F(0, -0.94, 0), DARK, M.Rubber)
-        bit("Leg" .. n, V(1.2, 0.5, 0.5), F(0, -0.62, 0) * UP, SUIT, M.Fabric, TUBE)
-        bit("Leg" .. n, V(0.46, 0.7, 0.2), F(0, -0.6, -0.2), PLATE, M.SmoothPlastic)
-        bit("Shin" .. n, V(0.42, 0.42, 0.42), F(0, 0, -0.03), PLATE, M.SmoothPlastic, BALL)
-        bit("Shin" .. n, V(1.1, 0.4, 0.4), F(0, -0.58, 0) * UP, SUIT, M.Fabric, TUBE)
-        bit("Shin" .. n, V(0.4, 0.86, 0.18), F(0, -0.6, -0.17), PLATE, M.SmoothPlastic)
-        bit("Shin" .. n, V(0.46, 0.34, 0.86), F(0, -1.22, -0.14), DARK, M.Rubber)
-    end
-    table.insert(self.people, w)
+    for _, p in self.alarm do p.Transparency = 0.78 - 0.7 * fear * wave end
 end
--- t: seconds inside. Returns where the camera is, what it looks at and its lens.
+
+-- The joining. t: seconds inside. Returns where the lens is, what it looks at and how wide it is.
 function K:step(t: number): (Vector3, Vector3, number)
+    local dt = math.clamp(t - self.t, 0, 0.5)
+    self.t, self.clock = t, t
+    local parts, frames, U, at = {}, {}, self.unit, self.at
+    local function put(p: any, cf: CFrame)
+        table.insert(parts, p)
+        table.insert(frames, at * (F(cf.Position * U) * cf.Rotation))
+    end
+    local live = ease((t - 2.0) / 0.5)
+    local kick = math.exp(-((t - 0.72) / 0.09) ^ 2) + 0.6 * math.exp(-((t - 2.2) / 0.08) ^ 2)
+    self.sway.x, self.sway.z = 0.012 * math.sin(t * 2.1) * live, 0.03 * kick
+    for _, e in self.seats do
+        local w = e.who
+        if w then
+            if not w.begun then
+                w.begun = true
+                w.moves:play("Enter", if e.s < 0 then "R" else "L")
+            end
+            -- the second pilot starts a little behind and has caught up when the two become one
+            local slow = if e.s > 0 then (if t < 0.5 then 0.62 elseif t < 2.1 then 1.12 else 1) else 1
+            local left = dt
+            while left > 1e-4 or not w.pose do
+                local h = math.min(left, 0.033)
+                if w.moves.act then w.moves.act.rate = slow end
+                w.pose = w.moves:step(math.max(h, 1e-4), { awake = ease((t - 0.3) / 1.6), tiltX = -self.sway.z, tiltZ = self.sway.x, tired = 0.2 })
+                left -= h
+            end
+            local lock, cuff = ease((t - 0.42) / 0.3), ease((t - 1.45) / 0.35)
+            self:place(e, w.pose, lock, cuff, live, put)
+            w:show(at * F(e.x * U, 0, 0), w.pose)
+        else
+            self:place(e, nil, 0, 0, 0, put)
+        end
+    end
+    for _, l in self.lamps do l.p.Transparency = if t > l.on then 0 else 0.86 end
+    for i, p in self.tell do p.Color = if t > 1.7 + i * 0.09 then (if i % 2 == 0 then AMBER else CYAN) else DARK end
+    glowing(self, live, t, 0, 1 - 0.5 * math.exp(-((t - 2.2) / 0.05) ^ 2))
+    if self.vents[1] and not self.blew and t > 0.66 then
+        self.blew = true
+        for i = 1, 2 do self.vents[i]:Emit(14) end
+    end
+    workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
+    local p, l, fov
+    -- The panel with the pilots' bars covers the lower part of the picture, so the people stand above its middle.
+    local mid = if self.two then 0 else -0.86
+    if t < 1.3 then -- from the window: they step back onto the plates and the clamps come down
+        local k = t / 1.3
+        p, l, fov = V(mid - 0.75 + 0.2 * k, 1.5 + 0.06 * k, -1.95 + 0.18 * k), V(mid, 1.02 + 0.08 * k, 0.1), if self.two then 62 else 52
+    elseif t < 2.55 then -- one of them, close: arms into the cuffs, the helmet closes, both fists
+        local k = (t - 1.3) / 1.25
+        p, l, fov = V(-0.1 - 0.16 * k, 1.62 - 0.02 * k, -1.02 + 0.05 * k), V(-0.84, 1.4, -0.04), 50
+    else -- past the shoulders, out through the glass
+        local k = (t - 2.55) / 1.35
+        p, l, fov = V(mid + (if self.two then 0 else 0.75) * (1 - 0.3 * k), 2.02, 1.95 - 0.28 * k), V(mid * 0.4, 1.42, -2.4), if self.two then 60 else 56
+    end
+    return at * (p * U), at * (l * U), fov
+end
+
+-- A frame of the fight. at: where the room is (soles of the pilots' floor). input: what PilotMoves:step takes, and
+-- heat 0..1, fear 0..1 (a hull about to give), lamps (six colours), look: is it seen at all.
+function K:live(dt: number, at: CFrame, input: any)
+    self.at = at
+    self.clock += dt
+    local t, U = self.clock, self.unit
     local parts, frames = {}, {}
     local function put(p: any, cf: CFrame)
         table.insert(parts, p)
-        table.insert(frames, self.at * cf)
+        table.insert(frames, at * (F(cf.Position * U) * cf.Rotation))
     end
-    local lock = ease((t - 0.15) / 0.55) -- the clamps
-    local live = ease((t - 0.75) / 0.6) -- the room wakes
-    for _, w in self.people do
-        local late = if w.s > 0 then 0.24 * (1 - ease((t - 0.9) / 1.2)) else 0 -- the second one starts behind and catches up: that is the joining
-        local u = t - late
-        local jolt = math.exp(-((u - 0.7) / 0.07) ^ 2) * 0.09 -- the clamp takes hold
-        local up = ease((u - 0.95) / 0.7)
-        local fist = ease((u - 1.75) / 0.35) * (1 - ease((u - 2.2) / 0.5) * 0.35)
-        local breath = math.sin(u * 2.4) * 0.012
-        local hip = F(w.x, 2.62 - jolt - 0.1 * up, 0) * A(0, 0, 0)
-        local chest = hip * F(0, 0.3, 0) * A(-0.05 - jolt + breath - 0.05 * fist, 0.1 * (fist - up * 0.4), 0)
-        local at: { [string]: CFrame } = { Hip = hip, Chest = chest, Head = chest * F(0, 1.56, 0) * A(0.14 - 0.2 * up + breath, -0.08 * w.s * (1 - up), 0) }
-        for _, h in { -1, 1 } do
-            local n = if h < 0 then "L" else "R"
-            local lead = if h > 0 then 1 else 0.55
-            local arm = chest * F(h * 0.82, 1.24, 0) * A(0.12 + 1.05 * up + 0.35 * fist * lead, 0, h * (0.16 + 0.34 * up - 0.2 * fist))
-            at["Arm" .. n] = arm
-            at["Fore" .. n] = arm * F(0, -0.92, 0) * A(0.25 + 0.95 * up + 0.35 * fist, 0, 0)
-            local bend = 0.05 + 0.13 * up + jolt
-            local leg = hip * F(h * 0.32, -0.2, 0) * A(bend + h * 0.08 * up, 0, h * 0.07)
-            at["Leg" .. n] = leg
-            at["Shin" .. n] = leg * F(0, -1.24, 0) * A(-bend * 2 - h * 0.05 * up, 0, 0)
-        end
-        for _, b in w.bits do put(b.p, at[b.j] * b.off) end
+    for _, s in self.still do
+        table.insert(parts, s[1])
+        table.insert(frames, at * s[2])
     end
-    for _, e in self.rings do
-        local down = if e.used then (1 - lock) * 2.6 else 2.6 -- nobody on that side: its arm stays up
-        local base = F(e.x, 2.62 + down, 0.62)
-        for _, b in e.bits do put(b[1], base * b[2]) end
-        put(e.lamp, base * F(0, 2.95, -0.3))
-        e.lamp.Color = if not e.used then C3(120, 84, 30) elseif lock > 0.98 then C3(70, 255, 150) else C3(255, 70, 50)
-        for _, r in e.halo do
-            local on = if e.used then ease((t - 1.05) / 0.5) else 0.25 * live
-            local a = r.a + r.h * t * 1.7
-            put(r.p, F(e.x + r.h * (0.95 + 0.2 * on), 3.35 + 0.5 * on, -0.75) * A(0, r.h * 0.5, 0) * A(0, 0, a) * F(0.72, 0, 0) * A(math.pi / 2, 0, 0))
-            r.p.Transparency = 1 - 0.75 * on
-        end
+    local w = self.sway -- the floor gives way under a blow and comes back
+    for _ = 1, 2 do
+        w.vx += (-190 * (w.x - (input.tiltZ or 0) * 0.5) - 15 * w.vx) * dt / 2
+        w.vz += (-190 * (w.z - (input.tiltX or 0) * 0.5) - 15 * w.vz) * dt / 2
+        w.x, w.z = math.clamp(w.x + w.vx * dt / 2, -0.16, 0.16), math.clamp(w.z + w.vz * dt / 2, -0.16, 0.16)
     end
-    local apart = 1 - ease((t - 1.0) / 1.7)
-    for _, w in self.wave do
-        local a = if w.w == 1 then 0 else apart * 2.6
-        local tall = 0.5 * math.exp(-(w.x / 4.6) ^ 2) * (1 + (if w.w == 1 then 0.2 else -0.35) * apart)
-        put(w.p, F(w.x, 6.1 + tall * math.sin(w.x * 1.5 - t * 7 + a) + (if w.w == 2 then 0.05 + 0.3 * apart else 0), -2.35 * U))
-        w.p.Transparency = 1 - 0.85 * ease((t - 0.8) / 0.4)
-    end
-    for _, l in self.lamps do l.p.Transparency = if t > l.on then 0 else 0.86 end
-    self.cold.Brightness, self.head.Brightness, self.warm.Brightness = 0.5 + 1.7 * live, 0.5 + 0.8 * live, 1.8 - 0.7 * live
-    workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
-    local p, l, fov
-    -- The panel with the pilots' bars covers the lower half of the picture, so the lens points low and the people stand above it.
-    if t < 1.65 then -- from the window, a slow push
-        local k = t / 1.65
-        p, l, fov = V(-1.1 + 0.5 * k, 4.2 + 0.3 * k, -7.4 + 1.1 * k), V(if self.two then 0 else -2.2, 2.75, 0), if self.two then 54 else 46
-    else -- past the shoulders, out through the glass
-        local k = (t - 1.65) / 1.25
-        if self.two then
-            p, l, fov = V(0.3 - 0.3 * k, 6.3, 7.4 - 0.9 * k), V(0, 3.2, -5), 56
+    self.jolt = math.max(0, self.jolt - dt * 2.4)
+    self.fear += ((input.fear or 0) - self.fear) * math.min(1, dt * 3)
+    for _, e in self.seats do
+        local who = e.who
+        if who then
+            for i = #(e.wait or {}), 1, -1 do -- what the second pilot does a moment later
+                local q = e.wait[i]
+                q.t -= dt
+                if q.t <= 0 then
+                    who.moves:play(q.name, q.side, q.left)
+                    table.remove(e.wait, i)
+                end
+            end
+            who.pose = who.moves:step(dt, input)
+            local act = who.moves.act
+            local pull = if act and act.name == "Lever" then ease((act.t - 0.52) / 0.22) * (1 - ease((act.t - 1.15) / 0.4)) else 0
+            e.pulled = pull
+            self:place(e, who.pose, 1, 1, input.awake or 1, put)
+            who:show(at * F(e.x * U, 0, 0), who.pose)
         else
-            p, l, fov = V(2.7 - 0.5 * k, 5.4, 3.5 + 0.3 * k), V(-2.1, 3.0, -4), 54
+            self:place(e, nil, 0, 0, 0, put)
         end
     end
-    return self.at * p, self.at * l, fov
+    workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
+    local flick = if self.jolt > 0 then (if math.sin(t * 90) * math.sin(t * 37) > 0.1 then 0.35 else 1) else 1
+    glowing(self, 1, t, self.fear, flick)
+    for i, c in input.lamps or {} do
+        if self.tell[i] and self.tell[i].Color ~= c then self.tell[i].Color = c end
+    end
+    local hot = input.heat or 0
+    if self.vents[1] then
+        self.next = (self.next or 1) - dt * (0.25 + 2.2 * math.max(0, hot - 0.55) + (input.strain or 0))
+        if self.next <= 0 then
+            self.next = 1
+            self.vents[if math.sin(t * 5) > 0 then 1 else 2]:Emit(5 + math.floor(9 * hot))
+        end
+    end
+end
+-- Both do what the machine does. side: the arm it uses; that pilot leads, the other is a heartbeat behind. left: seconds until the blow lands.
+function K:act(name: string, side: string?, left: number?)
+    local n = side or "R"
+    for _, e in self.seats do
+        if e.who then
+            local lead = not self.two or (e.s > 0) == (n == "R")
+            if lead then
+                e.who.moves:play(name, n, left)
+            else
+                e.wait = e.wait or {}
+                local late = 0.07
+                local what = if name == "Cannon" then "Lever" else name -- one aims, the other gives the power
+                table.insert(e.wait, { t = late, name = what, side = if what == "Lever" then "L" else n, left = if left then math.max(0.1, left - late * 0.6) else nil })
+            end
+        end
+    end
+end
+-- way: where a blow pushes, seen from the room (x right, z back), strength 0..1
+function K:hit(way: Vector3, strength: number)
+    for _, e in self.seats do
+        if e.who then e.who.moves:hit(way, strength * (if (way.X > 0) == (e.s < 0) then 1 else 0.8)) end
+    end
+    self.sway.vx += way.X * 1.5 * strength
+    self.sway.vz += way.Z * 1.5 * strength
+    if strength > 0.35 then
+        self.jolt = math.max(self.jolt, 0.25 + 0.5 * strength)
+        if self.vents[3] then self.vents[3]:Emit(math.floor(8 + 26 * strength)) end
+    end
 end
 function K:Destroy()
+    for _, w in self.people do w:Destroy() end
+    table.clear(self.people)
     self.root:Destroy()
 end
 return K

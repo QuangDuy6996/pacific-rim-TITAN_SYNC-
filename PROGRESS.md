@@ -248,3 +248,12 @@ QA d153531 + Claude 123aa00. Sửa hướng vung tay và chân LOD, build PASS, 
 ### P5 • Kaiju đổi chiến thuật (`73f94bc`)
 - Mất đuôi hoặc chi thì đổi đòn, bị thương nặng thì rút lui lần hai hoặc phản đòn, bị đánh dồn vào một điểm thì che, hụt nhiều thì đánh nhử. Mọi quyết định chỉ dựa trên những gì đã xảy ra, không đọc phím người chơi.
 - Mô phỏng: `ai060` 4/4. Người chơi tầm trung thắng 335/336 trận, trước đây 336/336. Người mới ở Hard khoảng 52 %, trước đây khoảng 57 %. Bot kiểm thử được dạy thêm cách trả lời khi bị giữ.
+### P6 • Phi công và buồng lái
+- Phi công mới dựng hoàn toàn trong Blender (`tools/pilot_*060.py`, `art/pilot060/`): tỉ lệ người lớn, tay năm ngón, giáp nhiều lớp, mũ kính phản chiếu, bốn màu áo. Bản Hero 64 000, Gameplay 18 000, LOD1 7 000, LOD2 2 200 tam giác, 41 khớp.
+- Buồng lái nhiều lớp (`CockpitSet`): khung thân, cửa kính, bàn sáu đèn trạng thái, bệ có giảm chấn, càng đỡ lưng, vòng khóa tay kiểu cần nối, bàn đạp, ống, hơi nước, tia lửa. Hai phi công đánh theo vai: người bên ra đòn đi trước 0,07 giây, người kia kéo cần lò khi bắn pháo.
+- Góc nhìn buồng lái trong trận (`CockpitLive`, phím V tới chế độ Cockpit, tắt trong LITE): phi công làm theo đòn của máy, đi bộ đúng nhịp chân, ngả theo thân máy, giật khi trúng đòn, mất đồng bộ khi Sync tụt. Khi quái áp sát, ống kính lùi lại để nó không chui qua kính.
+- Thiếu bộ nhớ ảnh trong Studio thì dùng ảnh nhỏ trước, giữ nguyên hình khối, rồi mới hạ LOD.
+- Nhãn phiên bản ở sảnh đổi thành ALPHA 0.6.0.
+- Mô phỏng: `pilot060` 2667119/2667119, `cockpit060` 103908/103908 (phần gắn vào cánh tay được phép tới 6,5 độ cách tâm nhìn, phần cố định 13 độ), `finale050` 95064/95064, `tools/build.py` thoát mã 0. Lần dựng đầu báo lỗi `rc_hero040` vì camera lùi áp dụng cho cả robot dự phòng; đã sửa, không đổi bài thử.
+- Studio Play (Gipsy với Leatherback, một người): đã xem cảnh vào buồng lái trong luồng thật và góc nhìn buồng lái khi đấm, bắn, đi, đỡ; HUD hiện khoảng 60 FPS. Chưa xem: hai phi công trong trận thật, ba màu áo kia trong game, cảnh mất đồng bộ.
+- Hạn chế: bản dựng trong Git không kèm dữ liệu phi công (`assets_local/`), khi thiếu thì hiện hình người bằng khối. `Pilot060.blend` 17 MB chỉ lưu trên máy.
