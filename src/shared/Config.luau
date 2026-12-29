@@ -159,6 +159,7 @@ C.foes = {
     },
     {
         name = "VENOMJAW",
+        tail = true,
         hp = 710,
         speed = 16,
         damage = 32,
@@ -172,6 +173,7 @@ C.foes = {
     },
     {
         name = "LEVIATHAN",
+        tail = true,
         hp = 5000,
         speed = 14,
         damage = 56,
@@ -278,6 +280,35 @@ C.tune = {
         shockRadius = 45,
         shockDamage = 90,
         shockPoise = 40,
+    },
+    -- Balance of a mech (Impact.luau). Every push adds to sway; what a body cannot answer makes it stagger, kneel or fall.
+    -- A guarded blow hardly counts; one taken in the middle of a punch, from behind or on a bad leg counts more. After a fall it cannot be thrown again for a while.
+    body = {
+        unstable = 22,
+        stagger = 30,
+        heavy = 48,
+        kneel = 78,
+        fall = 108,
+        delay = 1.4,
+        regain = 15,
+        guard = 0.22,
+        open = 1.25,
+        moving = 1.12,
+        behind = 1.35,
+        aside = 1.12,
+        lame = 1.3,
+        maimed = 1.15,
+        boost = 0.6,
+        held = 0.3,
+        kneeling = 0.95,
+        falling = 0.95,
+        grounded = 0.8,
+        recovering = 1.7,
+        rolling = 0.5,
+        immune = 5,
+        taken = 0.5, -- share of a blow that still counts on a body that lies or gets up
+        kick = 0.6, -- punches from the ground
+        slide = 9,
     },
     -- Enemy behaviour. Reaction times are measured from the visible wind-up, never from input.
     ai = {

@@ -2,7 +2,7 @@
 -- Delay here is simulated: real networks still need a Studio session.
 local C = require("../src/shared/Config")
 local R = require("../src/server/Reactor")(C)
-local B = require("../src/server/Battle")(C, R, require("../src/server/Enemy"), require("../src/server/Boss"))
+local B = require("../src/server/Battle")(C, R, require("../src/server/Enemy"), require("../src/server/Boss"), require("../src/shared/Impact"))
 local DT = 1 / 30
 local function match(frame, seed)
     local s = B.new({ { frame = frame or 1, kit = 0 } }, 2, seed or 5)
@@ -177,6 +177,7 @@ do
             e.poiseMax = 1e9
             for i = 1, 40 / DT do
                 m.x, m.z = e.x, e.z + 20
+                e.ready = 1e9 -- a broken plate used to wake it: the foe hit back and a pilot who never guards now loses his feet
                 way[2](s, m, i, e)
                 B.step(s, DT)
             end

@@ -225,7 +225,7 @@ function Stage.new(options: any?)
     local loaded = {}
     function W.load(name)
         if loaded[name] == nil then
-            local path = if name == "Config" or name == "MechParts" or name == "PrepPlan" then "src/shared/" .. name .. ".luau"
+            local path = if name == "Config" or name == "MechParts" or name == "PrepPlan" or name == "Impact" then "src/shared/" .. name .. ".luau"
                 elseif name == "Play" then "src/client/Play.client.luau"
                 else "src/client/" .. name .. ".luau"
             local own = table.clone(env)
@@ -338,7 +338,7 @@ function Stage.server()
     env.require = function(item)
         local name = item.name
         if loaded[name] == nil then
-            local path = if name == "Config" or name == "MechParts" or name == "PrepPlan" then "src/shared/" .. name .. ".luau" else "src/server/" .. name .. ".luau"
+            local path = if name == "Config" or name == "MechParts" or name == "PrepPlan" or name == "Impact" then "src/shared/" .. name .. ".luau" else "src/server/" .. name .. ".luau"
             loaded[name] = luau.load(fs.readFile(path), { debugName = name, environment = table.clone(env), injectGlobals = true })()
         end
         if name == "Battle" then

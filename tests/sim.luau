@@ -1,6 +1,6 @@
 local C = require("../src/shared/Config")
 local R = require("../src/server/Reactor")(C)
-local B = require("../src/server/Battle")(C, R, require("../src/server/Enemy"), require("../src/server/Boss"))
+local B = require("../src/server/Battle")(C, R, require("../src/server/Enemy"), require("../src/server/Boss"), require("../src/shared/Impact"))
 local function battle(frame, mode)
     local s = B.new({ { frame = frame, kit = 0 } }, mode, 444)
     B.register(s, 1)

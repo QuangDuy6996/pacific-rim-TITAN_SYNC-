@@ -8,7 +8,7 @@ s=s.replace("num, seed","num, seed, branch").replace('left("Pump")','left(branch
         if tick%1500==0 then task.wait() end""")
 print("""local a=game.ServerScriptService.Authority
 local C=require(game.ReplicatedStorage.Titan.Config)
-local B=require(a.Battle)(C,require(a.Reactor)(C),require(a.Enemy),require(a.Boss))
+local B=require(a.Battle)(C,require(a.Reactor)(C),require(a.Enemy),require(a.Boss),require(game.ReplicatedStorage.Titan.Impact))
 """+s+"""
     table.sort(costs)
     return string.format("%d %s %s %.1fs p95=%.2fus",num,branch,s.status,s.t,costs[math.ceil(tick*.95)])

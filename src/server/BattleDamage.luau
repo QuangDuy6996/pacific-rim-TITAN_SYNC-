@@ -66,17 +66,47 @@ return function(P: any)
         end
         judge(p)
     end
-    -- hit: { amount, max, group = "arm" | "leg" | "chest", attack, blocked, x, z = where it came from, mx, mz, yaw, last = it went down }
+    -- Where the foe stands, seen from the mech: how far ahead, how far to the right.
+    local function bearing(hit: any): (number, number)
+        local dx, dz = hit.x - hit.mx, hit.z - hit.mz
+        local long = math.max(0.001, math.sqrt(dx * dx + dz * dz))
+        dx, dz = dx / long, dz / long
+        local c, s = math.cos(hit.yaw), math.sin(hit.yaw)
+        return dx * s - dz * c, dx * c + dz * s -- forward is (sin yaw, -cos yaw), right is (cos yaw, sin yaw)
+    end
+    -- The part that is met. Battle asks before it tells the clients where the blow landed, so that the picture and the books agree.
+    function D.where(r: any, hit: any): string
+        local ahead, right = bearing(hit)
+        local left = if math.abs(right) > 0.35 then right < 0 else roll(r) < 0.5
+        if hit.blocked then
+            return side("Forearm", left)
+        elseif ahead < -0.45 and hit.group == "chest" then
+            return if roll(r) < 0.75 then "Back" else "CoolingSystem"
+        end
+        -- An open wound is met again: the foe goes for it and the pilot can no longer cover it. So a lost fight ends with a few deep wounds, not with scratches everywhere.
+        local function chance(e: any): number
+            return e[2] * (1 + (100 - r.parts[side(e[1], left)].Integrity) / 9)
+        end
+        local list, sum = GROUP[hit.group] or GROUP.chest, 0
+        for _, e in ipairs(list) do
+            sum += chance(e)
+        end
+        local at = roll(r) * sum
+        for _, e in ipairs(list) do
+            at -= chance(e)
+            if at <= 0 then
+                return side(e[1], left)
+            end
+        end
+        return side(list[#list][1], left)
+    end
+    -- hit: { amount, max, group = "arm" | "leg" | "chest", attack, blocked, x, z = where it came from, mx, mz, yaw, last = it went down, part = what D.where said }
     function D.hit(r: any, hit: any): string
         local loss = hit.amount / math.max(1, hit.max) * 100
         if not (loss > 0) then
             return ""
         end
-        local dx, dz = hit.x - hit.mx, hit.z - hit.mz
-        local long = math.max(0.001, math.sqrt(dx * dx + dz * dz))
-        dx, dz = dx / long, dz / long
-        local c, s = math.cos(hit.yaw), math.sin(hit.yaw)
-        local ahead, right = dx * s - dz * c, dx * c + dz * s -- forward is (sin yaw, -cos yaw), right is (cos yaw, sin yaw)
+        local ahead, right = bearing(hit)
         if hit.steady then -- standing in acid: the feet first, then what is above them
             r.dirt.Acid = math.min(1, r.dirt.Acid + loss * 0.03)
             for _, n in ipairs({ "LeftFoot", "RightFoot", "LeftKnee", "RightKnee" }) do
@@ -85,31 +115,8 @@ return function(P: any)
             return "LeftFoot"
         end
         local kind = KIND[hit.attack] or "Impact"
-        local left = if math.abs(right) > 0.35 then right < 0 else roll(r) < 0.5
-        local name
-        if hit.blocked then
-            name = side("Forearm", left)
-        elseif ahead < -0.45 and hit.group == "chest" then
-            name = if roll(r) < 0.75 then "Back" else "CoolingSystem"
-        else
-            -- An open wound is met again: the foe goes for it and the pilot can no longer cover it. So a lost fight ends with a few deep wounds, not with scratches everywhere.
-            local function chance(e: any): number
-                return e[2] * (1 + (100 - r.parts[side(e[1], left)].Integrity) / 9)
-            end
-            local list, sum = GROUP[hit.group] or GROUP.chest, 0
-            for _, e in ipairs(list) do
-                sum += chance(e)
-            end
-            local at = roll(r) * sum
-            name = side(list[#list][1], left)
-            for _, e in ipairs(list) do
-                at -= chance(e)
-                if at <= 0 then
-                    name = side(e[1], left)
-                    break
-                end
-            end
-        end
+        local name = if hit.part and r.parts[hit.part] then hit.part else D.where(r, hit)
+        local left = string.sub(name, 1, 4) == "Left" or name == "WeaponLeft"
         r.blows += 1
         wear(r, name, loss * 3.1, kind, right, ahead)
         if hit.last and r.parts[name].Integrity > 0 then -- the blow that brought it down breaks what it met

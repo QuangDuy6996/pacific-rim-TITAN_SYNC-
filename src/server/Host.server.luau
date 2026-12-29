@@ -8,17 +8,21 @@ end
 local RS = game:GetService("ReplicatedStorage")
 local C = require(RS.Titan.Config)
 local R = require(script.Parent.Reactor)(C)
-local B = require(script.Parent.Battle)(C, R, require(script.Parent.Enemy), require(script.Parent.Boss))
+local B = require(script.Parent.Battle)(C, R, require(script.Parent.Enemy), require(script.Parent.Boss), require(RS.Titan.Impact))
 local I = require(script.Parent.Inventory)
 local P = require(script.Parent.Profiles)
 local O = require(script.Parent.Operations)
 local BD = require(script.Parent.BattleDamage)(require(RS.Titan.MechParts))
 local Prep = require(RS.Titan.PrepPlan)
 local books: { [any]: any } = {} -- the damage of each chassis of the running match, part by part
-B.struck = function(s: any, m: any, n: number, group: string, from: any, blocked: boolean, steady: boolean)
+B.where = function(m: any, group: string, from: any, blocked: boolean): string?
+    local book = books[m]
+    return if book then BD.where(book, { group = group, blocked = blocked, x = from.x, z = from.z, mx = m.x, mz = m.z, yaw = m.yaw }) else nil
+end
+B.struck = function(s: any, m: any, n: number, group: string, from: any, blocked: boolean, steady: boolean, part: string?)
     local book = books[m]
     if book then
-        BD.hit(book, { amount = n, max = m.max, group = group, attack = from.attack, blocked = blocked, steady = steady, last = m.hp <= 0, x = from.x, z = from.z, mx = m.x, mz = m.z, yaw = m.yaw })
+        BD.hit(book, { amount = n, max = m.max, group = group, attack = from.attack, blocked = blocked, steady = steady, part = part, last = m.hp <= 0, x = from.x, z = from.z, mx = m.x, mz = m.z, yaw = m.yaw })
     end
 end
 local input = RS.Command

@@ -1,0 +1,229 @@
+--!strict
+-- What a blow does beyond hit points: where it met the body, which way it pushed, and whether the body keeps its feet.
+-- The server runs these rules on plain tables; every client reads the same line of text and plays the same reaction. No engine types, no clock, no random numbers of the match.
+return function(C: any): any
+    local I: any = {}
+    local T = C.tune.body
+    I.stands = { "STABLE", "UNSTABLE", "STAGGER", "KNEEL", "FALLING", "GROUNDED", "RECOVERING" }
+    I.classes = { "LIGHT", "MEDIUM", "HEAVY", "FALL" }
+
+    -- way: how the force runs. through = away from the attacker, side = swept across, down = from above, up = from below, burst = from the middle outward.
+    -- high: where it comes in, as a share of the body. speed: studs a second of what strikes.
+    I.attacks = {
+        Rush = { force = 46, way = "through", high = 0.55, speed = 62, weapon = "Horn" },
+        Gore = { force = 36, way = "up", high = 0.5, speed = 48, weapon = "Claw" },
+        Acid = { force = 22, way = "through", high = 0.75, speed = 80, weapon = "Acid" },
+        Lash = { force = 38, way = "side", high = 0.3, speed = 90, weapon = "Tail" },
+        Tail = { force = 52, way = "side", high = 0.25, speed = 95, weapon = "Tail" },
+        Slam = { force = 46, way = "down", high = 0.85, speed = 70, weapon = "Claw" },
+        Dive = { force = 58, way = "up", high = 0.4, speed = 85, weapon = "Horn" },
+        Shock = { force = 40, way = "burst", high = 0.6, speed = 120, weapon = "Wave" },
+        Crush = { force = 82, way = "down", high = 0.9, speed = 100, weapon = "Claw" },
+    } :: { [string]: any }
+    I.blows = {
+        Left = { force = 30, way = "through", high = 0.78, speed = 46, weapon = "Fist" },
+        Right = { force = 34, way = "through", high = 0.74, speed = 48, weapon = "Fist" },
+        Echo = { force = 14, way = "side", high = 0.6, speed = 90, weapon = "Blade" },
+        Gun = { force = 38, way = "through", high = 0.66, speed = 180, weapon = "Gun" },
+        Pull = { force = 26, way = "up", high = 0.6, speed = 36, weapon = "Grip" },
+        Pin = { force = 20, way = "through", high = 0.7, speed = 30, weapon = "Grip" },
+        Finish = { force = 90, way = "through", high = 0.75, speed = 80, weapon = "Fist" },
+        Burst = { force = 78, way = "burst", high = 0.65, speed = 160, weapon = "Gun" },
+        Rail = { force = 95, way = "through", high = 0.6, speed = 900, weapon = "Rail" },
+        Pylon = { force = 60, way = "side", high = 0.5, speed = 60, weapon = "Wall" },
+    } :: { [string]: any }
+    -- Height of a part over the ground and how far it stands from the middle line, in shares of the body's height.
+    I.at = {
+        Head = { 0.93, 0 }, Eyes = { 0.94, 0.03 }, Jaw = { 0.86, 0 }, Neck = { 0.84, 0 }, Chest = { 0.72, 0 }, Reactor = { 0.7, 0 }, Back = { 0.72, 0 }, Pelvis = { 0.5, 0 }, Tail = { 0.35, 0 },
+        Shoulder = { 0.8, 0.2 }, Arm = { 0.68, 0.24 }, Forearm = { 0.52, 0.24 }, Hand = { 0.4, 0.24 }, Claw = { 0.35, 0.26 }, Leg = { 0.38, 0.09 }, Knee = { 0.26, 0.1 }, Foot = { 0.05, 0.11 }, Wing = { 0.75, 0.3 },
+    } :: { [string]: { number } }
+    I.tall = 27
+    local GROUP = {
+        arm = { "Shoulder", "Arm", "Forearm", "Shoulder", "Forearm" }, leg = { "Knee", "Leg", "Pelvis", "Knee", "Leg" }, chest = { "Chest", "Head", "Chest", "Head", "Reactor" },
+    } :: { [string]: { string } }
+    local ONE = { Head = true, Eyes = true, Jaw = true, Neck = true, Chest = true, Reactor = true, Back = true, Pelvis = true, Tail = true } :: { [string]: boolean }
+
+    local function unit(x: number, z: number): (number, number)
+        local d = math.sqrt(x * x + z * z)
+        if d < 1e-3 then return 0, -1 end
+        return x / d, z / d
+    end
+    -- forward is (sin yaw, -cos yaw), right is (cos yaw, sin yaw)
+    function I.turn(x: number, z: number, yaw: number): (number, number)
+        local c, s = math.cos(yaw), math.sin(yaw)
+        return x * c + z * s, x * s - z * c -- to the right, forward
+    end
+    -- "arm" and a side tell which part of a mech was met. n turns through the parts of a group.
+    function I.partOf(group: string, n: number, left: boolean, behind: boolean): string
+        local list = GROUP[group] or GROUP.chest
+        local name = list[n % #list + 1]
+        if behind and (name == "Chest" or name == "Reactor") then return "Back" end
+        return if ONE[name] then name else (if left then "Left" else "Right") .. name
+    end
+    -- The books know parts that nobody sees from outside.
+    local SEEN = { Visor = "Eyes", CoolingSystem = "Back", HydraulicSystem = "Pelvis", WeaponLeft = "LeftForearm", WeaponRight = "RightForearm" } :: { [string]: string }
+    function I.seen(part: string): string
+        return SEEN[part] or part
+    end
+    function I.plain(part: string): (string, string) -- "LeftKnee" -> "Knee", "L"
+        if string.sub(part, 1, 4) == "Left" then return string.sub(part, 5), "L" end
+        if string.sub(part, 1, 5) == "Right" then return string.sub(part, 6), "R" end
+        return part, ""
+    end
+
+    -- One contact. spec is a row of I.attacks or I.blows; hand: 1 when the blow comes from the attacker's right arm, -1 from its left, 0 from the middle.
+    function I.contact(id: number, by: number, to: number, from: any, target: any, kind: string, spec: any, part: string, force: number, hand: number): any
+        local dx, dz = unit(target.x - from.x, target.z - from.z)
+        local right, ahead = I.turn(-dx, -dz, target.yaw) -- where the attacker stands, seen from the target
+        local px, pz, py = dx, dz, 0 -- which way the target is pushed
+        if spec.way == "side" then
+            local k = if hand ~= 0 then hand elseif id % 2 == 0 then 1 else -1
+            px, pz = unit(dx * 0.35 - dz * k, dz * 0.35 + dx * k)
+        elseif spec.way == "down" then
+            px, pz, py = dx * 0.5, dz * 0.5, -0.85
+        elseif spec.way == "up" then
+            px, pz, py = dx * 0.8, dz * 0.8, 0.6
+        elseif hand ~= 0 then -- a fist from the right arm drives to the left as well
+            px, pz = unit(dx + dz * 0.35 * hand, dz - dx * 0.35 * hand)
+        end
+        local name, side = I.plain(part)
+        local at = I.at[name] or I.at.Chest
+        local tall = target.tall or I.tall
+        local out = at[2] * tall * (if side == "L" then -1 elseif side == "R" then 1 else 0)
+        local lx, lz = out + right * 0.12 * tall, ahead * 0.14 * tall
+        local c, s = math.cos(target.yaw), math.sin(target.yaw)
+        local fx, fz = I.turn(px, pz, target.yaw)
+        local rush = math.sqrt((from.vx or 0) ^ 2 + (from.vz or 0) ^ 2)
+        return {
+            id = id, by = by, to = to, kind = kind, weapon = spec.weapon, part = part,
+            x = target.x + lx * c + lz * s, y = at[1] * tall, z = target.z + lx * s - lz * c, -- in the arena
+            lx = lx, ly = at[1] * tall, lz = lz, -- seen from the target: right, up, forward
+            px = fx, py = py, pz = fz, -- the push, seen from the target
+            speed = spec.speed + rush, force = force, armor = "WHOLE", stand = "STABLE", class = "LIGHT", result = "hit",
+        }
+    end
+
+    -- ---- balance of a mech -------------------------------------------------------------------------------------------------------------
+    function I.new(m: any)
+        m.stand, m.standAt, m.standBy, m.steady = "STABLE", 0, 0, 0
+        m.sway, m.swayAt, m.falls = 0, 0, 0
+        m.blow = ""
+    end
+    local function set(m: any, stand: string, t: number, long: number)
+        if m.stand ~= stand then m.stand, m.standAt = stand, t end
+        m.standBy = t + long
+    end
+    function I.down(m: any): boolean
+        return m.stand == "FALLING" or m.stand == "GROUNDED" or m.stand == "RECOVERING"
+    end
+    -- How hard this body takes a push right now.
+    function I.give(m: any, b: any, t: number, blocked: boolean): number
+        local n = 10 / (C.frames[m.frame].mass or 10)
+        if blocked then n *= T.guard end
+        if m.pending then n *= T.open end -- one foot and one arm are already on their way
+        if m.dash > t or m.walk > 26 then n *= T.moving end
+        local behind = b.pz -- pushed forward: it came from behind
+        n *= if behind > 0.45 then T.behind elseif math.abs(b.px) > 0.7 then T.aside else 1
+        if m.leg < 30 then n *= T.lame end
+        if (m.lost or "") ~= "" then n *= T.maimed end
+        if m.boost > t then n *= T.boost end
+        return n
+    end
+    -- Returns the class of the reaction. Nothing is taken from hit points here.
+    function I.hit(m: any, b: any, t: number, blocked: boolean): string
+        if I.down(m) then
+            b.stand, b.class = m.stand, "LIGHT"
+            return "LIGHT"
+        end
+        local steady = m.steady > t
+        local add = b.force * I.give(m, b, t, blocked) * (if steady then T.held else 1)
+        m.sway, m.swayAt = m.sway + add, t
+        if steady or m.hp <= 0 then m.sway = math.min(m.sway, T.kneel - 1) end
+        local class = "LIGHT"
+        if m.sway >= T.fall then
+            class = "FALL"
+            m.sway, m.falls = 0, m.falls + 1
+            set(m, "FALLING", t, T.falling)
+            m.reel = math.max(m.reel, m.standBy)
+        elseif m.sway >= T.kneel then
+            class = "HEAVY"
+            set(m, "KNEEL", t, T.kneeling)
+            m.reel = math.max(m.reel, m.standBy)
+        elseif add >= T.stagger or (m.sway >= T.kneel * 0.7 and add >= T.stagger * 0.5) then
+            class = if add >= T.heavy then "HEAVY" else "MEDIUM"
+            set(m, "STAGGER", t, C.tune.fight.hitstun)
+        elseif m.sway >= T.unstable then
+            set(m, "UNSTABLE", t, 0.6)
+        end
+        b.stand, b.class = m.stand, class
+        return class
+    end
+    -- The dash of somebody on the ground: rolls out and is up before the slow way would be half done.
+    function I.roll(m: any, t: number)
+        set(m, "RECOVERING", t, T.rolling)
+        m.quick = true
+        m.reel = m.standBy
+        m.steady = m.standBy + T.immune
+    end
+    function I.step(m: any, t: number, dt: number)
+        if m.hp <= 0 then
+            if m.stand ~= "GROUNDED" and not (m.stand == "FALLING" and t < m.standBy) then
+                if m.stand == "FALLING" then set(m, "GROUNDED", t, 0) else set(m, "FALLING", t, T.falling) end
+            end
+            m.sway, m.wreck = 0, true
+            return
+        end
+        if m.wreck then -- brought back by another crew: it has to stand up first
+            m.wreck, m.quick = nil, false
+            set(m, "RECOVERING", t, T.recovering)
+            m.reel = m.standBy
+            m.steady = m.standBy + T.immune
+        end
+        if t - m.swayAt > T.delay then m.sway = math.max(0, m.sway - T.regain * dt) end
+        if m.stand == "STABLE" or t < m.standBy then return end
+        if m.stand == "FALLING" then
+            set(m, "GROUNDED", t, T.grounded)
+        elseif m.stand == "GROUNDED" then
+            if m.pending or m.guard > t then return end -- fights on where it lies
+            m.quick = false
+            set(m, "RECOVERING", t, T.recovering)
+            m.reel = m.standBy
+            m.steady = m.standBy + T.immune
+        elseif m.stand == "RECOVERING" then
+            set(m, "STABLE", t, 0)
+        else
+            set(m, if m.sway >= T.unstable then "UNSTABLE" else "STABLE", t, 0)
+        end
+    end
+
+    -- ---- one line of text a blow ---------------------------------------------------------------------------------------------------------
+    local FIELDS = { "id", "by", "to", "kind", "weapon", "part", "class", "stand", "armor", "result", "force", "speed", "x", "y", "z", "lx", "ly", "lz", "px", "py", "pz" }
+    I.fields = FIELDS
+    local WORDS = { kind = true, weapon = true, part = true, class = true, stand = true, armor = true, result = true } :: { [string]: boolean }
+    function I.text(b: any): string
+        local out = {}
+        for i, f in ipairs(FIELDS) do
+            local v = b[f]
+            out[i] = if WORDS[f] then v elseif f == "px" or f == "py" or f == "pz" then tostring(math.floor(v * 100 + 0.5) / 100) elseif i <= 3 then tostring(v) else tostring(math.floor(v * 10 + 0.5) / 10)
+        end
+        return table.concat(out, ";")
+    end
+    function I.read(text: string?): any?
+        if type(text) ~= "string" or text == "" then return nil end
+        local b, i = {} :: any, 0
+        for v in string.gmatch(text, "[^;]+") do
+            i += 1
+            local f = FIELDS[i]
+            if not f then return nil end
+            if WORDS[f] then
+                b[f] = v
+            else
+                local n = tonumber(v)
+                if not n or n ~= n then return nil end
+                b[f] = n
+            end
+        end
+        return if i == #FIELDS then b else nil
+    end
+    return I
+end

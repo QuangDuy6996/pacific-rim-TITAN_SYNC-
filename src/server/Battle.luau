@@ -1,7 +1,9 @@
 --!strict
 -- Deterministic simulation. Coordinates are X,Z in studs, angles use forward = -Z.
-return function(C: any, R: any, Enemy: any, Boss: any)
+return function(C: any, R: any, Enemy: any, Boss: any, Impact: any)
     local B: any = {}
+    local I: any = Impact(C) -- shared/Impact: contacts and balance
+    B.impact = I
     local AI = Enemy(C)
     local X = Boss(C)
     local T = C.tune
@@ -95,6 +97,8 @@ return function(C: any, R: any, Enemy: any, Boss: any)
             poiseMax = f.poise,
             poiseAt = 0,
             unblockable = false,
+            blow = "",
+            fell = -9,
         }
         AI.init(s, s.enemy)
         X.init(s.enemy)
@@ -210,6 +214,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
             rescue = { x = -85, z = 12 },
             slow = false,
             stats = {},
+            blows = 0,
             nextCrisis = 70,
             crisis = 0,
             bonus = 0,
@@ -296,6 +301,9 @@ return function(C: any, R: any, Enemy: any, Boss: any)
             table.insert(s.mechs, m)
         end
         spawn(s)
+        for _, m in ipairs(s.mechs :: { any }) do
+            I.new(m)
+        end
         note(s, "Q  /  Đỡ cú húc khi vòng đỏ khép lại")
         return s
     end
@@ -383,6 +391,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
         e.poise = 0
         local sac = e.kind == 2 and e.state == "Wind" and e.attack == "Acid"
         stun(e, t, if e.kind == 3 then FT.bossStagger else FT.stagger, true)
+        e.fell = t -- its feet are gone: the clients show a fall, not a flinch
         if e.kind == 3 then
             e.opened = math.max(e.opened, t + 3)
             note(s, "LEVIATHAN LOẠNG CHOẠNG  /  Lõi lộ")
@@ -420,6 +429,21 @@ return function(C: any, R: any, Enemy: any, Boss: any)
             end
         end
     end
+    -- Where a foe's blow met a mech. Told to every client as one line of text, m.blow.
+    local function met(s: any, m: any, e: any, group: string, result: string): any
+        s.blows += 1
+        local kind = if I.attacks[e.attack] then e.attack else "Rush"
+        local spec = I.attacks[kind]
+        local right, ahead = I.turn(e.x - m.x, e.z - m.z, m.yaw)
+        local left = if math.abs(right) > 0.35 * math.abs(ahead) then right < 0 else s.blows % 2 == 0
+        local where: ((...any) -> any)? = (B :: any).where
+        local book: string? = if where and result ~= "parry" and result ~= "cover" then where(m, group, e, result == "block") else nil
+        local part = if book then I.seen(book) elseif result == "block" or result == "parry" then (if left then "LeftForearm" else "RightForearm") else I.partOf(group, s.blows, left, ahead < 0 and math.abs(ahead) > math.abs(right))
+        local b = I.contact(s.blows, 0, table.find(s.mechs, m) or 1, e, m, kind, spec, part, spec.force * (if e.kind == 3 then 1.12 else 1), 0)
+        b.armor = if m.hp < m.max * 0.3 then "BARE" elseif m.hp < m.max * 0.65 then "CRACKED" else "WHOLE"
+        b.result, b.book = result, book
+        return b
+    end
     -- Result: "none", "dodge", "parry", "block", "cover" or "hit". Damage is decided here only.
     local function hurt(s: any, m: any, dmg: number, blockable: boolean, src: any?): string
         local t = s.t
@@ -450,6 +474,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
                     stat.parry += 1
                 end
                 loadMissile(s, m, false)
+                m.blow = I.text(met(s, m, e, "arm", "parry"))
                 note(s, "PARRY  •  F kéo ngược hoặc E phá giáp")
                 return "parry"
             end
@@ -462,11 +487,12 @@ return function(C: any, R: any, Enemy: any, Boss: any)
             end
         elseif s.serial == 1 and not m.cover and blockable then
             m.cover = true
+            m.blow = I.text(met(s, m, e, "chest", "cover"))
             note(s, "Đã che đòn đầu • Giữ Q khi quái chuẩn bị húc")
             return "cover"
         elseif heavy then
             -- Unguarded heavy hits shove the chassis and briefly stop new strikes.
-            push(m, e, FT.knock)
+            push(m, e, if I.down(m) then FT.knock * 0.5 else FT.knock)
             if m.boost <= t then
                 m.reel = t + FT.hitstun
             end
@@ -479,6 +505,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
             answered(s, false)
         end
         local n = dmg
+            * (if I.down(m) then T.body.taken else 1)
             * C.frames[m.frame].armor
             * (if m.boost > t then C.skills[2].taken else 1)
             * (if m.pulse > t then C.skills[1].taken else 1)
@@ -487,9 +514,26 @@ return function(C: any, R: any, Enemy: any, Boss: any)
         local turn = e.turn % 3
         local part = if turn == 0 then "arm" elseif turn == 1 then "leg" else "chest"
         m[part] = math.max(0, m[part] - n * 0.58)
+        local met_on: string? = nil
+        if heavy then
+            local blocked = blockable and m.guard > t
+            local b = met(s, m, e, part, if blocked then "block" else "hit")
+            if I.hit(m, b, t, blocked) == "FALL" then
+                push(m, e, T.body.slide)
+                m.pending = false
+                m.action = ""
+                m.chain = 0
+                m.chainKey = ""
+                note(s, "MẤT THĂNG BẰNG  /  Lướt để lăn dậy • Vẫn đấm và đỡ được")
+            elseif m.stand == "KNEEL" and m.pending and m.action ~= "Gun" then
+                m.pending = false
+                m.action = ""
+            end
+            m.blow, met_on = I.text(b), b.book
+        end
         local books: ((...any) -> ...any)? = (B :: any).struck
         if books then
-            books(s, m, n, part, e, blockable and m.guard > t, not heavy and dmg < 2) -- the books of BattleDamage; nothing comes back
+            books(s, m, n, part, e, blockable and m.guard > t, not heavy and dmg < 2, met_on) -- the books of BattleDamage; nothing comes back
         end
         if m.hp == 0 then
             m.pending = false
@@ -549,6 +593,25 @@ return function(C: any, R: any, Enemy: any, Boss: any)
         m.load = 0
         m.shove = 0
     end
+    -- Where a pilot's blow met the foe, told as e.blow. target 1 chest, 2 legs, 3 tail, as the plates.
+    local FRONT, SPINE = { "Head", "Chest", "Jaw", "Chest", "Shoulder" }, { "Back", "Tail" }
+    local function dealtTo(s: any, m: any, k: string, dealt: number, bare: boolean, broke: boolean): any
+        local e = s.enemy
+        s.blows += 1
+        local n, hand = s.blows, if k == "Left" then -1 elseif k == "Right" then 1 else 0
+        local right, ahead = I.turn(m.x - e.x, m.z - e.z, e.yaw)
+        local left = if hand ~= 0 and ahead > 0 then hand > 0 elseif math.abs(right) > 0.4 * math.abs(ahead) then right < 0 else n % 2 == 0
+        local side = if left then "Left" else "Right"
+        local part = if m.target == 2 then side .. (if n % 2 == 0 then "Leg" else "Knee") elseif m.target == 3 or ahead < -math.abs(right) then (if C.foes[e.kind].tail then SPINE[n % 2 + 1] else "Back") else FRONT[n % #FRONT + 1]
+        if part == "Shoulder" then part = side .. "Shoulder" end
+        local spec = I.blows[k] or I.blows.Left
+        local b = I.contact(n, table.find(s.mechs, m) or 1, 0, m, e, k, spec, part, spec.force * (if m.chain >= 3 then 1.6 else 1), hand)
+        b.armor = if broke then "BROKEN" elseif bare then "BARE" else "WHOLE"
+        b.class = if e.stun > s.t and (e.fell or 0) == s.t then "FALL" elseif broke or k == "Burst" or k == "Finish" or m.chain >= 3 or e.air > s.t then "HEAVY" elseif dealt >= 45 then "MEDIUM" else "LIGHT"
+        b.stand = if e.stun > s.t then (if b.class == "FALL" then "FALLING" else "STAGGER") else "STABLE"
+        e.blow = I.text(b)
+        return b
+    end
     -- Second cut of the twin blades. Raising the guard or leaving reach gives it up.
     local function echo(s: any, m: any)
         local cut, e, t = m.echo, s.enemy, s.t
@@ -564,6 +627,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
         e.hit = t
         m.impact = t
         s.fx += 1
+        dealtTo(s, m, "Echo", dealt, bare, false)
         X.phase(s, e, note)
     end
     local function strike(s: any, m: any, shot: any?)
@@ -684,9 +748,14 @@ return function(C: any, R: any, Enemy: any, Boss: any)
         if finisher then
             damage *= FT.finisher
         end
+        if m.stand == "GROUNDED" and PUNCH[k] then
+            damage *= T.body.kick
+        end
+        local bare, broke = e.plates[i] <= 0, false
         if e.plates[i] > 0 then
             e.plates[i] -= if combo == 1 then 1000 else damage * power * (if blades then arms.plate else 1)
             if e.plates[i] <= 0 then
+                broke = true
                 R.sync(m, 12)
                 s.breaks += 1
                 st.breaks += 1
@@ -755,6 +824,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
         end
         local hit = (FT.poise[k] or 0) * (if finisher then 2.1 else 1) * (if combo > 0 then 1.5 else 1)
         poise(s, e, hit * math.min(power, 1.25))
+        dealtTo(s, m, k, dealt, bare, broke)
         if blades then
             m.echo = { at = t + arms.delay, damage = damage * power * arms.echo, part = i, by = m.by, serial = s.serial }
         end
@@ -973,10 +1043,16 @@ return function(C: any, R: any, Enemy: any, Boss: any)
             end
             m.vx = x * 108
             m.vz = z * 108
+            if m.stand == "GROUNDED" then
+                I.roll(m, t)
+            end
             return ""
         end
         if e.hp <= 0 or not (C.left[k] or C.right[k] or k == "Burst") or k == "Guard" then
             return ""
+        end
+        if m.stand == "GROUNDED" and not PUNCH[k] and k ~= "Gun" then
+            return "Đang nằm • Đấm, bắn, đỡ hoặc lướt"
         end
         if weak and k ~= "Left" and k ~= "Right" and k ~= "Burst" then
             return "Đang hạ nhiệt"
@@ -1189,6 +1265,7 @@ return function(C: any, R: any, Enemy: any, Boss: any)
         local escort = false
         for _, m in ipairs(s.mechs :: { any }) do
             R.tick(m, t, dt)
+            I.step(m, t, dt)
             local late = m.late
             if late and (t >= late.by or m.dash > t or (late.blockable and m.guard > t) or late.serial ~= s.serial) then
                 m.late = nil
@@ -1238,6 +1315,9 @@ return function(C: any, R: any, Enemy: any, Boss: any)
             end
             if m.pending then
                 speed *= 0.61
+            end
+            if m.stand == "KNEEL" or I.down(m) then
+                speed = 0
             end
             if t > m.dash then
                 local a = math.min(1, dt * 8)

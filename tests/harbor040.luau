@@ -3,7 +3,7 @@
 local C = require("../src/shared/Config")
 local R = require("../src/server/Reactor")(C)
 local I = require("../src/server/Inventory")
-local B = require("../src/server/Battle")(C, R, require("../src/server/Enemy"), require("../src/server/Boss"))
+local B = require("../src/server/Battle")(C, R, require("../src/server/Enemy"), require("../src/server/Boss"), require("../src/shared/Impact"))
 local DT = 1 / 30
 local PINS = { { -62, -55 }, { 62, -55 }, { -62, 55 }, { 62, 55 } }
 

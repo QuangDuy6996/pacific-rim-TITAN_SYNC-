@@ -1,7 +1,7 @@
 -- Foe focus, charges into pylons, reactions to one-note play, and boss phase edges.
 local C = require("../src/shared/Config")
 local R = require("../src/server/Reactor")(C)
-local B = require("../src/server/Battle")(C, R, require("../src/server/Enemy"), require("../src/server/Boss"))
+local B = require("../src/server/Battle")(C, R, require("../src/server/Enemy"), require("../src/server/Boss"), require("../src/shared/Impact"))
 local DT = 1 / 30
 local function match(n, seed, mode)
     local specs = {}

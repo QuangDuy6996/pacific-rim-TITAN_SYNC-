@@ -3,7 +3,7 @@
 -- A failure prints its seed: run it again with "-a 1 seed".
 local C = require("../src/shared/Config")
 local R = require("../src/server/Reactor")(C)
-local B = require("../src/server/Battle")(C, R, require("../src/server/Enemy"), require("../src/server/Boss"))
+local B = require("../src/server/Battle")(C, R, require("../src/server/Enemy"), require("../src/server/Boss"), require("../src/shared/Impact"))
 local args = { ... }
 local COUNT, FIRST = tonumber(args[1]) or 24, tonumber(args[2]) or 1
 local DT = 1 / 30

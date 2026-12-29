@@ -1,7 +1,7 @@
 -- Bot pilots for every mission, squad size and seat layout. A model for comparison, not player data.
 local C = require("../src/shared/Config")
 local R = require("../src/server/Reactor")(C)
-local B = require("../src/server/Battle")(C, R, require("../src/server/Enemy"), require("../src/server/Boss"))
+local B = require("../src/server/Battle")(C, R, require("../src/server/Enemy"), require("../src/server/Boss"), require("../src/shared/Impact"))
 local P = { C = C, B = B }
 local DT = 1 / 30
 -- every: ticks between presses. guard: chance to answer a telegraph. lead: seconds before impact.
