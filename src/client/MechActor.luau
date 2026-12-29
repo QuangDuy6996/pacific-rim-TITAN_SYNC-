@@ -10,6 +10,7 @@ local City = require(P.CityLife) :: any
 local AnimMath, Acts, Parts = require(P.AnimMath) :: any, require(P.MechActs) :: any, require(Titan.MechParts) :: any
 local Body, Loco, Styles, Moves = require(P.MechBody) :: any, require(P.HeavyLocomotion) :: any, require(P.MechStyles) :: any, require(P.MechMoves) :: any
 local Gear, Damage, Wounds, Fx, Sound, Maint = require(P.MechGear) :: any, require(P.MechDamage) :: any, require(P.MechWounds) :: any, require(P.MechFx) :: any, require(P.MechSound) :: any, require(P.MechMaintenance) :: any
+local BodyWater = require(P.BodyWater) :: any
 local React, Kaiju, Answer, WaterFx = require(P.ReactMoves) :: any, require(P.KaijuReact) :: any, require(P.MechAnswer) :: any, require(P.WaterFx) :: any
 local Limb, Hide = require(P.LimbDrop) :: any, require(P.KaijuWounds) :: any
 local Clinch, Pairs = require(P.Clinch) :: any, require(P.ClinchMoves) :: any -- hands on the other body
@@ -37,10 +38,12 @@ function M.data(foe: boolean, keyId: number): (Instance?, string?)
     local all = Rep:FindFirstChild("MechData")
     return if all and name and Styles[name] then all:FindFirstChild(name) else nil, name
 end
-local fx: any, sound: any -- one set for the whole client
+local fx: any, sound: any, water: any -- one set for the whole client
+M.level = function(_x: number, _z: number, _match: any): number? return nil end -- how high the water stands at a point, nil on dry land; Play tells
 local function shared()
     if not fx then
-        fx, sound = Fx.new(workspace), Sound.new(workspace, 0.7)
+        fx, sound, water = Fx.new(workspace), Sound.new(workspace, 0.7), BodyWater.new(workspace)
+        fx.water = water
     end
     return fx, sound
 end
@@ -70,10 +73,15 @@ local function wall(x: number, z: number, dx: number, dz: number): boolean
     end
     return false
 end
-function M.step(dt: number)
+function M.step(dt: number, lite: boolean?)
     if fx then
         fx:step(dt)
         sound:step(dt)
+        water.less = lite == true
+        water:step(dt, M.live, M.level)
+        for _, e in water.events do
+            if e.kind == "WaterEntry" and e.force > 0.35 then sound:play("StepWet", e.at, math.min(1.3, e.force), 1.1 - 0.2 * math.min(1.5, e.force)) end
+        end
     end
 end
 

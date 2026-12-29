@@ -29,6 +29,12 @@ do -- everything that splashes asks the same map
     local function sea(): number? return Land.sea end
     local bodies, crews = require(script.Parent.MechFx) :: any, require(script.Parent.DropAir) :: any
     WaterFx.sea, bodies.sea, crews.sea = sea, sea, sea
+    actors.level = function(x: number, z: number, match: any): number? -- how high the water stands at a point, nil on dry land
+        if math.abs(z) > 900 then return nil end -- the bay
+        if Land.sea then return Land.sea end
+        local deep = WaterFx.waterDepthAt(match, x, z)
+        return if deep >= 4 then 0.25 elseif deep > 0 then 2.08 else nil
+    end
 end
 local waterFx = WaterFx.new()
 local fightLight = require(script.Parent.MechLight).new(workspace) :: any
@@ -572,7 +578,7 @@ local function update(dt: number)
     quiet(state.finale == true or (d.prep ~= nil and not s) or (d.team ~= nil and #d.team < 2))
     if s or drop.on then port(s, state.lite, if s then t else clock) end -- in the bay the battlefield rests
     if drop.on and City.active then City.active:step(safeDt, crowd) end
-    actors.step(safeDt)
+    actors.step(safeDt, state.lite)
     if add and (not s or not s.add) then
         disposeRig(add)
         add = nil
@@ -619,7 +625,7 @@ local function update(dt: number)
             fightLight:step(drop.where, nil, cam.CFrame.LookVector, safeDt, 1)
         else
             if drop.on then drop:stop() end
-            shown = bay:step(d, team[1], safeDt, { less = less, photo = state.photo, home = bayView.home and not d.prep, focus = bayView.focus })
+            shown = bay:step(d, team[1], safeDt, { less = less, lite = state.lite, photo = state.photo, home = bayView.home and not d.prep, focus = bayView.focus })
         end
         local stage = bayPanel.show(shown, { home = bayView.home, photo = state.photo, focus = bayView.focus, cinema = state.cinema, name = game:GetService("Players").LocalPlayer.DisplayName })
         if stage ~= (state.stage == true) then
@@ -719,7 +725,7 @@ local function update(dt: number)
         actors.hear(town.heard)
     end
     local impulse, subKey = effects(m, e, clock, state.lite, s, reduceFx, me, t)
-    waterFx(s, m, clock, state.lite, reduceFx, me, t)
+    if me.ready then waterFx(nil, nil, clock, state.lite, false) else waterFx(s, m, clock, state.lite, reduceFx, me, t) end -- a real model has its own water: BodyWater
     if subKey and hud and hud.pushSubtitle then
         hud.pushSubtitle(subKey)
     end

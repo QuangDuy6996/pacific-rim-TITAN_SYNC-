@@ -257,3 +257,16 @@ QA d153531 + Claude 123aa00. Sửa hướng vung tay và chân LOD, build PASS, 
 - Mô phỏng: `pilot060` 2667119/2667119, `cockpit060` 103908/103908 (phần gắn vào cánh tay được phép tới 6,5 độ cách tâm nhìn, phần cố định 13 độ), `finale050` 95064/95064, `tools/build.py` thoát mã 0. Lần dựng đầu báo lỗi `rc_hero040` vì camera lùi áp dụng cho cả robot dự phòng; đã sửa, không đổi bài thử.
 - Studio Play (Gipsy với Leatherback, một người): đã xem cảnh vào buồng lái trong luồng thật và góc nhìn buồng lái khi đấm, bắn, đi, đỡ; HUD hiện khoảng 60 FPS. Chưa xem: hai phi công trong trận thật, ba màu áo kia trong game, cảnh mất đồng bộ.
 - Hạn chế: bản dựng trong Git không kèm dữ liệu phi công (`assets_local/`), khi thiếu thì hiện hình người bằng khối. `Pilot060.blend` 17 MB chỉ lưu trên máy.
+### P7 • Hangar V5 và công nhân
+- Khoang mới quanh robot: hai tháp bảy tầng sàn có cánh lật ôm sát từng máy (`HangarGantry` đo từ hình thật), cẩu trục, bốn sàn treo, hai tay máy hàn, kho phụ tùng, xe nâng, thang máy, dây và ống (`HangarDress`, `HangarSet`).
+- Công nhân có hình thật (`tools/worker060.py`, ba dáng, một dải màu cho mỗi nghề), 9 nghề, dụng cụ chạm đúng bề mặt kim loại và đi theo khi kim loại nhúc nhích. Đếm trong Studio: 16 người ở Lite, 63 người ở Cinema.
+- Tạo mesh lần lượt từng cái một (`MeshTurn`), ảnh phụ của Gipsy thu nhỏ và khắc lại đinh tán vào ảnh màu, công nhân được trả bộ nhớ khi rời khoang; nhờ vậy phi công mới hiện được cả trong cảnh vào buồng lái lẫn trong trận.
+- Mô phỏng: `crew060` 1394043/1394043, `hangar060` đạt trên bốn robot (480263, 314656, 371354, 324602 phép kiểm).
+### P8 • Nhả khóa cơ khí
+- Người rút hết trong 3,7 giây, cánh sàn gập, cáp bật ra và võng có quán tính, tháp tách ở giây 7, tấm che, kẹp, chốt rơi thật: có trọng lượng, nảy, trượt, xoay, kêu và tung bụi khi chạm sàn. Tối đa 36 mảnh cùng lúc ở Cinema. Bản Rút gọn và Bỏ qua vẫn còn.
+- Khởi động riêng từng máy (Full, Short, Emergency) giữ từ 0.5.0.
+- Studio Play (Gipsy): 60 FPS trên máy này ở cả Lite và Cinema trong khoang; đã xem thả khóa, vào buồng lái, khởi động, bước ra, bản Rút gọn, trở về bằng xe trượt và 36 giây sửa. Ba máy còn lại mới kiểm bằng mô phỏng.
+### P9 • Nước quanh cơ thể
+- `BodyWater`: sóng mũi, vệt chân, bọt, tia, cột nước khi ngã, bong bóng khi chìm. Nước chảy khỏi thân theo thứ tự vai, ngực, tay, hông, bàn tay (khô sau 2,1 / 4,7 / 4,1 / 7,7 / 8,2 giây). Dùng chung cho robot và Kaiju, tối đa ba thân, Lite giảm hạt. Phát sự kiện `WaterEntry`, `WaterExit` cho phần thế giới của Gemini.
+- Mô phỏng: `water060` 66153/66153. `tools/build.py` thoát mã 0 (9 phút 19 giây, chạy trong bản sao đúng bằng nội dung commit này).
+- Studio Play (bản đồ Hạ Long, Gipsy với Leatherback): đã xem đi, lướt, ngã xuống biển, đứng dậy và nước chảy khỏi thân. Khi quay màn hình đo được 30 đến 37 FPS với bản hạt dày đầu tiên; bản đã giảm hạt chưa đo lại.

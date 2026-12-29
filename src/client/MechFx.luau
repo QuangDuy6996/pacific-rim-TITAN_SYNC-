@@ -66,7 +66,8 @@ function Fx:events(list: { any }, actor: any, quiet: boolean?): number
             local y = wet or e.at.Y
             s.part.CFrame = F(e.at.X, y + 0.2, e.at.Z)
             local many = if self.less then 0.4 else 1
-            if wet then
+            if wet and self.water then -- BodyWater has seen the foot go in
+            elseif wet then
                 s.spray:Emit(math.floor(26 * e.force * many))
                 for k = 0, 1 do
                     self.ring = self.ring % #self.rings + 1
@@ -92,7 +93,11 @@ function Fx:events(list: { any }, actor: any, quiet: boolean?): number
                 local s = self.spots[self.at]
                 local p = if k == 2 and pose.Pelvis then pose.Pelvis.Position elseif k == 3 and pose.Head then pose.Head.Position else cf.Position
                 s.part.CFrame = F(p.X, y + 0.2, p.Z)
-                s[if wet then "spray" else "dust"]:Emit(math.floor((if wet then 60 else 34) * big * (if self.less then 0.4 else 1)))
+                if wet and self.water then
+                    if k == 1 then self.water:splash(V(p.X, wet, p.Z), 1.6 * big) end
+                else
+                    s[if wet then "spray" else "dust"]:Emit(math.floor((if wet then 60 else 34) * big * (if self.less then 0.4 else 1)))
+                end
                 if e.name == "Scrape" or e.name == "WallHit" then s.spark:Emit(if self.less then 6 else 18) end
             end
             if e.name ~= "Scrape" then self:wave(V(cf.X, y + 0.1, cf.Z), 38 * big) end
@@ -128,9 +133,13 @@ function Fx:events(list: { any }, actor: any, quiet: boolean?): number
 end
 
 function Fx:wave(at: Vector3, far: number)
+    local wet = wetAt(at)
+    if wet and self.water then
+        self.water:ring(V(at.X, wet, at.Z), far)
+        return
+    end
     self.ring = self.ring % #self.rings + 1
     local r = self.rings[self.ring]
-    local wet = wetAt(at)
     r.t, r.long, r.far, r.at = 0, if wet then 1.5 else 0.7, far, if wet then V(at.X, wet + 0.06, at.Z) else at
 end
 -- A blow that the server confirmed. what: MechImpact.attacks. A cut throws its sparks along the blade, a blow back along its own way.
