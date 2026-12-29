@@ -324,11 +324,41 @@ C.tune = {
         limbCut = 0.25,
         bossCut = 0.55,
         cutStun = 1.7,
+        -- Holds: a foe that lands a grab does not let go at once. The blow itself is only paid in part, the rest when nobody breaks the hold.
+        holdTime = 1.9,
+        holdNow = 0.6, -- share of the blow paid when it grabs
+        holdRest = 17, -- seconds in which the same machine cannot be held again
+        holdPulls = 3, -- left and right in turn; one more for the boss, one more with one arm
+        holdOpen = 3, -- seconds in which a foe that lost its grip is open
+        holdSame = 0.3, -- the same hand counts again after this long
+        holdFirst = 0.25,
+        turnFrom = 0.35, -- a guard raised in this window turns the hold round; one try a hold
+        turnTo = 0.85,
+        -- how far apart the two stand, by kind of foe: an ape's arms are short, the snout of the winged kind is long, a tail needs room
+        holdGap = { Clamp = { 16, 24, 32 }, BiteArm = { 16, 26, 35 }, TailWrap = { 16, 18, 24 } },
+        holdBack = 30, -- after a broken hold never further than this: the answer still reaches
+        shotClose = 1.2, -- the cannon against the body that holds it
+        throwFar = 17,
+        throwDown = 1.5,
         stump = 0.78, -- pace and weight of a foe on three limbs
         slide = 9,
     },
     -- Enemy behaviour. Reaction times are measured from the visible wind-up, never from input.
     ai = {
+        -- What it learns in a fight, always from what already happened.
+        stumpOrbit = 9, -- on three limbs it keeps more room
+        stumpRush = 0.35, -- and seldom charges
+        fleeHp = 0.2, -- with a limb gone it backs off a second time
+        hurtHp = 0.4, -- badly hurt it answers a hop at once
+        hurtEvade = 0.1,
+        riposte = 0.3,
+        coverHits = 4, -- blows into the same bare place before it turns that place away
+        coverTime = 1.6,
+        coverRest = 14,
+        cover = 0.85, -- what still gets through there; every other place is open
+        feintAfter = 2, -- parries in a row before it breaks off a blow halfway
+        feintChance = 0.4,
+        feintAt = 0.5,
         retarget = 0.5,
         threat = 0.6,
         threatCap = 150,

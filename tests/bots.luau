@@ -6,11 +6,12 @@ local Bots = {}
 Bots.C, Bots.B = C, B
 
 -- every: ticks between attack presses. guard: chance to answer a telegraph.
+-- notice, tug: held by a foe, seconds until the first press and between two presses of left and right. turn: chance to raise the guard at the right moment instead.
 -- lead: how long before impact the guard is pressed. combo: uses pins, chains and the counter.
 Bots.profiles = {
-    moi = { every = 50, guard = 0.55, lead = 0.7, combo = false },
-    thuong = { every = 30, guard = 0.8, lead = 0.45, combo = false },
-    gioi = { every = 8, guard = 0.95, lead = 0.35, combo = true },
+    moi = { every = 50, guard = 0.55, lead = 0.7, combo = false, notice = 0.75, tug = 0.34, turn = 0 },
+    thuong = { every = 30, guard = 0.8, lead = 0.45, combo = false, notice = 0.5, tug = 0.26, turn = 0.15 },
+    gioi = { every = 8, guard = 0.95, lead = 0.35, combo = true, notice = 0.35, tug = 0.18, turn = 0.6 },
 }
 
 function Bots.run(profile: string, frame: number, seed: number, role: number?, vote: string?, tier: number?)
@@ -52,6 +53,17 @@ function Bots.run(profile: string, frame: number, seed: number, role: number?, v
                 m.dx, m.dz = ax / len, az / len
             elseif n % 30 == 0 then
                 act("Gun")
+            end
+        end
+        local h = s.grip
+        if h and h.i == 1 then
+            if h.plan == nil then h.plan, h.next = chance(P.turn), h.at + P.notice end
+            if h.plan and s.t >= h.at + 0.55 then
+                act("Guard")
+                h.plan = false
+            elseif s.t >= h.next then
+                act(if h.pulls % 2 == 0 then "Left" else "Right")
+                if s.grip then h.next = s.t + P.tug end
             end
         end
         if s.voting > s.t then

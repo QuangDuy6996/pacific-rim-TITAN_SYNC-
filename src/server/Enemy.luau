@@ -59,6 +59,33 @@ return function(C: any)
         e.shockAt = 0
         e.lastAttack = s.t
         e.skidUntil = 0
+        e.fled = false
+        e.cover, e.coverAt, e.coverUntil, e.bareHits, e.barePart = 0, 0, 0, 0, 0
+        e.parried, e.feintAt = 0, 0
+    end
+    -- A blow has gone into part i where no armour is left. After a few of them the foe turns that side away for a moment.
+    function E.stung(s: any, e: any, i: number)
+        if drill(s) or e.kind == 3 and e.phase == 3 then return end
+        e.bareHits = if e.barePart == i then e.bareHits + 1 else 1
+        e.barePart = i
+        if e.bareHits >= A.coverHits and s.t >= e.coverAt and e.stun <= s.t then
+            e.cover, e.coverUntil, e.coverAt, e.bareHits = i, s.t + A.coverTime, s.t + A.coverRest, 0
+        end
+    end
+    function E.covers(s: any, e: any, i: number): boolean
+        return e.cover == i and e.coverUntil > s.t and e.stun <= s.t
+    end
+    -- It was parried again and again: now and then it breaks a blow off halfway. The next one has its whole wind-up, so nothing ever lands unseen.
+    function E.feints(s: any, e: any): boolean
+        if e.feintAt > 0 and s.t >= e.feintAt and e.state == "Wind" then
+            e.feintAt, e.parried = 0, 0
+            e.state = "Chase"
+            e.ready = s.t + 0.3
+            e.repeats = 0
+            e.unblockable = false
+            return true
+        end
+        return false
     end
 
     -- Re-scored a few times a second: threat drawn by damage, distance and wounded chassis.
@@ -95,7 +122,8 @@ return function(C: any)
         for _, m in ipairs(s.mechs :: { any }) do
             if m.pending and SEEN[m.action] and m.read ~= m.start and t - m.start >= A.react and dist(e, m) < 40 then
                 m.read = m.start
-                local chance = C.foes[e.kind].evade + math.min(e.habit, A.habitCap) * A.adapt
+                local sore = gone(e, "Arm") or gone(e, "Tail") or e.hp < e.max * A.hurtHp
+                local chance = C.foes[e.kind].evade + math.min(e.habit, A.habitCap) * A.adapt + (if sore and s.tier > 1 then A.hurtEvade else 0)
                 e.habit += 1
                 if rng(s) < chance then
                     local ax, az = unit(e.x - m.x, e.z - m.z)
@@ -108,6 +136,7 @@ return function(C: any)
                     e.hx, e.hz = hx * speed, hz * speed
                     e.hopUntil = t + A.hopTime
                     e.evadeAt = t + A.evadeCd
+                    if sore and s.tier > 1 then e.ready = math.min(e.ready, e.hopUntil + A.riposte) end -- hurt, it answers from the hop instead of circling
                     return
                 end
             end
@@ -141,6 +170,7 @@ return function(C: any)
             local usable = (not spec.self or d <= spec.radius + 4) and (name ~= "Tail" or e.tail <= t) and not (NEEDS[name] and gone(e, NEEDS[name]))
             if usable then
                 local w = 1
+                if gone(e, "Arm") and (name == "Rush" or name == "Slam") then w = A.stumpRush end
                 if name == e.attack then
                     w = if e.repeats >= A.repeatCap then 0 else A.repeatPenalty
                 end
@@ -186,6 +216,7 @@ return function(C: any)
         e.duration = if s.mode == 9 then 2 else math.max(math.min(spec.wind, C.windFloor), spec.wind * C.tiers[s.tier].wind)
         e.untilAt = t + e.duration
         e.state = if name == "Dive" then "Dive" else "Wind"
+        e.feintAt = if e.parried >= A.feintAfter and s.tier > 1 and e.state == "Wind" and not s.drill and name ~= "Crush" and name ~= "Shock" and e.turn % 5 < 5 * A.feintChance then t + e.duration * A.feintAt else 0
     end
 
     -- Movement for the Chase and Recover states. Returns a move name once one should start.
@@ -210,6 +241,7 @@ return function(C: any)
         end
         evade(s, e, rng)
         local d = dist(e, a)
+        local orbit = f.orbit + (if gone(e, "Arm") then A.stumpOrbit else 0)
         local x, z = unit(a.x - e.x, a.z - e.z)
         e.yaw = math.atan2(x, -z)
         local speed = f.speed * (if e.limp > t then 0.52 else 1) * (if gone(e, "Arm") then C.tune.body.stump else 1)
@@ -231,7 +263,7 @@ return function(C: any)
         end
         if e.state == "Recover" then
             -- Circle at its preferred range: open to punishment, but not standing still.
-            local radial = math.clamp((d - f.orbit) / 10, -1, 1)
+            local radial = math.clamp((d - orbit) / 10, -1, 1)
             walk(x * radial - z * e.side * A.strafe, z * radial + x * e.side * A.strafe, 0.8)
             if t >= e.untilAt then
                 e.state = "Chase"
@@ -255,7 +287,9 @@ return function(C: any)
             end
             return nil, a
         end
-        if not e.retreated and e.kind ~= 3 and not drill(s) and e.hp <= e.max * A.retreatHp then
+        local again = e.retreated and not e.fled and e.lost ~= "" and e.hp <= e.max * A.fleeHp
+        if (not e.retreated or again) and e.kind ~= 3 and not drill(s) and e.hp <= e.max * A.retreatHp then
+            e.fled = again or e.fled
             e.retreated = true
             e.plan = "Retreat"
             e.planUntil = t + A.retreatTime
@@ -282,7 +316,7 @@ return function(C: any)
         else
             e.far = 0
         end
-        if d > 24 and (d > f.orbit or t < e.ready) then
+        if d > 24 and (d > orbit or t < e.ready) then
             walk(x, z, if e.far > A.patience then A.slip else 1)
         elseif d > 24 then
             walk(-z * e.side, x * e.side, A.strafe)

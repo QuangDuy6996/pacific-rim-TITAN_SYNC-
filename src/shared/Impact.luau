@@ -19,6 +19,10 @@ return function(C: any): any
         Dive = { force = 58, way = "up", high = 0.4, speed = 85, weapon = "Horn" },
         Shock = { force = 40, way = "burst", high = 0.6, speed = 120, weapon = "Wave" },
         Crush = { force = 82, way = "down", high = 0.9, speed = 100, weapon = "Claw" },
+        -- how a hold ends when nobody breaks it
+        Clamp = { force = 58, way = "down", high = 0.8, speed = 60, weapon = "Claw" },
+        BiteArm = { force = 44, way = "side", high = 0.6, speed = 70, weapon = "Jaw" },
+        TailWrap = { force = 62, way = "side", high = 0.45, speed = 80, weapon = "Tail" },
     } :: { [string]: any }
     I.blows = {
         Left = { force = 30, way = "through", high = 0.78, speed = 46, weapon = "Fist" },
@@ -108,6 +112,7 @@ return function(C: any): any
         m.stand, m.standAt, m.standBy, m.steady = "STABLE", 0, 0, 0
         m.sway, m.swayAt, m.falls = 0, 0, 0
         m.blow = ""
+        m.catch, m.finish, m.freeTill = "", "", 0 -- what it holds, how it ends a foe, when it may be held again
         m.lost, m.knee, m.lostAt = "", "", -9 -- "ArmL": torn off for this match; "L": that knee is broken until somebody repairs it
         m.worn = { ArmL = 0, ArmR = 0, LegL = 0, LegR = 0 }
     end
@@ -209,6 +214,68 @@ return function(C: any): any
         if e.worn[limb] < (if limb == "Tail" then T.tailCut else T.limbCut) * (if boss then T.bossCut else 1) then return nil end
         e.lost = if e.lost == "" then limb else e.lost .. " " .. limb
         return limb
+    end
+
+    -- ---- holds ------------------------------------------------------------------------------------------------------------------------
+    -- A foe that lands one of these does not let go. One text tells every client: number;kind;mech;side;from;until;pulls needed;pulls made;state
+    -- state: HOLD, then exactly one of BROKEN (both arms tore it open), REVERSED (guard at the right moment), SHOT (cannon against the body), THROWN (nobody broke it), CUT (the foe was stopped).
+    I.grabs = { { Gore = "Clamp" }, { Gore = "BiteArm", Lash = "TailWrap" }, { Gore = "BiteArm", Slam = "BiteArm", Tail = "TailWrap" } } :: { { [string]: string } }
+    I.holdName = { Clamp = "BỊ KẸP VAI", BiteArm = "BỊ CẮN GIỮ TAY", TailWrap = "BỊ ĐUÔI QUẤN" } :: { [string]: string }
+    function I.grab(e: any, m: any, i: number, t: number): any?
+        local kind = I.grabs[e.kind] and I.grabs[e.kind][e.attack]
+        if not kind or m.hp <= 0 or t < (m.freeTill or 0) or I.down(m) or m.stand == "KNEEL" or (e.grabs or 0) % 2 == 1 then return nil end
+        if kind == "TailWrap" and I.has(e.lost, "Tail") then return nil end
+        local maimed = (m.lost or "") ~= ""
+        if kind == "BiteArm" and maimed then kind = "Clamp" end -- it never takes the only arm a pilot has left
+        local right = I.turn(e.x - m.x, e.z - m.z, m.yaw)
+        local side = if kind ~= "BiteArm" then "" elseif math.abs(right) > 4 then (if right < 0 then "L" else "R") else (if e.turn % 4 < 2 then "L" else "R")
+        return {
+            kind = kind, i = i, side = side, at = t, by = t + T.holdTime, pulls = 0, last = "", lastAt = t, tried = false,
+            need = T.holdPulls + (if e.kind == 3 then 1 else 0) + (if maimed or m.arm < 30 then 1 else 0),
+        }
+    end
+    -- One press of Left or Right by whoever sits there. True: the hold is torn open.
+    function I.tug(h: any, key: string, t: number): boolean
+        if t < h.at + T.holdFirst or (h.last == key and t - h.lastAt < T.holdSame) or t - h.lastAt < 0.07 then return false end
+        h.last, h.lastAt = key, t
+        h.pulls += 1
+        return h.pulls >= h.need
+    end
+    -- A guard raised while held; lag: what the pilot's own link adds. True: the hold is turned round.
+    function I.reverse(h: any, t: number, lag: number): boolean
+        if h.tried or t < h.at + T.holdFirst then return false end
+        h.tried = true
+        return t - lag >= h.at + T.turnFrom and t - lag <= h.at + T.turnTo
+    end
+    function I.gunFree(h: any): boolean -- the cannon sits in the right arm
+        return h.side ~= "R" and h.kind ~= "Clamp"
+    end
+    local function short(n: number): string
+        return tostring(math.floor(n * 100 + 0.5) / 100)
+    end
+    function I.holdText(n: number, h: any, state: string): string
+        return table.concat({ tostring(n), h.kind, tostring(h.i), if h.side == "" then "-" else h.side, short(h.at), short(h.by), tostring(h.need), tostring(math.min(h.pulls, h.need)), state }, ";")
+    end
+    function I.readHold(text: string?): any?
+        if type(text) ~= "string" then return nil end
+        local n, kind, i, side, at, by, need, pulls, state = string.match(text, "^(%d+);(%a+);(%d+);([LR%-]);([%d%.]+);([%d%.]+);(%d+);(%d+);(%u+)$")
+        if not n then return nil end
+        return { n = tonumber(n), kind = kind, i = tonumber(i), side = if side == "-" then "" else side, at = tonumber(at), by = tonumber(by), need = tonumber(need), pulls = tonumber(pulls), state = state }
+    end
+    -- What a pilot holds with F, and what the finisher becomes, by what is really there.
+    function I.catch(e: any): string
+        if e.state == "Wind" and (e.attack == "Gore" or e.attack == "Slam" or e.attack == "Crush") then return "CatchClaw" end
+        return if e.kind ~= 1 then "JawLock" else "ShoulderHold"
+    end
+    -- open: { ground, air, wall, wet, two, sync }
+    function I.finisher(m: any, open: any): string
+        if (m.lost or "") ~= "" then return "OneArm" end
+        if open.air then return "Aerial" end
+        if open.wall then return "Wall" end
+        if open.ground then return "Ground" end
+        if open.wet then return "Ocean" end
+        if open.two and m.sync >= 70 then return "DualPilot" end
+        return ({ "Plasma", "Blade", "Heavy", "Rocket" })[m.frame] or "Heavy"
     end
 
     -- The dash of somebody on the ground: rolls out and is up before the slow way would be half done.
