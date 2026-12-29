@@ -1,6 +1,6 @@
 --!strict
 -- The light of a fight. Four lamps travel with the two bodies: two cold ones behind them draw their edges, a warm one before them shows the paint, a low
--- amber one is the burning city. Without them polished metal is black at night. No shadows, no picture, one part each.
+-- amber one is the burning city. Two more go with a foe that stands apart, or it would come as a black shape. Without them polished metal is black at night. No shadows, no picture, one part each.
 local V, F, C3 = Vector3.new, CFrame.new, Color3.fromRGB
 local L = {}
 L.__index = L
@@ -11,16 +11,17 @@ local LAMPS = {
     { -30, 19, -12, C3(255, 232, 206), 4.4, 1.6, 82 },
     { 2, 5, 34, C3(255, 132, 62), 2.8, 0.6, 84 },
 } :: { { any } }
+local FAR = { { 22, 30, 12, C3(140, 190, 255), 4.2, 1.4, 80 }, { -28, 18, -14, C3(214, 224, 255), 2.6, 0.8, 84 } } :: { { any } }
 function L.new(parent: Instance): any
     local folder = Instance.new("Folder")
     folder.Name, folder.Parent = "FightLight", parent
-    local self: any = setmetatable({ folder = folder, list = {}, at = nil, way = V(0, 0, -1), on = 0 }, L)
-    for i, d in LAMPS do
+    local self: any = setmetatable({ folder = folder, list = {}, far = {}, at = nil, way = V(0, 0, -1), on = 0 }, L)
+    for i, d in { LAMPS[1], LAMPS[2], LAMPS[3], LAMPS[4], FAR[1], FAR[2] } do
         local p = Instance.new("Part")
         p.Name, p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow, p.Transparency, p.Size, p.Parent = "Lamp" .. i, true, false, false, false, false, 1, V(1, 1, 1), folder
         local s = Instance.new("SpotLight")
         s.Face, s.Color, s.Range, s.Angle, s.Shadows, s.Brightness, s.Parent = Enum.NormalId.Front, d[4], 60, d[7], false, 0, p
-        self.list[i] = { part = p, light = s, d = d }
+        if i > #LAMPS then self.far[i - #LAMPS] = { part = p, light = s, d = d } else self.list[i] = { part = p, light = s, d = d } end
     end
     return self
 end
@@ -54,10 +55,21 @@ function L:step(own: Vector3, foe: Vector3?, look: Vector3, dt: number, night: n
         local b = (d[6] + (d[5] - d[6]) * night) * self.on
         if math.abs(l.light.Brightness - b) > 0.03 then l.light.Brightness = b end
     end
+    local apart = if foe and not eye then math.clamp(((foe - own).Magnitude - 30) / 16, 0, 1) else 0
+    for _, l in self.far do
+        local d = l.d
+        if foe and apart > 0 then
+            local at = V(foe.X, 12, foe.Z)
+            l.part.CFrame = CFrame.lookAt(at + self.way * d[1] + right * d[3] + V(0, d[2], 0), at)
+        end
+        local b = (d[6] + (d[5] - d[6]) * night) * apart * self.on
+        if math.abs(l.light.Brightness - b) > 0.03 or (b == 0 and l.light.Brightness > 0) then l.light.Brightness = b end
+    end
 end
 function L:off()
     if self.on == 0 then return end
     self.on, self.at = 0, nil
     for _, l in self.list do l.light.Brightness = 0 end
+    for _, l in self.far do l.light.Brightness = 0 end
 end
 return L

@@ -289,3 +289,8 @@ QA d153531 + Claude 123aa00. Sửa hướng vung tay và chân LOD, build PASS, 
 - `tests/arena060.luau`: 1.296 trận mô phỏng, mỗi trận 22 giây theo luật máy chủ. Tổ hợp 4 robot × 3 Kaiju × 6 tình trạng (lành, mất tay trái, mất tay phải, gãy gối, Kaiju mất đuôi, mất chi) × Solo/Dual × 3 bản đồ × 3 chuyện (đánh, mất kết nối khi giữ G, bị ghì). Đạt, khoảng 21 giây chạy.
 - Kiểm cả hai phía: số hợp lệ, trong sân, không bị khóa quá 6 giây, không ai ra đòn bằng phần đã mất, mọi dòng đòn đọc được, có chuyển động, và thế giới nhận được. Người ở lại luôn cứu được lò khi bạn rời trận (432 lần).
 - Studio Play với Striker: đánh, ngã, đứng dậy, bị ghì, mất tay phải, hai kiểu kết liễu đều chạy. Leatherback rơi về LOD2 vì Striker dùng bốn tấm ảnh.
+- Trụ neo còn đứng nay là vật cản cho robot và Kaiju (`tests/pylon060.luau`); trước đây đi xuyên qua. Bảng cân bằng 8 nhiệm vụ Solo và Dual vẫn 6/6.
+- Khi đổi loài Kaiju, thân hình khối không còn lộ ra lúc mẫu thật đang dựng: con mới trồi lên trong bụi rồi gầm. Nếu nó sắp ra đòn mà mẫu chưa xong thì vẫn hiện thân khối, để không ai bị đánh bởi thứ vô hình. Đã xem trong Studio Play.
+- Thêm hai đèn đi theo Kaiju khi nó đứng xa robot; trước đây ban đêm nó đen kịt. Đã xem trong Studio Play.
+- Studio Play, gọi bằng lệnh QA: Atlas với Otachi (chuỗi ba đòn, ngã, đứng dậy, bị ghì, đảo thế, bắn dí, kết liễu trên không, dưới đất, dưới nước); Hunter với Leatherback. Bốn robot đều đã ra trận.
+- `tools/build.py` thoát mã 0 trong bản sao đúng nội dung này.

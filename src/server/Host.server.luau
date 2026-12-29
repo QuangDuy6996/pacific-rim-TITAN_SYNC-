@@ -533,6 +533,23 @@ local function trial()
     elseif string.find(order, "Low$") then -- "1 Low": the foe is ready for the finisher
         match.enemy.hp = match.enemy.max * 0.1
         return
+    elseif string.find(order, "End$") then -- "Air End", "Ground End", "Ocean End", "Two End": the foe is finished off that way
+        local m, e, how = match.mechs[1], match.enemy, string.match(order, "^%a+")
+        if how == "Ocean" then match.flood, m.x, m.z = true, 96, 0 end
+        e.x, e.z = m.x + math.sin(m.yaw) * 20, m.z - math.cos(m.yaw) * 20
+        e.hp, e.state, e.ready, e.stun, m.ready, m.reel, m.lost = e.max * 0.1, "Chase", match.t + 6, match.t + 2, 0, 0, ""
+        e.air, e.fell = if how == "Air" then match.t + 2 else 0, if how == "Ground" then match.t else -9
+        if how == "Two" then m.sync = 100 end
+        for _, u in pairs(users) do
+            if u.index == 1 then B.act(match, 1, u.id, if how ~= "Two" then "Solo" elseif C.left.Finish then "Left" else "Right", "Finish", 1) break end
+        end
+        return
+    elseif order == "Turn Act" and match.grip then -- a guard at the one right moment of a hold
+        match.grip.at = match.t - (C.tune.body.turnFrom + C.tune.body.turnTo) / 2
+        for _, u in pairs(users) do
+            if u.index == 1 then B.act(match, 1, u.id, "Solo", "Guard", 1) break end
+        end
+        return
     elseif string.find(order, "Act$") then -- "Left Act": the first pilot presses that key
         for _, u in pairs(users) do
             if u.index == 1 then B.act(match, 1, u.id, "Solo", (string.match(order, "^%a+")), 1) break end

@@ -412,6 +412,20 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any)
     end
     B.poise = poise
     local PYLONS = { { -62, -55 }, { 62, -55 }, { -62, 55 }, { 62, 55 } }
+    -- A pylon that still stands is something to walk round, not through. Whoever was thrown into it is pressed out, not moved in one step.
+    local function around(s: any, a: any, dt: number)
+        for j, p in ipairs(PYLONS) do
+            if s.pins[j] then
+                local x, z = a.x - p[1], a.z - p[2]
+                local far = math.sqrt(x * x + z * z)
+                if far < T.ai.pylon then
+                    local out = math.min(T.ai.pylon - far, 60 * dt)
+                    if far < 0.05 then x, z, far = 1, 0, 1 end
+                    move(a, x / far * out, z / far * out)
+                end
+            end
+        end
+    end
     local function push(m: any, e: any, n: number)
         local x, z = unit(m.x - e.x, m.z - e.z)
         move(m, x * n, z * n)
@@ -1553,6 +1567,7 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any)
                 local x, z = unit(m.x - e.x, m.z - e.z)
                 move(m, x * (16 - d), z * (16 - d))
             end
+            if not held(s, m) then around(s, m, dt) end
             local aim = math.atan2(e.x - m.x, m.z - e.z) - m.yaw
             m.yaw += math.clamp(math.atan2(math.sin(aim), math.cos(aim)), -dt * 3.2, dt * 3.2)
             if s.hazard and s.hazard.expire > t and dist(m, s.hazard) < 23 then
@@ -1699,6 +1714,7 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any)
             wave(s)
         else
             enemyStep(s, dt)
+            if e.state == "Chase" and e.hp > 0 then around(s, e, dt) end
         end
     end
     function B.rail(s: any)

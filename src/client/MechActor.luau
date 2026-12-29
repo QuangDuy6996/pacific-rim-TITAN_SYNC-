@@ -117,6 +117,7 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
     local lastAct, lastHit, lastImpact, lastHp, lastDmg, wait, shown = "", nil :: any, nil :: any, nil :: number?, nil :: string?, nil :: any, false
     local gunUntil, downed, vented, dashing, clock = -1, false, false, false, 0
     local lastBlow, lastMove = nil :: string?, nil :: string?
+    local coming, puffs = 0, 0 -- how long a foe has been on its way without a body
     local fallen, wreck = nil :: any, false -- how this body lies: { name, side }; and whether it lay there as a wreck
     local guarded = false
     local kneeling, knee = nil :: string?, "" -- the side of a broken knee while the body rests on it
@@ -139,6 +140,7 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
         end
         if gone or not ok or not body then
             if ok == false then M.failed[name] = tostring(body) end
+            self.failed = not ok -- the block body stays after all
             if ok and body then body:Destroy() end
             return
         end
@@ -531,6 +533,12 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
         local b = if not fresh and e.blow ~= lastBlow then Contact.read(e.blow) else nil
         lastBlow, lastHit, lastHp = e.blow or "", e.hit or 0, e.hp
         self.limbs:tell(e.lost, if b then toward(b) else nil, fresh)
+        if fresh and coming > 0 and e.state == "Chase" and e.hp > 0 then -- here it is
+            play("Roar")
+            local f, s = shared()
+            f:wave(V(trail.x, 0.2, trail.z), 34)
+            s:play("MechFall", V(trail.x, 1, trail.z), 0.8, 0.8)
+        end
         if b and self.hide and loco.pose.Torso then
             local p = CFrame.new(self.x, 0, self.z) * CFrame.Angles(0, loco.yaw, 0) * V(b.lx * self.size, b.ly * self.size, -b.lz * self.size)
             self.hide:hit(b, loco.pose, p, toward(b))
@@ -658,6 +666,16 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
         if not self.ready then
             block.inside = self.inside
             block.draw(m, t, dt, lod, stamp)
+            if foe then -- the next foe comes out of a cloud: nobody sees a stand-in, unless it would strike unseen
+                coming += dt
+                local veil = coming < 3 and m.state == "Chase" and not self.failed
+                local parent = if veil then nil else workspace
+                if block.root.Parent ~= parent then block.root.Parent = parent end
+                if veil and coming > puffs * 0.45 then
+                    puffs += 1
+                    shared():wave(V(block.x, 0.2, block.z), 14 + 7 * puffs)
+                end
+            end
             self.x, self.z, self.yaw, self.gait, self.lights, self.size = block.x, block.z, block.yaw, block.gait, block.lights, block.size
             return
         end

@@ -388,6 +388,7 @@ C.tune = {
         stuckReset = 5,
         skid = 2.4,
         crash = 16,
+        pylon = 8, -- nobody stands inside a mooring pylon that still holds
     },
 }
 function C.costOf(kit: number): number

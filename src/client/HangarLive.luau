@@ -1067,7 +1067,7 @@ function L:step(d: any, actor: any, dt: number, o: any): any
         actor.gear.less = o.less
         actor.show(pose, V(home.X, 0, home.Z), dt, light, heal)
         actor.body:inside(false)
-    elseif actor.block and Rep:FindFirstChild("MechData") then
+    elseif actor.block and not actor.failed and Rep:FindFirstChild("MechData") then
         actor.block.root.Parent = nil -- the lamps stay low until the real one stands there
     else
         actor.draw({ x = home.X, z = home.Z, yaw = 0, hp = 100, step = 0, walk = 0, hit = 0, action = "", aim = 0, guard = 0 }, self.clock, dt, if o.less then 2 else 0)
