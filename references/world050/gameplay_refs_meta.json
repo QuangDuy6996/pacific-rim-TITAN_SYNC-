@@ -1,0 +1,116 @@
+{
+  "V1_WaterCityNight": [
+    {
+      "file": "V1_WaterCityNight_00.8s.png",
+      "t": 0.8,
+      "w": 576,
+      "h": 1024
+    },
+    {
+      "file": "V1_WaterCityNight_03.0s.png",
+      "t": 3.0,
+      "w": 576,
+      "h": 1024
+    },
+    {
+      "file": "V1_WaterCityNight_06.0s.png",
+      "t": 6.0,
+      "w": 576,
+      "h": 1024
+    },
+    {
+      "file": "V1_WaterCityNight_09.5s.png",
+      "t": 9.5,
+      "w": 576,
+      "h": 1024
+    },
+    {
+      "file": "V1_WaterCityNight_13.0s.png",
+      "t": 13.0,
+      "w": 576,
+      "h": 1024
+    },
+    {
+      "file": "V1_WaterCityNight_17.0s.png",
+      "t": 17.0,
+      "w": 576,
+      "h": 1024
+    }
+  ],
+  "V2_UrbanWalkDusk": [
+    {
+      "file": "V2_UrbanWalkDusk_00.5s.png",
+      "t": 0.5,
+      "w": 576,
+      "h": 576
+    },
+    {
+      "file": "V2_UrbanWalkDusk_02.5s.png",
+      "t": 2.5,
+      "w": 576,
+      "h": 576
+    },
+    {
+      "file": "V2_UrbanWalkDusk_05.0s.png",
+      "t": 5.0,
+      "w": 576,
+      "h": 576
+    },
+    {
+      "file": "V2_UrbanWalkDusk_08.0s.png",
+      "t": 8.0,
+      "w": 576,
+      "h": 576
+    },
+    {
+      "file": "V2_UrbanWalkDusk_11.5s.png",
+      "t": 11.5,
+      "w": 576,
+      "h": 576
+    },
+    {
+      "file": "V2_UrbanWalkDusk_11.6s.png",
+      "t": 11.6,
+      "w": 576,
+      "h": 576
+    }
+  ],
+  "V3_HangarLaunch": [
+    {
+      "file": "V3_HangarLaunch_00.5s.png",
+      "t": 0.5,
+      "w": 830,
+      "h": 576
+    },
+    {
+      "file": "V3_HangarLaunch_03.5s.png",
+      "t": 3.5,
+      "w": 830,
+      "h": 576
+    },
+    {
+      "file": "V3_HangarLaunch_07.0s.png",
+      "t": 7.0,
+      "w": 830,
+      "h": 576
+    },
+    {
+      "file": "V3_HangarLaunch_11.0s.png",
+      "t": 11.0,
+      "w": 830,
+      "h": 576
+    },
+    {
+      "file": "V3_HangarLaunch_15.0s.png",
+      "t": 15.0,
+      "w": 830,
+      "h": 576
+    },
+    {
+      "file": "V3_HangarLaunch_19.0s.png",
+      "t": 19.0,
+      "w": 830,
+      "h": 576
+    }
+  ]
+}
