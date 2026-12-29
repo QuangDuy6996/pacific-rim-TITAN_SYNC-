@@ -430,6 +430,11 @@ function C:step(dt: number, eye: Vector3?, look: Vector3?)
         if w.drawn and (self.tick + w.n) % every ~= 0 then continue end
         if not w.body:level(if far < 11 and not behind then 0 else 1) then continue end
         w.drawn = true
+        local mine = w.body.shown
+        if mine and mine.told ~= w.act then -- what this one is doing, for whoever looks at the bay from outside
+            mine.told = w.act
+            mine.part:SetAttribute("Act", w.act)
+        end
         self.seen += 1
         local late = math.min(w.late, 0.2)
         w.late = 0

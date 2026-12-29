@@ -462,10 +462,10 @@ function WorldHaLong.build(parent: Instance, qaMode: boolean?)
             local e = s.enemy
             local r = (e.radius or 18) * 2
             tele.Size = V(0.15, r, r)
-            Kit.placeRing(tele, e.tx or e.x, e.tz or e.z, 2.35)
+            Kit.placeRing(tele, e.tx or e.x, e.tz or e.z, 2.95)
             local v = math.clamp(((e.untilAt or t) - (now or t)) / math.max(0.1, e.duration or 1.5), 0.02, 1) * r
             inner.Size = V(0.2, v, v)
-            Kit.placeRing(inner, e.tx or e.x, e.tz or e.z, 2.52)
+            Kit.placeRing(inner, e.tx or e.x, e.tz or e.z, 3.12)
         else
             Kit.placeRing(tele, 0, 0, -30)
             Kit.placeRing(inner, 0, 0, -30)
@@ -476,11 +476,11 @@ function WorldHaLong.build(parent: Instance, qaMode: boolean?)
         for i, p in ipairs(pins) do p.Parent = if not s.pins or s.pins[i] then root else nil end
         WorldHaLong.applyLighting(weatherMode, darkNow, lite)
         cart.setPos(s.cart or -40, 1.6, 90)
-        Kit.placeRing(evac, s.rescue and s.rescue.x or 0, s.rescue and s.rescue.z or 0, if (s.saved or 0) < 3 then 2.1 else -40)
+        Kit.placeRing(evac, s.rescue and s.rescue.x or 0, s.rescue and s.rescue.z or 0, if (s.saved or 0) < 3 then 2.7 else -40)
         Kit.placeRing(pump, -87, 95, if s.branch == "Pump" then 0.22 else -30)
-        Kit.placeRing(alert, 80, -85, if (s.crisis or 0) > t then 2.1 else -30)
+        Kit.placeRing(alert, 80, -85, if (s.crisis or 0) > t then 2.7 else -30)
         local h = s.hazard
-        Kit.placeRing(acid, if h then h.x else 0, if h then h.z else 0, if h and (h.expire or 0) > t then 2.13 else -30)
+        Kit.placeRing(acid, if h then h.x else 0, if h then h.z else 0, if h and (h.expire or 0) > t then 2.8 else -30)
     end
 
     WorldHaLong.applyLighting(weatherMode, false, false)

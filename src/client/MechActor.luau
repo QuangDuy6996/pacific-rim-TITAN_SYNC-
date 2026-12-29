@@ -520,6 +520,7 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
         self.show(pose, V(track.x, 0, track.z), dt, { core, if m.hp <= 0 then 0.1 else 1, if m.hp <= 0 or cell < 0.08 then 0 else 1 })
         fights = false
     end
+    local snout: number?, offX: number, offZ: number = nil, 0, 0
     local function drawFoe(e: any, t: number, dt: number, stamp: number)
         local loco = self.loco
         World.now = t
@@ -527,8 +528,32 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
         AnimMath.trailStep(trail, e.x, e.z, e.yaw, e.step or 0, stamp, t, dt)
         if not shown or (trail.x - ox) ^ 2 + (trail.z - oz) ^ 2 > 45 * 45 then
             loco:place(trail.x, trail.z, -trail.yaw)
+            offX, offZ = 0, 0
         end
-        self.x, self.z, self.yaw = trail.x, trail.z, trail.yaw
+        do -- a long snout goes to the armour, not through it; in a hold the server has already made the room
+            if not snout and loco.pose.Head then
+                local p = CFrame.new(trail.x, 0, trail.z) * CFrame.Angles(0, loco.yaw, 0)
+                local ahead = -p:PointToObjectSpace(loco.pose.Head.Position).Z
+                local tip = 0
+                for _, q in ipairs(loco.hull.Head or {}) do tip = math.max(tip, -q.Z) end
+                snout = 2 + math.max(0, ahead) + tip
+            end
+            local x, z, best = 0, 0, math.huge
+            if not (hold or own or fallen) and e.hp > 0 and e.state ~= "Dive" then
+                for _, m in (if self.match then self.match.mechs else {}) :: { any } do
+                    local far = (m.x - trail.x) ^ 2 + (m.z - trail.z) ^ 2
+                    if m.hp > 0 and far < best then
+                        best = far
+                        x, z = AnimMath.standOff(trail.x, trail.z, trail.yaw, m.x, m.z, snout or 0)
+                    end
+                end
+            elseif fallen or e.hp <= 0 then x, z = offX, offZ end -- it lies where it fell
+            local k = 1 - math.exp(-7 * dt)
+            offX += (x - offX) * k
+            offZ += (z - offZ) * k
+        end
+        local atX, atZ = trail.x + offX, trail.z + offZ
+        self.x, self.z, self.yaw = atX, atZ, trail.yaw
         local fresh = lastHp == nil
         local b = if not fresh and e.blow ~= lastBlow then Contact.read(e.blow) else nil
         lastBlow, lastHit, lastHp = e.blow or "", e.hit or 0, e.hp
@@ -536,8 +561,8 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
         if fresh and coming > 0 and e.state == "Chase" and e.hp > 0 then -- here it is
             play("Roar")
             local f, s = shared()
-            f:wave(V(trail.x, 0.2, trail.z), 34)
-            s:play("MechFall", V(trail.x, 1, trail.z), 0.8, 0.8)
+            f:wave(V(atX, 0.2, atZ), 34)
+            s:play("MechFall", V(atX, 1, atZ), 0.8, 0.8)
         end
         if b and self.hide and loco.pose.Torso then
             local p = CFrame.new(self.x, 0, self.z) * CFrame.Angles(0, loco.yaw, 0) * V(b.lx * self.size, b.ly * self.size, -b.lz * self.size)
@@ -655,10 +680,10 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
         spin += math.clamp(math.clamp((back - twist) * 7, -4, 4) - spin, -14 * dt, 14 * dt)
         twist = if back == 0 and math.abs(twist) < 0.01 and math.abs(spin) < 0.05 then 0 else twist + spin * dt
         Clinch.foe(clinch, if e.hp > 0 and not fallen then hold or own else nil, dt, self.partner(), loco)
-        local pose = loco:step(dt, { x = trail.x, z = trail.z, yaw = -trail.yaw + twist, fly = (e.air or 0) > t, high = if (e.air or 0) > t then 14 else nil })
+        local pose = loco:step(dt, { x = atX, z = atZ, yaw = -trail.yaw + twist, fly = (e.air or 0) > t, high = if (e.air or 0) > t then 14 else nil })
         self.damage.reactor = 1
         fights = true
-        self.show(pose, V(trail.x, if e.state == "Dive" then -18 else 0, trail.z), dt, { 1, 1, if e.hp <= 0 then 0 else 1 })
+        self.show(pose, V(atX, if e.state == "Dive" then -18 else 0, atZ), dt, { 1, 1, if e.hp <= 0 then 0 else 1 })
         fights = false
     end
     -- m: the server's state of this body. t: match time as drawn. stamp: match time of m. Same call as Rig's.

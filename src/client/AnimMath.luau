@@ -626,6 +626,16 @@ function AnimMath.trailNew(): Trail
     }
 end
 
+-- A foe whose snout reaches `need` studs before its middle, `far` studs from the body it looks at: how much further back it is drawn, so that
+-- the jaws end at the armour and not behind it. Only the picture moves; where it stands and what it hits is the server's.
+function AnimMath.standOff(x: number, z: number, yaw: number, atX: number, atZ: number, need: number): (number, number)
+    local dx, dz = x - atX, z - atZ
+    local far = math.sqrt(dx * dx + dz * dz)
+    if far >= need or far < 0.01 then return 0, 0 end
+    local faces = math.clamp(-(math.sin(yaw) * dx - math.cos(yaw) * dz) / far, 0, 1) -- a back or a flank has no snout
+    local more = (need - far) * faces
+    return dx / far * more, dz / far * more
+end
 function AnimMath.trailStep(k: Trail, x: number, z: number, yaw: number, step: number, stamp: number, t: number, dt: number)
     if x ~= x or z ~= z or yaw ~= yaw then
         return

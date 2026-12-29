@@ -74,5 +74,19 @@ for _, name in models do
         end
     end
 end
+do -- how much further back a long snout is drawn: only when it faces the machine, only as far as it needs, never past it
+    local A = Lib.load("AnimMath")
+    for deg = 0, 345, 15 do
+        local a = math.rad(deg)
+        local fx, fz = math.sin(a), -math.cos(a) -- it looks this way, the machine stands there
+        for _, far in { 16, 20, 24, 27, 40 } do
+            local x, z = A.standOff(5, -3, a, 5 + fx * far, -3 + fz * far, 27)
+            local gap = math.sqrt((5 + x - 5 - fx * far) ^ 2 + (z - fz * far) ^ 2)
+            check(math.abs(gap - math.max(27, far)) < 0.001, `stand off at {far}: {gap}`)
+            local bx, bz = A.standOff(5, -3, a + math.pi, 5 + fx * far, -3 + fz * far, 27)
+            check(math.abs(bx) + math.abs(bz) < 0.001, "its back makes no room")
+        end
+    end
+end
 print(`kaiju060 react {table.concat(models, " ")}: {count - fails} of {count} right`)
 if fails > 0 then process.exit(1) end

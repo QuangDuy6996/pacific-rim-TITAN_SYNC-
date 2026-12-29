@@ -533,6 +533,16 @@ local function trial()
     elseif string.find(order, "Low$") then -- "1 Low": the foe is ready for the finisher
         match.enemy.hp = match.enemy.max * 0.1
         return
+    elseif string.find(order, "Place$") then -- "0 Place": both stand in the open, whole and ready, the city behind them
+        local m, e = match.mechs[1], match.enemy
+        m.x, m.z, m.yaw, m.hp, m.vx, m.vz = -8, -12, math.pi / 2, m.max, 0, 0
+        m.stand, m.sway, m.reel, m.steady, m.lost, m.knee = "STABLE", 0, 0, 0, "", ""
+        e.x, e.z, e.state, e.stun, e.ready = 12, -12, "Chase", 0, match.t + 5
+        return
+    elseif string.find(order, "Alone$") then -- "30 Alone": the foe stands far off for that many seconds
+        local e = match.enemy
+        e.x, e.z, e.state, e.stun = 95, -95, "Chase", match.t + (tonumber(string.match(order, "^%d+")) or 20)
+        return
     elseif string.find(order, "End$") then -- "Air End", "Ground End", "Ocean End", "Two End": the foe is finished off that way
         local m, e, how = match.mechs[1], match.enemy, string.match(order, "^%a+")
         if how == "Ocean" then match.flood, m.x, m.z = true, 96, 0 end

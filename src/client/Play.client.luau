@@ -40,6 +40,28 @@ local waterFx = WaterFx.new()
 local fightLight = require(script.Parent.MechLight).new(workspace) :: any
 local small = UIS.TouchEnabled and not UIS.MouseEnabled -- a phone or a tablet: lighter bodies when Lite is on
 local cockpitOverlay = CameraRig.makeCockpitOverlay()
+local lens = (require(script.Parent.CameraClear) :: any).new() -- no wall between the pilot and the machine
+do
+    local Clear = require(script.Parent.CameraClear) :: any
+    lens.houses = function(): { any } return if City.active then City.active.houses else {} end
+    Clear.maps = function(): Instance?
+        for _, c in workspace:GetChildren() do
+            if c:IsA("Folder") and (string.find(c.Name, "^World_") or string.find(c.Name, "^Bến 07")) then return c end
+        end
+        return nil
+    end
+    if (require(script.Parent.WorldTerrain) :: any).ready() then -- not in a test without an engine
+        local rock = RaycastParams.new()
+        rock.FilterType, rock.IgnoreWater = Enum.RaycastFilterType.Include, true
+        rock.FilterDescendantsInstances = { workspace.Terrain }
+        Clear.ray = function(from: Vector3, to: Vector3): number
+            local way = to - from
+            local far = way.Magnitude
+            local hit = if far > 1 then workspace:Raycast(from, way, rock) else nil
+            return if hit then math.clamp((hit.Distance - 2.5) / far, 0, 1) else 1
+        end
+    end
+end
 local headRoom = (require(script.Parent.CockpitLive) :: any).new() -- pilots and machinery round the lens in the cockpit view
 local dock = require(script.Parent.Dock).new()
 local berthX, berthZ, berthYaw = 0, 0, 0 -- where the launch shot found the chassis
@@ -448,7 +470,10 @@ local function view(pos: Vector3, focus: Vector3, fov: number, dt: number, fast:
     local safePos = V(pos.X, math.max(4.5, pos.Y), pos.Z)
     local cf = CFrame.lookAt(safePos, focus) * A(0, 0, roll or 0)
     cam.CameraType = Enum.CameraType.Scriptable
-    cam.CFrame = cam.CFrame:Lerp(cf, if fast then 1 else 1 - math.exp(-dt * 8))
+    local now = cam.CFrame:Lerp(cf, if fast then 1 else 1 - math.exp(-dt * 8))
+    -- between two level pictures the shortest turn leans a little; with reduced motion the horizon stays level
+    if hud ~= nil and hud.reduceFx ~= nil and hud.reduceFx() then now = CFrame.lookAt(now.Position, now.Position + now.LookVector) end
+    cam.CFrame = now
     cam.Focus = F(focus)
     curFov = if fast then fov else AnimMath.lerp(curFov, fov, 1 - math.exp(-dt * 9))
     cam.FieldOfView = curFov
@@ -873,6 +898,7 @@ local function update(dt: number)
     )
     local combatPos = V(camPose.pos[1], camPose.pos[2], camPose.pos[3])
     local combatFocus = V(camPose.look[1], camPose.look[2], camPose.look[3])
+    if camMode ~= "Cockpit" and not state.watch then combatPos = lens:step(safeDt, center, combatPos, right) else lens:veil(safeDt) end
     local showCockpit3D = false
     if finale.on and not state.watch then
         if state.finaleSkip then finale:skip() end

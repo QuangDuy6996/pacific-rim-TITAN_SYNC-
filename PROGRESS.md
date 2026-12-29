@@ -285,7 +285,7 @@ QA d153531 + Claude 123aa00. Sửa hướng vung tay và chân LOD, build PASS, 
 - Studio Play: sự kiện có chảy trong trận thật (bước chân, ngã, đấm, đuôi, nước, mảnh rơi), bảng đếm nằm ở thuộc tính `WorldQA.Told` khi thử trong Studio.
 - Lỗi tự gây rồi sửa: nâng ngưỡng tiếng rơi làm đuôi Otachi rơi không tiếng, `mech060_limbs` bắt được. Nay lần chạm đất đầu luôn được báo, các lần nảy sau mới cần đủ mạnh.
 
-### P12 • Bài đấu tổ hợp (đang làm)
+### P12 • Bài đấu tổ hợp, xem Play, phim, FPS
 - `tests/arena060.luau`: 1.296 trận mô phỏng, mỗi trận 22 giây theo luật máy chủ. Tổ hợp 4 robot × 3 Kaiju × 6 tình trạng (lành, mất tay trái, mất tay phải, gãy gối, Kaiju mất đuôi, mất chi) × Solo/Dual × 3 bản đồ × 3 chuyện (đánh, mất kết nối khi giữ G, bị ghì). Đạt, khoảng 21 giây chạy.
 - Kiểm cả hai phía: số hợp lệ, trong sân, không bị khóa quá 6 giây, không ai ra đòn bằng phần đã mất, mọi dòng đòn đọc được, có chuyển động, và thế giới nhận được. Người ở lại luôn cứu được lò khi bạn rời trận (432 lần).
 - Studio Play với Striker: đánh, ngã, đứng dậy, bị ghì, mất tay phải, hai kiểu kết liễu đều chạy. Leatherback rơi về LOD2 vì Striker dùng bốn tấm ảnh.
@@ -294,3 +294,17 @@ QA d153531 + Claude 123aa00. Sửa hướng vung tay và chân LOD, build PASS, 
 - Thêm hai đèn đi theo Kaiju khi nó đứng xa robot; trước đây ban đêm nó đen kịt. Đã xem trong Studio Play.
 - Studio Play, gọi bằng lệnh QA: Atlas với Otachi (chuỗi ba đòn, ngã, đứng dậy, bị ghì, đảo thế, bắn dí, kết liễu trên không, dưới đất, dưới nước); Hunter với Leatherback. Bốn robot đều đã ra trận.
 - `tools/build.py` thoát mã 0 trong bản sao đúng nội dung này.
+- Máy ảnh tránh tường (`src/client/CameraClear.luau`, `tests/camera060.luau` 41.108 phép kiểm đạt). Trước đó lưng dựa nhà kho thì màn hình đen khoảng 15 giây. Ống kính lướt sang vai kia hoặc lên cao; hết chỗ thì khối nhà của bản đồ mờ đi trên màn hình người đó, ống kính luôn cách robot ít nhất 23 studs. Đã xem sáu chỗ quanh và trong nhà kho ở Studio Play.
+- Lỗi do chính phần này gây ra, bài cũ bắt được, đã sửa và giữ nguyên bài cũ: `rc_motion040` (thân máy giật 8,98 trên giới hạn 0,5; nay 0,14–0,32, trễ 150 ms là 0,96 trên giới hạn 1) và `rc_client040` (máy ảnh hơi nghiêng khi bật giảm chuyển động; nay thăng bằng tuyệt đối).
+- Otachi áp sát thì hình đứng lùi để hàm chạm giáp, không xuyên qua (`AnimMath.standOff`); khoảng cách ở máy chủ không đổi.
+- Vòng báo ở Hạ Long nâng lên trên đỉnh sóng (`WorldHaLong.luau`, tệp thuộc phạm vi Gemini, đã ghi trong bàn giao).
+- 17 phim trong `build/films060/`, quay ở Studio Play, đã mở xem từng phim. Phim 05 dùng kịch bản thử, không phải hai người thật.
+- FPS đo trong Studio, Cinema, một máy khách: khoang 60, Cảng Đêm 60, Hạ Long 60 và thấp nhất 57 khi ngã xuống biển.
+- Nhiệm vụ 01, 03, 07 chọn từ hangar không dùng F3 ra đúng Thượng Hải, Hạ Long, Hạ Long. Đấu lại từ bảng báo cáo chạy đúng.
+- Cảnh sửa đã xem trong Studio với cả bốn robot: tay mới bằng cẩu, lõi lò, tấm ngực, làm mát, thử máy.
+- `tools/build.py` thoát mã 0 trong bản sao đúng nội dung này.
+
+### P13 • Bàn giao
+- `reports/CLAUDE_MASTER060.md`, `CLAUDE_CINEMATIC060.md`, `CLAUDE_OCEAN060.md`, `CODEX_HANDOFF060.md`, `NEXT_SESSION060.md`.
+- Chưa làm hoặc chưa thử: Dual hai máy khách thật, `DualPilot` hai người, trận dài không lệnh QA, điện thoại, cảnh thả máy 12–15 giây, mẫu hư riêng theo từng mức.
+- Bước tiếp theo: `reports/NEXT_SESSION060.md` mục 1.
