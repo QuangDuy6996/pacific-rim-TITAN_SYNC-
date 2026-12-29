@@ -59,6 +59,27 @@ for round = 1, 30 do
 end
 check(shots > 3000, "pictures were taken")
 check(alive() == 0, `no part is left over: {alive()}`)
+
+-- the room in the head: one or two pilots, gone without a trace
+local Cockpit, most = W.load("CockpitSet"), 0
+for round = 1, 12 do
+    local two, less = round % 2 == 0, round % 3 == 0
+    local room = Cockpit.new(F(0, 420, 0), two, less)
+    most = math.max(most, alive())
+    check(#room.people == (if two then 2 else 1), "as many people as pilots")
+    for t = 0, Cockpit.long, 1 / 30 do
+        local p, l, fov = room:step(t)
+        check(p.X == p.X and l.Y == l.Y and (p - l).Magnitude > 1 and fov > 30 and fov < 70, "a picture inside")
+    end
+    for _, w in room.people do for _, b in w.bits do check(b.p.CFrame.Position.Y > 419 and b.p.CFrame.Position.Y < 429, "the pilot stands in the room") end end
+    room:Destroy()
+    check(alive() == 0, "the room is gone")
+end
+check(most < 420, `the room has {most} parts`)
+
+-- the server names the map the film shows; the client lays out the map of the mission: they have to agree
+local Config, Meta = W.load("Config"), W.load("WorldMeta")
+for mode = 1, 9 do check(Config.map[mode] == Meta.mapForMode(mode), `mission {mode} has one map`) end
 print(string.format("%d pictures, %d parts made, %d still in the world", shots, #W.parts, alive()))
 print(string.format("finale050: %d/%d", count - fails, count))
 if fails > 0 then error("finale050 failed") end

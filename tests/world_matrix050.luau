@@ -61,7 +61,7 @@ local env: any = {
     Random = { new = function() return { NextNumber = function(_, a, b) return (a + b) * 0.5 end, NextInteger = function(_, a, b) return math.floor((a + b) * 0.5) end } end },
     task = { spawn = function(f, ...) f(...) end },
 }
-for _, k in { "CFrame", "Vector3", "Vector2", "Color3", "Enum", "UDim", "UDim2", "ColorSequence", "NumberSequence", "NumberRange" } do
+for _, k in { "CFrame", "Vector3", "Vector2", "Color3", "Enum", "UDim", "UDim2", "ColorSequence", "NumberSequence", "NumberSequenceKeypoint", "ColorSequenceKeypoint", "NumberRange" } do
     env[k] = rb[k]
 end
 
