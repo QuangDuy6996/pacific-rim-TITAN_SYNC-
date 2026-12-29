@@ -56,3 +56,26 @@ Không tìm thấy số liệu công bố chi tiết tới mili giây cho võ s�
 ## 5. Bản quyền
 
 Không dùng hình, âm thanh, nhạc hay lời thoại của phim. Video chỉ để đo nhịp. Model robot lấy từ gói người dùng cung cấp, **quyền phát hành chưa xác minh**, chỉ dùng thử trên máy.
+
+## Bổ sung cho Alpha 0.5.0: năm nhóm video còn lại
+
+Đo trên khung hình thật bằng bảng ảnh có mốc giờ. Mỗi video được gọi bằng bốn số cuối. Tệp `…700317` trùng từng byte với `…5764`. Không lấy hình, nhạc hay tiếng của video làm tài nguyên game.
+
+| Video | Mốc | Điều thấy được | Đã đưa vào game |
+|---|---|---|---|
+| 1639 | 0–6,1 s | Nhìn từ trên xuống cáp và vai; robot treo trên biển | `DropAir`, `Deployment`: bốn trực thăng, cáp căng, móc ở vai |
+| 1639 | 6,6–12 s | Đứng lên từ nước, rồi đội hình | Đáp xuống, quỳ, đứng dậy; chưa có cảnh đội hình |
+| 2361 | 6,3–10,8 s | Lõi tối → đỏ mờ → cam → trắng ấm → xanh, 3 giây | `MechStartup` của Gipsy theo đúng thứ tự màu |
+| 2361 | 0–3,3 s | Đèn sàn ấm, đèn trần lạnh, thợ rất nhỏ | Ánh sáng `HangarSet`, thợ đúng tỉ lệ 1,8 m |
+| 2412 | 4,4–14 s | Đầu cúi rồi ngẩng, kính mắt sáng sau cùng | Mốc `visor` riêng với thân |
+| 2459 | 6,5–17,7 s | Tay máy, trực thăng, pít tông buồng máy | Tay máy nhà chứa, tiếng và khói thủy lực |
+| 5764 | 3,2–5,9 s | Kiếm nhiều đốt duỗi thẳng | `BladeDraw`: các đốt bung lần lượt |
+| 5764 | 22,4–31 s | Máy quay thấp, sương lạnh, đèn thành phố ấm | Góc máy cảnh kết `HeavyVictory`, `Defeat` |
+| 5709 | 2,6–22 s | Đạn plasma áp sát, khuỷu tay phun lửa | `PlasmaShot` tầm gần, `Rocket` |
+| 5814 | 3,6–18 s | Bóng robot ngược sáng, đèn ngực đỏ quay chậm | Quạt lõi quay, quầng sáng lên ngực |
+| 5814 | 28,8–48 s | Vật nhau trong nước: hai thân dính sát, bọt trắng che nửa hình | Có `Grab`, `BodySlam`, `Tackle`; chưa có cảnh ghì dưới nước riêng |
+| 5814 | 51,6–54 s | Robot bị ném qua cầu, xe trong tiền cảnh cho thấy cỡ | Xe và đèn đúng cỡ trong `CityKit` |
+| 5814 | 134–168 s | Bãi container, đèn natri cam đối đèn xanh | Bảng màu bến Thượng Hải |
+| 5814 | 177–202 s | Nạp plasma sát thân rồi bắn liên tiếp, máu xanh bắn theo hướng nòng | Chuỗi `PlasmaReady` → `PlasmaShot` |
+
+Độ dài cảnh trung vị: 1639 là 1,2 s, 2459 là 1,5 s, 2361 là 2,2 s. Cảnh trong game dài 2–4 s vì người chơi cần thời gian đọc hình.

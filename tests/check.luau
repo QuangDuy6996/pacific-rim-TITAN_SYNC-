@@ -27,37 +27,9 @@ local function signal()
     end
     return s
 end
-local registry = {}
-local function node(kind)
-    local x = {
-        ClassName = kind,
-        Activated = signal(),
-        InputBegan = signal(),
-        AbsoluteSize = rb.Vector2.new(1280, 720),
-    }
-    if kind == "Part" then
-        table.insert(registry, x)
-    end
-    function x:GetPropertyChangedSignal(name)
-        return signal()
-    end
-    function x:PivotTo(cf)
-        self.cf = cf
-    end
-    function x:Destroy()
-        self.dead = true
-    end
-    return x
-end
-local ws = { CurrentCamera = { CFrame = rb.CFrame.new() } }
-function ws:FindFirstChild(k)
-    return nil
-end
-function ws:BulkMoveTo(parts, frames)
-    for i, p in parts do
-        p.CFrame = frames[i]
-    end
-end
+-- Instances and the workspace are those of the other tests: parents, children and property types behave as in the engine.
+local stage = require("./rc_stage").new()
+local node, registry, ws = stage.node, stage.parts, stage.workspace
 local runner = { Heartbeat = signal() }
 function runner:BindToRenderStep(n, r, cb)
     self.render = cb
@@ -79,8 +51,15 @@ end
 local remote = { OnServerEvent = signal() }
 local frames = { OnClientEvent = signal() }
 local rep = { Command = remote, Frame = frames, Titan = shared.Titan }
+local book = setmetatable({}, { __index = function(_, k) return shared.Titan[k] end })
+function book:WaitForChild(k)
+    return shared.Titan[k]
+end
 function rep:WaitForChild(k)
-    return self
+    return if k == "Titan" then book else self
+end
+function rep:FindFirstChild()
+    return nil
 end
 local players = { PlayerAdded = signal(), PlayerRemoving = signal(), members = {} }
 function players:GetPlayers()
@@ -90,7 +69,7 @@ local uuid = 0
 local game = {
     Players = players,
     RunService = runner,
-    Lighting = {},
+    Lighting = node("Lighting"),
     ReplicatedStorage = rep,
     UserInputService = controller,
     GuiService = {},
@@ -112,7 +91,7 @@ local env = {
         new = function()
             return {
                 NextNumber = function(_, x, y)
-                    return (x + y) / 2
+                    return ((x or 0) + (y or 1)) / 2
                 end,
                 NextInteger = function(_, x, y)
                     return math.floor((x + y) / 2)
@@ -140,7 +119,11 @@ for _, k in
         "UDim2",
         "ColorSequence",
         "NumberSequence",
+        "NumberSequenceKeypoint",
+        "ColorSequenceKeypoint",
         "NumberRange",
+        "Rect",
+        "Font",
     }
 do
     env[k] = rb[k]
@@ -183,8 +166,8 @@ local function pilot(n)
         GetNetworkPing = function()
             return 0.05
         end,
-        WaitForChild = function()
-            return {}
+        WaitForChild = function(_, k)
+            return node(k)
         end,
     }
     table.insert(players.members, p)
@@ -240,8 +223,19 @@ local function snapshot(name)
     end
 end
 snapshot("lobby")
-press("Return")
-loop(100)
+-- There is no converted model in this place, so the client cannot show the film before the match: it has to say so by itself, soon.
+local function start(most)
+    press("Return")
+    for i = 1, most * 30 do
+        loop(1)
+        if a.data.s and a.data.s.status == "Play" then return i / 30 end
+    end
+    error("the match did not start")
+end
+local waited = start(9)
+assert(waited > 3, "the film was not offered at all")
+print(string.format("PASS a client without models leaves the film by itself, match after %.1f s", waited))
+loop(30)
 assert(a.data.seat == "Solo" and a.data.s.enemy.kind == 1)
 snapshot("duel")
 press("E")
@@ -317,8 +311,8 @@ assert(a.data.options and a.data.options.scale == 3 and a.data.options.binds[1] 
 assert(a.data.options.binds[2] == defaults[2] and a.data.role == 2 and a.data.transient)
 loop(150)
 assert(not a.data.options, "options should not be resent forever")
-press("Return")
-loop(60)
+start(9)
+loop(10)
 press("Q")
 loop(1)
 assert(a.data.s.mechs[1].guard == 0, "old key still bound")
