@@ -11247,14 +11247,16 @@ function E:title(w: { string }?)
     local function line(text: string, size: number, at: UDim2, color: Color3, right: boolean?)
         local l = Instance.new("TextLabel")
         l.BackgroundTransparency, l.Text, l.TextSize, l.TextColor3 = 1, text, size, color
-        l.Font = if size > 16 then Enum.Font.GothamBold else Enum.Font.Gotham
+        l.Font = if size > 13 then Enum.Font.GothamBold else Enum.Font.Gotham
         l.TextXAlignment = if right then Enum.TextXAlignment.Right else Enum.TextXAlignment.Left
         l.Position, l.Size, l.Parent = at, UDim2.new(0.6, 0, 0, size + 6), low
         return l
     end
     local en = self.ctx.lang ~= nil and self.ctx.lang() == "en"
-    line(if en then w[2] else w[1], 20, UDim2.new(0.03, 0, 0.12, 0), Color3.fromRGB(236, 240, 242))
-    line(if en then w[4] else w[3], 13, UDim2.new(0.03, 0, 0.56, 0), Color3.fromRGB(160, 170, 178))
+    local lens = workspace.CurrentCamera
+    local tall = (if lens then lens.ViewportSize.Y else 720) * 0.095 -- a phone's bar holds smaller words
+    line(if en then w[2] else w[1], math.min(20, math.floor(tall * 0.36)), UDim2.new(0.03, 0, 0.12, 0), Color3.fromRGB(236, 240, 242))
+    line(if en then w[4] else w[3], math.min(13, math.floor(tall * 0.27)), UDim2.new(0.03, 0, 0.56, 0), Color3.fromRGB(160, 170, 178))
     local b = Instance.new("TextButton")
     b.Name, b.Text, b.TextSize, b.Font, b.TextColor3 = "Pass", if en then "SKIP" else "BỎ QUA", 14, Enum.Font.GothamBold, Color3.fromRGB(210, 218, 222)
     b.BackgroundTransparency, b.AnchorPoint, b.Position, b.Size, b.Parent = 1, Vector2.new(1, 0.5), UDim2.fromScale(0.98, 0.5), UDim2.new(0, 120, 1, 0), low

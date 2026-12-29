@@ -14,4 +14,7 @@
 - Khung chat của Roblox ẩn trong lúc chiếu và trở lại sau đó.
 - CLI: `tests/finale050` chạy 30 vòng × 4 cảnh, không còn vật thể nào sót lại.
 
+- Thả trực thăng đã xem ở cả ba bản đồ; tái đấu có phim ngắn khoảng 8 giây.
+- Cảnh thắng giữ trọn robot trong khung, có kiểm thử cho ba cỡ máy.
+
 Chưa có: cảnh đội hình nhiều robot, cảnh vật nhau dưới nước, biến thể thả từ tàu biển và thang nâng.

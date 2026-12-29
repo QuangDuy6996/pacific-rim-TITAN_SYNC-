@@ -1,6 +1,6 @@
 # Hiệu năng (Alpha 0.5.0)
 
-Máy đo: i5-12450H, Intel UHD, RAM 16 GB. Roblox Studio Play, khung hình 1013×748, Gipsy LOD0 (67.960 tam giác). Đo bằng `RenderStepped`, 12 giây mỗi mục, không quay màn hình. ROBLOX PLAY, chưa phải Roblox Player và chưa đo điện thoại.
+Máy đo: i5-12450H, Intel UHD, RAM 16 GB. Roblox Studio Play, khung hình 1013×748, Gipsy LOD0 (67.960 tam giác). Đo bằng `RenderStepped`, 12 giây mỗi mục (phim 36 giây, lần đo Hạ Long thứ hai khoảng 7 giây), không quay màn hình. Nhà chứa đo ở hai thời điểm liền nhau trong một lần chạy. ROBLOX PLAY, chưa phải Roblox Player và chưa đo điện thoại.
 
 | Cảnh | Mức | FPS trung bình | p95 | p99 | Khung tệ nhất | Bộ nhớ |
 |---|---|---|---|---|---|---|
@@ -25,4 +25,4 @@ Bộ nhớ là của cả tiến trình Studio, gồm Studio, máy chủ và cli
 
 ## Giới hạn lưới tự dựng
 
-`EditableMesh` tại client chỉ có khoảng bảy lưới chưa cố định kích thước lúc bắt đầu. Số đo: robot 62 nghìn đỉnh dùng khoảng ba phần, 10 MB ảnh khoảng một phần. Vì vậy máy của người chơi dùng LOD0, quái và máy đồng đội dùng LOD2. Leatherback cạnh Gipsy luôn xuống LOD2 (8.998 tam giác). Nguồn: [hạn mức](https://devforum.roblox.com/t/how-much-editablemesh-you-can-create/3982856), [bộ nhớ](https://devforum.roblox.com/t/editable-mesh-memory-budget-reached/3469104), [tài liệu](https://create.roblox.com/docs/en-us/reference/engine/classes/EditableMesh.md). Giới hạn này biến mất khi model được tải lên thành MeshPart, việc đó cần bạn cho phép.
+`EditableMesh` tại client chỉ có khoảng bảy lưới chưa cố định kích thước lúc bắt đầu. Vì vậy máy của người chơi dùng LOD0, quái và máy đồng đội dùng LOD2. Leatherback cạnh Gipsy và cạnh Striker xuống LOD2 (8.998 tam giác), cạnh Atlas thì giữ được LOD1 (25.997). Nguồn: [hạn mức](https://devforum.roblox.com/t/how-much-editablemesh-you-can-create/3982856), [bộ nhớ](https://devforum.roblox.com/t/editable-mesh-memory-budget-reached/3469104), [tài liệu](https://create.roblox.com/docs/en-us/reference/engine/classes/EditableMesh.md). Giới hạn này biến mất khi model được tải lên thành MeshPart, việc đó cần bạn cho phép.

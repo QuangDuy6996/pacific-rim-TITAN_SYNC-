@@ -216,3 +216,10 @@ QA d153531 + Claude 123aa00. Sửa hướng vung tay và chân LOD, build PASS, 
    - `lune run tests/world_matrix050`: **PASS** (`1908 PASS / 252 FILTERED / 0 FAIL`).
 5. **Phần còn dở & bước tiếp theo:** Chờ Codex mở `build/QA_Shanghai_LivingDestruction.rbxlx` trong Roblox Studio thật để đo FPS / FrameTime / MicroProfiler trên Intel UHD (`Lite`/`Balanced`/`Cinema`), chụp ảnh Play Mode live đối chiếu với `Shanghai_Living_RobloxFallback.png`, phê duyệt upload 9 gói `.glb` + 27 PBR `SurfaceAppearance` lên Roblox Asset Manager, và nối thật sự kiện `WorldDestructionSystem` với `Battle.luau` / `Rig.luau` theo `reports/WORLD_MECH_CONTRACT050.md`. Xem đủ 5 báo cáo tại `reports/WORLD050_{PROGRESS,DESTRUCTION,PERFORMANCE,VISUAL_REVIEW,CODEX_HANDOFF}.md`.
 6. **Bàn giao toàn diện cho Claude:** Đã hoàn tất hồ sơ độc lập tại `reports/GEMINI_TO_CLAUDE_HANDOFF.md` (liệt kê đầy đủ đường dẫn tuyệt đối, 17 `.blend`, 115 PBR, toàn bộ `.glb`/`.fbx`, 20 commit, 201 file untracked, bảng test CLI vs Pending Studio, 8 hạn chế còn mở và hướng dẫn rebuild từ đầu). Đóng băng chỉnh sửa phía Gemini trên `TITAN_WORLD050` (`feature/world050`) để tránh xung đột với Claude.
+
+## Alpha 0.5.0 • tích hợp Claude + Gemini (`qa/claude-integration050`)
+- **Đã xong:** vòng chơi Solo chạy trọn trong Roblox Studio Play, từ sảnh tới sửa chữa và trận kế tiếp. Chi tiết: `reports/MASTER_PROGRESS050.md`, `reports/MASTER_CHECKLIST050.md`.
+- **Mô phỏng:** `tools/build.py` đạt toàn bộ, thoát mã 0. Bộ 30 lượt tái đấu (`perf_stress30`) đã vào bản dựng.
+- **Studio:** `reports/STUDIO_QA050.md`, số đo ở `reports/PERFORMANCE050.md`.
+- **Còn dở:** hai client thật, điện thoại, âm thanh chưa nghe đánh giá, Hạ Long chưa giữ 60 FPS.
+- **Bước tiếp theo:** `reports/NEXT_SESSION050.md`.
