@@ -50,7 +50,7 @@ open("Players", "Players", '<bool name="CharacterAutoLoads">false</bool>');
 close();
 open("ReplicatedStorage", "ReplicatedStorage");
 open("Folder", "MechLab");
-for (const m of ["HeavyLocomotion", "CreatureLocomotion", "KaijuMoves", "MechMaintenance", "Deployment", "MechStyles", "MechMoves", "MechBody", "MechFx"]) module_(m);
+for (const m of ["HeavyLocomotion", "CreatureLocomotion", "KaijuMoves", "MechMaintenance", "Deployment", "MechStyles", "MechMoves", "MechBody", "MechFx", "MechWeapons", "MechImpact", "MechReact", "MechDamage"]) module_(m);
 open("Folder", "Data");
 let bytes = 0;
 for (const m of models) {

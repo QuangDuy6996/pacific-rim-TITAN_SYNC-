@@ -21,7 +21,8 @@ local function biped(changes: any): any
         lean = 0.1, give = 1, lunge = 0.2,
         hang = { 0.02, 0.07, 0, 0.2, 0.3 }, -- shoulder forward, out, twist, elbow, fingers
         guardPose = { 0.92, -0.05, -0.5, 1.95 },
-        follow = { Chest = "Torso", Plate = "Shoulder", Cannon = "Torso", Barrel = "Torso", PanelA = "Forearm", PanelB = "Forearm", PanelC = "Forearm" },
+        follow = { Chest = "Torso", Plate = "Shoulder", Cannon = "Torso", Barrel = "Torso", PanelA = "Forearm", PanelB = "Forearm", PanelC = "Forearm", Caster = "Forearm", EngineA = "Forearm", EngineB = "Forearm", Rack = "Torso",
+            Palm1 = "Hand", Palm2 = "Hand", Palm3 = "Hand", Palm4 = "Hand", Palm5 = "Hand", Palm6 = "Hand", Palm7 = "Hand", Palm8 = "Hand" },
         fixed = { ChestArmor = "Torso", ChestCollar = "Torso", ChestBack = "Torso" },
         pistons = { { "PistonA", "Torso", "PistonB", "Chest" }, { "PistonC", "Torso", "PistonD", "Chest" } },
     }

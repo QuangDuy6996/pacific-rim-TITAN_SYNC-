@@ -29,6 +29,7 @@ from mech_defs050 import MECHS  # noqa: E402
 SET = MECHS[NAME]
 SOFT = SET.get("soft", False)
 APART = ("Sword", "Blade")
+SIDED = ("Thrust", "Tube", "Plasma")
 TABLE = SET["bones"]
 
 bpy.context.preferences.filepaths.save_version = 0
@@ -122,6 +123,13 @@ def shells(bm):
     return out
 
 
+if "kit" in SET:
+    import mech_parts050
+    kit = getattr(mech_parts050, SET["kit"])(dg)
+    SET["objects"].update(kit)
+    SET["raw"] = SET["raw"] | set(kit)
+    bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get()
 joints = {}
 index_of = lambda j: joints.setdefault(j, len(joints))
 for o in sorted(scene.objects, key=lambda o: o.name):
@@ -133,6 +141,10 @@ for o in sorted(scene.objects, key=lambda o: o.name):
     bm = bmesh.new()
     if raw:
         bm.from_mesh(o.data)
+        if o.name in SET.get("solid", ()):  # the shape in which the author closed the blade's pieces up
+            bm.verts.ensure_lookup_table()
+            for v, d in zip(bm.verts, o.data.shape_keys.key_blocks[1].data):
+                v.co = d.co
     else:
         e = o.evaluated_get(dg)
         m = e.to_mesh()
@@ -410,11 +422,14 @@ for name, (color, power) in SET["glow"].items():
     n.inputs["Base Color"].default_value = n.inputs["Emission Color"].default_value = (*color, 1)
     n.inputs["Emission Strength"].default_value = 3 * power
     looks[name] = m
+    for tag in ("_L", "_R") if name in SIDED else ():
+        looks[name + tag] = m.copy()
+        looks[name + tag].name = f"{NAME}_{name}{tag}"
 
 # ---- one mesh per look, at most 20,000 triangles, and what the game reads ---------------------------------------------------
 bpy.data.objects.remove(flat)
 place = {n: (str(s[0]), s[1], s[2], s[3]) for n, s in SET["sheets"].items()}
-report, bones = {"name": NAME, "side": SIDE, "sheets": sorted(sheets), "shine": sorted(shine), "glow": {n: list(c) for n, (c, _) in SET["glow"].items()}, "lods": []}, None
+report, bones = {"name": NAME, "side": SIDE, "sheets": sorted(sheets), "shine": sorted(shine), "glow": {n + t: list(c) for n, (c, _) in SET["glow"].items() for t in (("_L", "_R") if n in SIDED else ("",))}, "lods": []}, None
 arm = bpy.data.objects.new(f"{NAME}_Joints", bpy.data.armatures.new(f"{NAME}_Joints"))
 scene.collection.objects.link(arm)
 bpy.context.view_layer.objects.active = arm
@@ -466,8 +481,15 @@ for level, meshes in enumerate(lods):
             if mat in SET.get("lit", ()):  # a mesh of its own, so the game can switch it on
                 look_ += "~" + mat
             held = wi[lv[pick.ravel()]].reshape(-1, 3, 4)[:, 0, 0]
+            if mat in SIDED:  # the lamps of one arm only
+                for tag in ("_L", "_R"):
+                    own = np.isin(held, [i for j, i in joints.items() if j.endswith(tag)])
+                    if own.any():
+                        c = np.repeat(own, 3)
+                        bins.setdefault(mat + tag, []).append((co[lv[pick.ravel()]][c], nor[pick.ravel()][c], u.reshape(-1, 2)[c], w[lv[pick.ravel()]][c], wi[lv[pick.ravel()]][c]))
+                continue
             for tag in ("",) + APART:  # a weapon is a mesh of its own, so the game can hide it
-                own = np.isin(held, [i for j, i in joints.items() if j[:-2] == tag]) if tag else ~np.isin(held, [i for j, i in joints.items() if j[:-2] in APART])
+                own = np.isin(held, [i for j, i in joints.items() if j[:-2].rstrip("0123456789") == tag]) if tag else ~np.isin(held, [i for j, i in joints.items() if j[:-2].rstrip("0123456789") in APART])
                 if own.any():
                     c = np.repeat(own, 3)
                     bins.setdefault(look_ + (f"@{tag}" if tag else ""), []).append((co[lv[pick.ravel()]][c], nor[pick.ravel()][c], u.reshape(-1, 2)[c], w[lv[pick.ravel()]][c], wi[lv[pick.ravel()]][c]))
@@ -528,6 +550,11 @@ report["joints"] = {j: turn(rest[j]) for j in sorted(rest)}
 report["order"] = order
 report["low"], report["high"] = [round(float(-high[0]), 3), round(float(low[2]), 3), round(float(low[1]), 3)], [round(float(-low[0]), 3), round(float(high[2]), 3), round(float(high[1]), 3)]
 report["soles"] = {s: {"out": [round(float(a[0]), 2), round(float(b[0]), 2)], "toe": round(float(a[1]), 3), "heel": round(float(b[1]), 3), "low": round(float(a[2]), 3)} for s, (a, b) in soles.items()}
+if (OUT / "arm.json").exists():  # tools/mech_caster050.py
+    arm_ = json.loads((OUT / "arm.json").read_text())
+    report["clips"] = {k: {look(n): [[round(v, 3) for v in row] for row in rows] for n, rows in arm_[k].items()} for k in ("caster", "sword")}
+if "kit" in SET:
+    report["sockets"] = mech_parts050.SOCKETS
 (OUT / "mech.json").write_text(json.dumps(report), encoding="utf-8")
 for m in [m for m in bpy.data.materials if m not in looks.values()]:
     bpy.data.materials.remove(m)

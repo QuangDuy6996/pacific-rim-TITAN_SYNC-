@@ -35,6 +35,16 @@ Lib.scripts = {
     fly = { long = 12, { 1, function(p) p.fly = true p.high = 16 end }, { 3, function(p) p.want = 16 end }, { 6.5, function(p) p.want = 5 end }, { 7, function(p) p.fly = false end }, { 9, function(p) p.want = 0 end } },
     walk = { long = 9, { 0.6, function(p) p.want = 7.4 end }, { 7.6, function(p) p.want = 0 end } },
     fast = { long = 9, { 0.6, function(p) p.want = 14 end }, { 6.6, function(p) p.want = 0 end } },
+    combo = { long = 6.4, { 0.4, function(_, L, M) L:play(M.Jab) end }, { 1.0, function(_, L, M) L:play(M.Straight) end }, { 1.85, function(_, L, M) L:play(M.Hook, nil, "L") end }, { 2.95, function(_, L, M) L:play(M.Uppercut) end }, { 4.3, function(_, L, M) L:play(M.Overhand) end } },
+    heavy = { long = 3, { 0.4, function(_, L, M) L:play(M.Heavy) end } },
+    rocket = { long = 3.6, { 0.4, function(_, L, M) L:play(M.Rocket) end } },
+    plasma = { long = 7.2, { 0.4, function(_, L, M) L:play(M.PlasmaReady) end }, { 2.75, function(_, L, M) L:play(M.PlasmaShot) end }, { 4.7, function(_, L, M) L:play(M.PlasmaStow) end } },
+    blade = { long = 8.6, { 0.4, function(_, L, M) L.keep.R.blade = true L:play(M.BladeDraw) end }, { 1.8, function(_, L, M) L:play(M.Slash) end }, { 2.95, function(_, L, M) L:play(M.SlashReverse) end }, { 4.3, function(_, L, M) L:play(M.SlashHeavy) end }, { 6.5, function(_, L, M) L:play(M.Thrust) end }, { 7.9, function(_, L) L.keep.R.blade = nil end } },
+    chest = { long = 4.9, { 0.4, function(_, L, M) L:play(M.ChestBarrage) end } },
+    legs = { long = 6.6, { 0.4, function(_, L, M) L:play(M.Knee) end }, { 2.2, function(_, L, M) L:play(M.FrontKick) end }, { 4.3, function(_, L, M) L:play(M.Stomp) end } },
+    hold = { long = 5.4, { 0.4, function(_, L, M) L:play(M.Grab) end }, { 1.8, function(_, L, M) L:play(M.Slam) end } },
+    fists = { long = 2, { 0, function(_, L) L:play({ name = "Fists", long = 2.4, near = { { 0, 1.3, 0, 0, 0.6, 0 }, { 0.3, 1.3, 0, 0, 0.6, 0 }, { 1.8, 1.3, 0, 0, 0.6, 2 }, { 2.4, 1.3, 0, 0, 0.6, 2 } }, far = { { 0, 1.3, 0, 0, 0.6, 0 } } }) end } },
+    down = { long = 6.4, { 0.4, function(_, L, M) L:play(M.Knockdown) end }, { 2.6, function(_, L, M) L:play(M.GetUp) end } },
     turns = { long = 12, { 0.5, function(p) p.turn = 1.1 end }, { 1.95, function(p) p.turn = 0 end }, { 3.2, function(p) p.turn = -1.1 end }, { 6.1, function(p) p.turn = 0 end }, { 7.2, function(p) p.want = 7 p.turn = 0.5 end }, { 10, function(p) p.want = 0 p.turn = 0 end } },
 }
 function Lib.run(name, script, rate, each, style)
@@ -164,7 +174,7 @@ elseif process.args[3] then
             Lib.odd = not Lib.odd
             for _, e in L.events do
                 Lib.note = Lib.note or {}
-                table.insert(Lib.note, { e.kind, e.at and { e.at.X, e.at.Y, e.at.Z } or {}, e.force or 0, e.side })
+                table.insert(Lib.note, { e.kind, e.at and { e.at.X, e.at.Y, e.at.Z } or {}, e.force or 0, e.side, e.name or "", e.move or "" })
             end
             if Lib.odd then return end
             if not order then
@@ -182,7 +192,8 @@ elseif process.args[3] then
             for i, q in L.limbs do
                 feet[i] = { q.pos.X, q.pos.Y, q.pos.Z, if q.swing then 1 else 0, math.round(q.load * 100) / 100 }
             end
-            table.insert(frames, { j = row, feet = feet, at = { p.x, p.z, p.yaw }, events = Lib.note })
+            local gear = { L = table.clone(L.gear.L), R = table.clone(L.gear.R), chest = L.gear.chest, rack = L.gear.rack, tube = L.gear.tube, blade = { L.deploy.L, L.deploy.R } }
+            table.insert(frames, { j = row, feet = feet, at = { p.x, p.z, p.yaw }, events = Lib.note, gear = gear })
             Lib.note = nil
         end)
         fs.writeFile(out, serde.encode("json", { model = name, script = script, scale = Lib.scale, rate = rate, joints = order, frames = frames }))

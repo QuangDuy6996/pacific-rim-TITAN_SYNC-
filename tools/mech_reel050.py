@@ -195,6 +195,11 @@ def film(path, folder, shot, step, first, last, height):
         scene.collection.objects.link(fan)
         dials, heat = lit_parts(run["model"])
 
+    gear = None
+    if "gear" in frames[0]:
+        sys.path.insert(0, str(ROOT / "tools"))
+        from mech_gear050 import Gear
+        gear = Gear(scene, ROOT, run["model"], frames, run["rate"], lambda f: {name: Matrix.Translation(to @ Vector(c[:3]) / K) @ (AX.inverted() @ Matrix((c[3:6], c[6:9], c[9:12])) @ AX).to_4x4() @ Matrix.Translation(-rest[name]) for name, c in zip(order, f["j"])}, to, K)
     long = max(max(zs) - min(zs), max(xs) - min(xs))
     tall = run.get("tall", 27)
     if shot == "side":
@@ -207,19 +212,23 @@ def film(path, folder, shot, step, first, last, height):
         look(end + Vector((-30, -46, 7)), end + Vector((0, 4, 13)), 34)
     out = Path(folder)
     out.mkdir(parents=True, exist_ok=True)
-    began, made = time.time(), 0
+    began, made, near_ = time.time(), 0, None
     for n in range(max(1, first), min(last, len(frames)) + 1, step):
         file = out / f"{n:04d}.png"
         if file.exists():
             continue
         file.touch()
         f = frames[n - 1]
+        moved = {}
         for name, c in zip(order, f["j"]):
             R = AX.inverted() @ Matrix((c[3:6], c[6:9], c[9:12])) @ AX
             p = to @ Vector(c[:3]) / K
             deform = Matrix.Translation(p) @ R.to_4x4() @ Matrix.Translation(-rest[name])
+            moved[name] = deform
             pb = arm.pose.bones[name]
             pb.matrix_basis = back[name] @ deform @ basis[name]
+        if gear:
+            gear.update((n - 1) / run["rate"], f, moved)
         if shot == "sea":
             t = f["t"]
             r2 = np.hypot(wave[:, 0], wave[:, 1])
@@ -271,13 +280,26 @@ def film(path, folder, shot, step, first, last, height):
             for s in heat:
                 s.default_value = (*(c ** 1.6 for c in tint), 1)
             fan.data.color, fan.data.energy = tint, 2600 * f["light"][0] ** 1.5
-        if shot in ("play", "three", "hit", "far"):
+        if shot in ("play", "three", "hit", "far", "arm", "chest", "low", "hand"):
             x, z, yaw = f["at"]
             view = lambda v: to @ Vector((x + v[0] * math.cos(yaw) + v[2] * math.sin(yaw), v[1], z - v[0] * math.sin(yaw) + v[2] * math.cos(yaw)))
             if shot == "play":
                 look(view((8, 24, 34)), view((1.5, 13.5, -12)), 50)
             elif shot == "far":
                 look(view((62, 26, -52)), view((0, 9, 0)), 38)
+            elif shot == "low":  # near the ground before the lead foot: planted feet, weight and the whole blow
+                look(view((23, 3.2, -27)), view((-1, 12.6, -4)), 52)
+            elif shot == "arm":  # stays with the right forearm, from outside and a little behind
+                q = to @ Vector(f["j"][order.index("Forearm_R")][:3])
+                near_ = q if near_ is None else near_.lerp(q, 0.16)
+                look(near_ + view((16, 3.5, -7)) - view((0, 0, 0)), near_ + view((-1, 0, -2.5)) - view((0, 0, 0)), 44)
+            elif shot == "hand":
+                q = to @ Vector(f["j"][order.index("Hand_R")][:3])
+                look(q + view((6, 2, -4)) - view((0, 0, 0)), q + view((0, 0, -1.6)) - view((0, 0, 0)), 40)
+            elif shot == "chest":
+                q = to @ Vector(f["j"][order.index("Torso")][:3])
+                near_ = q if near_ is None else near_.lerp(q, 0.12)
+                look(near_ + view((8, 3.5, -17)) - view((0, 0, 0)), near_ + view((0.4, 1.2, 0)) - view((0, 0, 0)), 36)
             elif shot == "hit":
                 look(view((44, 11, -14)), view((0, 13, -5)), 36)
             else:

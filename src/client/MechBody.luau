@@ -110,7 +110,7 @@ function Body.build(data: Instance, scale: number, level: number, stop: () -> bo
         local glow = spec.glow[look]
         if glow then
             part.Material, part.Color = Enum.Material.Neon, Color3.new(glow[1], glow[2], glow[3])
-            table.insert(self.lamps, { part = part, color = part.Color })
+            table.insert(self.lamps, { part = part, color = part.Color, look = look })
         end
         local bones = {}
         for _, name in names do
@@ -207,8 +207,22 @@ function Body:light(reactor: number, visor: number, lamps: number)
         s.EmissiveStrength = 0.03 + visor * 4
     end
     for _, l in self.lamps do
+        if string.sub(l.look, -2, -2) == "_" then
+            continue -- a lamp of one arm: see glow
+        end
         l.part.Material = if lamps > 0.05 then Enum.Material.Neon else Enum.Material.Glass
         l.part.Color = l.color:Lerp(Color3.new(0.05, 0.05, 0.06), 1 - math.clamp(lamps, 0, 1))
+    end
+end
+-- Lamps that belong to one weapon: look is Thrust_L, Tube_R and so on. hot: 0..1 from its own colour towards white.
+function Body:glow(look: string, level: number, hot: number)
+    for _, l in self.lamps do
+        if l.look == look then
+            local on = level > 0.03
+            local color = l.color:Lerp(Color3.new(1, 1, 1), math.clamp(hot, 0, 1) * 0.85):Lerp(Color3.new(0.05, 0.05, 0.06), 1 - math.clamp(level, 0, 1))
+            l.part.Material = if on then Enum.Material.Neon else Enum.Material.Metal
+            l.part.Color = color
+        end
     end
 end
 function Body:Destroy()

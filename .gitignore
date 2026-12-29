@@ -18,3 +18,8 @@ __pycache__/
 assets_local/
 build/TitanSync_MechLab050.rbxlx
 build/films050/
+
+# Frames of films the user gave as reference: other people's pictures, for looking at here only.
+references/combat050/keyframes/
+references/combat050/contact_sheets/
+references/combat050/weapon_mechanisms/

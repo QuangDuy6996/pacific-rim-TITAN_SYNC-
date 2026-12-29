@@ -133,14 +133,14 @@ function C.solve(self: any): any
     end
 
     -- the head stays with the prey while the shoulders roll
-    local headTurn = A(0, self.yaw + self.headYaw.x + ch.head[1] * side, 0) * A(self.headPitch.x * 0.6 + rise * 0.35 + ch.head[2], 0, self.hitR.x * 0.4)
+    local headTurn = A(0, self.yaw + self.headYaw.x + ch.head[1] * side + self.snapY.x, 0) * A(self.headPitch.x * 0.6 + rise * 0.35 + ch.head[2] + self.snapP.x, 0, self.hitR.x * 0.4 + self.snapR.x)
     if rest.Neck then
         chain("Torso", "Neck", torsoTurn:Lerp(headTurn, 0.35))
         if rest.Neck2 then chain("Neck", "Neck2", torsoTurn:Lerp(headTurn, 0.7)) end
         chain(if rest.Neck2 then "Neck2" else "Neck", "Head", headTurn)
     end
     if rest.Jaw then
-        chain("Head", "Jaw", headTurn * A(-(0.05 + 0.03 * breath + ch.jaw[1]), 0, 0))
+        chain("Head", "Jaw", headTurn * A(-(0.05 + 0.03 * breath + clamp(ch.jaw[1] + math.max(0, self.slack.x), 0, 1)), 0, 0))
     end
 
     for i, q in ipairs(limbs) do
