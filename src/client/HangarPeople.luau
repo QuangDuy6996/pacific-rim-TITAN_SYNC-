@@ -111,6 +111,9 @@ function P.new(crew: any, gantry: any, Crew: any): any
     post(25, "Loader", { { V(-49, 0, -24), PI / 2, "Lift", 9 }, { V(-48.6, 0, 6), PI / 2, "Tablet", 6 } }, 0.8, { carry = "Carry" })
     post(28, "Reactor", { { V(-5, 23.1, 53.2), 0, "Type", 40 } }, 1)
     post(20, "Lead", { { V(3, 23.1, 53.2), 0, "Look", 14 }, { V(9, 23.1, 53.2), 0, "Tablet", 14 } }, 0.8)
+    -- the bay next door (HangarNext): one on the middle deck, one on the floor between the trestles
+    post(29, "Welder", { { V(31.4, 19.65, 80.5), -PI / 2, "Weld", 16 }, { V(29.2, 19.65, 84), -PI / 2, "Tablet", 6 } }, 0.7)
+    post(30, "Hydraulic", { { V(36, 0, 71), 0, "Wrench", 12 }, { V(46.5, 0, 70), PI * 0.8, "Tablet", 9 } }, 0.8)
     local by = G.bridge
     post(3, "Lead", { { V(0.55, by, 6.4), 0, "Look", 12 }, { V(0.5, by, 15), 0, "Tablet", 9 } }, 0.8, { bridge = true })
     post(19, "Safety", { { V(-0.6, by, 8.6), 0, "Radio", 10 }, { V(-0.55, by, 18), PI, "Look", 7 } }, 0.8, { bridge = true })

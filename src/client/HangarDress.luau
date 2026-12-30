@@ -97,6 +97,16 @@ function D.build(set: any)
         box(x + 0.6 - k * 0.04, 3.5, at, 0.12, 2.1, 0.1, C3(220, 226, 230))
         bar(V(x, 4.8, at), V(x, 4.5, at), 0.12, BLACK)
     end
+    for _, s in { -1, 1 } do -- the power units shake: each hangs in a frame on springs, so that the floor and the machine do not
+        for _, e in { -1, 1 } do
+            box(s * 21 + e * 2.9, 1.5, 15, 0.4, 0.5, 8, YELLOW:Lerp(BLACK, 0.15))
+            for k = -1, 1, 2 do
+                cyl(s * 21 + e * 2.9, 0.75, 15 + k * 3.4, 1.0, 0.6, PALE, UP)
+                cyl(s * 21 + e * 2.9, 0.75, 15 + k * 3.4, 0.24, 0.8, DARK, UP)
+                cyl(s * 21 + e * 2.9, 0.15, 15 + k * 3.4, 0.3, 1.2, BLACK, UP, M.Rubber)
+            end
+        end
+    end
     -- ---- desks before the machine, screens against the glare, boards of tools, lines on the floor
     for _, s in { -1, 1 } do
         box(s * 21, 0.32, -21, 2.2, 0.64, 0.8, C3(48, 54, 60), M.Metal, A(0, s * -0.75, 0))

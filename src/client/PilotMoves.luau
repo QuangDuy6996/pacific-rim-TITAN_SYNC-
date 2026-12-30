@@ -137,6 +137,36 @@ P.moves = {
         near = { { 0, 0.26, -0.05, 0.36, 0.9, 0.2 }, { 0.4, 0.21, 0.36, 0.16, 0.2, 0 }, { 1.1, 0.21, 0.35, 0.17, 0.3, 0 }, { 1.9, 0.26, -0.05, 0.36, 0.9, 0.2 } },
         far = { { 0, 0.26, -0.05, 0.36, 0.9, 0.2 }, { 0.4, 0.3, -0.2, 0.26, 0.4, 0.2 }, { 1.2, 0.3, -0.18, 0.28, 0.6, 0.2 }, { 1.9, 0.26, -0.05, 0.36, 0.9, 0.2 } },
     },
+    Look = { -- nothing happens for once: a look down at the board, up at the window, back to the foe
+        contact = 0.5, long = 1.9,
+        hip = { { 0, 0, 0, 0, 0 }, { 0.4, 0.015, 0.01, 0, 0.04 }, { 1.9, 0, 0, 0, 0 } },
+        chest = { { 0, 0, 0, 0 }, { 0.4, 0.06, -0.05, 0.02 }, { 1.0, 0.05, -0.05, 0.02 }, { 1.4, -0.05, 0.03, 0 }, { 1.9, 0, 0, 0 } },
+        head = { { 0, 0, 0 }, { 0.3, 0.16, -0.26 }, { 0.55, 0.05, -0.29 }, { 0.95, 0.14, -0.27 }, { 1.3, -0.22, 0.13 }, { 1.55, -0.16, 0.1 }, { 1.9, 0, 0 } },
+        near = { { 0, 0.26, -0.05, 0.36, 0.9, 0.2 }, { 0.5, 0.27, -0.09, 0.34, 0.45, 0.3 }, { 1.2, 0.27, -0.09, 0.34, 0.45, 0.3 }, { 1.5, 0.26, -0.05, 0.36, 1, 0.2 }, { 1.9, 0.26, -0.05, 0.36, 0.9, 0.2 } },
+    },
+    Check = { -- the small console on the other forearm: two taps, a nod
+        contact = 0.55, long = 2.0,
+        chest = { { 0, 0, 0, 0 }, { 0.4, 0.08, -0.07, 0 }, { 1.2, 0.08, -0.07, 0 }, { 2.0, 0, 0, 0 } },
+        head = { { 0, 0, 0 }, { 0.35, 0.1, -0.34 }, { 1.1, 0.1, -0.34 }, { 1.35, 0, 0.08 }, { 1.5, 0, -0.1 }, { 1.65, 0, 0.04 }, { 2.0, 0, 0 } },
+        near = { { 0, 0.26, -0.05, 0.36, 0.9, 0.2 }, { 0.42, 0.01, 0.10, 0.38, 0.35, 0.9 }, { 0.55, -0.01, 0.055, 0.385, 0.35, 0.9 }, { 0.68, 0.01, 0.10, 0.38, 0.35, 0.9 }, { 0.85, -0.01, 0.055, 0.385, 0.35, 0.9 }, { 1.05, 0.02, 0.10, 0.38, 0.4, 0.8 }, { 1.7, 0.26, -0.05, 0.36, 0.9, 0.2 } },
+        far = { { 0, 0.26, -0.05, 0.36, 0.9, 0.2 }, { 0.42, 0.17, -0.07, 0.35, 0.6, 0.9 }, { 1.1, 0.17, -0.07, 0.35, 0.6, 0.9 }, { 1.7, 0.26, -0.05, 0.36, 0.9, 0.2 } },
+    },
+    Brace = { -- the machine loses its feet: down into the knees, both hands hold on to the cuffs, the head goes in
+        contact = 0.3, long = 2.2,
+        hip = { { 0, 0, 0, 0, 0 }, { 0.3, 0.03, 0.17, -0.05, 0.06, snap = 1.4 }, { 1.2, 0.02, 0.2, -0.04, 0.04 }, { 2.2, 0, 0, 0, 0 } },
+        chest = { { 0, 0, 0, 0 }, { 0.3, 0.1, -0.2, 0.08, snap = 1.4 }, { 1.2, 0.05, -0.26, 0.05 }, { 2.2, 0, 0, 0 } },
+        head = { { 0, 0, 0 }, { 0.3, 0, -0.2 }, { 1.2, 0, -0.26 }, { 1.7, 0.1, 0.1 }, { 2.2, 0, 0 } },
+        near = { { 0, 0.26, -0.05, 0.36, 0.9, 0.2 }, { 0.3, 0.36, 0.1, 0.28, 1, 0.6, snap = 1.4 }, { 1.2, 0.35, 0.05, 0.3, 1, 0.6 }, { 2.2, 0.26, -0.05, 0.36, 0.9, 0.2 } },
+        far = { { 0, 0.26, -0.05, 0.36, 0.9, 0.2 }, { 0.36, 0.37, -0.02, 0.27, 1, 0.6, snap = 1.4 }, { 1.2, 0.35, -0.06, 0.3, 1, 0.6 }, { 2.2, 0.26, -0.05, 0.36, 0.9, 0.2 } },
+    },
+    Rise = { -- and gets up again: they push it off the ground with their own backs
+        contact = 1.0, long = 2.1,
+        hip = { { 0, 0, 0.12, 0, 0 }, { 0.45, 0.03, 0.22, 0.04, 0.12 }, { 1.0, 0, 0.06, 0.03, 0 }, { 1.4, 0, -0.015, 0, 0 }, { 2.1, 0, 0, 0, 0 } },
+        chest = { { 0, 0, -0.2, 0 }, { 0.45, -0.12, -0.34, 0.05 }, { 1.0, 0, -0.02, 0 }, { 1.4, 0, 0.1, 0 }, { 2.1, 0, 0, 0 } },
+        head = { { 0, 0, -0.1 }, { 0.45, 0, 0.2 }, { 1.4, 0, 0.05 }, { 2.1, 0, 0 } },
+        near = { { 0, 0.3, 0, 0.3, 1, 0.5 }, { 0.45, 0.3, -0.12, 0.36, 1, 0.9 }, { 1.0, 0.31, -0.3, 0.28, 1, 0.9 }, { 1.5, 0.29, -0.2, 0.3, 1, 0.5 }, { 2.1, 0.26, -0.05, 0.36, 0.9, 0.2 } },
+        far = { { 0, 0.3, 0, 0.3, 1, 0.5 }, { 0.55, 0.3, -0.1, 0.36, 1, 0.9 }, { 1.1, 0.31, -0.3, 0.28, 1, 0.9 }, { 1.6, 0.29, -0.2, 0.3, 1, 0.5 }, { 2.1, 0.26, -0.05, 0.36, 0.9, 0.2 } },
+    },
     Enter = { -- one step back onto the plate, the feet lock, the back is taken, the arms go into the cuffs, the helmet closes, fists
         contact = 2.2, long = 3.4, stay = true,
         hip = { { 0, 0, -0.03, 0.2, 0 }, { 0.42, 0, -0.03, 0.02, 0 }, { 0.62, 0, -0.045, 0, 0 }, { 0.7, 0, 0.0, 0.03, 0, snap = 2 }, { 0.95, 0, -0.03, 0, 0 }, { 1.7, 0, 0, 0, 0 }, { 2.15, 0, 0.05, 0.02, 0 }, { 3.4, 0, 0, 0, 0 } },
@@ -156,11 +186,37 @@ local function spring(k: number, d: number): any
     return { x = 0, v = 0, k = k, d = d }
 end
 function P.new(): any
-    local self: any = setmetatable({ t = 0, act = nil, guard = 0, walk = 0, lean = 0, now = {}, last = {}, fade = 1, pose = {}, pitch = spring(120, 13), roll = spring(110, 12), yaw = spring(100, 12), sink = spring(160, 17), nod = spring(150, 14), press = { L = spring(330, 13), R = spring(330, 13) }, put = { L = V(0, 0, 0), R = V(0, 0, 0) }, load = { L = 0.5, R = 0.5 }, aloft = { L = false, R = false } }, P)
+    local self: any = setmetatable({ t = 0, act = nil, guard = 0, walk = 0, lean = 0, now = {}, last = {}, fade = 1, pose = {}, pitch = spring(120, 13), roll = spring(110, 12), yaw = spring(100, 12), sink = spring(160, 17), nod = spring(150, 14), press = { L = spring(330, 13), R = spring(330, 13) }, put = { L = V(0, 0, 0), R = V(0, 0, 0) }, load = { L = 0.5, R = 0.5 }, aloft = { L = false, R = false }, face = { lid = 0.1, yaw = 0, pitch = 0, jaw = 0, brow = 0, wait = 1.2, shut = 9, hold = 0.5, toX = 0, toY = 0 } }, P)
     for name, n in BASE do
         self.now[name], self.last[name] = table.clone(ZERO[name]), table.clone(ZERO[name])
     end
     return self
+end
+-- ---- the face (PilotFace draws it): lid 0 open..1 shut, yaw and pitch of the eyes, jaw 0..1, brow -1 down..1 up. It never asks for a turn of the head, so it cannot disturb the body.
+local SHOUT = { Punch = 0.55, Slash = 0.6, Throw = 0.85, Finish = 1, Cannon = 0.35, Rise = 0.7, Brace = 0.5 } :: { [string]: number }
+local function odd(n: number): number return (math.sin(n * 12.9898) * 43758.5453) % 1 end
+local function feel(self: any, dt: number, input: any)
+    local f, act, t = self.face, self.act, self.t
+    local function go(from: number, to: number, speed: number): number return from + (to - from) * (1 - math.exp(-speed * dt)) end
+    f.wait -= dt
+    f.shut += dt
+    if f.wait <= 0 then f.wait, f.shut = 1.7 + 3.4 * odd(t), 0 end
+    f.hold -= dt
+    if f.hold <= 0 then -- small quick looks about while nothing happens; in a fight the eyes stay on the foe
+        f.hold = 0.6 + 1.5 * odd(t + 3)
+        f.toX, f.toY = (odd(t + 1) - 0.5) * 0.36, (odd(t + 2) - 0.5) * 0.16
+    end
+    local fear, tired, hurt = input.fear or 0, input.tired or 0, clamp(math.abs(self.nod.v) * 0.18 - 0.25, 0, 1)
+    local name = if act then act.name else ""
+    local calm = name == "" and self.guard < 0.1
+    f.yaw = go(f.yaw, if calm then f.toX else 0, 26)
+    f.pitch = go(f.pitch, if name == "Look" or name == "Check" then -0.14 elseif calm then f.toY else 0.02, 26)
+    local blink = if f.shut < 0.17 then math.sin(f.shut / 0.17 * math.pi) else 0
+    local link = if name == "Enter" then clamp(1 - math.abs(act.t - 1.9) / 0.3, 0, 1) * 2 elseif name == "Desync" then clamp(1 - math.abs(act.t - 0.55) / 0.35, 0, 1) * 1.6 else 0 -- the moment two minds meet
+    f.lid = clamp(math.max(blink, hurt, link, 0.10 + 0.34 * tired * (1 - fear) - 0.10 * fear), 0, 1)
+    local loud = if act and SHOUT[name] then SHOUT[name] * clamp(1.25 - math.abs(act.t - act.move.contact - 0.05) / 0.24, 0, 1) else 0
+    f.jaw = go(f.jaw, clamp(math.max(loud, 0.6 * hurt, 0.18 * fear, tired * (0.24 + 0.2 * math.sin(t * (1.9 + 1.5 * tired)))), 0, 1), 18)
+    f.brow = go(f.brow, clamp(0.8 * fear + (if name == "Desync" then 0.6 else 0) - math.max(self.strain or 0, if act and act.move.contact and not calm and name ~= "Look" and name ~= "Check" then 0.8 else 0, 0.6 * self.guard, hurt), -1, 1), 9)
 end
 -- left: seconds until the machine's own blow lands; the pilot's fist arrives with it.
 function P:play(name: string, side: string?, left: number?)
@@ -348,6 +404,7 @@ function P:step(dt: number, input: any): any
         pose["Foot" .. n] = F(ankle) * A(0, -h * 0.12, 0) * A(-tip, 0, 0)
         pose["Toe" .. n] = pose["Foot" .. n] * F(R["Toe" .. n] - R["Foot" .. n]) * A(tip * 0.6, 0, 0)
     end
+    feel(self, dt, input)
     return pose
 end
 return P

@@ -7,6 +7,7 @@
 local Pilot = require(script.Parent.PilotActor) :: any
 local Moves = require(script.Parent.PilotMoves) :: any
 local Rig = require(script.Parent.FootRig) :: any
+local Parts = require(game:GetService("ReplicatedStorage"):WaitForChild("Titan").MechParts) :: any
 local V, F, A, C3 = Vector3.new, CFrame.new, CFrame.Angles, Color3.fromRGB
 local M = Enum.Material
 local R = Moves.rest
@@ -19,6 +20,7 @@ local DEEP = -0.24 -- the floor; the soles of the pilots are at 0, over the pit
 K.eye = V(0, 1.98, 1.72) -- where the lens is in a fight
 local STEEL, DARK, BRASS, BLACK = C3(70, 74, 80), C3(30, 32, 37), C3(168, 118, 44), C3(16, 17, 20)
 local GLOW = C3(255, 190, 128) -- what an amber lamp throws on the walls
+local COLD = C3(150, 190, 240)
 local AMBER, RED, CYAN, GREEN = C3(255, 158, 60), C3(255, 52, 40), C3(96, 206, 255), C3(80, 240, 150)
 
 local function ease(k: number): number
@@ -38,7 +40,15 @@ local function knee(a: Vector3, b: Vector3, l1: number, l2: number, pole: Vector
     return a + d * x + side * math.sqrt(math.max(0, l1 * l1 - x * x)), a + d * far
 end
 
--- two: a pilot on each side; less: fewer small things; opt: { unit, fight, paint }
+-- The machine on the glass of the left pod, seen from behind like the pilots see the world: middle x, y, width, height, and whose state it shows (shared/MechParts).
+local FIGURE = {
+    { 0, 0.176, 0.036, 0.034, { "Head", "Visor" } }, { 0, 0.108, 0.098, 0.082, { "Chest", "Back" } }, { 0, 0.106, 0.026, 0.026, { "Reactor", "CoolingSystem" } }, { 0, 0.040, 0.064, 0.034, { "Pelvis", "HydraulicSystem" } },
+    { 1, 0.140, 0.036, 0.040, { "Shoulder" }, 0.072 }, { 1, 0.090, 0.026, 0.050, { "Arm" }, 0.080 }, { 1, 0.028, 0.034, 0.062, { "Forearm", "Hand", "Weapon" }, 0.086 },
+    { 1, -0.020, 0.038, 0.070, { "Leg" }, 0.030 }, { 1, -0.092, 0.036, 0.066, { "Knee", "Foot" }, 0.034 },
+} :: { any }
+K.levels = { C3(64, 226, 196), C3(120, 232, 120), C3(255, 186, 70), C3(255, 120, 44), C3(255, 52, 40) } -- by MechParts.level; 6, out of service, is dark
+
+-- two: a pilot on each side; less: fewer small things; opt: { unit, fight, paint, look }
 function K.new(at: CFrame, two: boolean, less: boolean, opt: any?): any
     local o = opt or {}
     local U = o.unit or 3
@@ -101,7 +111,7 @@ function K.new(at: CFrame, two: boolean, less: boolean, opt: any?): any
                 part(V(0.5, 0.26, 0.02), face * F(0.24, 0.62, -0.25), C3(120, 66, 20), M.Neon, nil, 0.35)
                 part(V(0.3, 0.015, 0.022), face * F(0.24, 0.58, -0.262), AMBER, M.Neon)
             end
-            for k = 0, if less then 1 else 5 do -- small lamps, no two walls alike
+            for k = 0, if less then 1 elseif fight then 5 else 3 do -- small lamps, no two walls alike
                 local warm = (i * 5 + k * 3) % 7 < 4
                 lamp(V(0.055, 0.03, 0.02), face * F(0.42 - k * 0.1, 0.22 + 0.06 * (k % 2), -0.25), if warm then AMBER else CYAN, 0.5 + ((i + 9) * 7 + k * 11) % 13 / 13 * 1.6)
             end
@@ -166,13 +176,14 @@ function K.new(at: CFrame, two: boolean, less: boolean, opt: any?): any
     for i = -2, 2 do
         part(V(0.46, 0.012, 0.28), desk * F(i * 0.6, 0.045, -0.04), if i % 2 == 0 then C3(28, 84, 118) else C3(108, 60, 20), M.Neon, nil, 0.25)
         if not less then
-            for k = 0, 2 do part(V(0.3 - 0.07 * k, 0.014, 0.012), desk * F(i * 0.6 - 0.04, 0.047, -0.12 + k * 0.07), if i % 2 == 0 then C3(150, 226, 255) else C3(255, 206, 140), M.Neon) end
+            for k = 0, if fight then 2 else 1 do part(V(0.3 - 0.07 * k, 0.014, 0.012), desk * F(i * 0.6 - 0.04, 0.047, -0.12 + k * 0.07), if i % 2 == 0 then C3(150, 226, 255) else C3(255, 206, 140), M.Neon) end
         end
     end
     self.tell = {} -- six lamps that say how the machine is: power, heat, sync, reactor, limbs, the other pilot
     for i = 1, 6 do self.tell[i] = part(V(0.13, 0.03, 0.05), desk * F(-0.95 + (i - 1) * 0.38, 0.05, 0.2), DARK, M.Neon) end
+    self:pods(if fight then F(0, 0.80, -1.60) else F(0, 1.16, -2.18))
     -- ---- cables hanging from the roof
-    for i = 1, if less then 3 else 8 do
+    for i = 1, if less then 3 elseif fight then 8 else 5 do
         local a = i * 2.399
         local top = V(math.cos(a) * 1.6, high - 0.15, if self.fight then -0.6 - 1.2 * ((i * 0.37) % 1) else math.sin(a) * 1.4 + 0.5)
         local prev = top
@@ -192,7 +203,7 @@ function K.new(at: CFrame, two: boolean, less: boolean, opt: any?): any
         l.Parent = p
         return l
     end
-    self.cold = light("PointLight", F(0, 1.9, if fight then -1.5 else -2.0), C3(150, 190, 240), 9, 0)
+    self.cold = light("PointLight", F(0, 1.9, if fight then -1.5 else -2.0), COLD, 9, 0)
     self.warm = light("PointLight", F(0, high - 0.7, 0.75), GLOW, 8, 1)
     self.side = { light("PointLight", F(-2.3, 1.7, -0.6), GLOW, 5, 1), light("PointLight", F(2.3, 1.7, -0.6), GLOW, 5, 1) }
     self.foot = { light("PointLight", F(-0.8, -0.95, -0.3), C3(255, 130, 48), 2.6, 1), light("PointLight", F(0.8, -0.95, -0.3), C3(255, 130, 48), 2.6, 1) } -- from the bottom of the pit
@@ -222,9 +233,80 @@ function K.new(at: CFrame, two: boolean, less: boolean, opt: any?): any
             self.vents[i] = e
         end
     end
-    for _, s in { -1, 1 } do self:seat(s, two or s == -1, o.paint) end
+    for _, s in { -1, 1 } do self:seat(s, two or s == -1, o.paint, (o.look or 0) + (if s < 0 then 1 else 2)) end
     root.Parent = workspace
     return self
+end
+
+-- Two instruments on short arms before the window. Left: the state of every part of the machine, in three layers of glass. Right: three dials with needles.
+function K:pods(at: CFrame)
+    local part, less = self.part, self.less
+    self.figure, self.dials = {}, {}
+    for s = -1, 1, 2 do
+        local pod = at * F(s * 0.60, 0, 0) * A(0.16, -s * 0.16, 0)
+        part(V(0.05, 0.34, 0.05), pod * F(0, -0.38, -0.05), DARK, M.Metal)
+        if s < 0 then
+            part(V(0.32, 0.42, 0.035), pod * F(0, 0.03, -0.035), BLACK, M.SmoothPlastic)
+            part(V(0.29, 0.39, 0.004), pod * F(0, 0.03, -0.014), C3(9, 34, 48), M.Neon)
+            if not less then for k = -1, 1 do part(V(0.27, 0.002, 0.002), pod * F(0, 0.03 + k * 0.12, -0.008), C3(20, 84, 106), M.Neon) end end
+            for _, f in FIGURE do
+                for h = -1, 1, 2 do
+                    if f[1] == 0 and h > 0 then continue end
+                    local names = {}
+                    for _, n in f[5] do
+                        local side = if h < 0 then "Left" else "Right"
+                        table.insert(names, if f[1] == 0 then n elseif n == "Weapon" then n .. side else side .. n)
+                    end
+                    local p = part(V(f[3], f[4], 0.004), pod * F(if f[1] == 0 then 0 else h * f[6], f[2], if f[3] == 0.026 and f[1] == 0 then 0.016 else 0.008), K.levels[1], M.Neon, nil, 0.1)
+                    table.insert(self.figure, { p = p, names = names, was = 100, hit = 0, side = if f[1] == 0 then nil elseif h < 0 then "L" else "R", arm = f[1] == 1 and f[2] > 0 })
+                end
+            end
+        else
+            part(V(0.46, 0.18, 0.035), pod * F(0, -0.06, -0.035), BLACK, M.SmoothPlastic)
+            for i = -1, 1 do
+                local dial = pod * F(i * 0.15, -0.06, 0)
+                part(V(0.02, 0.138, 0.138), dial * F(0, 0, -0.012) * A(0, QUARTER, 0), BRASS, M.Metal, TUBE)
+                part(V(0.02, 0.122, 0.122), dial * F(0, 0, -0.008) * A(0, QUARTER, 0), C3(222, 214, 190), M.SmoothPlastic, TUBE)
+                if self.fight and not less then
+                    for k = 0, 2 do -- where it is well, where it is not
+                        local a = (if i == 0 then 1 else -1) * math.rad(-78 + 78 * k)
+                        part(V(0.030, 0.007, 0.003), dial * A(0, 0, a) * F(0, 0.050, 0.0035), ({ RED, AMBER, C3(60, 150, 90) })[k + 1], M.SmoothPlastic)
+                    end
+                end
+                local needle = part(V(0.007, 0.056, 0.004), nil, C3(26, 22, 20), M.SmoothPlastic)
+                table.insert(self.dials, { p = needle, at = dial, a = -2, v = 0 })
+            end
+        end
+    end
+end
+-- parts: MechParts.unpack(...).parts or nil for a whole machine; lost: "ArmL" ...; awake 0..1; dials: three numbers 0..1
+function K:tellBody(dt: number, parts: any?, lost: string, awake: number, dials: { number }, put: (any, CFrame) -> ())
+    local t = self.clock
+    for i, f in self.figure do
+        local v = 100
+        if parts then for _, n in f.names do v = math.min(v, parts[n] or 100) end end
+        if f.arm and f.side and string.find(lost, "Arm" .. f.side, 1, true) then v = 0 end
+        if v < f.was - 0.5 then f.hit = 0.45 end -- it lights up white where the blow went
+        f.was, f.hit = v, math.max(0, f.hit - dt)
+        local level = Parts.level(v)
+        local on = awake >= i / #self.figure
+        local clear = if not on or level == 6 then 0.93 elseif level == 5 and math.sin(t * 9) < -0.2 then 0.75 else 0.1
+        local color = if f.hit > 0 then C3(255, 255, 255) else K.levels[math.min(level, 5)]
+        if f.color ~= color then f.color, f.p.Color = color, color end
+        if f.clear ~= clear then f.clear, f.p.Transparency = clear, clear end
+    end
+    for i, d in self.dials do -- a needle has weight: it swings past and comes back, and a blow shakes it
+        local goal = (1 - 2 * math.clamp(dials[i] or 0, 0, 1) * awake) * math.rad(78) + self.jolt * 0.5 * math.sin(t * 60 + i * 2)
+        for _ = 1, 2 do
+            d.v += (140 * (goal - (if d.a == -2 then goal else d.a)) - 11 * d.v) * dt / 2
+            d.a = (if d.a == -2 then goal else d.a) + d.v * dt / 2
+        end
+        put(d.p, d.at * A(0, 0, d.a) * F(0, 0.022, 0.006))
+    end
+end
+-- The own gun, or the reactor letting go: the light comes in through the window and lies on everybody for a moment.
+function K:flash(color: Color3, strength: number)
+    self.shot, self.shotColor = math.max(self.shot or 0, strength), color
 end
 
 -- One place to stand, and the person in it.
@@ -233,7 +315,7 @@ for n, h in { L = -1, R = 1 } do
     local foot = F(h * 0.165, 0.098, Rig.home[n]) * A(0, -h * 0.12, 0)
     STAND[n] = { foot, foot * F(R["Toe" .. n] - R["Foot" .. n]) }
 end
-function K:seat(s: number, used: boolean, paint: Color3?)
+function K:seat(s: number, used: boolean, paint: Color3?, look: number)
     local part, less = self.part, self.less
     local x = s * (if self.fight then 0.74 else 0.86)
     local e: any = { s = s, x = x, used = used, bits = {}, cuffs = {}, hoses = {}, links = {}, rigs = {} }
@@ -280,7 +362,7 @@ function K:seat(s: number, used: boolean, paint: Color3?)
     part(V(0.04, self.high - 2.5, 0.05), F(x + s * 0.5, (self.high + 2.5) / 2, -0.2), STEEL, M.Metal)
     self.seats[if s < 0 then 1 else 2] = e
     if used then
-        e.who = Pilot.new(self.root, { unit = self.unit, paint = paint, level = if self.fight then Pilot.fight.level else 0, small = self.fight or self.less })
+        e.who = Pilot.new(self.root, { unit = self.unit, paint = paint, level = if self.fight then Pilot.fight.level else 0, small = self.fight or self.less, look = look })
         e.who.s = s
         table.insert(self.people, e.who)
     end
@@ -351,7 +433,10 @@ end
 
 local function glowing(self: any, live: number, t: number, fear: number, flick: number)
     local wave, flick = 0.5 + 0.5 * math.sin(t * 7), flick * self.shine -- a smaller room needs less light
-    self.cold.Brightness = (1 + 2.6 * live) * self.shine
+    local shot = self.shot or 0
+    self.cold.Brightness = (1 + 2.6 * live + 16 * shot) * self.shine
+    self.cold.Color = COLD:Lerp(self.shotColor or COLD, math.min(1, shot * 2))
+    self.shot = if shot > 0.01 then shot * 0.84 else 0
     self.warm.Brightness = (2.4 - 0.7 * live) * flick
     for _, l in self.foot do l.Brightness = (1.5 + 0.4 * live) * flick end
     self.rim.Brightness = (0.35 + 0.25 * live) * self.shine
@@ -408,6 +493,8 @@ function K:step(t: number): (Vector3, Vector3, number)
             self:place(e, nil, 0, 0, 0, put)
         end
     end
+    local up = ease((t - 2.1) / 0.9)
+    self:tellBody(math.max(dt, 1e-4), nil, "", up, { 1, 0.12, 1 }, put)
     for _, l in self.lamps do l.p.Transparency = if t > l.on then 0 else 0.86 end
     for i, p in self.tell do p.Color = if t > 1.7 + i * 0.09 then (if i % 2 == 0 then AMBER else CYAN) else DARK end
     glowing(self, live, t, 0, 1 - 0.5 * math.exp(-((t - 2.2) / 0.05) ^ 2))
@@ -433,7 +520,7 @@ function K:step(t: number): (Vector3, Vector3, number)
 end
 
 -- A frame of the fight. at: where the room is (soles of the pilots' floor). input: what PilotMoves:step takes, and
--- heat 0..1, fear 0..1 (a hull about to give), lamps (six colours), look: is it seen at all.
+-- heat 0..1, fear 0..1 (a hull about to give), lamps (six colours), parts and lost (what the board shows), dials (power, heat, hull).
 function K:live(dt: number, at: CFrame, input: any)
     self.at = at
     self.clock += dt
@@ -477,6 +564,7 @@ function K:live(dt: number, at: CFrame, input: any)
             self:place(e, nil, 0, 0, 0, put)
         end
     end
+    self:tellBody(dt, input.parts, input.lost or "", 1, input.dials or {}, put)
     workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
     local flick = if self.jolt > 0 then (if math.sin(t * 90) * math.sin(t * 37) > 0.1 then 0.35 else 1) else 1
     glowing(self, 1, t, self.fear, flick)
@@ -507,6 +595,12 @@ function K:act(name: string, side: string?, left: number?)
                 table.insert(e.wait, { t = late, name = what, side = if what == "Lever" then "L" else n, left = if left then math.max(0.1, left - late * 0.6) else nil })
             end
         end
+    end
+end
+-- A quiet moment: one looks after the instruments, the other after the gear on the arm.
+function K:rest(n: number)
+    for i, w in self.people do
+        if not w.moves.act then w.moves:play(if (i + n) % 2 == 0 then "Look" else "Check", if w.s < 0 then "L" else "R") end
     end
 end
 -- way: where a blow pushes, seen from the room (x right, z back), strength 0..1

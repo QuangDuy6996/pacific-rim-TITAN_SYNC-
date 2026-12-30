@@ -146,8 +146,10 @@ function S.new(parent: Instance): any
     end
     -- the wall behind, with the control room looking at the machine
     for i = -3, 3 do
-        box(i * 16, 29, 62, 15.6, 58, 1, C3(46 + (i % 2) * 7, 52 + (i % 2) * 7, 58 + (i % 2) * 7), M.Metal)
-        box(i * 16 + 8, 29, 61, 0.9, 58, 2.4, DARK)
+        local hole = if i > 1 then 44 else 0 -- the way to the next bay: HangarNext
+        box(i * 16, 29 + hole / 2, 62 - (if i > 1 then 0.4 else 0), 15.6, 58 - hole, 1, C3(46 + (i % 2) * 7, 52 + (i % 2) * 7, 58 + (i % 2) * 7), M.Metal)
+        box(i * 16 + 8, 29 + (if i == 2 then 22 else 0), 61, 0.9, if i == 2 then 14 else 58, 2.4, DARK)
+        if i == 2 then continue end
         local strip = box(i * 16 + 8, 14, 59.7, 0.35, 16, 0.25, C3(150, 205, 235), M.Neon)
         strip.CastShadow = false
         if i % 2 ~= 0 then

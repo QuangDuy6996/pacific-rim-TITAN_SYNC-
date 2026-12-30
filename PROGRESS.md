@@ -327,6 +327,15 @@ QA d153531 + Claude 123aa00. Sửa hướng vung tay và chân LOD, build PASS, 
 - Máy chủ quét thể tích giữa hai bước, lấy điểm chạm đầu tiên, tính theo vận tốc pháp tuyến. Tường nứt, vỡ thành hốc, sập khi đủ công. `Pull` không còn tự gây hỏng nhà.
 - Mô phỏng: `clash070` 1.859.068/1.859.068, `throw070` đạt trên bốn robot, `clashcity070` 1.676/1.676 và 1.738/1.738 với adapter thật của Gemini (chỉ đọc), `citylife050` 4.640/4.640, `arena060` 5.273.702/5.273.702. `tools/build.py` thoát mã 0 trên bản chép của đúng mã này.
 - `arena060` trượt ở lần chạy đầu vì đòi mọi đòn đều có tên trong hợp đồng 0.6.0. `GrappleStart` cố ý không có. Đã sửa bài kiểm theo luật mới, ghi rõ trong commit.
-- **Chưa thử trong Studio:** Studio trên máy đang dừng ở màn hình đầu và chưa mở được bản chơi, cần đăng nhập lại. Chưa xem hốc tường, độ cao nhấc, hướng bay, xem lại, tái đấu.
+- **Chưa thử trong Studio:** Studio báo "The version of Roblox Studio is out of date", phải đóng hết cửa sổ rồi cập nhật. Commit c40f4f3 ghi nhầm là cần đăng nhập lại. Chưa xem hốc tường, độ cao nhấc, hướng bay, xem lại, tái đấu.
 - Chưa có: đạn và cú đấm chưa bị nhà chặn; Dual hai máy thật; thế giới của Gemini chưa nối (cách nối ở `reports/CLAUDE_070_COMBAT.md`).
 - Bước tiếp: phần 4, khuôn mặt phi công và bảng trạng thái trong buồng lái; quay phần 7, 10, 11 khi Studio mở được.
+
+### 070-P4 • Phi công, buồng lái và kho bên cạnh
+- Phi công có khuôn mặt thật (9.912 tam giác, bốn kiểu mặt, tóc, mí, mắt, hàm cử động), kính mũ trong suốt có vệt sáng phản chiếu. Phòng máy yếu hoặc hết chỗ mesh thì giữ kính tối như cũ.
+- Buồng lái có bảng trạng thái 14 bộ phận và ba đồng hồ kim lấy từ dữ liệu hư hại thật, sáng lên khi bắn, phi công ghì khi máy ngã và ngồi lại khi đứng dậy.
+- Hangar có khoang bên cạnh sau cửa chớp: một robot khác đang tháo giáp để hàn. Chỉ nạp khi hangar yên và không ở mức LITE. Phần 6 (khởi động riêng từng robot) đã đủ từ 0.6.0, không sửa.
+- Mô phỏng: `cockpit060` 128.412/128.412, `pilot060` 3.481.487/3.481.487, `footrig060` 712.856/712.856, `finale050` 95.064/95.064, `face070` 46.317/46.317, `next070` 1.960/1.960, `crew060` 1.394.043/1.394.043. `tools/build.py` thoát mã 0, 233 dòng PASS.
+- `finale050` trượt ở lần đầu vì buồng lái có 559 phần, giới hạn 520. Đã bớt đèn, dây và vạch đồng hồ trong cảnh phim, không sửa bài kiểm.
+- **Chưa thử trong Studio** (Studio đòi cập nhật). Ảnh khuôn mặt đã xem là ảnh Blender. Chưa đo bộ nhớ mesh của khoang bên cạnh trong máy thật.
+- Bước tiếp: phần 8 và 9, đòn đánh theo tình huống, trượt chân, cản nước.

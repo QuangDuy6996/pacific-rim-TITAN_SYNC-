@@ -1,8 +1,8 @@
 --!strict
--- Makes a MeshPart with bones out of the text that tools/worker060.py and tools/footrig060.py write. Needs the engine; call it through MeshTurn.
--- span: metres that 16384 steps mean.
+-- Makes a MeshPart with bones out of the text that tools/worker060.py, tools/footrig060.py and tools/face070.py write. Needs the engine; call it through MeshTurn.
+-- span: metres that 16384 steps mean. pictured: every point has a place in a picture instead of every face a colour.
 local V, F = Vector3.new, CFrame.new
-return function(text: string, order: { string }, rest: { [string]: Vector3 }, scale: number, span: number?): any
+return function(text: string, order: { string }, rest: { [string]: Vector3 }, scale: number, span: number?, pictured: boolean?): any
     local Assets = game:GetService("AssetService") :: any
     local raw = game:GetService("EncodingService"):Base64Decode(buffer.fromstring(text))
     local verts, normals, tris = buffer.readu16(raw, 0), buffer.readu16(raw, 2), buffer.readu16(raw, 4)
@@ -38,15 +38,26 @@ return function(text: string, order: { string }, rest: { [string]: Vector3 }, sc
         at += 3
     end
     local colours = {} -- low four bits: the column of the strip of colours, the next two: one of its four rows
-    for i = 0, 63 do colours[i] = mesh:AddUV(Vector2.new((i % 16 + 0.5) / 16, (i // 16 + 0.5) / 4)) end
+    if pictured then
+        local uv = at + tris * 12
+        for i = 1, verts do
+            colours[i] = mesh:AddUV(Vector2.new(buffer.readu16(raw, uv) / 65535, buffer.readu16(raw, uv + 2) / 65535))
+            uv += 4
+        end
+    end
+    for i = 0, if pictured then -1 else 63 do colours[i] = mesh:AddUV(Vector2.new((i % 16 + 0.5) / 16, (i // 16 + 0.5) / 4)) end
     for i = 0, tris - 1 do
         local function pick(from: { number }, base: number): (number, number, number)
             return from[buffer.readu16(raw, base) + 1], from[buffer.readu16(raw, base + 2) + 1], from[buffer.readu16(raw, base + 4) + 1]
         end
         local face = mesh:AddTriangle(pick(vs, at + i * 6))
         mesh:SetFaceNormals(face, { pick(ns, at + tris * 6 + i * 6) })
-        local c = colours[buffer.readu8(raw, at + tris * 12 + i)]
-        mesh:SetFaceUVs(face, { c, c, c })
+        if pictured then
+            mesh:SetFaceUVs(face, { pick(colours, at + i * 6) })
+        else
+            local c = colours[buffer.readu8(raw, at + tris * 12 + i)]
+            mesh:SetFaceUVs(face, { c, c, c })
+        end
     end
     local fixed = Assets:CreateEditableMeshAsync((Content :: any).fromObject(mesh), { FixedSize = true })
     mesh:Destroy()

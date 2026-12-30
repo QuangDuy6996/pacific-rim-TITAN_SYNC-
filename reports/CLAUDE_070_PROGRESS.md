@@ -7,6 +7,7 @@ Nhánh `qa/claude-master060`, worktree `TITAN_MASTER060`. Mỗi mốc một comm
 | 070-P1 | 3 • Bệ chân phi công | Xong, đã xem trong Studio |
 | 070-P2 | 7 • Cửa trời và trực thăng | Xong mã và mô phỏng. Đã xem nhiệm vụ 01, 03. Còn vài cảnh chưa xem, ghi trong `CLAUDE_070_DEPLOYMENT.md` |
 | 070-P3 | 10, 11 • Vật lộn hai chiều, va chạm công trình | Xong mã và mô phỏng, chưa xem trong Studio. Chi tiết: `CLAUDE_070_COMBAT.md` |
-| 070-P4 | 4 • Phi công và buồng lái | Đang làm |
+| 070-P4 | 4, 5, 6 • Phi công, buồng lái, khoang bên cạnh | Xong mã và mô phỏng, chưa xem trong Studio. Chi tiết: `CLAUDE_070_PILOT.md` |
+| 070-P5 | 8, 9 • Bước đi nặng, đòn đánh theo tình huống | Đang làm |
 
 Mẫu Pacific Rim chỉ để thử trên máy này, không có trong Git, quyền phát hành chưa xác minh.

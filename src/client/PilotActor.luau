@@ -4,6 +4,7 @@
 local Rep = game:GetService("ReplicatedStorage")
 local Body = require(script.Parent.MechBody) :: any
 local Moves = require(script.Parent.PilotMoves) :: any
+local Face = require(script.Parent.PilotFace) :: any
 local V, F, A, C3 = Vector3.new, CFrame.new, CFrame.Angles, Color3.fromRGB
 local M = Enum.Material
 local R = Moves.rest
@@ -12,6 +13,8 @@ P.__index = P
 -- The colour under the scratches, one for each machine's crew.
 P.paint = { Slate = C3(94, 108, 126), Bone = C3(196, 190, 176), Rust = C3(150, 62, 40), Olive = C3(92, 100, 66) } :: { [string]: Color3 }
 P.crew = { Gipsy = "Slate", Striker = "Bone", Atlas = "Rust", Hunter = "Olive" } :: { [string]: string }
+
+P.faces = { Gipsy = 0, Striker = 2, Atlas = 1, Hunter = 3 } :: { [string]: number } -- PilotFace.looks: the left pilot has the next one, the right one the one after
 
 local function data(): Instance?
     local all = Rep:FindFirstChild("MechData")
@@ -36,7 +39,7 @@ function P.let()
 end
 
 local LIMBS = { { "Arm", "Fore", 0.115 }, { "Fore", "Hand", 0.092 }, { "Leg", "Shin", 0.16 }, { "Shin", "Foot", 0.125 } }
--- where: a folder; opt: { unit, paint, level, small, shadow }
+-- where: a folder; opt: { unit, paint, level, small, shadow, look }
 function P.new(where: Instance, opt: any): any
     local self: any = setmetatable({ unit = opt.unit, bits = {}, joints = {}, ready = false, gone = false, folder = where, moves = Moves.new() }, P)
     local from = data()
@@ -61,6 +64,7 @@ function P.new(where: Instance, opt: any): any
             end
             body.model.Parent = where
             self.body, self.ready = body, true
+            if level == 0 and body.spec and body.spec.open then self.face = Face.new(where, opt.unit, opt.look or 1) end -- this helmet has no glass of its own: tools/pilot_visor070.py
         else
             self:plain(opt)
         end
@@ -114,6 +118,7 @@ function P:show(at: CFrame, pose: { [string]: CFrame })
     end
     if self.body then
         self.body:show(joints, joints.Chest.Position)
+        if self.face then self.face:show(joints.Head, self.moves.face, at) end
     elseif #self.bits > 0 then
         local parts, frames = table.create(#self.bits), table.create(#self.bits)
         for i, b in self.bits do
@@ -125,6 +130,7 @@ end
 function P:Destroy()
     self.gone = true
     if self.body then self.body:Destroy() self.body = nil end
+    if self.face then self.face:Destroy() self.face = nil end
     for _, b in self.bits do b.p:Destroy() end
     table.clear(self.bits)
 end

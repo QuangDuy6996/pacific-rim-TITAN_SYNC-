@@ -9,6 +9,7 @@ local Maint, Startup, Prep = require(P.MechMaintenance) :: any, require(P.MechSt
 local Gantry, People, Release, Dress = require(P.HangarGantry) :: any, require(P.HangarPeople) :: any, require(P.HangarRelease) :: any, require(P.HangarDress) :: any
 local Parts, Cockpit, Pilot = require(Titan.MechParts) :: any, require(P.CockpitSet) :: any, require(P.PilotActor) :: any
 local Rig, Air, Deployment = require(P.FootRig) :: any, require(P.DropAir) :: any, require(P.Deployment) :: any
+local Next, Fleet = require(P.HangarNext) :: any, require(P.MechActor) :: any
 local V, F, A = Vector3.new, CFrame.new, CFrame.Angles
 local L = {}
 L.__index = L
@@ -46,6 +47,7 @@ function L:build(o: any)
     Rig.prepare()
     self.gantry = Gantry.new(set)
     Dress.build(set)
+    self.next = Next.build(set)
     self.people = People.new(crew, self.gantry, Crew)
     self.people:rank(self.cradles)
     self.rel = Release.new(set, if o.lite then 10 elseif o.less then 22 else 40, if o.lite then 2 elseif o.less then 4 else 6)
@@ -90,6 +92,7 @@ function L:leave()
         self.inside = nil
     end
     self:land()
+    self.next:leave()
     Pilot.keep() -- before the foe takes the room the engine has for meshes
     local light = game:GetService("Lighting") :: any
     for k, v in self.kept do light[k] = v end
@@ -953,7 +956,7 @@ function L:step(d: any, actor: any, dt: number, o: any): any
             view.dark = if phase == "Done" then 1 else smooth((k - 0.4) / 0.6)
         end
         if prep.kind == "Full" and phase == "Clear" and k > 0.15 and not self.inside then -- the pilots need a moment to be made: the room stands ready before the lens goes in
-            self.inside = Cockpit.new(self.set.home * F(0, 420, 0), prep.partner ~= nil, o.less == true, { paint = Pilot.paint[Pilot.crew[actor.name] or "Slate"] })
+            self.inside = Cockpit.new(self.set.home * F(0, 420, 0), prep.partner ~= nil, o.less == true, { paint = Pilot.paint[Pilot.crew[actor.name] or "Slate"], look = Pilot.faces[actor.name] })
         end
         if self.inside and phase ~= "Clear" and (phase ~= "Sync" or sec >= Cockpit.long) then
             self.inside:Destroy()
@@ -974,7 +977,7 @@ function L:step(d: any, actor: any, dt: number, o: any): any
                 elseif sec < 3.6 then self:look("clear2", V(9.5, 2, -15.5), V(1.5, 13.5, 0), 62, dt, V(-3.5, 0.6, 1.5)) -- what held it comes down, the towers part
                 else self:look("clear3", V(-9.6, 1.2, -11.5), V(-1.5, 2.6, 0), 52, dt, V(3, 0.2, 1)) end -- and hits the floor beside its feet
             elseif phase == "Sync" and prep.kind == "Full" and sec < Cockpit.long then -- inside first, then the head from outside as the eyes wake
-                self.inside = self.inside or Cockpit.new(self.set.home * F(0, 420, 0), prep.partner ~= nil, o.less == true, { paint = Pilot.paint[Pilot.crew[actor.name] or "Slate"] })
+                self.inside = self.inside or Cockpit.new(self.set.home * F(0, 420, 0), prep.partner ~= nil, o.less == true, { paint = Pilot.paint[Pilot.crew[actor.name] or "Slate"], look = Pilot.faces[actor.name] })
                 local p, at, fov = self.inside:step(sec)
                 self.ctx.view(p, at, fov, dt, true)
                 self.shot = "cockpit"
@@ -1166,6 +1169,11 @@ function L:step(d: any, actor: any, dt: number, o: any): any
     self:life(dt)
     self:hold(dt)
     self:service(dt, fast)
+    do -- another machine of the fleet stands next door, for as long as nothing goes on here
+        local key = d.frame % 4 + 1
+        local data, name = Fleet.data(false, key)
+        self.next:step(dt, ready and self.state == "Idle" and not o.lite, name, data)
+    end
     local cam = workspace.CurrentCamera
     local eye = if self.eye then self.eye else cam and cam.CFrame.Position
     self.crew:step(dt, eye, cam and cam.CFrame.LookVector)

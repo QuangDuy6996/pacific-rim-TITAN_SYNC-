@@ -47,6 +47,8 @@ for _, name in names do
             for n = 1, 260 do
                 local pose = w:step(1 / 60, { awake = 1 })
                 good(pose, label)
+                local f = w.face
+                check(f.lid >= 0 and f.lid <= 1 and f.jaw >= 0 and f.jaw <= 1 and math.abs(f.brow) <= 1 and math.abs(f.yaw) < 0.3 and math.abs(f.pitch) < 0.3, function() return `{label}: a face nobody can make: {f.lid} {f.jaw} {f.brow} {f.yaw} {f.pitch}` end)
                 through(pose, label)
                 if last then
                     for j, p in last do
