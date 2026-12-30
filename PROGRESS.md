@@ -514,3 +514,10 @@ Mọi kết quả trong phần này là mô phỏng CLI hoặc ảnh Blender, tr
 - **Còn dở:** model riêng cho HALO, ANCHOR và trùm; khối trơn trong khoang; thân máy tối vài giây sau khi bỏ qua phim; phi công có lúc thiếu mặt; chưa thử điện thoại, mạng thật, DataStore thật.
 - **Kiểm chứng cuối:** build đầy đủ exit 0 trên `6f8e921`; 5/5 robot đạt lại trong Studio. Chi tiết: `reports/CLAUDE_QA090.md`.
 - **Bước tiếp:** Codex gộp nhánh, chọn hướng cho Survival và bậc khó, quyết định nối `Progress`.
+
+## GAME090-P9 và CLAUDE-NIGHT-01 (31/12/2026)
+- **P9, bản B `d834ad8`:** hông dẫn ngực và tay, khớp trôi tiếp sau va chạm, trúng bị đẩy ngược, hụt phải ghìm lại. Chạm nhìn thấy trễ hơn máy chủ tối đa 8 ms (bản A 83 ms). Thời điểm trên máy chủ không đổi.
+- **Việc đêm:** lệnh QA `Grab` thiếu tên đòn bị từ chối; hết chớp trắng khi nhà kính vỡ; bài thử Dual chờ cả hai client nạp xong.
+- [SIMULATION] build đầy đủ exit 0 trên `d834ad8`. [ROBLOX STUDIO PLAY] 30 đòn, 20 cú vật, FPS ba bản đồ, Dual mất ghế trái và phải.
+- **Còn dở:** Studio với Striker, Atlas, Hunter, tay hỏng, bấm dồn; nhiều máy thật; điện thoại.
+- **Bước tiếp:** Duy Quang chọn A hoặc B, Codex tái kiểm G01–G04. Báo cáo: `AI_SHARED/checkpoints/CLAUDE_GAME090_P9.md`, `CLAUDE_NIGHT_01.md`.
