@@ -23,6 +23,21 @@ function L.kind(name: string, contact: number?): string?
     end
     return if contact then "Punch" else nil -- whatever lands is a blow
 end
+-- Where the machine has its feet, as steps of a pilot: out, up and ahead of where each one stands, scaled by the length of the leg. The lower foot is the ground,
+-- so it holds for walking, backing, turning, a kick and a fall alike.
+function L.feet(loco: any): any
+    if not (loco and loco.limbs and loco.pose and loco.at and loco.leg) then return nil end
+    local out, low = {}, math.huge
+    for _, q in loco.limbs do
+        local cf = loco.pose[q.foot]
+        if not cf or q.front then return nil end
+        local p = A(0, -loco.yaw, 0):VectorToWorldSpace(cf.Position - loco.at) - q.spot
+        out[if q.side > 0 then "R" else "L"] = V(p.X, cf.Position.Y, -p.Z)
+        low = math.min(low, cf.Position.Y)
+    end
+    for n, p in out do out[n] = V(p.X, p.Y - low, p.Z) * (0.83 / loco.leg) end
+    return if out.L and out.R then out else nil
+end
 function L.new(): any
     return setmetatable({ on = false, act = nil, blow = nil, mode = "", sync = 0 }, L)
 end
@@ -88,21 +103,12 @@ function L:step(show: boolean, dt: number, cam: CFrame, actor: any, m: any, dual
         leanX, leanZ = math.clamp(-up.Z, -0.5, 0.5), math.clamp(-up.X, -0.5, 0.5)
     end
     local gait = actor.gait or {}
-    local stride = gait.phase or 0
-    if loco and loco.limbs and loco.duty then -- the right pedal goes up while the right foot of the machine does
-        for _, q in loco.limbs do
-            if q.side > 0 and not q.front then
-                local f, duty = (loco.phase + q.off) % 1, loco.duty
-                stride = if f >= duty then math.pi * (f - duty) / (1 - duty) else math.pi * (1 + f / duty)
-            end
-        end
-    end
     local share = math.clamp(m.hp / math.max(1, m.max or m.hp), 0, 1)
     local held = act ~= nil and (string.find(act.move.name or "", "Held") ~= nil or act.move.stay == true and act.move.name ~= "PlasmaReady")
     local energy, heat = m.energy or 100, m.heat or 0
     local worst = math.min(m.arm or 100, m.leg or 100, m.chest or 100)
     room:live(dt, cam * A(room.sway.z * 0.10, 0, room.sway.x * 0.10) * F(-(if dual then Room.eye else Room.eye + V(-0.14, 0, 0))), {
-        awake = 1, guard = if (m.guard or 0) > t and m.hp > 0 then 1 else 0, walk = if gait.moving then math.clamp(0.35 + (gait.pace or 0), 0, 1) else 0, run = gait.pace or 0, step = stride,
+        awake = 1, guard = if (m.guard or 0) > t and m.hp > 0 then 1 else 0, walk = if gait.moving then math.clamp(0.35 + (gait.pace or 0), 0, 1) else 0, run = gait.pace or 0, step = gait.phase or 0, feet = L.feet(loco),
         strain = if held then 1 else 0, tired = 1 - share, tiltX = leanX, tiltZ = leanZ, heat = heat / 100, fear = if share < 0.3 or mode == "Critical" then 1 elseif share < 0.5 then 0.35 else 0,
         lamps = {
             if energy < 20 then RED elseif energy < 35 then AMBER else CYAN,

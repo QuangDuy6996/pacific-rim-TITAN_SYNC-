@@ -29,6 +29,7 @@ for _, n in { "L", "R" } do
     end
 end
 local R = P.rest
+P.travel = { up = 0.17, ahead = 0.30, back = 0.24, out = 0.06, press = 0.05, fast = 4.4 } -- how far a pedal goes from where its foot stands, in metres
 local FINGERS = { "Index", "Middle", "Ring", "Pinky" }
 local OUT, BACK = V(0.7945, 0.6073, 0), V(0.0971, -0.127, 0.9871) -- of the right hand at rest: away from its back, and towards the little finger
 
@@ -155,7 +156,7 @@ local function spring(k: number, d: number): any
     return { x = 0, v = 0, k = k, d = d }
 end
 function P.new(): any
-    local self: any = setmetatable({ t = 0, act = nil, guard = 0, walk = 0, lean = 0, now = {}, last = {}, fade = 1, pose = {}, pitch = spring(120, 13), roll = spring(110, 12), yaw = spring(100, 12), sink = spring(160, 17), nod = spring(150, 14) }, P)
+    local self: any = setmetatable({ t = 0, act = nil, guard = 0, walk = 0, lean = 0, now = {}, last = {}, fade = 1, pose = {}, pitch = spring(120, 13), roll = spring(110, 12), yaw = spring(100, 12), sink = spring(160, 17), nod = spring(150, 14), press = { L = spring(330, 13), R = spring(330, 13) }, put = { L = V(0, 0, 0), R = V(0, 0, 0) }, load = { L = 0.5, R = 0.5 }, aloft = { L = false, R = false } }, P)
     for name, n in BASE do
         self.now[name], self.last[name] = table.clone(ZERO[name]), table.clone(ZERO[name])
     end
@@ -192,8 +193,10 @@ function P:hit(way: Vector3, strength: number)
     self.yaw.v -= way.X * 2.6 * strength
     self.sink.v += 1.5 * strength
     self.nod.v -= (0.4 + math.abs(way.Z)) * 6 * strength
+    for n, s in self.press do s.v += 0.45 * strength * self.load[n] * 2 end
 end
--- input: guard, walk (0..1), run (0..1), step (where the machine is in its stride, radians), strain (0..1, held or pushing), tired (0..1), tiltX, tiltZ (how the floor leans), awake (0..1)
+-- input: guard, walk (0..1), run (0..1), feet ({ L, R } = where the machine's own feet are, out, up and ahead of where they stand, in metres of the pilot) or
+-- step (where the machine is in its stride, radians; the right foot is up from 0 to pi), strain (0..1, held or pushing), tired (0..1), tiltX, tiltZ (how the floor leans), awake (0..1)
 function P:step(dt: number, input: any): any
     dt = math.min(dt, 0.05)
     self.t += dt
@@ -213,7 +216,11 @@ function P:step(dt: number, input: any): any
     self.strain = go(self.strain or 0, strain, 7)
     local act = self.act
     if act then
+        local was = act.t
         act.t += dt * act.rate
+        if act.name == "Land" and was < act.move.contact and act.t >= act.move.contact then -- both pedals take the fall
+            for _, p in self.press do p.v += 1.5 end
+        end
         if act.t >= act.move.long then
             if act.move.stay then act.t = act.move.long else self:stop() act = nil end
         end
@@ -235,14 +242,49 @@ function P:step(dt: number, input: any): any
     self.busy = go(self.busy or 0, busy, 12)
     local breath = math.sin(t * (1.9 + 1.5 * (input.tired or 0))) * (0.010 + 0.016 * (input.tired or 0))
     local shake = self.strain * (math.sin(t * 31) + 0.6 * math.sin(t * 47 + 1)) * 0.010
-    local stride = input.step or 0
-    local bob = math.abs(math.sin(stride)) * 0.035 * w
+    -- ---- the pedals: they go where the machine's feet go, the one that carries gives way, the one that lands is pressed down and comes back
+    local stride, go2 = input.step or 0, 1 - math.exp(-26 * dt)
+    local put, load, fall = self.put, self.load, {}
+    for _, n in { "L", "R" } do
+        local h, want = if n == "R" then 1 else -1, input.feet and input.feet[n]
+        if want then
+            want = V(want.X, P.travel.up * math.tanh(want.Y / P.travel.up), want.Z)
+        else
+            local u = stride + (if h > 0 then 0 else math.pi)
+            want = V(0, math.max(0, math.sin(u)) * 0.10 * w, -math.cos(u) * 0.12 * w) -- in the air it swings to the front
+        end
+        local was = put[n]
+        local go = (want - was) * go2
+        put[n] = was + go * math.min(1, P.travel.fast * dt / math.max(go.Magnitude, 1e-6)) -- a machine thrown on its back must not break its pilots' legs
+        fall[n] = (was.Y - put[n].Y) / math.max(dt, 1e-3)
+    end
+    local airL, airR = clamp(put.L.Y / 0.05, 0, 1), clamp(put.R.Y / 0.05, 0, 1)
+    load.R = go(load.R, 0.5 + 0.5 * (airL - airR), 34)
+    load.L = 1 - load.R
+    for n, p in self.press do
+        local y = put[n].Y
+        if y > 0.035 then
+            self.aloft[n] = true
+        elseif self.aloft[n] and y < 0.014 then
+            self.aloft[n] = false
+            p.v += clamp(fall[n] * 1.3 + 0.25, 0.3, 1.3)
+        end
+        local goal = 0.018 * (load[n] * 2 - 1) * (1 - clamp(y / 0.05, 0, 1))
+        for _ = 1, 2 do
+            p.v += (p.k * (goal - p.x) - p.d * p.v) * dt / 2
+            p.x += p.v * dt / 2
+        end
+        if p.x > P.travel.press then p.x, p.v = P.travel.press, math.min(0, p.v) elseif p.x < -0.02 then p.x, p.v = -0.02, math.max(0, p.v) end -- the stops of the piston
+    end
+    local split = clamp((put.R.Z - put.L.Z) / 0.24, -1, 1) -- the right foot ahead of the left
+    local side = (load.R - load.L) -- the weight is over the foot that stands
+    local bob = math.max(airL, airR) * 0.03
     local tx, tz = input.tiltX or 0, input.tiltZ or 0
     local drop = 0.055 * awake + c.hip[2] + 0.05 * g + bob + 0.05 * self.strain + math.abs(self.sink.x) * 0.5
-    local hip = F(c.hip[1] * s + 0.02 * math.sin(stride) * w, 0.98 - math.min(drop, 0.36), -c.hip[3] - 0.03 * w * (input.run or 0)) * A(0, c.hip[4] * s + 0.09 * math.cos(stride) * w, 0) * A(-0.05 * g + tx * 0.25, 0, tz * 0.25)
-    local yaw = c.chest[1] * s - 0.16 * math.cos(stride) * w + self.yaw.x + shake
+    local hip = F(c.hip[1] * s + 0.045 * side, 0.98 - math.min(drop, 0.36), -c.hip[3] - 0.03 * w * (input.run or 0)) * A(0, c.hip[4] * s + 0.09 * split, 0) * A(-0.05 * g + tx * 0.25, 0, tz * 0.25 + 0.05 * side)
+    local yaw = c.chest[1] * s - 0.16 * split + self.yaw.x + shake
     local pitch = c.chest[2] - 0.045 * awake - 0.12 * g - 0.09 * w * (input.run or 0) + self.pitch.x + breath - 0.10 * self.strain - tx * 0.6
-    local roll = c.chest[3] * s + self.roll.x + shake * 0.6 - tz * 0.6
+    local roll = c.chest[3] * s + self.roll.x + shake * 0.6 - tz * 0.6 - 0.05 * side
     local pose = self.pose
     local function on(up: string, j: string): CFrame
         return pose[up] * F(R[j] - R[up])
@@ -258,7 +300,7 @@ function P:step(dt: number, input: any): any
         local h = if n == "R" then 1 else -1
         local e = if h == s then c.near else c.far
         local free = (1 - self.busy) -- what the pose of a move leaves alone
-        local swing = -h * math.cos(stride) * 0.075 * w * free
+        local swing = -h * split * 0.075 * free
         local up = g * free
         local out = e[1] + (0.12 - e[1]) * up
         local high = e[2] + ((if h > 0 then 0.17 else 0.2) - e[2]) * up + breath * 0.6
@@ -288,21 +330,21 @@ function P:step(dt: number, input: any): any
         pose["Thumb1" .. n] = hand * F(R["Thumb1" .. n] - R["Hand" .. n]) * CFrame.fromAxisAngle(o, h * curl * 0.35) * CFrame.fromAxisAngle(axis, -curl * 0.45)
         pose["Thumb2" .. n] = pose["Thumb1" .. n] * F(R["Thumb2" .. n] - R["Thumb1" .. n]) * CFrame.fromAxisAngle(axis, -curl * 0.6)
     end
-    -- ---- legs: the feet stay on the pedals, the pedals go with the machine's stride
+    -- ---- legs: the boots are locked to the pedals
     self.feet = self.feet or {}
     for _, n in { "L", "R" } do
         local h = if n == "R" then 1 else -1
         local e = if h == s then c.stepN else c.stepF
-        local u = stride + (if h > 0 then 0 else math.pi)
-        local lift = math.max(0, math.sin(u)) * 0.10 * w
-        local fore = (if h > 0 then -0.05 else 0.10) * awake + math.cos(u) * 0.12 * w
-        local at = V(h * (0.165 + e[1]), 0.098 + e[2] + lift, 0.022 - e[3] - fore)
-        self.feet[n] = V(at.X, e[2] + lift, at.Z)
+        local far, stand = P.travel, (if h > 0 then -0.05 else 0.10)
+        local lift = clamp(e[2] + put[n].Y, 0, far.up) - self.press[n].x
+        local fore = clamp(e[3] + put[n].Z + stand * (awake - 1), -far.back, far.ahead) + stand
+        local at = V(h * (0.165 + clamp(e[1] + h * put[n].X, -far.out, far.out)), 0.098 + lift, 0.022 - fore)
+        self.feet[n] = V(at.X, lift, at.Z)
         local root = on("Hip", "Leg" .. n)
         local knee, ankle, r1, r2 = bend("Leg" .. n, root.Position, at, V(h * 0.22, 0, -1))
         pose["Leg" .. n] = F(root.Position) * r1
         pose["Shin" .. n] = F(knee) * r2
-        local tip = (e[2] + lift) * 1.6
+        local tip = math.max(0, e[2] + put[n].Y) * 1.6
         pose["Foot" .. n] = F(ankle) * A(0, -h * 0.12, 0) * A(-tip, 0, 0)
         pose["Toe" .. n] = pose["Foot" .. n] * F(R["Toe" .. n] - R["Foot" .. n]) * A(tip * 0.6, 0, 0)
     end

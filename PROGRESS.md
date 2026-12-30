@@ -308,3 +308,10 @@ QA d153531 + Claude 123aa00. Sửa hướng vung tay và chân LOD, build PASS, 
 - `reports/CLAUDE_MASTER060.md`, `CLAUDE_CINEMATIC060.md`, `CLAUDE_OCEAN060.md`, `CODEX_HANDOFF060.md`, `NEXT_SESSION060.md`.
 - Chưa làm hoặc chưa thử: Dual hai máy khách thật, `DualPilot` hai người, trận dài không lệnh QA, điện thoại, cảnh thả máy 12–15 giây, mẫu hư riêng theo từng mức.
 - Bước tiếp theo: `reports/NEXT_SESSION060.md` mục 1.
+
+## Alpha 0.7.0 • Claude
+
+### 070-P1 • Bệ chân phi công
+- Mỗi chân một bệ riêng: gót, mũi, khớp tròn, càng kép, thanh truyền, piston, dây mềm, hố máy bên dưới. Dựng bằng Blender (`tools/footrig060.py`), chạy bằng `src/client/FootRig.luau` theo bàn chân thật của phi công.
+- Mô phỏng: `footrig060` 676056/676056, `pilot060` 2667119/2667119, `cockpit060` 117508/117508, `finale050` 95064/95064. `tools/build.py` thoát mã 0 (8 phút 39 giây, bản sao đúng nội dung này).
+- Studio Play: đã xem bệ chạy đúng nhịp với robot đang đi. Chi tiết: `reports/CLAUDE_070_PILOT.md`.

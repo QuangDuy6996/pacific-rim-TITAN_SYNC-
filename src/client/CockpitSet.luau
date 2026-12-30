@@ -2,10 +2,11 @@
 -- Inside the head: a room of machinery built round the people who drive. Two uses, one room:
 --   the joining, in the hangar: K.new, then room:step(seconds) gives the lens, K.long seconds in all;
 --   the fight, seen over the pilots' shoulders: K.new(..., { unit = 1, fight = true }), then room:live(dt, at, input).
--- Layers: hull and window frame, desks and lamps, the shock absorbers under each plate, the arm that holds each back, cuffs with their linkage, pedals, hoses.
+-- Layers: hull and window frame, desks and lamps, the open pit with a rig under each boot (FootRig), the arm that holds each back, cuffs with their linkage, hoses.
 -- Everything that touches a pilot follows the joints of that pilot, so nothing is moved twice. All lengths in metres; unit is studs for a metre.
 local Pilot = require(script.Parent.PilotActor) :: any
 local Moves = require(script.Parent.PilotMoves) :: any
+local Rig = require(script.Parent.FootRig) :: any
 local V, F, A, C3 = Vector3.new, CFrame.new, CFrame.Angles, Color3.fromRGB
 local M = Enum.Material
 local R = Moves.rest
@@ -14,7 +15,7 @@ local QUARTER = math.pi / 2
 local K = {}
 K.__index = K
 K.long = 3.9 -- seconds inside while the pilots join
-local DEEP = -0.24 -- the floor lies below the plates: the soles of the pilots are at 0
+local DEEP = -0.24 -- the floor; the soles of the pilots are at 0, over the pit
 K.eye = V(0, 1.98, 1.72) -- where the lens is in a fight
 local STEEL, DARK, BRASS, BLACK = C3(70, 74, 80), C3(30, 32, 37), C3(168, 118, 44), C3(16, 17, 20)
 local GLOW = C3(255, 190, 128) -- what an amber lamp throws on the walls
@@ -77,7 +78,11 @@ function K.new(at: CFrame, two: boolean, less: boolean, opt: any?): any
     local fight = self.fight
     local high = if fight then 3.95 else 3.35
     self.high = high
-    part(V(0.16, 6.4, 6.4), F(0, DEEP - 0.1, 0) * A(0, 0, QUARTER), DARK, M.DiamondPlate, TUBE)
+    for _, e in { { 6.4, 2.3, 0, -2.1 }, { 6.4, 2.3, 0, 2.0 }, { 1.4, 2.0, -2.45, -0.06 }, { 1.4, 2.0, 2.45, -0.06 } } do -- the floor leaves the pit open; the mesh lies on it
+        part(V(e[1], 0.1, e[2]), F(e[3], DEEP - 0.07, e[4]), DARK, M.Metal)
+    end
+    part(V(3.6, 0.06, 1.9), F(0, -1.27, -0.06), BLACK, M.SmoothPlastic)
+    self.pit = Rig.pit(root, U, part)
     part(V(0.2, 6.2, 6.2), F(0, high, 0) * A(0, 0, QUARTER), BLACK, M.Metal, TUBE)
     local first, last = if self.fight then -3 else -5, if self.fight then 3 else 6 -- in a fight nobody sees what is behind the lens
     for i = first, last do
@@ -190,7 +195,8 @@ function K.new(at: CFrame, two: boolean, less: boolean, opt: any?): any
     self.cold = light("PointLight", F(0, 1.9, if fight then -1.5 else -2.0), C3(150, 190, 240), 9, 0)
     self.warm = light("PointLight", F(0, high - 0.7, 0.75), GLOW, 8, 1)
     self.side = { light("PointLight", F(-2.3, 1.7, -0.6), GLOW, 5, 1), light("PointLight", F(2.3, 1.7, -0.6), GLOW, 5, 1) }
-    self.foot = light("PointLight", F(0, 0.3, -0.8), GLOW, 4, 1)
+    self.foot = { light("PointLight", F(-0.8, -0.95, -0.3), C3(255, 130, 48), 2.6, 1), light("PointLight", F(0.8, -0.95, -0.3), C3(255, 130, 48), 2.6, 1) } -- from the bottom of the pit
+    self.rim = light("PointLight", F(0, 0.35, -1.5), C3(170, 205, 255), 3.4, 1) -- cold, from the panels
     for s = -1, 1, 2 do
         lamp(V(0.34, 0.07, 0.07), F(s * 0.62, high - 0.39, -0.9), AMBER, 0, TUBE)
         for k = -1, 1, 2 do part(V(0.03, 0.12, 0.12), F(s * 0.62 + k * 0.1, high - 0.39, -0.9), BLACK, M.Metal, TUBE) end
@@ -222,18 +228,16 @@ function K.new(at: CFrame, two: boolean, less: boolean, opt: any?): any
 end
 
 -- One place to stand, and the person in it.
+local STAND = {} -- where a boot and its toe are when nobody is there
+for n, h in { L = -1, R = 1 } do
+    local foot = F(h * 0.165, 0.098, Rig.home[n]) * A(0, -h * 0.12, 0)
+    STAND[n] = { foot, foot * F(R["Toe" .. n] - R["Foot" .. n]) }
+end
 function K:seat(s: number, used: boolean, paint: Color3?)
     local part, less = self.part, self.less
     local x = s * (if self.fight then 0.74 else 0.86)
-    local e: any = { s = s, x = x, used = used, bits = {}, cuffs = {}, rods = {}, hoses = {}, links = {}, pedals = {} }
-    -- the plate and what it rests on
-    part(V(0.09, 1.5, 1.5), F(x, DEEP + 0.045, 0) * A(0, 0, QUARTER), BLACK, M.Metal, TUBE)
-    e.plate = part(V(0.07, 1.16, 1.16), nil, C3(52, 55, 60), M.DiamondPlate, TUBE)
-    e.rim = part(V(0.05, 1.24, 1.24), nil, BRASS, M.Metal, TUBE)
-    for i = 0, if less then 1 else 3 do -- shock absorbers from the floor to the rim
-        local a = QUARTER * i + 0.785
-        e.rods[i + 1] = { part(V(0.24, 0.075, 0.075), nil, DARK, M.Metal, TUBE), part(V(0.26, 0.042, 0.042), nil, C3(178, 184, 190), M.Metal, TUBE), V(math.cos(a) * 0.86, DEEP + 0.03, math.sin(a) * 0.86), V(math.cos(a) * 0.57, -0.05, math.sin(a) * 0.57) }
-    end
+    local e: any = { s = s, x = x, used = used, bits = {}, cuffs = {}, hoses = {}, links = {}, rigs = {} }
+    for _, n in { "L", "R" } do e.rigs[n] = Rig.new(self.root, n, self.unit, part) end
     -- the column behind, its carriage, the clamp on the back
     part(V(0.26, self.high - DEEP, 0.16), F(x, (self.high + DEEP) / 2, 0.98), DARK, M.Metal)
     for k = -1, 1, 2 do part(V(0.04, self.high - DEEP, 0.05), F(x + k * 0.1, (self.high + DEEP) / 2, 0.88), C3(150, 156, 162), M.Metal) end
@@ -263,8 +267,6 @@ function K:seat(s: number, used: boolean, paint: Color3?)
             up = part(V(0.78, 0.07, 0.07), nil, STEEL, M.Metal, TUBE), low = part(V(0.7, 0.05, 0.05), nil, C3(150, 156, 162), M.Metal, TUBE),
             joint = part(V(0.1, 0.11, 0.11), nil, BRASS, M.Metal, TUBE), grip = part(V(0.15, 0.03, 0.03), nil, BLACK, M.Rubber, TUBE), gripAt = grip,
         })
-        -- pedals: a plate, two jaws over the boot, the lever below
-        e.pedals[n] = { plate = part(V(0.17, 0.03, 0.34), nil, DARK, M.DiamondPlate), jaws = { part(V(0.022, 0.06, 0.13), nil, BRASS, M.Metal), part(V(0.022, 0.06, 0.13), nil, BRASS, M.Metal) }, lever = part(V(0.05, 0.05, 0.3), nil, STEEL, M.Metal) }
     end
     -- hoses from the back to the roof
     for i = 1, if less then 1 else 3 do
@@ -284,18 +286,13 @@ function K:seat(s: number, used: boolean, paint: Color3?)
     end
 end
 
--- Puts one seat and its pilot where they are now. pose is nil for an empty place. lock: clamp and jaws, cuff: the rings on the arms, 0..1.
-function K:place(e: any, pose: any, lock: number, cuff: number, live: number, put: (any, CFrame) -> ())
+-- Puts one seat and its pilot where they are now. pose is nil for an empty place. lock: the clamp on the back, cuff: the rings on the arms, boots: the clips on the feet, 0..1.
+function K:place(e: any, pose: any, lock: number, cuff: number, live: number, put: (any, CFrame) -> (), boots: number?)
     local base = F(e.x, 0, 0)
-    local tilt = A(-self.sway.z * 0.9, 0, self.sway.x * 0.9)
-    local plate = base * F(0, -0.055, 0) * tilt
-    put(e.plate, plate * A(0, 0, QUARTER))
-    put(e.rim, plate * F(0, -0.02, 0) * A(0, 0, QUARTER))
-    for _, r in e.rods do
-        local low, high = base * r[3], plate * (r[4] - V(0, -0.055, 0))
-        local d = (high - low).Unit
-        put(r[1], along(low, low + d * 0.24))
-        put(r[2], along(high - d * 0.26, high))
+    for n, rig in e.rigs do
+        local foot, toe = STAND[n][1], STAND[n][2]
+        if pose then foot, toe = pose["Foot" .. n], pose["Toe" .. n] end
+        rig:step(foot, toe, boots or lock, if e.who then e.who.moves.load[n] else 0, function(p, cf) put(p, base * cf) end)
     end
     local function j(name: string): CFrame return base * pose[name] end
     local chest = if pose then j("Chest") else base * F(0, 1.27, 0)
@@ -337,18 +334,6 @@ function K:place(e: any, pose: any, lock: number, cuff: number, live: number, pu
         put(l.joint, CFrame.lookAt(mid, mid + (mid - shoulder):Cross(tip - mid) + V(0, 0, 1e-4)) * A(0, QUARTER, 0))
         local grip = rings[h] * F(0, 0, -0.22) * A(0, 0, QUARTER)
         put(l.grip, if pose and cuff > 0 then grip:Lerp(j("Hand" .. n) * l.gripAt, cuff) else grip)
-        local pedal = e.pedals[n]
-        local sole = base * F(h * 0.165, -0.012, -0.05) * A(0, -h * 0.12, 0)
-        if pose then -- it follows the boot
-            local foot = j("Foot" .. n)
-            sole = foot * F(0, -0.112, -0.055)
-        end
-        put(pedal.plate, sole)
-        for i, p in pedal.jaws do
-            local side = if i == 1 then -1 else 1
-            put(p, sole * F(side * (0.072 + 0.02 * (1 - lock)), 0.04, -0.02) * A(0, 0, -side * 0.7 * (1 - lock)))
-        end
-        put(pedal.lever, sole * F(0, -0.05, 0.12) * A(0.3, 0, 0))
     end
     for _, hose in e.hoses do
         local a, b = clamp * hose.from, hose.to
@@ -368,7 +353,8 @@ local function glowing(self: any, live: number, t: number, fear: number, flick: 
     local wave, flick = 0.5 + 0.5 * math.sin(t * 7), flick * self.shine -- a smaller room needs less light
     self.cold.Brightness = (1 + 2.6 * live) * self.shine
     self.warm.Brightness = (2.4 - 0.7 * live) * flick
-    self.foot.Brightness = (1.0 + 0.4 * live) * flick
+    for _, l in self.foot do l.Brightness = (1.5 + 0.4 * live) * flick end
+    self.rim.Brightness = (0.35 + 0.25 * live) * self.shine
     self.warm.Color = GLOW:Lerp(RED, fear * (0.35 + 0.65 * wave))
     for _, l in self.side do
         l.Brightness = (1.0 + 0.6 * live) * flick
@@ -377,10 +363,20 @@ local function glowing(self: any, live: number, t: number, fear: number, flick: 
     for _, p in self.alarm do p.Transparency = 0.78 - 0.7 * fear * wave end
 end
 
+-- The mesh of the pit comes a moment after the room.
+function K:dig()
+    local p, off = self.pit:dig()
+    if p then
+        table.insert(self.still, { p, off })
+        p.CFrame = self.at * off
+    end
+end
+
 -- The joining. t: seconds inside. Returns where the lens is, what it looks at and how wide it is.
 function K:step(t: number): (Vector3, Vector3, number)
     local dt = math.clamp(t - self.t, 0, 0.5)
     self.t, self.clock = t, t
+    self:dig()
     local parts, frames, U, at = {}, {}, self.unit, self.at
     local function put(p: any, cf: CFrame)
         table.insert(parts, p)
@@ -406,7 +402,7 @@ function K:step(t: number): (Vector3, Vector3, number)
                 left -= h
             end
             local lock, cuff = ease((t - 0.42) / 0.3), ease((t - 1.45) / 0.35)
-            self:place(e, w.pose, lock, cuff, live, put)
+            self:place(e, w.pose, lock, cuff, live, put, ease((t - (if e.s > 0 then 0.78 else 0.62)) / 0.14)) -- the clips close when the second boot is down
             w:show(at * F(e.x * U, 0, 0), w.pose)
         else
             self:place(e, nil, 0, 0, 0, put)
@@ -423,9 +419,9 @@ function K:step(t: number): (Vector3, Vector3, number)
     local p, l, fov
     -- The panel with the pilots' bars covers the lower part of the picture, so the people stand above its middle.
     local mid = if self.two then 0 else -0.86
-    if t < 1.3 then -- from the window: they step back onto the plates and the clamps come down
+    if t < 1.3 then -- low over the edge of the pit: the boots come back onto their rigs, the clips close, the pistons take the weight
         local k = t / 1.3
-        p, l, fov = V(mid - 0.75 + 0.2 * k, 1.5 + 0.06 * k, -1.95 + 0.18 * k), V(mid, 1.02 + 0.08 * k, 0.1), if self.two then 62 else 52
+        p, l, fov = V(-1.30 + 0.18 * k, 0.40 - 0.08 * k, -1.10 + 0.06 * k), V(-0.80, -0.46 + 0.04 * k, 0), 58
     elseif t < 2.55 then -- one of them, close: arms into the cuffs, the helmet closes, both fists
         local k = (t - 1.3) / 1.25
         p, l, fov = V(-0.1 - 0.16 * k, 1.62 - 0.02 * k, -1.02 + 0.05 * k), V(-0.84, 1.4, -0.04), 50
@@ -441,6 +437,7 @@ end
 function K:live(dt: number, at: CFrame, input: any)
     self.at = at
     self.clock += dt
+    self:dig()
     local t, U = self.clock, self.unit
     local parts, frames = {}, {}
     local function put(p: any, cf: CFrame)
@@ -525,6 +522,10 @@ function K:hit(way: Vector3, strength: number)
     end
 end
 function K:Destroy()
+    self.pit:Destroy()
+    for _, e in self.seats do
+        for _, rig in e.rigs do rig:Destroy() end
+    end
     for _, w in self.people do w:Destroy() end
     table.clear(self.people)
     self.root:Destroy()

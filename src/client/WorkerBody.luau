@@ -2,7 +2,7 @@
 -- One person of the hangar: a mesh with fifteen bones, made on this client from WorkerMesh (own work, see tools/worker060.py) and copied for everybody of the same trade.
 -- Where the engine has no room for it, the same bones move a figure of parts.
 local Data = require(script.Parent.WorkerMesh) :: any
-local turn = require(script.Parent.MeshTurn) :: any
+local turn, Knit = require(script.Parent.MeshTurn) :: any, require(script.Parent.MeshKnit) :: any
 local V, F, C3 = Vector3.new, CFrame.new, Color3.fromRGB
 local M = Enum.Material
 local B = {}
@@ -33,61 +33,9 @@ table.sort(names)
 -- by a strip of colours (one small picture each) and by their height, which is set on the copy.
 local store: { [string]: any } = {} -- look and level -> { part, middle }
 local function knit(look: string, level: number)
-    local Assets = game:GetService("AssetService") :: any
-    local raw = game:GetService("EncodingService"):Base64Decode(buffer.fromstring(Data[look .. level]))
-    local scale = B.scale
-    local verts, normals, tris = buffer.readu16(raw, 0), buffer.readu16(raw, 2), buffer.readu16(raw, 4)
-    local mesh = Assets:CreateEditableMesh()
-    if not mesh then error("no room for a mesh") end
-    local points, at = table.create(verts), 6
-    local low, high = V(1e9, 1e9, 1e9), V(-1e9, -1e9, -1e9)
-    for i = 1, verts do
-        local p = V(buffer.readi16(raw, at), buffer.readi16(raw, at + 2), buffer.readi16(raw, at + 4)) * (scale * 2 / 16384)
-        points[i], at = p, at + 6
-        low, high = low:Min(p), high:Max(p)
-    end
-    local middle = (low + high) / 2
-    local bones, vs = {}, table.create(verts)
-    for i, name in B.order do bones[i] = mesh:AddBone({ Name = name, Virtual = false, CFrame = F(B.rest[name] * scale - middle) }) end
-    for i = 1, verts do
-        local v = mesh:AddVertex(points[i] - middle)
-        local a, b, share = buffer.readu8(raw, at), buffer.readu8(raw, at + 1), buffer.readu8(raw, at + 2) / 255
-        at += 3
-        vs[i] = v
-        if share > 0.99 then
-            mesh:SetVertexBones(v, { bones[a + 1] })
-            mesh:SetVertexBoneWeights(v, { 1 })
-        else
-            mesh:SetVertexBones(v, { bones[a + 1], bones[b + 1] })
-            mesh:SetVertexBoneWeights(v, { share, 1 - share })
-        end
-    end
-    local ns = table.create(normals)
-    for i = 1, normals do
-        ns[i] = mesh:AddNormal(V(buffer.readi8(raw, at), buffer.readi8(raw, at + 1), buffer.readi8(raw, at + 2)).Unit)
-        at += 3
-    end
-    local colours = {}
-    for i = 1, 11 do colours[i] = mesh:AddUV(Vector2.new((i - 0.5) / 16, 0.5)) end
-    for i = 0, tris - 1 do
-        local function pick(from: { number }, base: number): (number, number, number)
-            return from[buffer.readu16(raw, base) + 1], from[buffer.readu16(raw, base + 2) + 1], from[buffer.readu16(raw, base + 4) + 1]
-        end
-        local face = mesh:AddTriangle(pick(vs, at + i * 6))
-        mesh:SetFaceNormals(face, { pick(ns, at + tris * 6 + i * 6) })
-        local c = colours[buffer.readu8(raw, at + tris * 12 + i) + 1]
-        mesh:SetFaceUVs(face, { c, c, c })
-    end
-    local fixed = Assets:CreateEditableMeshAsync((Content :: any).fromObject(mesh), { FixedSize = true })
-    mesh:Destroy()
-    local part = Assets:CreateMeshPartAsync((Content :: any).fromObject(fixed)) :: MeshPart
-    part.Name, part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = look, true, false, false, false, level == 0
-    part.Material, part.Color, part.DoubleSided = M.SmoothPlastic, Color3.new(1, 1, 1), true
-    for _, name in B.order do
-        local bone = Instance.new("Bone")
-        bone.Name, bone.CFrame, bone.Parent = name, F(B.rest[name] * scale - middle), part
-    end
-    store[look .. level] = { part = part, middle = middle, keep = fixed }
+    local e = Knit(Data[look .. level], B.order, B.rest, B.scale)
+    e.part.Name, e.part.CastShadow = look, level == 0
+    store[look .. level] = e
 end
 local strips: { [string]: any } = {}
 local function strip(trade: string)

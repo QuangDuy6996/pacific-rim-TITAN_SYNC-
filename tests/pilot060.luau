@@ -56,7 +56,7 @@ for _, name in names do
                 end
                 last = {}
                 for j, cf in pose do last[j] = cf.Position end
-                for _, h in { "L", "R" } do foot = math.max(foot, -(pose["Foot" .. h].Position.Y - 0.098)) end
+                for _, h in { "L", "R" } do foot = math.max(foot, -(pose["Foot" .. h].Position.Y - 0.098) - math.max(0, w.press[h].x)) end -- the pedal gives way under the boot, and the boot no further than that
                 local out = -pose.Chest:PointToObjectSpace(pose["Hand" .. side].Position).Z
                 if name == "Punch" or name == "Finish" then
                     local f = -pose["Hand" .. side].Position.Z
