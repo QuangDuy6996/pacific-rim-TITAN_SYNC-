@@ -3,7 +3,7 @@
 -- Full 35 to 40 s, Short 9 to 12, Rematch 3 to 5, Skip none. Nobody fights earlier than the others: the match starts for all at the same moment.
 local P = {}
 P.kinds = { "Rematch", "Short", "Full" } -- value of the Join command; 0 or none = Skip
-P.clips = { Full = { 9.8, 6.8, 10.6, 8.2 }, Short = { 4.4, 3.4, 5.2, 4.4 }, Rematch = { 2.8, 2.8, 2.8, 2.8 } } :: { [string]: { number } } -- by frame, same as MechStartup
+P.clips = { Full = { 9.8, 6.8, 10.6, 8.2, 9.8, 8.2 }, Short = { 4.4, 3.4, 5.2, 4.4, 4.4, 4.4 }, Rematch = { 2.8, 2.8, 2.8, 2.8, 2.8, 2.8 } } :: { [string]: { number } } -- by frame, same as MechStartup
 P.rows = {
     Full = { { "Found", 1.1 }, { "Clear", 5.1 }, { "Sync", 4.4 }, { "Startup", 0 }, { "Launch", 8.4 }, { "Drop", 10.35 } }, -- Drop: Deployment.RELEASE + fall + AFTER.GameplayStart - P.CARRY
     Short = { { "Found", 1 }, { "Clear", 1.4 }, { "Startup", 0 }, { "Launch", 4.4 } },

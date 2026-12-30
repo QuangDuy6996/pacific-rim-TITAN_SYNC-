@@ -137,15 +137,23 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
         local began = os.clock()
         local ok, body
         local small = not foe and (level or 0) > 0 -- the machines of the others wear smaller pictures
-        local try = level or 0
+        local try, waited = level or 0, 0
         while try <= 2 do
-            ok, body = pcall(Body.build, data, size, try, function() return gone end, if foe and keyId == 3 then Color3.new(0.6, 0.47, 0.5) else nil, small)
+            ok, body = pcall(Body.build, data, size, try, function() return gone end, if foe and keyId == 3 then Color3.new(0.6, 0.47, 0.5) elseif not foe then Acts.paint[keyId] else nil, small)
             if ok or gone then break end
             warn(`TITAN model {name} level {try}: {body}`)
             if not small and string.find(tostring(body), "picture") then small = true else try += 1 end -- no room for large pictures: smaller ones, the same shape
+            if try > 2 and string.find(tostring(body), "budget") and waited < 40 then -- the bay it comes from has not given its room back yet: a full budget is never the end
+                waited += 2
+                task.wait(2)
+                if gone then break end
+                try = level or 0
+            end
         end
         if gone or not ok or not body then
-            if ok == false then M.failed[name] = tostring(body) end
+            if ok == false and not gone then
+                if string.find(tostring(body), "budget") then warn() else M.failed[name] = tostring(body) end -- the next match tries again
+            end
             self.failed = not ok -- the block body stays after all
             if ok and body then body:Destroy() end
             return
@@ -799,12 +807,12 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
             block.draw(m, t, dt, lod, stamp)
             if foe then -- the next foe comes out of a cloud: nobody sees a stand-in, unless it would strike unseen
                 coming += dt
-                local veil = coming < 3 and m.state == "Chase" and not self.failed
+                local veil = coming < 8 and not self.failed -- a blow is told by its rings and the warning even then
                 local parent = if veil then nil else workspace
                 if block.root.Parent ~= parent then block.root.Parent = parent end
                 if veil and coming > puffs * 0.45 then
                     puffs += 1
-                    shared():wave(V(block.x, 0.2, block.z), 14 + 7 * puffs)
+                    shared():wave(V(block.x, 0.2, block.z), 14 + 7 * math.min(puffs, 4))
                 end
             end
             self.x, self.z, self.yaw, self.gait, self.lights, self.size = block.x, block.z, block.yaw, block.gait, block.lights, block.size

@@ -33,7 +33,7 @@ local function biped(changes: any): any
 end
 
 -- balanced, weight in the chest, a firm step
-Styles.Gipsy = biped({})
+Styles.Gipsy = biped({ runReach = 1.30 })
 -- quicker rhythm, leans into it, long steps, turns fast
 Styles.Striker = biped({
     fast = 18, stepSlow = 1.15, stepFast = 0.86, runReach = 1.4, dutyRun = 0.39, dutySlow = 0.62, dutyFast = 0.55, shift = 0.2, adjust = 0.52, reach = 1, lift = 0.17, toe = 0.72,

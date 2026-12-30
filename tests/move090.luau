@@ -5,7 +5,7 @@ local I = require("../src/shared/Impact")(C)
 local B = require("../src/server/Battle")(C, require("../src/server/Reactor")(C), require("../src/server/Enemy"), require("../src/server/Boss"), function() return I end, require("../src/shared/Blocks"))
 local Loco = Lib.load("HeavyLocomotion")
 local Styles = Lib.load("MechStyles", { CreatureLocomotion = Lib.load("CreatureLocomotion", { HeavyLocomotion = Loco }) })
-local MECHS = require("../src/client/MechActs").mechs
+local MECHS = Lib.load("MechActs").mechs
 local DT = 1 / 60
 
 -- drive(frame, plan, long): plan(t, m, e) moves the stick and the foe; gives one row a frame

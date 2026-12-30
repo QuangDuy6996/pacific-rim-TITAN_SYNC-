@@ -123,8 +123,9 @@ local function knit(spec: any, row: any, raw: buffer, scale: number, stop: () ->
             if stop() then mesh:Destroy() return nil end
         end
     end
-    local fixed = Assets:CreateEditableMeshAsync(Content.fromObject(mesh), { FixedSize = true })
+    local copied, fixed = pcall(function() return Assets:CreateEditableMeshAsync(Content.fromObject(mesh), { FixedSize = true }) end)
     mesh:Destroy()
+    if not copied then error(fixed, 0) end
     if not fixed then error(`mesh budget reached at {row.look}, {row.tris} triangles`) end
     return { own = { fixed }, fixed = fixed, names = names, middle = middle }
 end

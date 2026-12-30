@@ -3,7 +3,7 @@
 local rb, fs, process, serde, luau = require("@lune/roblox"), require("@lune/fs"), require("@lune/process"), require("@lune/serde"), require("@lune/luau")
 local Lib = {}
 function Lib.load(name, requires)
-    local env = { Vector3 = rb.Vector3, CFrame = rb.CFrame, script = { Parent = setmetatable({}, { __index = function(_, k) return k end }) } }
+    local env = { Color3 = rb.Color3, Vector3 = rb.Vector3, CFrame = rb.CFrame, script = { Parent = setmetatable({}, { __index = function(_, k) return k end }) } }
     env.require = function(k) return requires and requires[k] or Lib.load(k, requires) end
     return luau.load(fs.readFile(`src/client/{name}.luau`), { environment = env, debugName = name, codegenEnabled = true })()
 end
