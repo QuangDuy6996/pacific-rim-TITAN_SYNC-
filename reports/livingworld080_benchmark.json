@@ -1,0 +1,33 @@
+{
+  "allocTotal": 18594,
+  "destroyTotal": 18592,
+  "framesPerTier": 300,
+  "leakedInstances": 0,
+  "tag": "CLI_SIMULATION_LUNE_NOT_ROBLOX_STUDIO",
+  "tiers": {
+    "BALANCED": {
+      "meanMs": 0.22,
+      "p50Ms": 0.195,
+      "p95Ms": 0.38,
+      "p99Ms": 0.457
+    },
+    "CINEMA": {
+      "meanMs": 0.2,
+      "p50Ms": 0.189,
+      "p95Ms": 0.294,
+      "p99Ms": 0.396
+    },
+    "LITE": {
+      "meanMs": 0.238,
+      "p50Ms": 0.202,
+      "p95Ms": 0.408,
+      "p99Ms": 0.516
+    },
+    "ULTRA_LITE": {
+      "meanMs": 0.217,
+      "p50Ms": 0.193,
+      "p95Ms": 0.383,
+      "p99Ms": 0.452
+    }
+  }
+}
