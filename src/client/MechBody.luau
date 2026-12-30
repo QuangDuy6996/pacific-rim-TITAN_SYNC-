@@ -199,19 +199,20 @@ local function assemble(self: any, data: Instance, scale: number, level: number,
         if stop() then self:Destroy() return nil end
     end
     -- The engine has one small budget for meshes AND pictures together (measured in Studio: an empty mesh takes the room of three pictures of 1024).
-    -- A machine of three or four skins keeps its colours sharp and wears the smaller relief, metal and roughness, or the foe finds no room at all.
+    -- A machine of three or four skins keeps the colours of its large skins sharp and wears the smaller relief, metal and roughness, or the foe finds no room at all.
     local many = 0
     for _ in spec.sheets do many += 1 end
-    local area: { [string]: number } = {}
+    local area: { [string]: number }, whole = {}, 0
     for _, row in spec.lods[1] do
         local skin = string.match(row.look, "^[^@~]+") :: string
         area[skin] = (area[skin] or 0) + row.tris
+        whole += row.tris
     end
     for _, sheet in spec.sheets do
         local cover = lend(self, `{data.Name}:{sheet}:{small}`, function()
             local maps: any, own: { any } = {}, {}
             for kind, slot in { color = "ColorMap", normal = "NormalMap", metal = "MetalnessMap", rough = "RoughnessMap", glow = "EmissiveMask" } do
-                local folder = (if small or many > 2 and kind ~= "color" or (area[tostring(sheet)] or 0) < 500 and many > 1 then data:FindFirstChild(`{sheet}_{kind}_s`) else nil) or data:FindFirstChild(`{sheet}_{kind}`)
+                local folder = (if small or many > 2 and kind ~= "color" or many > 2 and (area[tostring(sheet)] or 0) < whole / 5 then data:FindFirstChild(`{sheet}_{kind}_s`) else nil) or data:FindFirstChild(`{sheet}_{kind}`)
                 if folder then
                     local pixels = read(folder)
                     local size = Vector2.one * math.sqrt(buffer.len(pixels) / 4)

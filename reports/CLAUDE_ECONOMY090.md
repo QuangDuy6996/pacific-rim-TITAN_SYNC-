@@ -4,7 +4,7 @@ Tất cả là [MÔ PHỎNG] với cơ sở dữ liệu giả. Không chạm Dat
 
 ## P0 • Kết quả sai (R1) và mất thưởng
 - Ba bộ thử D1 của DeepSeek (`a5cb9b3`) đã chuyển sang `tests/economy/`. Không nới assert nào.
-- **19/19 ca R1 bị từ chối**, hồ sơ không đổi. Bộ thử hiện có thêm 3 ca biên và 1 ca hợp lệ vẫn trả đúng, tổng 23. Bản vá kiểm đầu vào đã có sẵn trong nhánh này trước khi tôi nhận việc. Tôi chỉ chứng minh nó đúng.
+- **19/19 ca R1 bị từ chối**, hồ sơ không đổi. Bộ thử hiện có 26 mục đều đạt, gồm cả ca hợp lệ vẫn trả đúng. Bản vá kiểm đầu vào đã có sẵn trong nhánh này trước khi tôi nhận việc. Tôi chỉ chứng minh nó đúng.
 - **Lỗi thật đã sửa (R2):** kho lưu im lặng quá 4 lần thử thì phần thưởng mất luôn. Nay thưởng được nhớ và trả đúng một lần khi hồ sơ mở lại hoặc khi người chơi rời đi, kể cả khi lần ghi đầu thật ra đã thành công. Nếu máy chủ tắt trước lúc đó thì vẫn mất.
 
 ## D2 • Mô phỏng 11.664 trận
