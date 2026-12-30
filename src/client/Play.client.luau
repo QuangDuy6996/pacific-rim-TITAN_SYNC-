@@ -63,6 +63,14 @@ do
         end
     end
 end
+local Viewer = require(script.Parent.Viewer) :: any
+local orbit, orbitShot = Viewer.new(33, 15, 40), Viewer.new(46, 16, 90) -- round the machine in the bay, round the fight in the replay
+local Rumble = require(script.Parent.Rumble) :: any
+local rumble = Rumble.new(function(big: boolean, k: number)
+    pcall(function() -- not every pad has motors
+        game:GetService("HapticService"):SetMotor(Enum.UserInputType.Gamepad1, if big then Enum.VibrationMotor.Large else Enum.VibrationMotor.Small, k)
+    end)
+end)
 local headRoom = (require(script.Parent.CockpitLive) :: any).new() -- pilots and machinery round the lens in the cockpit view
 local dock = require(script.Parent.Dock).new()
 local berthX, berthZ, berthYaw = 0, 0, 0 -- where the launch shot found the chassis
@@ -77,6 +85,10 @@ local state: any = {
     signals = false,
     cockpit = false,
     camMode = "Standard",
+    angle = "Side", -- of the replay
+    still = false, -- the replay stands still
+    xray = false,
+    motion = nil,
     pads = {},
     use = "",
 }
@@ -157,6 +169,9 @@ local function saveOption(i: number)
     local n = if i == 6
         then (if o.hudScale < 0.95 then 1 elseif o.hudScale < 1.05 then 2 else 3)
         elseif i == 7 then (if o.lang == "en" then 2 else 1)
+        elseif i == 8 then o.sense
+        elseif i == 9 then (if o.rumble then 1 else 0)
+        elseif i == 10 then (if o.side then 1 else 0)
         elseif values[i] then 1
         else 0
     number += 1
@@ -181,6 +196,7 @@ local function loadOptions(o: any)
     local set = keyStore.settings
     set.reduceFx, set.subtitles, set.holdRepeat = o.reduceFx == 1, o.subtitles == 1, o.hold == 1
     set.hudScale, set.lang = SCALES[o.scale] or 1, if o.lang == 2 then "en" else "vi"
+    set.sense, set.rumble, set.side = o.sense or 2, o.rumble ~= 0, o.side == 1
     state.hand, state.lite = o.hand == 1, o.lite == 1
     hud.reload()
 end
@@ -192,10 +208,34 @@ local function act(k: string, v: number?)
         saveBind(v or 0)
         return
     end
+    if latest and state.watch and (k == "Angle" or k == "Still" or k == "EndWatch") then
+        if k == "Angle" then
+            state.angle = Viewer.next(state.angle)
+        elseif k == "Still" then
+            state.still = not state.still
+        else
+            state.watch = false
+            refresh(latest)
+            return
+        end
+        refresh(rendered)
+        return
+    end
     if not latest or state.watch then
         return
     end
     local s = latest.s
+    if k == "XRay" then
+        state.xray = not state.xray
+        refresh(latest)
+        return
+    elseif k == "Motion" then
+        local list = Viewer.motions(latest.frame)
+        state.motionAt = ((state.motionAt or 0) + (v or 1) - 1) % #list + 1
+        state.motion = table.clone(list[state.motionAt]) -- a new table: the same one again is shown again
+        refresh(latest)
+        return
+    end
     if k == "Hand" then
         state.hand = not state.hand
         saveOption(4)
@@ -230,7 +270,7 @@ local function act(k: string, v: number?)
     elseif k == "Replay" and s and s.status ~= "Play" then
         replay = highlights.clip()
         if #replay == 0 then return end
-        state.watch = true
+        state.watch, state.still = true, false
         replayStart = replay[1].s.t
         replayDuration = replay[#replay].s.t - replayStart
         replayAt = clock
@@ -345,6 +385,15 @@ UIS.InputBegan:Connect(function(o, used)
     if used and k ~= "Tab" then
         return
     end
+    if state.watch then
+        if k == "Space" or k == "ButtonA" then act("Still")
+        elseif k == "V" or k == "ButtonY" or Keybinds.actionForKey(keyStore, k) == "Cockpit" then act("Angle")
+        elseif k == "Return" or k == "Escape" or k == "ButtonB" then act("EndWatch") end
+        return
+    elseif not latest.s and (k == "X" or state.photo and (k == "Right" or k == "Left" or k == "ButtonX" or k == "DPadRight" or k == "DPadLeft")) then
+        if k == "X" or k == "ButtonX" then act("XRay") else act("Motion", if k == "Left" or k == "DPadLeft" then -1 else 1) end
+        return
+    end
     -- Phím QA chuyển nhanh 3 chiến trường (F1 Thượng Hải, F2 New York, F3 Hạ Long, F4 đổi ánh sáng Thượng Hải)
     if k == "F6" and City.active and City.active.last.m1 and worldQA() then -- a blow for the nearest house
         City.active:nearest(City.active.last.m1.x, City.active.last.m1.z, 34)
@@ -416,9 +465,43 @@ UIS.InputBegan:Connect(function(o, used)
         act(mapped)
     end
 end)
+-- Dragging turns the viewer of the bay and the free angle of the replay; the wheel or two fingers come closer.
+local grip: { [any]: Vector3 } = {}
+local function turning(): any
+    if not latest then return nil end
+    if state.watch then return if state.angle == "Free" then orbitShot else nil end
+    return if state.photo and not latest.s then orbit else nil
+end
+UIS.InputBegan:Connect(function(o, used)
+    if not used and (o.UserInputType == Enum.UserInputType.Touch or o.UserInputType == Enum.UserInputType.MouseButton1) then
+        grip[if o.UserInputType == Enum.UserInputType.Touch then o else "mouse"] = o.Position
+    end
+end)
+UIS.InputEnded:Connect(function(o)
+    if o.UserInputType == Enum.UserInputType.MouseButton1 then grip.mouse = nil else grip[o] = nil end
+end)
+UIS.InputChanged:Connect(function(o, used)
+    local eye = turning()
+    local id: any = if o.UserInputType == Enum.UserInputType.MouseMovement then "mouse" else o
+    local from = grip[id]
+    if from then
+        local by, fingers = o.Position - from, 0
+        for k in grip do if k ~= "mouse" then fingers += 1 end end
+        if eye and fingers < 2 then
+            Viewer.drag(eye, by.X, by.Y, Viewer.senses[keyStore.settings.sense])
+        elseif eye then
+            for k, p in grip do
+                if k ~= "mouse" and k ~= id then Viewer.zoom(eye, ((o.Position - p).Magnitude - (from - p).Magnitude) / 40) end
+            end
+        end
+        grip[id] = o.Position
+    elseif eye and not used and o.UserInputType == Enum.UserInputType.MouseWheel then
+        Viewer.zoom(eye, o.Position.Z)
+    end
+end)
 UIS.InputChanged:Connect(function(o)
     if o.KeyCode == Enum.KeyCode.Thumbstick2 then
-        aim = o.Position.X
+        aim = math.clamp(o.Position.X * Viewer.senses[keyStore.settings.sense], -1, 1)
     end
     if o.UserInputType == Enum.UserInputType.MouseMovement and latest and latest.seat == "Right" then
         aim = math.clamp(o.Position.X / math.max(1, cam.ViewportSize.X) * 2 - 1, -1, 1)
@@ -570,6 +653,7 @@ local function update(dt: number)
         state.confirm = nil
     end
     if state.watch then
+        if state.still then replayAt += safeDt end
         local elapsed = clock - replayAt
         if elapsed > replayDuration + 0.2 or not latest.s then
             state.watch = false
@@ -589,9 +673,11 @@ local function update(dt: number)
     local d = rendered
     local s = d.s
     local t = 0
+    -- before anything returns: the pad must also fall still when the match is left in the middle of a blow
+    Rumble.step(rumble, safeDt, s ~= nil and s.status == "Play" and not state.watch and keyStore.settings.rumble and UIS.GamepadEnabled)
     if s then
         -- Match time as drawn: runs on smoothly between frames, half speed in slow practice, still once the match is over.
-        t = AnimMath.clockTick(timeline, safeDt, if s.status ~= "Play" then 0 elseif s.slow then 0.5 else 1)
+        t = AnimMath.clockTick(timeline, safeDt, if s.status ~= "Play" or state.watch and state.still then 0 elseif s.slow then 0.5 else 1)
         if s.t ~= timeline.stamp or not timeline.ready then
             AnimMath.clockFrame(timeline, s.t)
             t = timeline.t
@@ -658,7 +744,9 @@ local function update(dt: number)
             fightLight:step(drop.where, nil, cam.CFrame.LookVector, safeDt, 1)
         else
             if drop.on then drop:stop() end
-            shown = bay:step(d, team[1], safeDt, { less = less, lite = state.lite, photo = state.photo, home = bayView.home and not d.prep, focus = bayView.focus })
+            local x, y, z = Viewer.off(orbit)
+            Viewer.step(orbit, safeDt, state.photo)
+            shown = bay:step(d, team[1], safeDt, { lens = V(x, y, z), xray = state.xray, motion = state.motion, less = less, lite = state.lite, photo = state.photo, home = bayView.home and not d.prep, focus = bayView.focus })
         end
         local stage = bayPanel.show(shown, { home = bayView.home, photo = state.photo, focus = bayView.focus, cinema = state.cinema, name = game:GetService("Players").LocalPlayer.DisplayName })
         if stage ~= (state.stage == true) then
@@ -695,7 +783,7 @@ local function update(dt: number)
             flash = clock + 0.24
         end
     end
-    local freeze = if not state.lite and not reduceFx and clock < hitTime then 0.001 else safeDt
+    local freeze = if state.watch and state.still or not state.lite and not reduceFx and clock < hitTime then 0.001 else safeDt
     local camPos = cam.CFrame.Position
     local lowRate = clock - prev >= 1 / 30
     if lowRate then
@@ -767,6 +855,7 @@ local function update(dt: number)
     impulse = math.max(impulse, jolt)
     if impulse > 0 and not state.watch then
         AnimMath.traumaAdd(trauma, impulse)
+        Rumble.hit(rumble, impulse)
     end
     local sx, sy, sroll = AnimMath.traumaStep(trauma, safeDt, state.lite or reduceFx or state.watch)
 
@@ -909,6 +998,13 @@ local function update(dt: number)
     )
     local combatPos = V(camPose.pos[1], camPose.pos[2], camPose.pos[3])
     local combatFocus = V(camPose.look[1], camPose.look[2], camPose.look[3])
+    if state.watch then
+        Viewer.step(orbitShot, safeDt, false)
+        local p, look, fov = Viewer.replay(state.angle, orbitShot, { center.X, center.Y, center.Z }, { target.X, target.Y, target.Z }, facing.X, facing.Z)
+        if p then
+            combatPos, combatFocus, camPose.fov = V(p[1], p[2], p[3]), V(look[1], look[2], look[3]), fov
+        end
+    end
     if camMode ~= "Cockpit" and not state.watch then combatPos = lens:step(safeDt, center, combatPos, right) else lens:veil(safeDt) end
     local showCockpit3D = false
     if finale.on and not state.watch then

@@ -68,6 +68,14 @@ function P.at(snap: any, t: number): any
     end
     return out
 end
+-- Does the machine have to be brought in and held up? Badly hurt, or a leg that does not carry any more.
+function P.held(snap: any): boolean
+    for _, part in { "LeftLeg", "RightLeg", "LeftKnee", "RightKnee", "LeftFoot", "RightFoot" } do
+        local d = snap.PartDamage[part]
+        if d and d.Integrity / math.max(1, d.MaximumIntegrity) <= 0.2 then return true end
+    end
+    return snap.Overall < 72 or #snap.MissingParts > 0
+end
 -- Condition of a part during the repair, 0..1.
 function P.health(snap: any, part: string, heal: number): number
     local d = snap.PartDamage[part]

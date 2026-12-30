@@ -172,6 +172,20 @@ local function make(callback: any, beginHold: any, keyStore: any?)
                 paint(ui.lastData, ui.lastState)
             end
             return
+        elseif k == "UiSense" or k == "UiRumble" or k == "UiSide" then
+            local set = keysStore.settings
+            if k == "UiSense" then set.sense = set.sense % 3 + 1 elseif k == "UiRumble" then set.rumble = not set.rumble else set.side = not set.side end
+            callback("SaveOption", if k == "UiSense" then 8 elseif k == "UiRumble" then 9 else 10)
+            if ui.lastData and ui.lastState then
+                paint(ui.lastData, ui.lastState)
+            end
+            return
+        elseif k == "UiAnalysis" then
+            ui.analysisOpen = not ui.analysisOpen
+            if ui.lastData and ui.lastState then
+                paint(ui.lastData, ui.lastState)
+            end
+            return
         elseif k == "UiSkipTut" then
             Tutorial.skip(tutProgress)
             if ui.lastData and ui.lastState then
@@ -383,6 +397,10 @@ local function make(callback: any, beginHold: any, keyStore: any?)
     local replayTrack = box(replayBot, 280, 20, 720, 8, col.slate, 0.4, 4)
     local replayFill = box(replayTrack, 0, 0, 0, 8, col.cyan, 0, 4)
     local replayClock = label(replayBot, 1014, 10, 160, 28, "00:00", 14, col.light)
+    ui.replayAngle = button(replayBot, 24, 8, 146, 32, "", "Angle", 0, "secondary")
+    ui.replayStill = button(replayBot, 178, 8, 92, 32, "", "Still", 0, "secondary")
+    ui.replayEnd = button(replayBot, 1166, 8, 92, 32, "", "EndWatch", 0, "ghost")
+    ui.replayAngle.TextSize, ui.replayStill.TextSize, ui.replayEnd.TextSize = 12, 12, 12
 
     -- Header Boss & Nhiệm vụ (Top Center, gồm thanh Poise mất thăng bằng)
     local header, headerStroke = panel(hud, 325, 12, 630, 106, col.cyan, 0.14, 8, "top")
@@ -415,16 +433,21 @@ local function make(callback: any, beginHold: any, keyStore: any?)
     subBar.Visible = false
 
     -- Hộp Phòng tập Phản đòn & Đo độ lệch nhịp Parry (gom bảng trainUi)
-    local trainBox, trainStroke = panel(hud, 24, 58, 290, 138, col.cyan, 0.12, 8, "left")
+    local trainBox, trainStroke = panel(hud, 24, 58, 290, 172, col.cyan, 0.12, 8, "left")
     local trainSpeedBtn = button(trainBox, 14, 32, 262, 30, T("trainSlowOff"), "Slow", 0, "secondary")
     trainSpeedBtn.TextSize = 12
+    local trainCourseBtn = button(trainBox, 14, 66, 178, 30, "", "Course", 0, "primary")
+    local trainLevelBtn = button(trainBox, 198, 66, 78, 30, "", "Level", 0, "secondary")
+    trainCourseBtn.TextSize, trainLevelBtn.TextSize = 12, 12
     local trainUi = {
         box = trainBox,
         stroke = trainStroke,
         title = label(trainBox, 14, 8, 264, 20, T("trainTitle"), 13, col.cyan),
         speedBtn = trainSpeedBtn,
-        streak = label(trainBox, 14, 68, 264, 20, "", 13, col.amber),
-        timing = label(trainBox, 14, 92, 264, 38, T("trainWait"), 12, col.light),
+        courseBtn = trainCourseBtn,
+        levelBtn = trainLevelBtn,
+        streak = label(trainBox, 14, 102, 264, 20, "", 13, col.amber),
+        timing = label(trainBox, 14, 126, 264, 38, T("trainWait"), 12, col.light),
     }
     trainBox.Visible = false
 
@@ -692,6 +715,14 @@ local function make(callback: any, beginHold: any, keyStore: any?)
     Theme.stroke(fpsBox, col.cyan, 1, 0.72)
     local fpsLabel = label(fpsBox, 4, 0, 78, 34, "-- FPS", 12, col.cyan, "center")
     local back = button(canvas, 1046, 646, 198, 48, T("backPhoto"), "Photo", 0, "primary")
+    -- Phòng xem mẫu 360°: kéo để xoay, lăn để tới gần, xem xuyên giáp, thử từng động tác
+    ui.viewBar = box(canvas, 36, 646, 640, 48, col.ink, 0.3, 8)
+    ui.viewRay = button(ui.viewBar, 8, 7, 150, 34, "", "XRay", 0, "secondary")
+    ui.viewPrev = button(ui.viewBar, 170, 7, 40, 34, "◀", "Motion", -1, "secondary")
+    ui.viewName = label(ui.viewBar, 214, 7, 176, 34, "", 13, col.light, "center")
+    ui.viewNext = button(ui.viewBar, 394, 7, 40, 34, "▶", "Motion", 1, "secondary")
+    ui.viewHint = label(ui.viewBar, 446, 7, 186, 34, "", 11, col.muted)
+    ui.viewRay.TextSize = 12
 
     -- =========================================================================
     -- 3. MÀN HÌNH KẾT QUẢ & REPLAY
@@ -742,6 +773,9 @@ local function make(callback: any, beginHold: any, keyStore: any?)
     local replayBtn = button(report, 28, 500, 386, 48, T("btnReplay"), "Replay", 0, "secondary")
     local homeBtn = button(report, 434, 500, 386, 48, T("btnHome"), "Home", 0, "ghost")
     report.Name, homeBtn.Name, again.Name = "Report", "HomeBtn", "AgainBtn"
+    ui.analysis = (require(script.Parent.HudReport) :: any).new(report)
+    ui.analysisBtn = button(report, 676, 18, 148, 34, "", "UiAnalysis", 0, "secondary")
+    ui.analysisBtn.TextSize, ui.analysisBtn.Name = 12, "AnalysisBtn"
 
     -- Toast thông báo ngắn (cuối màn hình, dưới HUD)
     local toast = label(canvas, 240, 666, 800, 38, "", 18, col.amber, "center")
@@ -873,6 +907,12 @@ local function make(callback: any, beginHold: any, keyStore: any?)
         communityPanel.Visible = lobby.Visible
         bagUi.panel.Visible = lobby.Visible and state.bag
         back.Visible = home and state.photo and not state.stage
+        ui.viewBar.Visible = back.Visible
+        if back.Visible then
+            setText(ui.viewRay, T(if state.xray then "viewRayOn" else "viewRay"))
+            setText(ui.viewName, if state.motion then state.motion[1] else T("viewMotion"))
+            setText(ui.viewHint, T("viewHint"))
+        end
         report.Visible = final == true
         hud.Visible = gameOn
 
@@ -1128,6 +1168,8 @@ local function make(callback: any, beginHold: any, keyStore: any?)
             again.Size = UDim2.fromOffset(if d.dual then 386 else 792, 54)
             again.Text = if d.ready then T("btnAgainReady") else T("btnAgain")
             replayBtn.Text = T("btnReplay")
+            ui.analysis.show(ui.analysisOpen == true, d, ui.lang)
+            setText(ui.analysisBtn, T(if ui.analysisOpen then "anaClose" else "anaOpen"))
             homeBtn.Text = T("btnHome")
             return
         end
@@ -1156,6 +1198,9 @@ local function make(callback: any, beginHold: any, keyStore: any?)
                 ui.replayMax = rel
             end
             replayTag.Text = T("replayBadge")
+            setText(ui.replayAngle, T("angle" .. (state.angle or "Side")))
+            setText(ui.replayStill, T(if state.still then "replayGo" else "replayStop"))
+            setText(ui.replayEnd, T("replayEnd"))
             replayInfo.Text = TF("phaseFmt", C.foes[e.kind].name, math.max(0, math.ceil(e.hp)), math.ceil(e.max), e.phase)
                 .. "  •  "
                 .. C.modes[s.mode]
@@ -1285,7 +1330,8 @@ local function make(callback: any, beginHold: any, keyStore: any?)
                 elseif device == "gamepad" then "D-Pad ↑ • " .. T("menuBtn")
                 else T("menuBtn")
         )
-        readout.Position = if pad then UDim2.fromOffset(18, 56) else UDim2.fromOffset(24, 444)
+        readout.Position = if pad then UDim2.fromOffset(18, 56) else UDim2.fromOffset(if keysStore.settings.side then 956 else 24, 444)
+        keysBox.Position = UDim2.fromOffset(if keysStore.settings.side then 24 else 962, 488)
         tutBox.Position = if pad then UDim2.fromOffset(18, 266) else UDim2.fromOffset(24, 58)
         trainUi.box.Position = tutBox.Position
         menu.Visible = state.menu and not state.watch and not ui.settingsOpen
@@ -1311,9 +1357,18 @@ local function make(callback: any, beginHold: any, keyStore: any?)
             setText(trainUi.title, T("trainTitle"))
             local slowTag = Keybinds.inputLabel(keysStore, "Slow", device, ui.lang)
             setText(trainUi.speedBtn, TF(if s.slow then "trainSlowOn" else "trainSlowOff", slowTag))
-            setText(trainUi.streak, TF("trainStreak", ui.parryStreak, ui.parryBest))
+            local course = s.course or 1
+            setText(trainUi.courseBtn, TF("trainCourse", T("trainCourse" .. course)))
+            setText(trainUi.levelBtn, TF("trainLevel", s.level or 1))
+            setText(
+                trainUi.streak,
+                if course == 1 then TF("trainStreak", ui.parryStreak, ui.parryBest)
+                    elseif course == 4 or course == 5 then TF("trainHarm", s.last or 0)
+                    else TF("trainDone", s.done or 0)
+            )
             local drillText = if s.drill
                 then TF("trainDrillFmt", s.drill.attack or "Rush", s.clean or 0)
+                elseif course ~= 1 then T("trainTip" .. course)
                 elseif ui.parryMsg ~= "" then ui.parryMsg
                 else T("trainWait")
             setText(trainUi.timing, drillText)

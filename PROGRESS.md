@@ -357,3 +357,13 @@ QA d153531 + Claude 123aa00. Sửa hướng vung tay và chân LOD, build PASS, 
 - Cân bằng gần như không đổi: người mới thắng 43 → 42 trên 48 trận, hai mức kia vẫn thắng hết.
 - **Chưa thử trong Studio.** Không làm gãy sừng vì mẫu không có sừng tách rời.
 - Bước tiếp: phần 14, 15, 16, camera, phòng tập, xem mẫu, báo cáo sau trận, sửa chữa.
+
+### 070-P7 • Camera, phòng tập, xem mẫu, sau trận
+- Thêm góc sát vai phải và vai trái (tổng bảy góc, phím V), bốn góc xem lại có dừng hình và thoát ngay.
+- Phòng tập có năm bài và ba cấp. Hangar có chế độ xem 360°, xem xuyên giáp (X), diễn từng động tác. Sau trận có trang phân tích và điểm phối hợp, không đổi phần thưởng.
+- Cài đặt mới: độ nhạy xoay, rung tay cầm, đổi bên bảng chỉ số. Lưu ở cuối `Record.options`, hồ sơ cũ vẫn đọc được.
+- Sửa hai lỗi cũ: robot gãy chân tự đi vào khoang sửa, thợ đứng giữa không trung khi tháp chưa tới.
+- Mô phỏng: `camera070`, `train070`, `client070` đạt, `viewer070` 6.645/6.645, `repair060` đạt trên bốn robot. `tools/build.py`: thoát mã 0 sau 12 phút 24 giây, 255 dòng PASS, không phép thử nào hỏng
+- **Chưa thử trong Studio.** Rung tay cầm chưa thử với tay cầm thật. Chi tiết: `reports/CLAUDE_070_CAMERA.md`.
+- Bước tiếp: phần 18, 19, 20.
+

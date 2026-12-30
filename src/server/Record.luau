@@ -37,6 +37,9 @@ return function(C: any, I: any)
         { "lite", 1, 1, 0 },
         { "scale", 2, 3, 1 },
         { "lang", 1, 2, 1 },
+        { "sense", 2, 3, 1 }, -- 070: how quickly a stick or a drag turns the lens
+        { "rumble", 1, 1, 0 }, -- 070: the pad shakes
+        { "side", 0, 1, 0 }, -- 070: the readout of the machine on the right
     }
     local PREFS = { Solo = true, Left = true, Right = true }
     local function bindable(n: any): boolean

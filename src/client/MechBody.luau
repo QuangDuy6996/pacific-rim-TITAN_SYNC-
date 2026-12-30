@@ -290,6 +290,15 @@ function Body:inside(on: boolean)
         end
     end
 end
+-- k: 0 metal .. 1 not there. The bay looks through the armour.
+function Body:ghost(k: number)
+    if self.clear ~= k then
+        self.clear = k
+        for _, e in self.parts do
+            e.part.LocalTransparencyModifier = k
+        end
+    end
+end
 function Body:wound(open: boolean)
     if self.open ~= open then
         self.open = open

@@ -21,7 +21,7 @@ return function(C: any)
 
     -- The first foe teaches guarding and the practice room drills it, so both stay predictable.
     local function drill(s: any): boolean
-        return s.mode == 9 or s.serial == 1
+        return s.mode == 9 and s.course ~= 5 or s.serial == 1
     end
 
     -- What a move is done with. A limb that is gone cannot strike.
@@ -251,7 +251,8 @@ return function(C: any)
         e.tx = if spec.self then e.x else a.x
         e.tz = if spec.self then e.z else a.z
         e.radius = spec.radius
-        e.duration = if s.mode == 9 then 2 else math.max(math.min(spec.wind, C.windFloor), spec.wind * C.tiers[s.tier].wind)
+        local quick = if s.mode == 9 then s.level else s.tier -- in the practice room the pilot chooses, and the first level is slower than any fight
+        e.duration = if s.mode == 9 and quick == 1 then 2 else math.max(math.min(spec.wind, C.windFloor), spec.wind * C.tiers[quick].wind)
         e.untilAt = t + e.duration
         e.state = if name == "Dive" then "Dive" else "Wind"
         e.feintAt = if e.parried >= A.feintAfter and s.tier > 1 and e.state == "Wind" and not s.drill and name ~= "Crush" and name ~= "Shock" and e.turn % 5 < 5 * A.feintChance then t + e.duration * A.feintAt else 0

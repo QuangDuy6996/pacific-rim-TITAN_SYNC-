@@ -30,14 +30,15 @@ for _, a in spots do
     end
 end
 local only = process.args[1]
+local PUNCH = { "Heavy", "R" }
 for frame, name in { "Gipsy", "Striker", "Atlas", "Hunter" } do
     if only and only ~= name then continue end
     local W = Stage.new()
     local Live, Prep = W.load("HangarLive"), W.load("PrepPlan")
     local L = Loco.new(Lib.spec(name), Styles[name], Lib.scale, 0, 0, 0)
     local actor
-    actor = { ready = true, name = name, loco = L, gear = {}, body = { inside = function() end }, bay = Maint.new(L, function() end), reset = function() end, told = function() end, show = function() end,
-        damage = { level = {}, gone = {}, seat = {}, set = function() end, mount = function() end, where = function(_, part) return if L.rest.Forearm_L and part == "LeftForearm" then "Forearm_L" elseif part == "LeftShoulder" then "Shoulder_L" elseif part == "RightShoulder" then "Shoulder_R" else "Torso", F(0, 0, if part == "Reactor" then -2.6 else 0) end } }
+    actor = { ready = true, name = name, size = 1, loco = L, gear = {}, body = { inside = function() end, ghost = function() end }, bay = Maint.new(L, function() end), reset = function() end, told = function() end, show = function() end,
+        damage = { sites = { Chest = { { joint = "Torso", off = F(0, 1, -3) } } }, level = { Chest = 5 }, gone = {}, seat = {}, set = function() end, mount = function() end, where = function(_, part) return if L.rest.Forearm_L and part == "LeftForearm" then "Forearm_L" elseif part == "LeftShoulder" then "Shoulder_L" elseif part == "RightShoulder" then "Shoulder_R" else "Torso", F(0, 0, if part == "Reactor" then -2.6 else 0) end } }
     local lens = nil
     local heard = {}
     local bay = Live.new({ view = function(p) lens = p end, send = function() end, sound = function() return { play = function(_, n) heard[n] = (heard[n] or 0) + 1 end } end })
@@ -98,6 +99,35 @@ for frame, name in { "Gipsy", "Striker", "Atlas", "Hunter" } do
     check(n >= places - 2 - (if options.less then 3 else 0), `{name}: {n} of {places} have worked`)
     local held = 0
     for _, b in rel.bits do if b.state == "held" then held += 1 end end
+    -- ---- the viewer: the bay lets go, the machine shows a blow, the towers come back and everybody works again
+    if not options.less then
+        local played = {}
+        actor.play = function(move, _, side) table.insert(played, move .. side) end
+        options.photo, options.lens, options.xray = true, V(0, 0, -33), true
+        local free = nil
+        for i = 1, 30 * 9 do
+            local view = each("viewer")
+            if view.free and not free then free = i * dt end
+            options.motion = if i > 30 then PUNCH else nil
+        end
+        check(free and free < 6.5, `{name}: the machine is free after {free}`)
+        check(#played == 1 and played[1] == "HeavyR", `{name}: showed {table.concat(played, " ")}`)
+        check(g.open.L == 1 and g.open.R == 1 and bay.clamp < 0.01 and bay.link < 0.01, `{name}: the bay still holds it`)
+        local rods = 0
+        for _, rod in bay.xray.rods do
+            rods += 1
+            check(rod.Transparency < 0.5 and rod.Height > 0.3 and rod.Height < 13, `{name}: a bone of {rod.Height} studs, clear {rod.Transparency}`)
+        end
+        check(rods >= 14 and rods <= 18 and bay.xray.marks.Chest and bay.xray.marks.Chest.Transparency < 0.3, `{name}: {rods} bones`)
+        options.photo, options.motion = false, nil
+        for _ = 1, 30 * 26 do each("back") end
+        for _, rod in bay.xray.rods do check(rod.Transparency == 1, `{name}: the bones stay`) end
+        options.xray = false
+        check(g.open.L < 0.01 and g.open.R < 0.01 and bay.docked == actor and bay.clamp > 0.99, `{name}: the towers do not come back`)
+        held = 0
+        for _, b in rel.bits do if b.state == "held" then held += 1 end end
+        table.clear(heard) -- what is counted below is the release before a match
+    end
     check(held == #rel.bits and held == (if options.less then 22 else 40), `{name}: {held} pieces hold`)
     -- ---- the bay lets go
     data.prep = { id = 1, at = 0, kind = "Full", robot = frame, map = "NewYork", mission = 1 }

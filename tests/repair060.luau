@@ -16,6 +16,7 @@ end
 local Creature = Lib.load("CreatureLocomotion")
 local Loco, Styles, Maint = Lib.load("HeavyLocomotion"), Lib.load("MechStyles", { CreatureLocomotion = Creature }), Lib.maint()
 local Limb, Damage = Lib.load("LimbDrop"), Lib.load("MechDamage")
+local Plan = Lib.load("RepairPlan")
 local TORN = { ArmL = { "LeftArm", "LeftForearm", "LeftHand", "WeaponLeft" }, ArmR = { "RightArm", "RightForearm", "RightHand", "WeaponRight" } }
 local function report(seed, lost, core)
     local r = Book.new(seed)
@@ -47,6 +48,14 @@ for seed = 1, 40 do
         check(math.abs(sum - need.Seconds) < 0.6 and need.Seconds <= 45.01, function() return `jobs {sum} s of {need.Seconds}` end)
     end
 end
+do -- one broken knee is enough: it is brought in and held, however good the rest is
+    local r = Book.new(3)
+    local whole = Book.snapshot(r, { MatchId = "a", MechId = 1, PilotIds = {}, MissionId = 1, MapId = "NewYork", MatchResult = "Win" })
+    check(not Plan.held(whole), "a whole machine walks in")
+    r.parts.LeftKnee.Integrity, r.parts.LeftKnee.DamageSeverity, r.parts.LeftKnee.RepairState = 8, 4, "Needed" -- as a blow leaves it
+    local knee = Book.snapshot(r, { MatchId = "b", MechId = 1, PilotIds = {}, MissionId = 1, MapId = "NewYork", MatchResult = "Win" })
+    check(knee.Overall > 72 and Plan.held(knee), "it walks on a broken knee")
+end
 -- ---- the bay
 local only = process.args[1]
 for frame, name in { "Gipsy", "Striker", "Atlas", "Hunter" } do
@@ -58,7 +67,7 @@ for frame, name in { "Gipsy", "Striker", "Atlas", "Hunter" } do
         local L = Loco.new(Lib.spec(name), Styles[name], Lib.scale, 0, 0, 0)
         local limbs, damage = Limb.new(L), Damage.new(L)
         local actor, seen = nil, nil
-        actor = { ready = true, name = name, loco = L, limbs = limbs, damage = damage, gear = { torn = function() end }, body = { inside = function() end }, bay = Maint.new(L, function() end), reset = function() end,
+        actor = { ready = true, name = name, loco = L, limbs = limbs, damage = damage, gear = { torn = function() end }, body = { inside = function() end, ghost = function() end }, bay = Maint.new(L, function() end), reset = function() end,
             told = function(text) local t = Parts.unpack(text) if t then damage:read(t, true) end end,
             show = function(pose, _, dt)
                 damage:step(dt)

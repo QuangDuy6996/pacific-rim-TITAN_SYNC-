@@ -146,17 +146,17 @@ do
     assert(Cinematic.shotAt(0.95).name == "Deployment")
 end
 
--- 4. CameraRig: kiểm tra 5 chế độ camera, chuyển vòng, khóa roll buồng lái <= 0.008 rad và tắt rung khi noMotion
+-- 4. CameraRig: kiểm tra các chế độ camera, chuyển vòng, khóa roll buồng lái <= 0.008 rad và tắt rung khi noMotion
 do
     local CameraRig = require("../src/client/CameraRig")
-    assert(#CameraRig.modes() == 5, "Must support 5 camera modes")
+    assert(#CameraRig.modes() == 7, "Must support 7 camera modes")
     local mode: any = "Standard"
     local seen = {}
-    for _ = 1, 5 do
+    for _ = 1, #CameraRig.modes() do
         seen[mode] = true
         mode = CameraRig.nextMode(mode)
     end
-    assert(mode == "Standard" and seen.Heavy and seen.Wide and seen.Combat and seen.Cockpit, "Camera cycle must visit all 5 modes")
+    assert(mode == "Standard" and seen.Heavy and seen.Wide and seen.Combat and seen.Cockpit, "Camera cycle must visit every mode")
 
     local pStd = CameraRig.compute("Standard", 0, 14, 0, 0, -1, 1, 0, 0, 10, -50, 50, "Solo", 0, 1.2, 0.8, false, false, 0.5, 0.4, 0.02, false, false)
     local pHeavy = CameraRig.compute("Heavy", 0, 14, 0, 0, -1, 1, 0, 0, 10, -50, 50, "Solo", 0, 1.2, 0.8, false, false, 0.5, 0.4, 0.02, false, false)

@@ -219,6 +219,10 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any, Blocks: any)
             blackout = mission.dark or 0,
             rescue = { x = -85, z = 12 },
             slow = false,
+            course = if mode == 9 then 1 else 0, -- the practice room: 1 parry, 2 counter, 3 grapple, 4 weapons, 5 a free fight
+            level = 1, -- how quick the foe is there, 1 to 3
+            done = 0, -- how often what is trained went well
+            last = 0, -- harm of the last blow
             stats = {},
             blows = 0,
             cuts = 0,
@@ -334,6 +338,20 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any, Blocks: any)
         s.slow = true
         spawn(s)
         note(s, "TẬP LẠI  /  " .. missed.attack .. " • Đỡ sạch 2 lần để về tốc độ chuẩn")
+    end
+    local COURSE = {
+        "PHẢN ĐÒN  /  Đỡ khi vòng đỏ khép", "ĐÁNH TRẢ  /  Đỡ sạch rồi đánh ngay", "VẬT LỘN  /  Q ôm, giữ hướng rồi F quật",
+        "THỬ VŨ KHÍ  /  Đối thủ đứng yên, pin và nhiệt không hao", "ĐẤU TỰ DO  /  Đối thủ dùng mọi đòn",
+    }
+    local function idle(s: any): boolean -- a foe to be thrown or shot at does not strike
+        return s.mode == 9 and (s.course == 3 or s.course == 4)
+    end
+    -- What was trained went well once more. Practice pays nothing (Host).
+    local function learned(s: any, course: number)
+        if s.mode == 9 and s.course == course then
+            s.done += 1
+            note(s, "ĐÚNG RỒI  /  Lần thứ " .. s.done)
+        end
     end
     -- Bonus ceiling in Credits for this mission and difficulty.
     function B.cap(s: any): number
@@ -673,6 +691,7 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any, Blocks: any)
             a.ready = math.max(a.ready, s.t + air)
         end
         tell(s, "GrappleThrow", a, by, { vx = vx, vz = vz, air = air, work = lift })
+        if by.frame then learned(s, 3) end
     end
     -- What a wall or a pylon takes from a body that was thrown at it. Never the last point: that one belongs to a pilot.
     local function bruise(s: any, f: any, n: number)
@@ -1040,6 +1059,7 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any, Blocks: any)
             })
             e.stun = math.max(e.stun, t + (if weak then 0.8 else 1.2))
             tell(s, "GrappleRelease", e, m, { vx = ux * speed, vz = uz * speed, work = lift, state = if weak then "SHOVE" else "RAM" })
+            if not weak then learned(s, 3) end
             note(s, if weak then "KHÔNG ĐỦ SỨC NHẤC  /  Đẩy lùi" else "HÚC ÉP  /  Dồn nó vào tường")
         else
             down(BODY.throwDown)
@@ -1257,6 +1277,12 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any, Blocks: any)
         local dealt = math.min(e.hp, math.floor(damage * power) + pylon)
         st.damage += dealt
         e.hp -= dealt
+        s.last = dealt
+        if m.riposte then
+            m.riposte = false
+            learned(s, 2)
+        end
+        if idle(s) and e.hp < e.max * 0.3 then e.hp = e.max end -- the dummy lasts
         e.hit = t
         m.impact = t
         m.threat = math.min(T.ai.threatCap, m.threat + dealt)
@@ -1294,6 +1320,17 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any, Blocks: any)
         m.duo = seat ~= "Solo"
         if k == "Slow" and s.mode == 9 then
             s.slow = not s.slow
+            return ""
+        end
+        if (k == "Course" or k == "Level") and s.mode == 9 then
+            if k == "Course" then s.course = s.course % #COURSE + 1 else s.level = s.level % 3 + 1 end
+            s.done, s.last, s.drill, s.clean, s.grip = 0, 0, nil, 0, nil
+            table.clear(s.town.flights)
+            for _, a in ipairs(s.mechs :: { any }) do
+                a.hp, a.pinned = math.max(a.hp, a.max * 0.6), 0
+            end
+            spawn(s)
+            note(s, COURSE[s.course] .. (if k == "Level" then "  •  Cấp " .. s.level else ""))
             return ""
         end
         if (k == "Pump" or k == "Rail") and s.voting > t then
@@ -1536,6 +1573,7 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any, Blocks: any)
         m.chainKey = if step > 0 then k else ""
         -- The counter window is judged when the arm is thrown, not when it lands.
         m.countered = k == "Pull" and m.counter > t - lag
+        m.riposte = m.counter > t - lag
         m.comp = lag
         m.action = k
         m.by = id
@@ -1605,6 +1643,15 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any, Blocks: any)
             e.state = "Chase"
         end
         if e.state == "Hold" then
+            return
+        end
+        if idle(s) and (e.state == "Chase" or e.state == "Recover") then
+            local a = AI.target(s, e)
+            if a then e.yaw = math.atan2(a.x - e.x, -(a.z - e.z)) end
+            for _, m in ipairs(s.mechs :: { any }) do
+                m.energy = 100
+                if s.course == 4 then m.heat = 0 end
+            end
             return
         end
         if e.state == "Chase" or e.state == "Recover" then

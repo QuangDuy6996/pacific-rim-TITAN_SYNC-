@@ -9,7 +9,7 @@ local Maint, Startup, Prep = require(P.MechMaintenance) :: any, require(P.MechSt
 local Gantry, People, Release, Dress = require(P.HangarGantry) :: any, require(P.HangarPeople) :: any, require(P.HangarRelease) :: any, require(P.HangarDress) :: any
 local Parts, Cockpit, Pilot = require(Titan.MechParts) :: any, require(P.CockpitSet) :: any, require(P.PilotActor) :: any
 local Rig, Air, Deployment = require(P.FootRig) :: any, require(P.DropAir) :: any, require(P.Deployment) :: any
-local Next, Fleet = require(P.HangarNext) :: any, require(P.MechActor) :: any
+local Next, Fleet, XRay = require(P.HangarNext) :: any, require(P.MechActor) :: any, require(P.XRay) :: any
 local V, F, A = Vector3.new, CFrame.new, CFrame.Angles
 local L = {}
 L.__index = L
@@ -52,6 +52,7 @@ function L:build(o: any)
     self.people:rank(self.cradles)
     self.rel = Release.new(set, if o.lite then 10 elseif o.less then 22 else 40, if o.lite then 2 elseif o.less then 4 else 6)
     self.rel:clear()
+    self.xray = XRay.new(set.root)
     self.rise, self.burns = 1, {}
 end
 
@@ -86,6 +87,7 @@ end
 function L:leave()
     if not self.on then return end
     self.on, self.set.root.Parent = false, nil
+    self.xray:hide(self.actor)
     self.crew:rest()
     if self.inside then
         self.inside:Destroy()
@@ -908,6 +910,10 @@ function L:step(d: any, actor: any, dt: number, o: any): any
         end
     end
 
+    if self.viewed and not (prep or o.photo and ready and self.state == "Idle") then -- the towers come back, and measure it again
+        self.viewed, self.docked, self.docking, self.standing = nil, nil, nil, nil
+        if ready then actor.loco:stop() end
+    end
     if self.inside and not (ready and prep) then -- called off while the pilots were joining
         self.inside:Destroy()
         self.inside = nil
@@ -928,7 +934,7 @@ function L:step(d: any, actor: any, dt: number, o: any): any
             self:rest(if prep.kind == "Full" then 4 else 1.6, 9)
         end
         fast = if LOOSE[prep.kind] then LOOSE[prep.kind].fast else 1
-        mode = self:loose(prep.kind, self.prepAt, if phase == "Startup" then sec elseif phase == "Launch" or phase == "Drop" or phase == "Done" then 9 else 0)
+        mode = self:loose(if self.viewed then "Free" else prep.kind, self.prepAt, if phase == "Startup" then sec elseif phase == "Launch" or phase == "Drop" or phase == "Done" then 9 else 0)
         rise = if (phase == "Clear" and sec > 4) or not (phase == "Found" or phase == "Clear") then 0 else 1
         if prep.kind == "Full" and (phase == "Found" or phase == "Clear" or phase == "Sync") then Pilot.let() elseif not self.inside then Pilot.keep() end
         local woke = phase == "Startup" or phase == "Launch" or phase == "Drop" or phase == "Done"
@@ -1014,7 +1020,7 @@ function L:step(d: any, actor: any, dt: number, o: any): any
         local truth = if bay.at < 0 then -(bay.back or 0) else bay.at - (bay.back or 0)
         if math.abs(self.local_ - truth) > 0.7 then self.local_ = truth end
         local t = self.local_
-        local bad = snap.Overall < 72 or #snap.MissingParts > 0
+        local bad = Plan.held(snap)
         local back = 1 + t / 5 -- 0 at the gate, 1 in place
         view = { state = "Repair", snap = snap }
         self.panel = not o.home and not o.photo
@@ -1115,14 +1121,26 @@ function L:step(d: any, actor: any, dt: number, o: any): any
         else
             self.state = "Idle"
             if ready then stand(Startup.profiles[actor.name].bay, "Bay") end
+            if o.photo and ready then -- the viewer: the bay lets go, so that the machine can be looked at from everywhere and can move
+                self.viewed = (self.viewed or 0) + dt
+                mode, rise, fast = self:loose("Short", self.viewed, 0), 0, LOOSE.Short.fast
+                if self.viewed > 3.6 then clamp, link = 0, 0 end
+                view.free = self.viewed > 4.6 and g.open.L == 1 and g.open.R == 1
+                if o.motion and o.motion ~= self.motion and view.free then
+                    self.motion = o.motion
+                    actor.play(o.motion[1], nil, o.motion[2])
+                end
+            end
             if self.wasBusy then self:rest(3) end
-            self:chores()
-            if ready and self.docked and not self.rel.armed and g.fold < 0.02 and self.clock - (self.stoodAt or 0) > 1.5 then self:dress() end
+            if not self.viewed then self:chores() end
+            if ready and self.docked and not self.viewed and not self.rel.armed and g.fold < 0.02 and self.clock - (self.stoodAt or 0) > 1.5 then self:dress() end
         end
     end
     self.wasBusy = self.state ~= "Idle"
     if self.state ~= "Prep" and self.air then self:land() end -- called off
-    if self.state ~= "Prep" then
+    if self.viewed and self.state ~= "Prep" then
+        Pilot.let()
+    elseif self.state ~= "Prep" then
         Pilot.let()
         local n = if closed then 0 else 1
         g.goal.L, g.goal.R, g.goal.out, g.goal.fold = n, n, n, if closed and self.docked then 0 else 1
@@ -1157,6 +1175,7 @@ function L:step(d: any, actor: any, dt: number, o: any): any
         actor.x, actor.z = input.x, input.z
         actor.gear.less = o.less
         actor.show(pose, V(home.X, 0, home.Z), dt, light, heal)
+        self.xray:step(o.xray == true and (o.photo or self.state == "Repair"), actor, dt)
         if self.air then self.air:fly(dt, Deployment.hooks(actor.name, pose.Torso, actor.loco.scale), home.Y, home.LookVector) end
         actor.body:inside(false)
     elseif actor.block and not actor.failed and Rep:FindFirstChild("MechData") then
@@ -1181,10 +1200,14 @@ function L:step(d: any, actor: any, dt: number, o: any): any
     if shot and not o.home then
         shot()
     else
-        local theta = if o.photo then self.clock * 0.16 else -0.24 + math.sin(self.clock * 0.11) * 0.2
-        local r = if o.photo then 33 else 36
-        local at = V(if o.photo then 0 else 7.5, 13.4, 0)
-        self:look(if o.photo then "photo" else "home", at + V(-math.sin(theta) * r, -5.5 + 2.4 * math.sin(self.clock * 0.07), -math.cos(theta) * r), at, 50, dt)
+        if o.photo and o.lens then
+            local at = V(0, 13.4, 0)
+            self:look("photo", at + o.lens, at, 50, dt)
+        else
+            local theta = -0.24 + math.sin(self.clock * 0.11) * 0.2
+            local at = V(7.5, 13.4, 0)
+            self:look("home", at + V(-math.sin(theta) * 36, -5.5 + 2.4 * math.sin(self.clock * 0.07), -math.cos(theta) * 36), at, 50, dt)
+        end
     end
     view.home = o.home or shot == nil
     return view

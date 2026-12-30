@@ -148,7 +148,15 @@ function P:fit(places: { any }, cradles: { any })
         end
     end
     self:rank(cradles)
-    self:reset(self.mode, true)
+    local open = self.gantry.open
+    if open.L < 0.01 and open.R < 0.01 then
+        self:reset(self.mode, true)
+        return
+    end
+    for _, h in self.hands do -- the towers are still on their way: nobody stands at the metal yet, they walk to where they will wait
+        self.crew:go(h.w, { h.rest + self.gantry:shift(h.side) }, 0.85, "Look", h.s * PI / 2)
+        h.state = "back"
+    end
 end
 -- from where he is now to the deck: nobody turns round for a corner he has passed
 local function out(h: any): { Vector3 }

@@ -61,7 +61,7 @@ local function makeModals(
     codexPanel.Visible = false
 
     -- 2. Cửa sổ Đổi phím & Trợ năng dùng chung cho Hangar & Chiến đấu
-    local settingsModal = panel(canvas, 310, 114, 660, 492, col.cyan, 0.04, 12, "top")
+    local settingsModal = panel(canvas, 310, 94, 660, 532, col.cyan, 0.04, 12, "top")
     settingsModal.ZIndex = 12
     local setTitle = label(settingsModal, 20, 12, 420, 24, "", 16, col.cyan)
     local setResetBtn = btn(settingsModal, 468, 8, 134, 30, "", "UiResetKeys", 0, "secondary")
@@ -79,20 +79,24 @@ local function makeModals(
     setFxBtn.TextSize = 10
     setContrastBtn.TextSize = 10
     setScaleBtn.TextSize = 10
+    local setSenseBtn = btn(settingsModal, 20, 88, 200, 34, "", "UiSense", 0, "secondary")
+    local setRumbleBtn = btn(settingsModal, 230, 88, 200, 34, "", "UiRumble", 0, "secondary")
+    local setSideBtn = btn(settingsModal, 440, 88, 200, 34, "", "UiSide", 0, "secondary")
+    setSenseBtn.TextSize, setRumbleBtn.TextSize, setSideBtn.TextSize = 11, 11, 11
 
-    local setNoteLbl = label(settingsModal, 20, 88, 620, 18, "", 12, col.amber, "center")
+    local setNoteLbl = label(settingsModal, 20, 126, 620, 18, "", 12, col.amber, "center")
     local rebindBtns: { TextButton } = {}
     local rebindStrokes: { UIStroke } = {}
     local kbList = Keybinds.list()
     for i = 1, #kbList do
         local c = (i - 1) % 3
         local r = math.floor((i - 1) / 3)
-        local rb, rst = btn(settingsModal, 20 + c * 210, 110 + r * 48, 200, 40, "", "UiRebind", i, "secondary")
+        local rb, rst = btn(settingsModal, 20 + c * 210, 148 + r * 48, 200, 40, "", "UiRebind", i, "secondary")
         rb.TextSize = 12
         rebindBtns[i] = rb
         rebindStrokes[i] = rst
     end
-    local refMapBox = box(settingsModal, 20, 356, 620, 120, col.glass, 0.35, 8)
+    local refMapBox = box(settingsModal, 20, 396, 620, 120, col.glass, 0.35, 8)
     Theme.stroke(refMapBox, col.cyan, 1, 0.72)
     local refMapTitle = label(refMapBox, 12, 8, 596, 18, "", 12, col.cyan)
     local refMapBody = label(refMapBox, 12, 30, 596, 84, "", 12, col.light)
@@ -158,6 +162,9 @@ local function makeModals(
         setText(setFxBtn, if reduceFx then Locale.t(lang, "fxOff") else Locale.t(lang, "fxOn"))
         setText(setContrastBtn, if highContrast then Locale.t(lang, "contrastOn") else Locale.t(lang, "contrastOff"))
         setText(setScaleBtn, Locale.fmt(lang, "scaleLabel", math.floor(hudScale * 100 + 0.5)))
+        setText(setSenseBtn, Locale.t(lang, "sense" .. keysStore.settings.sense))
+        setText(setRumbleBtn, Locale.t(lang, if keysStore.settings.rumble then "rumbleOn" else "rumbleOff"))
+        setText(setSideBtn, Locale.t(lang, if keysStore.settings.side then "sideRight" else "sideLeft"))
         setText(setNoteLbl, note)
         setText(refMapTitle, Locale.t(lang, "refMapTitle"))
         setText(refMapBody, Locale.t(lang, "refMapBody"))

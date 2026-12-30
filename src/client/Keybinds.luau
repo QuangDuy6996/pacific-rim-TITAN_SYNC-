@@ -25,6 +25,9 @@ export type Settings = {
     holdRepeat: boolean,
     hudScale: number,
     lang: string,
+    sense: number,
+    rumble: boolean,
+    side: boolean,
 }
 
 export type Store = {
@@ -107,6 +110,9 @@ function Keybinds.new(): Store
             holdRepeat = false,
             hudScale = 1.0,
             lang = "vi",
+            sense = 2,
+            rumble = true,
+            side = false,
         },
     }
     Keybinds.reset(s)

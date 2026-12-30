@@ -1,13 +1,14 @@
 --!strict
--- Hệ thống Camera Gameplay 5 chế độ + Khung Buồng lái 3D cục bộ (Mục IX Visual Target Update):
+-- Hệ thống Camera Gameplay 7 chế độ + Khung Buồng lái 3D cục bộ (Mục IX Visual Target Update):
 -- 1. Standard (Third Person chuẩn sau vai)
 -- 2. Heavy (Góc thấp tôn chiều cao khổng lồ, nhún nhẹ theo bước chân)
 -- 3. Wide (Quan sát toàn thân, mặt nước & quy mô môi trường)
 -- 4. Combat (Tự bám robot + đối thủ theo khoảng cách, giữ hướng điều khiển ổn định)
+-- 6, 7. ShoulderR, ShoulderL (sát sau một vai, thân máy chiếm một phần ba khung, tự lùi khi đối thủ áp sát)
 -- 5. Cockpit (Bên trong buồng lái có bảng điều khiển 3D theo dữ liệu thật, khóa roll ±0.008 rad chống chóng mặt)
 local CameraRig = {}
 
-export type Mode = "Standard" | "Heavy" | "Wide" | "Combat" | "Cockpit"
+export type Mode = "Standard" | "Heavy" | "Wide" | "Combat" | "ShoulderR" | "ShoulderL" | "Cockpit"
 
 export type PoseOut = {
     pos: { number }, -- {x, y, z}
@@ -17,7 +18,7 @@ export type PoseOut = {
     roll: number,
 }
 
-local MODES: { Mode } = { "Standard", "Heavy", "Wide", "Combat", "Cockpit" }
+local MODES: { Mode } = { "Standard", "Heavy", "Wide", "Combat", "ShoulderR", "ShoulderL", "Cockpit" }
 
 function CameraRig.modes(): { Mode }
     return MODES
@@ -40,6 +41,10 @@ function CameraRig.label(mode: Mode, lang: string): string
         return if isEn then "CAM: WIDE SCALE" else "CAM: TOÀN CẢNH QUY MÔ"
     elseif mode == "Combat" then
         return if isEn then "CAM: COMBAT LOCK" else "CAM: CHIẾN ĐẤU BÁM ĐÍCH"
+    elseif mode == "ShoulderR" then
+        return if isEn then "CAM: RIGHT SHOULDER" else "CAM: SÁT VAI PHẢI"
+    elseif mode == "ShoulderL" then
+        return if isEn then "CAM: LEFT SHOULDER" else "CAM: SÁT VAI TRÁI"
     elseif mode == "Cockpit" then
         return if isEn then "CAM: 3D COCKPIT" else "CAM: BUỒNG LÁI 3D"
     end
@@ -116,6 +121,7 @@ function CameraRig.compute(
     local lookY = cy
     local baseFov = 61
     local bobY = 0
+    local aside = 4 -- how far beside the foe the lens looks
 
     if mode == "Heavy" then
         -- Góc thấp hơn để tôn chiều cao robot khổng lồ, phản ứng nhẹ theo nhịp bước chân
@@ -143,6 +149,16 @@ function CameraRig.compute(
         radius = math.clamp(dist * 0.44, 18, 52)
         lookY = cy + (ty - cy) * 0.22
         baseFov = 62
+    elseif mode == "ShoulderR" or mode == "ShoulderL" then
+        local hand = if mode == "ShoulderL" then -1 else 1
+        local close = math.clamp((36 - dist) / 20, 0, 1) -- a foe that stands close or is large needs room
+        back = 25 + 9 * close
+        side = (17 + 9 * close) * hand
+        height = 15 + 3 * close
+        radius = math.clamp(dist * 0.55, 14, 60)
+        lookY = cy + 2
+        baseFov = 64
+        aside = 5 * hand
     end
 
     local fov = if noMotion
@@ -158,9 +174,9 @@ function CameraRig.compute(
             cz - fz * back + rz * (side + shX),
         },
         look = {
-            cx + fx * radius + rx * (4 + aimOff),
+            cx + fx * radius + rx * (aside + aimOff),
             lookY + shY * 0.45,
-            cz + fz * radius + rz * (4 + aimOff),
+            cz + fz * radius + rz * (aside + aimOff),
         },
         fov = fov,
         snap = false,

@@ -215,7 +215,7 @@ end
 -- 4. Cockpit: the attack rings and the foe stay in sight.
 do
     local G = Stage.game({ cinema = true })
-    for _ = 1, 4 do
+    for _ = 1, #require("../src/client/CameraRig").modes() - 1 do
         G.W.press("V")
         G.run(0.1)
     end
