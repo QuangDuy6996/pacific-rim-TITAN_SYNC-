@@ -548,7 +548,10 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
         wreck = m.hp <= 0
         if m.hp > 0 then
             strike(m, t)
-            if lastImpact ~= nil and m.impact ~= lastImpact and (m.impact or 0) > 0 then loco:impact(0.9) end
+            if lastImpact ~= nil and m.impact ~= lastImpact and (m.impact or 0) > 0 then
+                local b = Contact.read(self.match and self.match.enemy.blow)
+                loco:impact(0.9, nil, b ~= nil and b.armor == "WHOLE")
+            end
             local guard = (m.guard or 0) > t
             if fallen and guard and not guarded then play(Answer.ground(fallen.name, "Guard"), nil, "R") end
             guarded = guard

@@ -176,10 +176,21 @@ if part == "all" or part == "skip" then
     r = Lib.measure("Gipsy", "walk", 60, nil, limp)
     -- 7 s on the way; since 0.9.0 a wounded leg takes 1.3 to 1.8 s a step (directive 04), so four or five and never the six of a sound one
     check(r.slide < 0.02 and not r.nan and r.steps >= 4 and r.steps <= 5, `limp: slide {r.slide}, steps {r.steps}`)
-    -- the count alone would pass a leg that rushes two steps and then stands: each step has its own time. The last one comes to a stop and may take longer.
-    local gaps = {}
-    for i = 2, #r.stepAt do table.insert(gaps, r.stepAt[i] - r.stepAt[i - 1]) end
-    for i, long in gaps do check(long >= 0.6 and long <= (if i == #gaps then 3 else 2.2), `limp: step {i} takes {long} s`) end
+    -- the count alone would pass a leg that rushes two steps and then stands: each step has its own time.
+    -- Whole steps only, from one landing to the next: the first landing has no beginning, and the last one is cut short by the end of the walk.
+    local function whole(at)
+        local gaps, odd = {}, nil
+        for i = 2, #at - 1 do
+            local long = at[i] - at[i - 1]
+            table.insert(gaps, long)
+            if long < 1.2 or long > 1.9 then odd = long end -- 1.3 to 1.8 s, and a tenth for the frame it is seen in
+        end
+        return gaps, odd
+    end
+    local gaps, odd = whole(r.stepAt)
+    check(#gaps >= 2 and not odd, `limp: a step of {odd} s among {#gaps}`)
+    local _, rush = whole({ 1, 1.3, 4, 5.5, 7 }) -- five steps as well: the count alone lets this one through
+    check(rush ~= nil, "limp: a leg that rushes and then stands is not seen")
     if #gaps > 0 then print("limp, seconds a step: " .. table.concat((function() local l = {} for i, v in gaps do l[i] = string.format("%.2f", v) end return l end)(), " ")) end
 end
 if part == "all" or part == "proof" then

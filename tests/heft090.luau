@@ -158,6 +158,53 @@ if not process.args[1] or process.args[1] == "rules" then
         end
     end
 end
+-- One heavy blow four ways: into a whole plate, into a bare body, into nothing, and into nothing with the guard or the walk straight after it.
+if not process.args[1] or process.args[1] == "rules" then
+    for frame, name in { "Gipsy", "Striker", "Atlas", "Hunter" } do
+        for _, act in { "Left", "Right" } do
+            local move, side = Acts.act(name, act, 3, "")
+            local at, far = `{name} {move}`, {}
+            for _, way in { "plate", "bare", "miss", "guard", "walk", "feint" } do
+                for _, hz in { 30, 60 } do
+                    local h, z = 1 / hz, 0
+                    local L = Loco.new(Lib.spec(name), Styles[name], Lib.scale, 0, 0, 0)
+                    for _ = 1, hz do L:step(h, { x = 0, z = 0, yaw = 0, wary = 1 }) end
+                    L:play(Moves[move], 0.4725, side)
+                    local told, mark, reach, back, last, under, jump = false, nil, 0, 0, nil, 0, 0
+                    for n = 1, hz * 2 do
+                        local t = n * h
+                        if not told and t >= 0.4725 and (way == "plate" or way == "bare") then told = true L:impact(0.9, nil, way == "plate") end
+                        if way == "feint" and not told and t >= 0.24 then told = true L:stop() end
+                        if way == "walk" and t > 0.5 then z -= math.min(1, (t - 0.5) / 1.5) * 9 * h end
+                        L:step(h, { x = 0, z = z, yaw = 0, wary = 1, guard = (way == "guard" and t > 0.5) or (way == "feint" and told) })
+                        local chest = L.pose.Torso.Position.Z - z
+                        if L.action and L.action.hit then
+                            mark = mark or chest
+                            if t < 0.4725 + 0.3 then reach, back = math.max(reach, mark - chest), math.max(back, chest - mark) end
+                        end
+                        for _, k in { "Hand_L", "Hand_R", "Forearm_L", "Forearm_R", "Torso", "Pelvis" } do
+                            local p = L.pose[k].Position
+                            if last then jump = math.max(jump, (p - last[k]).Magnitude / h) end
+                        end
+                        last = {}
+                        for k, cf in L.pose do last[k] = cf.Position end
+                        for _, q in L.limbs do
+                            local foot = L.pose[q.foot]
+                            under = math.min(under, (foot * (V(0, 0, q.ball.Z) - q.ankle)).Y, (foot * (q.heel - q.ankle)).Y)
+                        end
+                    end
+                    check(under > -0.03, `{at} {way} at {hz}: a sole {under} under the ground`)
+                    check(jump < 300, `{at} {way} at {hz}: a joint jumps, {jump} studs/s`)
+                    if way == "feint" then check(L.guard > 0.9 and not L.action, `{at} {way} at {hz}: the guard is not up`) end
+                    far[way] = reach
+                    far[way .. "Back"] = back
+                end
+            end
+            print(string.format("%-20s chest: miss goes on %.2f studs, a body lets it %.2f and throws it back %.2f, a plate %.2f", at, far.miss, far.bare, far.bareBack, far.plateBack))
+            check(far.miss > far.bare + 0.3 and far.plateBack > far.bareBack + 0.1, `{at}: a plate, a body and the empty air feel the same`)
+        end
+    end
+end
 if process.args[2] then fs.writeFile(process.args[2], table.concat(out, "\n") .. "\n") end
 print(`heft090 {process.args[1] or "all"}: {count - fails} of {count} right`)
 if fails > 0 then process.exit(1) end

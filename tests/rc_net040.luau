@@ -18,6 +18,9 @@ do -- it has to see its own fault
     local function row(n, order, speed, moved) local l = {} for i = 1, n do l[i] = { order = order, speed = speed, moved = moved, dt = 1 / 60 } end return l end
     assert(idle(row(120, true, 0, 0)) > 1.9, "an ordered walk that stands still is not seen")
     assert(idle(row(120, false, 0, 0)) == 0 and idle(row(120, true, 20, 20)) == 0 and idle(row(120, true, 20, 0)) == 0, "a fault where there is none")
+    local start = {} -- a heavy body gathers speed from a standstill: under 1 stud a second for the first tenth
+    for i = 1, 120 do start[i] = { order = true, speed = i * 0.25, moved = i * 0.25, dt = 1 / 60 } end
+    assert(idle(start) < 0.1, "gathering speed is taken for standing still")
 end
 local function pilot(o)
     local link, server = Stage.link(o), Stage.server()
