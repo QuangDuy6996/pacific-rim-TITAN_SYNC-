@@ -2,6 +2,7 @@
 -- Water round a body: what a leg pushes ahead of itself and leaves behind, what a fall throws up, and what runs down the plates afterwards. It looks at the pose alone:
 -- whatever goes through the surface, a foot, a fist, a tail or the whole chest, does so with its own speed, and the water answers with that much.
 -- Every part and emitter is made once and used again. Nothing here changes the fight.
+local Sheet, Land = require(script.Parent.WaterSheet) :: any, require(script.Parent.WorldTerrain) :: any
 local V, F, C3 = Vector3.new, CFrame.new, Color3.fromRGB
 local B = {}
 B.__index = B
@@ -69,7 +70,8 @@ end
 function B.new(parent: Instance, less: boolean?): any
     local folder = Instance.new("Folder")
     folder.Name, folder.Parent = "BodyWater", parent
-    local self: any = setmetatable({ folder = folder, less = less == true, spouts = {}, at = 0, kits = {}, bodies = {}, events = {}, clock = 0, made = 0 }, B)
+    local self: any = setmetatable({ folder = folder, less = less == true, spouts = {}, at = 0, kits = {}, bodies = {}, events = {}, clock = 0, made = 0, sheet = Sheet.new(folder), count = 0 }, B)
+    self.swell = function(x: number, z: number): number return self.sheet:height(x, z) end
     for i = 1, 8 do
         local p = block(folder, "Spout" .. i, V(2.4, 0.2, 2.4))
         self.spouts[i] = {
@@ -144,6 +146,7 @@ function B:splash(at: Vector3, force: number, size: number?)
     local k = if self.less then 0.35 else 1
     s.p.CFrame = F(at + V(0, 0.1, 0))
     local big = force * (size or 1)
+    if big > 0.5 then self.sheet:drop(at.X, at.Z, math.min(3.4, 0.9 * big), 4 + 1.6 * math.min(3, big)) end
     if big > 0.16 then
         s.drops:Emit(math.ceil(math.min(70, 26 * big) * k))
         s.crown:Emit(math.ceil(math.min(40, 14 * big) * k))
@@ -169,7 +172,10 @@ function B:ring(at: Vector3, far: number)
     s[if far > 34 then "large" elseif far > 14 then "middle" else "small"]:Emit(1)
 end
 local function tell(self: any, kind: string, at: Vector3, force: number, speed: Vector3, who: any)
-    if #self.events < 12 then table.insert(self.events, { kind = kind, at = at, force = force, speed = speed, who = who }) end
+    if #self.events < 12 then
+        self.count += 1 -- each one once: whoever listens can tell them apart
+        table.insert(self.events, { id = self.count, t = self.clock, kind = kind, at = at, force = force, speed = speed, who = who, depth = self.depth or 0 })
+    end
 end
 -- Water comes over a body from outside: a wave, the spray of a blow, a jump out of the sea.
 function B:soak(loco: any, amount: number)
@@ -194,6 +200,7 @@ function B:body(b: any, a: any, dt: number, sea: number?)
     b.root = root
     b.go = b.go:Lerp(V(moved.X, 0, moved.Z), 1 - math.exp(-5 * dt))
     local standing, mean = 0, V(0, 0, 0)
+    self.depth = if sea then sea - (if loco.floor then loco.floor.x else 0) else 0
     -- ---- limbs that stand in the water
     for i, l in LIMBS do
         local one, two, three = pose[l[1]], pose[l[2]], pose[l[3]]
@@ -239,6 +246,7 @@ function B:body(b: any, a: any, dt: number, sea: number?)
             b.push[i] = b.push[i]:Lerp(if v.Magnitude > 120 then V(0, 0, 0) else v, 1 - math.exp(-14 * dt))
             local p = b.push[i]
             local fast = p.Magnitude
+            self.sheet:drive(cut.X, cut.Z, p.X, p.Z, thick, dt)
             local way = if fast > 0.5 then p / fast else V(0, 0, -1)
             local side = V(-way.Z, 0, way.X)
             local on = fast > 1.6
@@ -267,6 +275,37 @@ function B:body(b: any, a: any, dt: number, sea: number?)
             end
             trail(unit.wake, false)
         end
+    end
+    -- ---- the trunk: in deep water the legs stay under for the whole step, and it is the hips or the chest that push the sea
+    do
+        local up, low = pose.Head, pose.Torso
+        if up and low and low.Position.Y > level then up, low = low, pose.Pelvis end
+        if up and low and low.Position.Y > level then up, low = low, pose.Shin_L end
+        local cut = if up and low and up.Position.Y > level and low.Position.Y <= level then low.Position:Lerp(up.Position, (level - low.Position.Y) / math.max(0.01, up.Position.Y - low.Position.Y)) else nil
+        if cut and self.depth > 0.3 * tall then
+            local old = b.trunk
+            local v = if old then (cut - old) / dt else V(0, 0, 0)
+            b.haul = (b.haul or V(0, 0, 0)):Lerp(if v.Magnitude > 120 then V(0, 0, 0) else V(v.X, 0, v.Z), 1 - math.exp(-9 * dt))
+            self.sheet:drive(cut.X, cut.Z, b.haul.X, b.haul.Z, 0.13 * tall, dt)
+            if standing == 0 then standing, mean = 1, cut end
+            for i = 1, 2 do -- a foot set down on the bottom is felt on top
+                local foot = pose[LIMBS[i][3]]
+                if not foot then continue end
+                local y, was = foot.Position.Y, (b.sole or {})[i]
+                local fall = if was then (y - was) / dt else 0
+                b.sole, b.fell = b.sole or {}, b.fell or {}
+                b.sole[i] = y
+                if fall < -5 * big then
+                    b.fell[i] = fall
+                elseif b.fell[i] and fall > -1 then
+                    local on = V(foot.Position.X, level, foot.Position.Z)
+                    self.sheet:drop(on.X, on.Z, math.min(1.1, -b.fell[i] * 0.05), 5 * big)
+                    tell(self, "StepBelow", on, math.min(1, -b.fell[i] / 20) * big, b.go, a)
+                    b.fell[i] = nil
+                end
+            end
+        end
+        b.trunk = cut
     end
     -- ---- the whole body: chest, hips, head and tail through the surface
     local sunk = 0
@@ -358,6 +397,7 @@ function B:step(dt: number, bodies: { any }, level: (number, number, any) -> num
     if #self.events > 0 then table.clear(self.events) end
     if dt <= 0 then return end
     self.round = (self.round or 0) + 1
+    local x, z, wet, high = 0, 0, 0, 0
     for _, a in bodies do
         local loco = a.loco
         local pose = loco and a.ready and loco.pose
@@ -376,7 +416,11 @@ function B:step(dt: number, bodies: { any }, level: (number, number, any) -> num
         end
         b.round = self.round
         self:body(b, a, dt, sea)
+        if sea then x, z, wet, high = x + at.X, z + at.Z, wet + 1, sea end
     end
+    if wet > 0 then self.sheet:centre(x / wet, z / wet, high) end
+    self.sheet:step(dt)
+    if Land.swell ~= self.swell then Land.swell = self.swell end
     for loco, b in self.bodies do
         if b.round ~= self.round then
             rest(b.kit)
@@ -395,5 +439,6 @@ function B:wetness(loco: any): number
 end
 function B:Destroy()
     self.folder:Destroy()
+    if Land.swell == self.swell then Land.swell = nil end
 end
 return B

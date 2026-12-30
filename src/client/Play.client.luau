@@ -18,6 +18,25 @@ local CameraRig = require(script.Parent.CameraRig)
 local HangarLive, HangarPanel = require(script.Parent.HangarLive) :: any, require(script.Parent.HangarPanel) :: any
 local V, F, A = Vector3.new, CFrame.new, CFrame.Angles
 local port = W.build()
+W.above = function(pos: Vector3, focus: Vector3): (Vector3, Vector3) -- the camera stays out of the ground, and out of a deep sea with more than water in the picture
+    local deep = (require(script.Parent.WorldTerrain) :: any).sea or 0
+    if deep < 9 or math.abs(pos.Z) > 900 then return V(pos.X, math.max(4.5, pos.Y), pos.Z), focus end
+    return V(pos.X, math.max(deep + 4, pos.Y), pos.Z), V(focus.X, math.max(deep + 4.8, focus.Y), focus.Z)
+end
+W.report = function(s: any) -- in Studio only: what is really running, so a picture or a fault can be matched to it
+    local info = game:GetService("ReplicatedStorage"):FindFirstChild("BuildInfo") -- only tools/play_place060.mjs puts it there
+    if not info or not Run:IsStudio() then return end
+    task.delay(5, function()
+        local meshes, root = 0, workspace
+        for _, p in root:GetDescendants() do if p:IsA("MeshPart") then meshes += 1 end end
+        local bodies = {}
+        for _, a in actors.live do table.insert(bodies, `{a.name} {if a.ready then "model" else "blocks"}`) end
+        for name, why in actors.failed do table.insert(bodies, `{name} failed: {why}`) end
+        local issue = "none"
+        for _, c in workspace:GetChildren() do issue = c:GetAttribute("MeshIssue") or issue end
+        print(`[TITAN] build {(info :: StringValue).Value} | map {s.map} | mission {s.mode} | sea {(require(script.Parent.WorldTerrain) :: any).sea or "dry"} | {table.concat(bodies, ", ")} | meshes {meshes} | missing {issue}`)
+    end)
+end
 local City = require(script.Parent.CityLife) :: any
 local townHit, townBlow, crowd = 0, nil :: any, {} :: { any }
 -- Map keys F1 to F4 are for a test place alone: a value named WorldQA in the workspace, and only inside Studio.
@@ -558,7 +577,8 @@ local flash = 0
 local curFov = 61
 local trauma = AnimMath.traumaNew()
 local function view(pos: Vector3, focus: Vector3, fov: number, dt: number, fast: boolean?, roll: number?)
-    local safePos = V(pos.X, math.max(4.5, pos.Y), pos.Z)
+    local safePos: Vector3
+    safePos, focus = W.above(pos, focus)
     local cf = CFrame.lookAt(safePos, focus) * A(0, 0, roll or 0)
     cam.CameraType = Enum.CameraType.Scriptable
     local now = cam.CFrame:Lerp(cf, if fast then 1 else 1 - math.exp(-dt * 8))
@@ -593,7 +613,7 @@ local drop = require(script.Parent.DropScene).new({
     end,
     camera = function(at: Vector3): CFrame -- as the match will show it in its first frame
         local p = CameraRig.compute(state.camMode, at.X, 14, at.Z, 0, -1, 1, 0, 0, 9, -111, 158, "Solo", 0, 0, 0, false, false, 0, 0, 0, false, true)
-        return CFrame.lookAt(V(p.pos[1], math.max(4.5, p.pos[2]), p.pos[3]), V(p.look[1], p.look[2], p.look[3]))
+        return CFrame.lookAt(W.above(V(p.pos[1], p.pos[2], p.pos[3]), V(p.look[1], p.look[2], p.look[3])))
     end,
     map = function(id: string)
         bay:leave()
@@ -691,7 +711,8 @@ local function update(dt: number)
         state.stage = false
         bayView.home, bayView.focus = false, nil
         if not state.chosen then state.cinema = 2 end
-        if W.controller and W.controller.selectMap and C.map[s.mode] then W.controller.selectMap(C.map[s.mode]) end
+        if W.controller and W.controller.selectMap then W.controller.selectMap(s.map or C.map[s.mode]) end
+        W.report(s)
         refresh(rendered)
     end
     quiet(state.finale == true or (d.prep ~= nil and not s) or (d.team ~= nil and #d.team < 2))

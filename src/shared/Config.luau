@@ -117,7 +117,9 @@ C.info = {
     "Giữ quái xa lõi để tránh vỡ đê",
     "Q đỡ đúng nhịp • T đổi tốc độ • Không thưởng",
 }
--- Where each mode is fought. The names are those of the client's WorldMeta.
+-- Where each mode is fought unless the pilots pick another place. The names are those of the client's WorldMeta.
+C.maps = { "Shanghai", "HaLong", "NewYork" }
+C.mapNames = { Shanghai = "THƯỢNG HẢI", HaLong = "HẠ LONG", NewYork = "NEW YORK" } :: { [string]: string }
 C.map = { "Shanghai", "Shanghai", "HaLong", "Shanghai", "Shanghai", "NewYork", "HaLong", "Shanghai", "Shanghai" }
 -- Room difficulty. Harder rooms raise the bonus ceiling only, never the item roll.
 -- wind shortens telegraphs but C.windFloor always leaves time to react.

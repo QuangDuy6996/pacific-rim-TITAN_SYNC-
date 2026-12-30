@@ -122,6 +122,18 @@ do -- the boss: another part gives way in every phase, for a while, and is told
     end
     print("PASS the boss: tail, then legs, then the core, each open for a while after its great blow")
 end
+do -- a pylon and a rock in the way at once: it used to step to and fro between two ways of the same length
+    for _, from in { { -30, 90 }, { -10, 110 }, { 10, 130 } } do
+        local s, m, e = match(2, 1, 3)
+        e.x, e.z, m.x, m.z = from[1], from[2], -106.654, 23.531
+        for _ = 1, 900 do
+            e.ready, e.evadeAt, e.stun, m.dx, m.dz, m.hp = 1e9, 1e9, 0, 0, 0, m.max
+            s.crisis, s.nextCrisis = 0, 1e9
+            B.step(s, DT)
+        end
+        assert((e.x - m.x) ^ 2 + (e.z - m.z) ^ 2 < (C.foes[2].orbit + 6) ^ 2, `it stands at {e.x} {e.z}`)
+    end
+end
 do -- never lost in the streets
     local worst, runs = 0, 0
     for _, mission in { 1, 3, 6 } do

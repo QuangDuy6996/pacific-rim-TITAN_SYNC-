@@ -197,7 +197,7 @@ function D.shanghai(root: Instance, light: (string, Part) -> Part): any
     City.yard(c, -151, 151, -158, 158, 25.2, 112, M.Concrete, 21)
     Kit.box(root, V(304, 2.6, 3), F(0, -0.9, -158.5), rgb("5b5e5d"), M.Concrete)
     for _, s in { -1, 1 } do
-        for _, x in { 134, 142 } do
+        for _, x in { 143, 150 } do
             Kit.box(root, V(0.9, 0.06, 316), F(s * x, 0.02, 0), rgb("4b4a46"), M.Concrete)
             Kit.box(root, V(0.22, 0.2, 316), F(s * x, 0.1, 0), rgb("6e6257"), M.CorrodedMetal)
         end
@@ -212,27 +212,26 @@ function D.shanghai(root: Instance, light: (string, Part) -> Part): any
     City.puddles(c, -120, 120, -140, 130, 26, 7)
     for i = 1, 18 do Kit.box(root, V(1.6, 0.05, 1.6), F(r:NextNumber(-120, 120), 0.04, r:NextNumber(-140, 120)), rgb("3a3c3d"), M.DiamondPlate) end
 
-    -- stacks of containers, high outside, single ones where the fight is
-    local n = 0
-    for _, s in { -1, 1 } do
-        for _, x in { 100, 101.1, 102.2, 111, 112.1, 113.2, 122, 123.1 } do
-            for z = -140, 60, 5 do
-                n += 1
-                if n * 13 % 29 < 15 and math.abs(z + 104) > 12 and (z < -62 or z > -48) and (z < 46 or z > 62) then
-                    table.insert(props, City.container(c, s * x, z, 0, 1 + n * 7 % 4, n))
-                end
-            end
-        end
+    -- the two sides of the yard, where the server has its walls (shared/Blocks)
+    house(c, houses, "SH_Lane_NW", "Brick", -110, 16, 62, 44, 56, 1, true)
+    house(c, houses, "SH_Office_NE", "Glass", 110, 16, 62, 92, 56, -1)
+    house(c, houses, "SH_Bank_NW2", "Stone", -108, -52, 56, 58, 58, 1, true)
+    house(c, houses, "SH_Office_NE2", "Office", 108, -52, 56, 68, 58, -1, true)
+    house(c, houses, "SH_Lane_NW3", "Brick", -108, -122, 56, 40, 60, 1, true)
+    house(c, houses, "SH_Office_NE3", "Glass", 108, -122, 56, 84, 60, -1)
+    -- single containers where the fight is
+    for i = 0, 15 do -- stacks on the quay to the south, beside the gate
+        table.insert(props, City.container(c, (if i % 2 == 0 then -1 else 1) * (92 + i // 4 * 11), 114 + i // 2 % 2 * 6, 0, 1 + i * 7 % 3, i))
     end
     for i, p in { { -58, -64, 0.4, 2 }, { 52, -78, -0.3, 1 }, { -46, 18, 1.2, 1 }, { 60, 12, 0.2, 2 }, { 40, -128, 1.5, 3 }, { -34, -138, 0.1, 2 }, { 78, 118, 0.8, 1 }, { -82, 122, 0.3, 2 } } do
         table.insert(props, City.container(c, p[1], p[2], p[3], p[4], i * 5))
     end
     for i, z in { 66, 30, -6, -42, -78, -114, -146, 118 } do
-        for _, s in { -1, 1 } do table.insert(props, City.lamp(c, s * 88, z, -s, i <= 5, 13)) end
+        for _, s in { -1, 1 } do table.insert(props, City.lamp(c, s * (if z < 46 then 76 else 88), z, -s, i <= 5, 13)) end
     end
     for i = 1, 14 do
         local s = if i % 2 == 0 then 1 else -1
-        table.insert(props, City.car(c, s * r:NextNumber(74, 84), r:NextNumber(-140, 60), r:NextNumber(-0.4, 0.4), i * 5, if i % 3 == 0 then 4.8 else nil))
+        table.insert(props, City.car(c, s * r:NextNumber(66, 74), r:NextNumber(-140, 60), r:NextNumber(-0.4, 0.4), i * 5, if i % 3 == 0 then 4.8 else nil))
     end
 
     -- the Bund: stone banks of the twenties along the water front, the custom house with its clock

@@ -490,7 +490,7 @@ function WorldShanghai.build(parent: Instance, qaMode: boolean?)
         table.insert(bridge, box(sign * 108, -1, -205, 35, 4, 100, dark))
 
         -- Cần cẩu giàn công nghiệp khung chữ A đặt chuẩn trên ray bê tông mép bến (X=±138, Z=-104)
-        local cx = sign * 138
+        local cx = sign * (if real then 147 else 138) -- behind the houses of the yard
         box(cx - 4, 22, -110, 2.6, 46, 2.6, dark)
         box(cx + 4, 22, -110, 2.6, 46, 2.6, dark)
         box(cx - 4, 22, -98, 2.6, 46, 2.6, dark)

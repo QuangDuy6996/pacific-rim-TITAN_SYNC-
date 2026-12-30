@@ -439,8 +439,7 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
                 end
                 if fallen then move, side = Answer.ground(fallen.name, act), if act == "Left" then "L" else "R" end
                 if move then
-                    local _, sec = Acts.when(left, Moves[move].contact or left)
-                    play(move, math.max(0.06, if left < sec then left else sec), side)
+                    play(move, Acts.lands(left, Moves[move].contact), side)
                     if (act == "Left" or act == "Right") and not fallen and not kneeling then
                         Reach.aim(reach, self.loco, self.partner(), (m.leg or 100) < 40 or (m.knee or "") ~= "")
                     end

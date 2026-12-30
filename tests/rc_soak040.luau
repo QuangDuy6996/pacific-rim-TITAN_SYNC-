@@ -1,5 +1,5 @@
 -- Whole matches through the real client, from the lobby to the report, the replay and the rematch.
--- Run: lune run tests/rc_soak040 [mode ... | dual]      No arguments: all nine modes and one match in Dual, two minutes.
+-- Run: lune run tests/rc_soak040 [mode ... | mode@Map ... | dual]      No arguments: all nine modes and one match in Dual, two minutes.
 -- A bot presses the keys a pilot would press and sees only what the client was sent. Not Studio, no frame rates.
 local Stage = require("./rc_stage")
 local rb = Stage.rb
@@ -47,7 +47,7 @@ local function inspect(P, when)
     end
 end
 
-local function match(mode, pair)
+local function match(mode, pair, place)
     math.randomseed(mode)
     local fancy = mode % 2 == 1 -- odd modes: Cinema and the imported hero, even ones: Lite and the built-in chassis
     local server = Stage.server()
@@ -72,7 +72,12 @@ local function match(mode, pair)
         crew[1].act("Contract") -- the lobby shares one contract
         run(0.3)
     end
+    for _ = 1, if place then 3 else 0 do
+        if crew[1].d.map ~= place then crew[1].act("Map") end
+        run(0.3)
+    end
     for _, P in crew do
+        assert(not place or P.d.map == place, "the pilots see different places")
         if fancy then
             P.W.press("L")
         end
@@ -90,6 +95,7 @@ local function match(mode, pair)
     run(if pair then 7 else 1)
     local s = server.s
     assert(s and s.status == "Play" and s.mode == mode, "no match in mode " .. mode)
+    assert(s.map == (place or C.map[mode]) and s.town.map == s.map and crew[#crew].d.s.map == s.map, "another place than the one picked")
     assert(#s.mechs == 1 and (not pair or crew[2].W.pilot.data.seat == "Right"), "no pair")
 
     -- In Dual each command goes to the seat that owns it.
@@ -269,7 +275,7 @@ local function match(mode, pair)
         P.act("Again")
     end
     run(4)
-    assert(server.s ~= s and server.s.status == "Play" and #server.s.mechs == 1, "no rematch after " .. name)
+    assert(server.s ~= s and server.s.status == "Play" and server.s.map == s.map and #server.s.mechs == 1, "no rematch after " .. name)
     for _, P in crew do
         inspect(P, name .. " rematch")
     end
@@ -282,7 +288,8 @@ if #list == 0 then
 end
 local done = {}
 for _, a in list do
-    match(tonumber(a) or 2, a == "dual")
+    local mode, place = string.match(a, "^(%d)@(%a+)$")
+    match(tonumber(mode or a) or 2, a == "dual", place)
     table.insert(done, a)
 end
 print("PASS whole matches through the real client: " .. table.concat(done, ", "))

@@ -26,6 +26,22 @@ for _, b in Blocks.new("NewYork").list do
 end
 check(n == 8, `{n} houses`)
 for id in life.houses do check(Blocks.known[id], `{id} is unknown to the server`) end
+do -- the same for Shanghai: six houses in the yard, and none that only one side knows of
+    local shanghai, seen = Dress.shanghai(W.node and W.node("Folder") or { ClassName = "Folder" }, function(_, p) return p end), 0
+    for _, b in Blocks.new("Shanghai").list do
+        local h = shanghai.houses[b.id]
+        if h then
+            seen += 1
+            check(h.x == b.x and h.z == b.z and h.w == b.w and h.d == b.d and h.h == b.h and h.kind == b.kind, `{b.id} is not where the server has it`)
+        else
+            check(b.kind == "Rock" or string.find(b.id, "Gate"), `{b.id} stops machines and is not seen`)
+        end
+    end
+    check(seen == 6, `{seen} houses in Shanghai`)
+    for id, h in shanghai.houses do -- what stands within the walk of a machine has to be solid
+        check(Blocks.known[id] or math.abs(h.x) - h.w / 2 > 138 or math.abs(h.z) - h.d / 2 > 147, `{id} is seen in the arena and stops nobody`)
+    end
+end
 local rocks = 0
 for _, c in Meta.get("HaLong").colliders do
     for _, b in Blocks.new("HaLong").list do
@@ -158,6 +174,25 @@ check(#got >= 2, "nothing arrived")
 for _, g in got do
     for _, f in FIELDS do check(g[2][f] ~= nil, `{g[1]} without {f}`) end
     check(g[2].confirmed == (g[1] ~= "GrappleThrow"), `{g[1]}: confirmed {g[2].confirmed}`)
+end
+-- ---- the adapter of 080 with real events: takes each once, and what is not confirmed breaks nothing. It keeps books of its own and draws nothing, so the match does not attach it
+do
+    local new = W.load("WorldCombatAdapter080").new({ mapId = "NewYork" })
+    for _, b in Blocks.new("NewYork").list do
+        new.destruction:registerBuilding(b.id, V(b.x, b.h / 2, b.z), V(b.w, b.h, b.d), "Glass", true)
+    end
+    local broke, met = 0, {}
+    for _, g in got do
+        local r = new:dispatch(g[1], g[2])
+        check(r.accepted == not met[g[2].eventId], `080 {g[1]}: {r.reason or "taken a second time"}`)
+        met[g[2].eventId] = true
+        if r.buildingResult and r.buildingResult.accepted then
+            broke += 1
+            check(g[2].confirmed, `080: {g[1]} breaks a house and nobody confirmed it`)
+        end
+        check(new:dispatch(g[1], g[2]).reason == "duplicate_event_id", `080 counts {g[1]} twice`)
+    end
+    check(broke > 0, "080: no house was touched")
 end
 print(`{if fails == 0 then "PASS" else "FAIL"} clashcity070 {count - fails}/{count}, {parts} parts, adapter{if folder then " (the real one)" else ""} took {#got}`)
 if fails > 0 then process.exit(1) end

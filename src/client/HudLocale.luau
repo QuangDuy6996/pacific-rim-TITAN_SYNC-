@@ -6,7 +6,7 @@ export type Lang = "vi" | "en"
 
 local dict: { [string]: { [string]: string } } = {
     vi = {
-        stationHeader = "ĐÔNG HẢI  /  BẾN 07  •  ALPHA 0.6.0",
+        stationHeader = "ĐÔNG HẢI  /  BẾN 07  •  ALPHA 0.8.0 RC1",
         title = "TITAN SYNC",
         presetBtn = "ĐỔI PRESET",
         launchReady = "XUẤT KÍCH   →   ENTER",
@@ -303,7 +303,7 @@ local dict: { [string]: { [string]: string } } = {
         tutSkip = "BỎ QUA ×",
     },
     en = {
-        stationHeader = "DONG HAI  /  DOCK 07  •  ALPHA 0.6.0",
+        stationHeader = "DONG HAI  /  DOCK 07  •  ALPHA 0.8.0 RC1",
         title = "TITAN SYNC",
         presetBtn = "SWAP PRESET",
         launchReady = "DEPLOY   →   ENTER",

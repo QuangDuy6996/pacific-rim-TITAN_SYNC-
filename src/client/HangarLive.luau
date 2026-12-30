@@ -57,6 +57,7 @@ function L:build(o: any)
 end
 
 -- ---- entering and leaving: the light of the place belongs to the place ------------------------------------------------------------------------------
+local ROOM = F(0, 95, 0) -- the cockpit, just over the roof: from 420 up the engine lit everything afresh, and both the room and the bay after it stayed black for seconds
 local PRESET = { ClockTime = 2, Brightness = 0, Ambient = Color3.fromRGB(118, 124, 134), OutdoorAmbient = Color3.fromRGB(100, 108, 120), FogColor = Color3.fromRGB(38, 48, 58), FogStart = 40, FogEnd = 260, ExposureCompensation = 0.1, EnvironmentSpecularScale = 0.55, EnvironmentDiffuseScale = 0.25 } :: { [string]: any }
 function L:enter(o: any)
     if self.on then return end
@@ -962,7 +963,7 @@ function L:step(d: any, actor: any, dt: number, o: any): any
             view.dark = if phase == "Done" then 1 else smooth((k - 0.4) / 0.6)
         end
         if prep.kind == "Full" and phase == "Clear" and k > 0.15 and not self.inside then -- the pilots need a moment to be made: the room stands ready before the lens goes in
-            self.inside = Cockpit.new(self.set.home * F(0, 420, 0), prep.partner ~= nil, o.less == true, { paint = Pilot.paint[Pilot.crew[actor.name] or "Slate"], look = Pilot.faces[actor.name] })
+            self.inside = Cockpit.new(self.set.home * ROOM, prep.partner ~= nil, o.less == true, { paint = Pilot.paint[Pilot.crew[actor.name] or "Slate"], look = Pilot.faces[actor.name] })
         end
         if self.inside and phase ~= "Clear" and (phase ~= "Sync" or sec >= Cockpit.long) then
             self.inside:Destroy()
@@ -983,7 +984,7 @@ function L:step(d: any, actor: any, dt: number, o: any): any
                 elseif sec < 3.6 then self:look("clear2", V(9.5, 2, -15.5), V(1.5, 13.5, 0), 62, dt, V(-3.5, 0.6, 1.5)) -- what held it comes down, the towers part
                 else self:look("clear3", V(-9.6, 1.2, -11.5), V(-1.5, 2.6, 0), 52, dt, V(3, 0.2, 1)) end -- and hits the floor beside its feet
             elseif phase == "Sync" and prep.kind == "Full" and sec < Cockpit.long then -- inside first, then the head from outside as the eyes wake
-                self.inside = self.inside or Cockpit.new(self.set.home * F(0, 420, 0), prep.partner ~= nil, o.less == true, { paint = Pilot.paint[Pilot.crew[actor.name] or "Slate"], look = Pilot.faces[actor.name] })
+                self.inside = self.inside or Cockpit.new(self.set.home * ROOM, prep.partner ~= nil, o.less == true, { paint = Pilot.paint[Pilot.crew[actor.name] or "Slate"], look = Pilot.faces[actor.name] })
                 local p, at, fov = self.inside:step(sec)
                 self.ctx.view(p, at, fov, dt, true)
                 self.shot = "cockpit"

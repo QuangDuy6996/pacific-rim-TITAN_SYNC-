@@ -282,8 +282,9 @@ local function make(callback: any, beginHold: any, keyStore: any?)
 
     local frameBtn = button(lobby, 22, 122, 432, 48, "", "Frame", 0, "secondary")
     local frameAccent = box(frameBtn, 0, 6, 5, 36, col.cyan, 0, 2)
-    local seatBtn = button(lobby, 22, 178, 210, 44, "", "Seat", 0, "secondary")
-    local specBtn = button(lobby, 244, 178, 210, 44, "", "Role", 0, "secondary")
+    local seatBtn = button(lobby, 22, 178, 120, 44, "", "Seat", 0, "secondary")
+    local specBtn = button(lobby, 148, 178, 146, 44, "", "Role", 0, "secondary")
+    ui.mapBtn = button(lobby, 300, 178, 154, 44, "", "Map", 0, "secondary")
     local modeBtn = button(lobby, 22, 230, 300, 42, "", "Contract", 0, "secondary")
     ui.tierBtn = button(lobby, 330, 230, 124, 42, "", "Tier", 0, "secondary")
 
@@ -1011,6 +1012,7 @@ local function make(callback: any, beginHold: any, keyStore: any?)
             frameBtn.Text = f.name .. "   ›"
             seatBtn.Text = d.pref .. "  ›"
             specBtn.Text = C.roles[d.role] .. "  ›"
+            ui.mapBtn.Text = (if ui.lang == "en" then "MAP" else "BẢN ĐỒ") .. "\n" .. (C.mapNames[d.map or C.map[d.contract]] or "") .. "  ›"
             local aim = C.missions[d.contract]
             modeBtn.Text = "0" .. d.contract .. "  /  " .. C.modes[d.contract] .. "   ›"
                 .. (if aim.side then "\n★ " .. (if ui.lang == "en" then aim.en else aim.text) else "")

@@ -1,5 +1,6 @@
 // Talks to the MCP server that ships with Roblox Studio, over stdio. Prints only what a step needs.
 //   node tools/studio_mcp050.mjs list [full]
+//   node tools/studio_mcp050.mjs open <place.rbxlx>       in a window that stands at the start page
 //   node tools/studio_mcp050.mjs <calls.json | -> [picture folder] <place.rbxlx>
 //       calls: [{"tool": "...", "args": {...}, "wait": seconds, "max": characters}, ...]
 import { spawn } from "node:child_process";
@@ -37,20 +38,27 @@ const sleep = (s) => new Promise((r) => setTimeout(r, s * 1000));
 try {
     await ask("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "titan-qa", version: "0.5.0" } }, 30);
     send({ method: "notifications/initialized" });
-    if (what === "list") {
+    if (what === "open") {
+        const m = await ask("tools/call", { name: "list_roblox_studios", arguments: {} }, 30);
+        const { studios } = JSON.parse(m.result.content[0].text);
+        const free = studios.find((s) => !s.file && !s.place_id);
+        if (!free) throw new Error("no window at the start page: " + JSON.stringify(studios));
+        const r = await ask("tools/call", { name: "open_place", arguments: { file_path: extra, studio_id: free.id } }, 300);
+        console.log(JSON.stringify(r.result ?? r.error).slice(0, 600));
+    } else if (what === "list") {
         const { result } = await ask("tools/list", {}, 30);
         for (const t of result.tools) console.log(t.name, extra ? "\n  " + t.description.slice(0, 700) + "\n  " + JSON.stringify(t.inputSchema.properties) : Object.keys(t.inputSchema.properties ?? {}).join(","));
     } else {
         const calls = JSON.parse(fs.readFileSync(what === "-" ? 0 : what, "utf8"));
         let shot = 0, studio;
-        for (let i = 0; i < 40 && !studio; i++) {
+        for (let i = 0; i < 15 && !studio; i++) {
             const m = await ask("tools/call", { name: "list_roblox_studios", arguments: {} }, 30);
-            const open = JSON.parse(m.result.content[0].text).studios.filter((s) => s.file === place);
+            const open = JSON.parse(m.result.content[0].text).studios.filter((s) => s.file === place || s.file === path.basename(place)) /* newer Studios tell the name alone */;
             if (open.length > 1) throw new Error(`${place} is open twice`);
             studio = open[0]?.id;
             if (!studio) await sleep(1);
         }
-        if (!studio) throw new Error(`no Studio window has ${place} open`);
+        if (!studio) throw new Error(`no Studio window has ${place} open: ` + (await ask("tools/call", { name: "list_roblox_studios", arguments: {} }, 30)).result.content[0].text);
         for (const c of calls) {
             if (c.tool) {
                 const m = await ask("tools/call", { name: c.tool, arguments: { ...c.args, studio_id: studio } });

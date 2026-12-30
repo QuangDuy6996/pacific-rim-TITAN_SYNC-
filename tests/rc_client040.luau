@@ -132,7 +132,7 @@ do
     local dry = march(20, 40, "D", 2) + march(-50, 30, "W", 1.5)
     assert(dry == 0, "water on dry concrete")
     G.s.flood = false
-    dry = march(100, -20, "D", 2)
+    dry = march(100, 66, "D", 2) -- the open water south of the houses
     assert(dry == 0, "water on a flank that is not flooded")
     G.s.flood = true
     -- The slow zone and the visible water both start past 70.
@@ -150,10 +150,10 @@ do
     assert(far < 3.2, "a ring opens " .. far .. " studs away from any foot")
 
     -- Boss dive and surfacing.
-    local function dive(x)
-        G.place(-90, 60, x, 0)
+    local function dive(x, z)
+        G.place(-90, 60, x, z)
         G.run(1.5)
-        G.e.state, G.e.untilAt, G.e.duration, G.e.radius, G.e.tx, G.e.tz = "Dive", G.s.t + 1e6, 1, 20, x, 0
+        G.e.state, G.e.untilAt, G.e.duration, G.e.radius, G.e.tx, G.e.tz = "Dive", G.s.t + 1e6, 1, 20, x, z
         local n = 0
         G.run(0.5, function()
             for _, p in pool do
@@ -168,8 +168,8 @@ do
         return n
     end
     G.s.mechs[1].hp = G.s.mechs[1].max
-    assert(dive(0) == 0, "a dive throws sea water over dry concrete")
-    assert(dive(100) > 0, "a dive in the flooded part makes no wave")
+    assert(dive(0, 0) == 0, "a dive throws sea water over dry concrete")
+    assert(dive(100, 66) > 0, "a dive in the flooded part makes no wave")
     print(("PASS water only past the waterline, rings within %.1f studs of a sole and %.0f wide at most"):format(far, wide))
 end
 

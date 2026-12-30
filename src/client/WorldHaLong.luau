@@ -17,6 +17,7 @@ local slate = Kit.mat.slate
 local grass = Kit.mat.grass
 
 local Land = require(script.Parent.WorldTerrain) :: any
+local SEA = 13 -- in the game; with no engine the water stays at 0, as Gemini laid the bay out
 local WorldHaLong = {}
 
 export type WeatherMode = "dawn_mist" | "afternoon_sun" | "moonlight" | "sea_storm"
@@ -94,8 +95,8 @@ function WorldHaLong.applyLighting(mode: WeatherMode, blackout: boolean, lite: b
         L.Brightness = if blackout then 1.3 else 2.6
         L.EnvironmentDiffuseScale = 0.5
         L.EnvironmentSpecularScale = 0.8
-        L.Ambient = rgb("66706f")
-        L.OutdoorAmbient = rgb("848f8e")
+        L.Ambient = rgb("8a9392")
+        L.OutdoorAmbient = rgb("aab4b2") -- the back of a machine against the bright sea was black in Studio
         L.FogColor = rgb("a9b6b5")
         L.FogStart = if lite then 190 else 155
         L.FogEnd = if blackout then 460 elseif lite then 860 else 740
@@ -147,14 +148,15 @@ function WorldHaLong.build(parent: Instance, qaMode: boolean?)
     -- -------------------------------------------------------------------------
     -- 1. C09 MẶT NƯỚC 3 TẦNG ĐỘ SÂU & PHAO RANH GIỚI |X| = 70
     -- -------------------------------------------------------------------------
+    local up = if Land.ready() then SEA else 0 -- everything that floats or stands above the water was laid out for a sea at 0
     local real = Land.ready() -- the engine's own water and rock; the solid shapes below are for tests without an engine
     if real then
         Land.tint({ [Enum.Material.Limestone] = rgb("a7a392"), [Enum.Material.Slate] = rgb("6a6d66"), [Enum.Material.Basalt] = rgb("3b3d38"), [Enum.Material.LeafyGrass] = rgb("48663a"), [Enum.Material.Grass] = rgb("5d7446"), [Enum.Material.Sand] = rgb("8c8a6c"), [Enum.Material.Mud] = rgb("4a5648") })
-        Land.water({ color = rgb("24524c"), clear = 0.3, mirror = 0.55, wave = 0.22, speed = 9 })
+        Land.water({ color = rgb("24524c"), clear = 0.22, mirror = 0.34, wave = 0.22, speed = 9 })
         Land.fill(V(0, -5, -20), V(2040, 10, 1400), Enum.Material.Water)
         Land.fill(V(0, -5.2, 0), V(300, 8, 320), Enum.Material.Sand) -- the bank the machines stand on
-        Land.fill(V(0, 0.4, -20), V(2040, 3, 1400), Enum.Material.Water)
-        Land.sea = 1.9
+        Land.fill(V(0, (SEA - 2) / 2, -20), V(2040, SEA + 2, 1400), Enum.Material.Water)
+        Land.sea = SEA -- to the hips of a machine of 27: measured in Studio 13.02
     end
     local bayWater = Kit.box(root, V(2600, 4, 2400), F(0, if real then -40 else -2.0, -180), deepBayWater, Enum.Material.SmoothPlastic)
     bayWater.Reflectance = 0.30
@@ -214,20 +216,28 @@ function WorldHaLong.build(parent: Instance, qaMode: boolean?)
     Kit.box(village, V(26, 0.6, 3.2), F(-80, 0.35, 117), dockWood, Enum.Material.Wood)
 
     -- C07 Tàu cá gỗ & tàu du lịch buồm truyền thống Hạ Long tạo mốc tỷ lệ khổng lồ sát chân robot!
+    local floats: { any } = {} -- what rides the swell: { x, z, parts, off }
+    local function afloat(x: number, z: number, parts: { any })
+        table.insert(floats, { x = x, z = z, parts = parts, off = {}, dx = 0, dz = 0, y = 0, v = 0, a = 0, b = 0 })
+    end
+    for i, d in destructibles do afloat(d.x, d.z, d.parts) end
     for idx, boat in ipairs({ { -26, 46, 0.32, true }, { 56, 62, -0.35, true }, { -58, 92, 0.25, false }, { -64, -14, 0.15, false } }) do
         local bx, bz, rotY, hasSail = boat[1], boat[2], boat[3], boat[4]
+        local hull: { Part } = {}
+        local function add(...) table.insert(hull, (Kit.box(root, ...))) end
         local bcf = F(bx, 1.1, bz) * A(0, rotY, 0)
-        Kit.box(root, V(4.6, 2.0, 14.2), bcf, dockWood, Enum.Material.Wood)
-        Kit.box(root, V(3.8, 2.2, 7.6), bcf * F(0, 1.8, 0.5), white, steel)
-        Kit.box(root, V(2.4, 0.6, 2.2), bcf * F(0, 3.2, -1.2), amber, glow)
+        add( V(4.6, 2.0, 14.2), bcf, dockWood, Enum.Material.Wood)
+        add( V(3.8, 2.2, 7.6), bcf * F(0, 1.8, 0.5), white, steel)
+        add( V(2.4, 0.6, 2.2), bcf * F(0, 3.2, -1.2), amber, glow)
         if hasSail then
             -- Cánh buồm nâu cánh gián đặc trưng thuyền gỗ Hạ Long!
-            Kit.box(root, V(0.35, 8.8, 0.35), bcf * F(0, 6.2, -1.0), dockWood, Enum.Material.Wood)
-            Kit.box(root, V(0.25, 6.2, 5.2), bcf * F(0, 6.8, 1.4) * A(0, 0.22, 0), rgb("9e4e2a"), Enum.Material.Fabric)
+            add( V(0.35, 8.8, 0.35), bcf * F(0, 6.2, -1.0), dockWood, Enum.Material.Wood)
+            add( V(0.25, 6.2, 5.2), bcf * F(0, 6.8, 1.4) * A(0, 0.22, 0), rgb("9e4e2a"), Enum.Material.Fabric)
         end
         if idx == 1 then
-            Kit.box(root, V(0.14, 16, 6), bcf * F(0, -0.85, 8.5) * A(0, 0, math.pi / 2), white, glow, "Tube", 0.65)
+            add( V(0.14, 16, 6), bcf * F(0, -0.85, 8.5) * A(0, 0, math.pi / 2), white, glow, "Tube", 0.65)
         end
+        afloat(bx, bz, hull)
     end
 
     -- -------------------------------------------------------------------------
@@ -353,7 +363,7 @@ function WorldHaLong.build(parent: Instance, qaMode: boolean?)
             table.insert(groups, { { x = x, z = z, r = 30 + i * 7 % 16, h = 70 + i * 31 % 58, seed = i * 5.3 }, { x = x + 34, z = z - 12, r = 22, h = 48 + i * 17 % 30, seed = i * 5.3 + 2 } })
         end
         table.sort(groups, function(a: any, b: any) return a[1].x ^ 2 + a[1].z ^ 2 < b[1].x ^ 2 + b[1].z ^ 2 end)
-        Land.islands(groups, 1.9)
+        Land.islands(groups, SEA) -- Gemini's twelve modelled islands wait for uploaded meshes: made on the client they take the room of the Kaiju (seen in Studio)
     end
     for _, pl in ipairs(if real then {} else placements) do
         buildKarstVariant(WorldHaLong.KARST_VARIANTS[pl[1]], pl[2], pl[3], pl[4], pl[5], pl[6], pl[7])
@@ -400,7 +410,7 @@ function WorldHaLong.build(parent: Instance, qaMode: boolean?)
     local wakeCrest = addWake(V(14, 2.2, 6), F(0, 1.0, 10), white, 0.20)
     Kit.tag3d(wakeGroup, wakeCrest, "⚠ DẤU SÓNG LEVIATHAN", amber, 5.5, 280)
     local function setWakeCenter(x: number, z: number)
-        local base = F(x, 0, z)
+        local base = F(x, up, z)
         for _, item in ipairs(wakePieces) do
             item.part.CFrame = base * item.off
         end
@@ -429,7 +439,7 @@ function WorldHaLong.build(parent: Instance, qaMode: boolean?)
         Kit.buildDarkRobotProxy(root, -11, 0, 70, 0.10)
         Kit.box(root, V(14, 9, 24), F(0, 4.2, -122), rgb("1c2938"), slate)
         Kit.box(root, V(2.4, 4.8, 16), F(0, 10.2, -122), rgb("ff5296"), glow)
-        cart.setPos(-36, 1.6, 90)
+        cart.setPos(-36, up + 1.6 + (if Land.swell then Land.swell(-36, 90) else 0), 90)
     end
 
     local weatherMode: WeatherMode = "dawn_mist"
@@ -441,11 +451,66 @@ function WorldHaLong.build(parent: Instance, qaMode: boolean?)
         root:SetAttribute("SubmersionTarget", "45-55pct_WaistDeep")
     end
 
+    if real then -- up to the sea of the match, once, when everything is built
+        for _, p in root:GetDescendants() do
+            if p:IsA("BasePart") and p.Position.Y > -10 then p.CFrame += V(0, SEA, 0) end
+        end
+        root:SetAttribute("SeaLevel", SEA)
+        for _, f in floats do
+            for i, p in f.parts do f.off[i] = F(f.x, SEA, f.z):Inverse() * p.CFrame end
+        end
+    end
+    -- Houses and boats ride the waves of the fight: a heavy thing on a spring, so it comes late and goes on after the wave.
+    local rode = nil :: number?
+    local function ride(now: number, s: any?)
+        local dt = math.clamp(now - (rode or now), 0, 0.05)
+        rode = now
+        local swell = Land.swell
+        local bodies = {}
+        if s then
+            for _, m in s.mechs or {} do table.insert(bodies, m) end
+            if s.enemy and s.enemy.hp > 0 then table.insert(bodies, s.enemy) end
+        end
+        for n, f in floats do
+            local touched = false
+            for _, b in bodies do -- a hull gives way to a machine that wades into it, and drifts home after
+                local x, z = f.x + f.dx - b.x, f.z + f.dz - b.z
+                local far = math.sqrt(x * x + z * z)
+                if far < 13 then
+                    touched = true
+                    if far < 0.1 then x, z, far = 1, 0, 1 end
+                    local push = (13 - far) * math.min(1, 7 * dt)
+                    f.dx += x / far * push
+                    f.dz += z / far * push
+                    f.b -= x / far * push * 0.12
+                    f.a += z / far * push * 0.12
+                end
+            end
+            if not touched then
+                f.dx *= math.exp(-0.1 * dt)
+                f.dz *= math.exp(-0.1 * dt)
+            end
+            local here, ax, az = 0.12 * math.sin(now * 0.9 + n * 1.7), 0.012 * math.sin(now * 0.7 + n), 0.018 * math.sin(now * 0.8 + n * 2.3)
+            if swell then
+                here += swell(f.x + f.dx, f.z + f.dz)
+                ax += (swell(f.x, f.z + 4) - swell(f.x, f.z - 4)) * -0.1
+                az += (swell(f.x + 4, f.z) - swell(f.x - 4, f.z)) * 0.1
+            end
+            f.v += ((here - f.y) * 7 - f.v * 1.7) * dt
+            f.y += f.v * dt
+            local k = 1 - math.exp(-2.4 * dt)
+            f.a += (ax - f.a) * k
+            f.b += (az - f.b) * k
+            local at = F(f.x + f.dx, SEA + f.y, f.z + f.dz) * A(math.clamp(f.a, -0.25, 0.25), 0, math.clamp(f.b, -0.25, 0.25))
+            for i, p in f.parts do p.CFrame = at * f.off[i] end
+        end
+    end
+
     local last = -1
     local function resetForRematch()
         last = -1
         for _, p in ipairs(pins) do p.Parent = root end
-        cart.setPos(-40, 1.6, 90)
+        cart.setPos(-40, up + 1.6 + (if Land.swell then Land.swell(-40, 90) else 0), 90)
         setWakeCenter(0, -88)
         livingBay080:reset()
         ocean080:reset()
@@ -466,6 +531,7 @@ function WorldHaLong.build(parent: Instance, qaMode: boolean?)
             livingBay080:step(0.05)
             ocean080:step(0.05)
         end
+        if real then ride(os.clock(), s) end
         if not s then
             if last ~= -1 then resetForRematch() end
             return
@@ -494,12 +560,12 @@ function WorldHaLong.build(parent: Instance, qaMode: boolean?)
         local darkNow = (s.blackout or 0) > t
         for i, p in ipairs(pins) do p.Parent = if not s.pins or s.pins[i] then root else nil end
         WorldHaLong.applyLighting(weatherMode, darkNow, lite)
-        cart.setPos(s.cart or -40, 1.6, 90)
-        Kit.placeRing(evac, s.rescue and s.rescue.x or 0, s.rescue and s.rescue.z or 0, if (s.saved or 0) < 3 then 2.7 else -40)
-        Kit.placeRing(pump, -87, 95, if s.branch == "Pump" then 0.22 else -30)
-        Kit.placeRing(alert, 80, -85, if (s.crisis or 0) > t then 2.7 else -30)
+        cart.setPos(s.cart or -40, up + 1.6 + (if Land.swell then Land.swell(s.cart or -40, 90) else 0), 90)
+        Kit.placeRing(evac, s.rescue and s.rescue.x or 0, s.rescue and s.rescue.z or 0, if (s.saved or 0) < 3 then up + 2.7 else -40)
+        Kit.placeRing(pump, -87, 95, if s.branch == "Pump" then up + 0.22 else -30)
+        Kit.placeRing(alert, 80, -85, if (s.crisis or 0) > t then up + 2.7 else -30)
         local h = s.hazard
-        Kit.placeRing(acid, if h then h.x else 0, if h then h.z else 0, if h and (h.expire or 0) > t then 2.8 else -30)
+        Kit.placeRing(acid, if h then h.x else 0, if h then h.z else 0, if h and (h.expire or 0) > t then up + 2.8 else -30)
     end
 
     WorldHaLong.applyLighting(weatherMode, false, false)

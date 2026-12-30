@@ -49,6 +49,10 @@ function A.blow(name: string, attack: string): string?
 end
 -- wind: seconds until the blow lands. contact: when it lands in the move played as drawn.
 -- Returns how long to wait before the move begins and the seconds it then has: a move is hurried as far as it must, but slowed only a little.
+-- A pilot's own blow starts with the key, so it is drawn out to the moment the server lands it, never early: a jab used to touch 0.15 s before the harm.
+function A.lands(left: number, contact: number?): number
+    return math.max(0.06, if contact then math.min(left, contact * 1.6) else left)
+end
 function A.when(wind: number, contact: number): (number, number)
     if wind <= contact * 1.25 then
         return 0, math.max(0.06, wind)

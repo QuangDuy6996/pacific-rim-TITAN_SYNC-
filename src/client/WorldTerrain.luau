@@ -15,6 +15,7 @@ end
 function T.ready(): boolean
     return terrain() ~= nil and T.off ~= true
 end
+T.swell = nil :: ((number, number) -> number)? -- how much higher the sea stands at a point than at rest, while bodies move in it (BodyWater)
 T.sea = nil -- how high the water stands where the machines fight; nil on dry land
 function T.clear()
     T.sea = nil

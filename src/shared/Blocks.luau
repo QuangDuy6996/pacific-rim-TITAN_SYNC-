@@ -19,7 +19,14 @@ B.LIGHT = 0.12 -- weaker than this is a touch: no mark at all
 -- The gate is 12 deep; here it reaches back past the edge of the field, so nobody is caught in the gap behind it.
 local GATE = { { "HangarGate_W", -50, 149, 56, 42, 46, "Steel" }, { "HangarGate_E", 50, 149, 56, 42, 46, "Steel" } }
 B.maps = {
-    Shanghai = GATE,
+    Shanghai = { -- lane houses and banks on the west side of the yard, offices on the east: the same street of 158 as New York, lower to the west
+        GATE[1], GATE[2],
+        { "SH_Lane_NW", -110, 16, 62, 56, 44, "Brick" }, { "SH_Office_NE", 110, 16, 62, 56, 92, "Glass" },
+        { "SH_Bank_NW2", -108, -52, 56, 58, 58, "Stone" }, { "SH_Office_NE2", 108, -52, 56, 58, 68, "Office" },
+        { "SH_Lane_NW3", -108, -122, 56, 60, 40, "Brick" }, { "SH_Office_NE3", 108, -122, 56, 60, 84, "Glass" },
+        { "SH_Alley_W1", -110, -17.5, 60, 11, 36, "Rock" }, { "SH_Alley_E1", 110, -17.5, 60, 11, 36, "Rock" },
+        { "SH_Alley_W2", -109, -86.5, 56, 11, 36, "Rock" }, { "SH_Alley_E2", 109, -86.5, 56, 11, 36, "Rock" },
+    },
     NewYork = {
         GATE[1], GATE[2],
         { "NY_Block_SW", -106, 142, 56, 42, 62, "Brick" }, { "NY_Block_SE", 106, 142, 56, 42, 84, "Stone" },

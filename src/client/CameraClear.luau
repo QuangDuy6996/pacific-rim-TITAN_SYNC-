@@ -12,6 +12,7 @@ local STEPS = 6
 local VEIL = 0.86 -- how clear a house becomes that a machine stands in
 local GOOD = 0.72 -- so much of the way free: this place will do
 local LEAST = 0.52 -- never closer to the machine than this share of the way: a wall of the map turns to glass before that
+local BODY = 13 -- the shoulders and arms of a machine reach this far from its chest
 local TIGHT = 0.18 -- rock and city houses cannot: there the lens comes as close as this
 
 function C.new(): any
@@ -185,6 +186,8 @@ function C.step(self: any, dt: number, center: Vector3, pos: Vector3, right: Vec
     -- back to its distance only when the wall is glass
     local clear = self:veil(dt, center, center:Lerp(at, math.max(LEAST, share)), hard < LEAST)
     glide(self.floor, if hard >= LEAST or clear > 0.9 then LEAST else TIGHT, dt, 6)
-    return center:Lerp(at, math.min(math.max(self.floor[1], share), math.max(TIGHT, firm)))
+    local to = center:Lerp(at, math.min(math.max(self.floor[1], share), math.max(TIGHT, firm)))
+    local gap = (to - center).Magnitude
+    return if gap < BODY then to + V(0, math.sqrt(BODY * BODY - gap * gap), 0) else to -- not into the machine itself: up instead
 end
 return C

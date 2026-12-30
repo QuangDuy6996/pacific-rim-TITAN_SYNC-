@@ -182,12 +182,14 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any, Blocks: any)
             end
         end
     end
-    function B.new(specs: any, mode: number, seed: number, tier: number?): any
+    function B.new(specs: any, mode: number, seed: number, tier: number?, place: string?): any
         local mission = C.missions[mode]
+        local map = if place and table.find(C.maps, place) then place else C.map[mode] or "Shanghai"
         local level = if mode == 9 then 1 else math.clamp(tier or 1, 1, #C.tiers)
         local s: any = {
             t = 0,
             mode = mode,
+            map = map, -- where it is fought: one of C.maps
             tier = level,
             side = { now = 0, ok = false },
             failed = 0,
@@ -227,7 +229,7 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any, Blocks: any)
             stats = {},
             blows = 0,
             cuts = 0,
-            town = Blocks.new(C.map[mode] or "Shanghai"), -- what stands solid, the bodies in flight; stays on the server
+            town = Blocks.new(map), -- what stands solid, the bodies in flight; stays on the server
             city = "", -- the houses that are no longer whole: Blocks.read
             clash = "", -- throws, walls and falls of the last seconds, each with its own number: Blocks.heard
             holds = 0, -- grabs so far
@@ -491,6 +493,7 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any, Blocks: any)
         local x, z = Blocks.clear(s.town, a.x, a.z, wide(a))
         if x ~= a.x or z ~= a.z then move(a, x - a.x, z - a.z) end
     end
+    local PAST = setmetatable({}, { __mode = "k" }) :: any -- the side of a pylon a foe has chosen: without it two ways of the same length take turns and it stands
     function AI.way(s: any, e: any, a: any): (number, number)
         local x, z = unit(Blocks.way(s.town, e.x, e.z, a.x, a.z, wide(e)))
         local r = T.ai.pylon
@@ -498,13 +501,14 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any, Blocks: any)
             local px, pz = p[1] - e.x, p[2] - e.z
             local ahead = px * x + pz * z
             if s.pins[j] and ahead > 0 and ahead < r + 6 and math.abs(pz * x - px * z) < r then -- a mooring pylon in the way: past it on the side with room
-                local best, bx, bz = math.huge, x, z
+                local best, bx, bz, side = math.huge, x, z, 0
                 for k = -1, 1, 2 do
                     local gx, gz = px - z * k * (r + 1), pz + x * k * (r + 1)
                     local _, wall = Blocks.sweep(s.town, e.x, e.z, gx, gz, wide(e))
-                    local long = math.sqrt(gx * gx + gz * gz) + (if wall then 400 else 0)
-                    if long < best then best, bx, bz = long, gx, gz end
+                    local long = math.sqrt(gx * gx + gz * gz) + (if wall then 400 else 0) - (if PAST[e] == j * k then 12 else 0)
+                    if long < best then best, bx, bz, side = long, gx, gz, j * k end
                 end
+                PAST[e] = side
                 return unit(bx, bz)
             end
         end

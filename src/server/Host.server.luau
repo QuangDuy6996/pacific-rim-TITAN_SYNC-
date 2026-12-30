@@ -31,6 +31,7 @@ local users: { [number]: any } = {}
 local match: any = nil
 local launch = 0
 local contract = 1
+local field = C.map[1] -- the battlefield of the room: that of the mission until somebody picks another
 local tier = 1
 local epoch = 0
 local elapsed = 0
@@ -262,7 +263,7 @@ local function start()
             end
         end
     end
-    match = B.new(specs, contract, math.random(1, 99999), tier)
+    match = B.new(specs, contract, math.random(1, 99999), tier, field)
     match.uid = P.guid()
     table.clear(books)
     for i, m in ipairs(match.mechs :: { any }) do
@@ -302,7 +303,7 @@ local function record(u: any, result: string)
         end
     end
     table.sort(pilots)
-    local snap = BD.snapshot(book, { MatchId = match.uid, MechId = m.frame, PilotIds = pilots, MissionId = match.mode, MapId = C.map[match.mode], MatchResult = result })
+    local snap = BD.snapshot(book, { MatchId = match.uid, MechId = m.frame, PilotIds = pilots, MissionId = match.mode, MapId = match.map, MatchResult = result })
     u.bays = (u.bays or 0) + 1
     u.bay = { rev = u.bays, snap = snap, sends = 2 }
     u.repairs = u.repairs or {} -- kept for this visit only, never written to the record
@@ -405,6 +406,9 @@ local function lobby(u: any, k: string, v: number)
         u.role = u.role % 4 + 1
     elseif k == "Contract" and launch == 0 and not match then
         contract = contract % #C.modes + 1
+        field = C.map[contract]
+    elseif k == "Map" and launch == 0 and not match then
+        field = C.maps[(table.find(C.maps, field) or 0) % #C.maps + 1]
     elseif k == "Tier" and launch == 0 and not match then
         tier = tier % #C.tiers + 1
     elseif k == "Kit" and v >= 1 and v <= 6 and v % 1 == 0 then
@@ -722,9 +726,9 @@ local function advance(dt: number)
     end
     if match.status == "Play" then
         B.step(match, dt)
-        local wet = if C.map[match.mode] == "HaLong" then 1 elseif match.flood or match.branch == "Rail" then 0.6 else 0
+        local wet = if match.map == "HaLong" then 1 elseif match.flood or match.branch == "Rail" then 0.6 else 0
         for m, book in pairs(books) do
-            BD.tick(book, m, dt, { wet = if wet == 1 or math.abs(m.x) > 70 then wet else 0, city = C.map[match.mode] == "NewYork" })
+            BD.tick(book, m, dt, { wet = if wet == 1 or math.abs(m.x) > 70 then wet else 0, city = match.map == "NewYork" })
         end
         if match.status ~= "Play" then
             settle()
@@ -789,6 +793,7 @@ local function broadcast()
             kit = u.kit,
             role = u.role,
             contract = contract,
+            map = field,
             tier = tier,
             transient = not P.persist or u.readonly ~= nil,
             options = if elapsed - u.told < 4 then u.prefs else nil,
@@ -823,7 +828,7 @@ local function broadcast()
             local long = Prep.long(kind, u.frame)
             local at = if u.show then math.min(long, elapsed - u.show.from) else long
             data.prep = {
-                id = prep.id, kind = kind, at = at, long = long, wait = not watching(u), map = C.map[contract], mission = contract, robot = u.frame, x = place(u),
+                id = prep.id, kind = kind, at = at, long = long, wait = not watching(u), map = field, mission = contract, robot = u.frame, x = place(u),
                 partner = name or (u.show and u.show.partner) or nil,
                 mate = if not name then (if u.show and u.show.partner then "Lost" else nil) elseif watching(other) then "Sync" else "Done",
                 of = of, done = done,

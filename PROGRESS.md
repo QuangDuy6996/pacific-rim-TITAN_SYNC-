@@ -474,3 +474,28 @@ Mọi kết quả trong phần này là mô phỏng CLI hoặc ảnh Blender, tr
 - Sáu tệp xung đột giải bằng tay. Khi có engine, nhà cửa là của `CityDress` vì tường trên server (`Blocks`) khớp với nó. Phố rời của Gemini chỉ dựng khi chạy không có engine, nếu dựng cả hai sẽ có tường vô hình. Nước do Terrain, BodyWater và WaterFx vẽ; `HaLongLivingBay080` và `HaLongOcean080` chỉ là số liệu, không vẽ gì.
 - Ba bài kiểm của Gemini cần thêm module và kiểu Roblox vào khung giả lập (`city_street070`, `livingworld080_master_suite`, `world080_overhaul_stress`). Không hạ ngưỡng, không bỏ assert.
 - `tools/build.py` trong bản sao: exit 0. Hai khung giả lập sửa sau khi bản sao đã chạy được chạy lại riêng, đều đạt. Tất cả là mô phỏng Lune/Luau, chưa phải Studio.
+### M2 bản đồ và chuỗi nạp
+- Ở menu có nút BẢN ĐỒ. Chủ phòng chọn, máy chủ kiểm và giữ (`Config.maps`, `Host` lệnh `Map`), không đổi được khi đang phóng hoặc đang đánh. Nhiệm vụ mới đặt lại bản đồ mặc định của nó. Hai máy khách Dual đọc cùng `s.map`.
+- Trường dữ liệu mới cho Codex và Gemini: `s.map` trong trận và `map` trong sảnh là chuỗi `Shanghai`, `HaLong` hoặc `NewYork`; lệnh `Map` không có tham số. Không đổi hay xóa trường cũ.
+- Bản Studio in một dòng khi vào trận: build, bản đồ, nhiệm vụ, mực nước, thân máy thật hay khối, số mesh, thứ thiếu.
+- Soak trận trọn qua client thật: 24/24 cặp nhiệm vụ 1–8 với ba bản đồ, exit 0 (mô phỏng).
+### M3 Hạ Long
+- Biển 13 studs, robot 27, Kaiju ngập ngang hông. `WaterSheet` là lưới sóng 38×38 theo người chơi: thân và chân đẩy nước, ngã và quật tạo gợn. Vẫn một hệ nước, `BodyWater` điều khiển nó. Thuyền và nhà nổi dập dềnh trễ rồi dạt ra.
+- 12 đảo mesh của Gemini không vừa ngân sách EditableMesh khi có robot và Kaiju: Razorback từng thành khối hồng. Đảo hiện là terrain. Muốn dùng đảo mesh phải có Asset ID.
+### M4 nhịp đòn
+- `tests/weight080` đo từ phím tới sát thương cho bốn máy. Phản hồi đầu tiên 0,01–0,03 s, lấy đà 0,23–0,38 s, truyền lực 0,08–0,23 s, nén 0,08 s, về thế 0,72–0,98 s. Đấm hụt không khựng.
+- Lỗi đã sửa: cú Jab chạm hình sớm hơn sát thương 0,15 s. Nay lệch không quá 0,035 s ở mọi bước chuỗi.
+- Máy chủ cho đòn thường 0,45 s từ phím tới sát thương nên đà 0,35–0,55 s cộng truyền lực 0,14–0,22 s không vừa. Không đổi vì đó là cân bằng trận.
+### M5 vật nhau và phá hủy
+- Thượng Hải có sáu nhà cứng trong sân (`SH_Lane_*`, `SH_Office_*`, `SH_Bank_NW2`) và bốn hẻm, khớp giữa `Blocks` và `CityDress`. Dải ngập hai bên vì thế hẹp lại: chủ yếu còn từ z 46 trở xuống phía nam.
+- Lỗi đã sửa: Kaiju đứng lắc tại chỗ khi trụ neo và tường cùng chắn đường. Có bài thử lại đúng ba vị trí lỗi trong `ai070`.
+- `WorldCombatAdapter080` không gắn vào trận. Nó chỉ giữ sổ riêng, không vẽ gì, và nếu gắn sẽ có hai hệ cùng tính một cú va. `clashcity070` cho sự kiện thật chạy qua nó: nhận đúng một lần, không phá nhà khi chưa có xác nhận.
+### M6 hangar và thả biển
+- Lỗi đã sửa: buồng lái và cảnh khởi động đen trong Studio. Buồng lái đặt cao 420 studs nên engine phải tính lại ánh sáng. Nay nó nằm ngay trên mái.
+- Đã xem trong Studio Play: tháo ống, buồng lái, khởi động, trực thăng nhấc thẳng qua mái, thả, chạm nước, vào trận.
+- `SupportHangar080` không dựng trong trận: `HangarSet` đã có mái cùng cao độ 58, cần trục, tay máy, chỗ sửa và móc cáp.
+### Kiểm M2–M6
+- Build đầy đủ trong bản sao: mọi bài đạt trừ `world080_overhaul_stress` 14/15 vì bản sao không có thư mục `art`; trong worktree bài này 15/15. `world050_destruction_stress`, `world_matrix050` và các bài động tới phần M4 chạy riêng sau đó, đều đạt. Đây là mô phỏng.
+- Studio Play thật (MCP): Hạ Long và Thượng Hải vào trận, đấm, ghìm; cả đoạn xuất kích; Bỏ qua ở giây 2, 9 và 20 trả đúng camera và HUD.
+- Còn thấy: ngay sau khi Bỏ qua, thân máy tối vài giây vì engine tính lại ánh sáng sau khi camera nhảy xa. Mặt phi công có lúc không đủ chỗ mesh khi chọn Hạ Long.
+- Tiếp: M7 chạy lại build trọn, M8 đo p50/p95, New York, Dual, tái đấu, M9 báo cáo.
