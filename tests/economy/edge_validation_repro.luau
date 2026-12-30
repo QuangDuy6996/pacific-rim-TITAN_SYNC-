@@ -1,5 +1,7 @@
--- A Result with a bad number, a missing field or a wrong type is refused before anything changes. From DeepSeek D1 (a5cb9b3).
--- luau tests/economy/edge_validation_repro.luau
+-- D1 regression suite for atomic reward validation.
+-- Run from repo root: luau tests/economy/edge_validation_repro.luau
+-- Each case states the safety contract wanted for malformed Result payloads. It passes only when
+-- I.apply(p, event) refuses/returns without throwing and leaves p unchanged. Current defects are R1.
 local I = require("../../src/server/Inventory")
 
 local function item()
@@ -124,6 +126,15 @@ expectRejected("missing id", {}, { "id" })
 expectRejected("empty id", { id = "" })
 expectRejected("missing item on win", {}, { "item" })
 expectRejected("malformed item uid", { item = { uid = "", tier = 1, grade = 1, trait = false, origin = "Earned", rerolls = 0, version = 1 } })
+
+expectRejected("frame outside roster", {frame=7})
+expectRejected("non-integer bonus", {bonus=0.5})
+expectRejected("invalid partner", {partner={}})
+expectRejected("invalid route", {route=false})
+expectRejected("missing wave", {}, {"wave"})
+local bad = item()
+bad.grade = 0
+expectRejected("invalid item grade", {item=bad})
 
 print(string.format("RESULT edge_validation_repro: %d SAFE / %d BUG-REPRO", passed, bugs))
 if bugs > 0 then

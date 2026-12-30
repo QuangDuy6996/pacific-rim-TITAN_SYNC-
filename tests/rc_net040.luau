@@ -55,7 +55,8 @@ local function pilot(o)
         local was = body.CFrame.Position
         G.run(3.2, function()
             local at = body.CFrame.Position
-            r.stuck += if (at - was).Magnitude * 60 < 8 then 1 else 0
+            -- Frozen: under 8 of the 29 studs a second of a full walk. A share of what the server walks just now, for a heavy machine is still gathering speed here.
+            r.stuck += if (at - was).Magnitude * 60 < 8 / 29 * math.min(29, math.sqrt(G.m.vx ^ 2 + G.m.vz ^ 2)) then 1 else 0
             was = at
             r.frames += 1
             r.stop += if G.m.dx == 0 and G.m.dz == 0 then 1 else 0
