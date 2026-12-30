@@ -10,6 +10,7 @@ local Gantry, People, Release, Dress = require(P.HangarGantry) :: any, require(P
 local Parts, Cockpit, Pilot = require(Titan.MechParts) :: any, require(P.CockpitSet) :: any, require(P.PilotActor) :: any
 local Rig, Air, Deployment = require(P.FootRig) :: any, require(P.DropAir) :: any, require(P.Deployment) :: any
 local Next, Fleet, XRay = require(P.HangarNext) :: any, require(P.MechActor) :: any, require(P.XRay) :: any
+local Skin = require(P.HangarSkin) :: any
 local V, F, A = Vector3.new, CFrame.new, CFrame.Angles
 local L = {}
 L.__index = L
@@ -54,11 +55,12 @@ function L:build(o: any)
     self.rel:clear()
     self.xray = XRay.new(set.root)
     self.rise, self.burns = 1, {}
+    task.spawn(Skin.dress, set.root, set.home)
 end
 
 -- ---- entering and leaving: the light of the place belongs to the place ------------------------------------------------------------------------------
 local ROOM = F(0, 95, 0) -- the cockpit, just over the roof: from 420 up the engine lit everything afresh, and both the room and the bay after it stayed black for seconds
-local PRESET = { ClockTime = 2, Brightness = 0, Ambient = Color3.fromRGB(118, 124, 134), OutdoorAmbient = Color3.fromRGB(100, 108, 120), FogColor = Color3.fromRGB(38, 48, 58), FogStart = 40, FogEnd = 260, ExposureCompensation = 0.1, EnvironmentSpecularScale = 0.55, EnvironmentDiffuseScale = 0.25 } :: { [string]: any }
+local PRESET = { ClockTime = 2, Brightness = 0, Ambient = Color3.fromRGB(94, 100, 110), OutdoorAmbient = Color3.fromRGB(72, 80, 92), FogColor = Color3.fromRGB(38, 48, 58), FogStart = 40, FogEnd = 260, ExposureCompensation = 0.1, EnvironmentSpecularScale = 0.55, EnvironmentDiffuseScale = 0.25 } :: { [string]: any }
 function L:enter(o: any)
     if self.on then return end
     if not self.set then self:build(o) end
