@@ -1,0 +1,198 @@
+{
+  "generated_at": "2026-12-30 09:43:30",
+  "pack": "art/world070/ModularWorld070_Pack.blend",
+  "assets": [
+    {
+      "name": "W070_SH_TowerCrane",
+      "materials": 4,
+      "hasUV": true,
+      "nanVerts": 0,
+      "lods": {
+        "LOD0": {
+          "file": "W070_SH_TowerCrane_LOD0.glb",
+          "verts": 888,
+          "tris": 1628,
+          "bytes": 127240
+        },
+        "LOD1": {
+          "file": "W070_SH_TowerCrane_LOD1.glb",
+          "verts": 415,
+          "tris": 682,
+          "bytes": 59380
+        },
+        "LOD2": {
+          "file": "W070_SH_TowerCrane_LOD2.glb",
+          "verts": 220,
+          "tris": 260,
+          "bytes": 22556
+        },
+        "COL": {
+          "file": "W070_SH_TowerCrane_COL.glb",
+          "verts": 8,
+          "tris": 12,
+          "bytes": 1484
+        }
+      }
+    },
+    {
+      "name": "W070_SH_SkybridgeGlass",
+      "materials": 3,
+      "hasUV": true,
+      "nanVerts": 0,
+      "lods": {
+        "LOD0": {
+          "file": "W070_SH_SkybridgeGlass_LOD0.glb",
+          "verts": 264,
+          "tris": 484,
+          "bytes": 39284
+        },
+        "LOD1": {
+          "file": "W070_SH_SkybridgeGlass_LOD1.glb",
+          "verts": 123,
+          "tris": 202,
+          "bytes": 19732
+        },
+        "LOD2": {
+          "file": "W070_SH_SkybridgeGlass_LOD2.glb",
+          "verts": 65,
+          "tris": 76,
+          "bytes": 8788
+        },
+        "COL": {
+          "file": "W070_SH_SkybridgeGlass_COL.glb",
+          "verts": 8,
+          "tris": 12,
+          "bytes": 1492
+        }
+      }
+    },
+    {
+      "name": "W070_NY_LocalLaw11Scaffolding",
+      "materials": 3,
+      "hasUV": true,
+      "nanVerts": 0,
+      "lods": {
+        "LOD0": {
+          "file": "W070_NY_LocalLaw11Scaffolding_LOD0.glb",
+          "verts": 624,
+          "tris": 1192,
+          "bytes": 90260
+        },
+        "LOD1": {
+          "file": "W070_NY_LocalLaw11Scaffolding_LOD1.glb",
+          "verts": 278,
+          "tris": 500,
+          "bytes": 44272
+        },
+        "LOD2": {
+          "file": "W070_NY_LocalLaw11Scaffolding_LOD2.glb",
+          "verts": 135,
+          "tris": 214,
+          "bytes": 19120
+        },
+        "COL": {
+          "file": "W070_NY_LocalLaw11Scaffolding_COL.glb",
+          "verts": 8,
+          "tris": 12,
+          "bytes": 1488
+        }
+      }
+    },
+    {
+      "name": "W070_NY_RooftopWaterTower",
+      "materials": 2,
+      "hasUV": true,
+      "nanVerts": 0,
+      "lods": {
+        "LOD0": {
+          "file": "W070_NY_RooftopWaterTower_LOD0.glb",
+          "verts": 600,
+          "tris": 1160,
+          "bytes": 85964
+        },
+        "LOD1": {
+          "file": "W070_NY_RooftopWaterTower_LOD1.glb",
+          "verts": 263,
+          "tris": 486,
+          "bytes": 37960
+        },
+        "LOD2": {
+          "file": "W070_NY_RooftopWaterTower_LOD2.glb",
+          "verts": 124,
+          "tris": 180,
+          "bytes": 13424
+        },
+        "COL": {
+          "file": "W070_NY_RooftopWaterTower_COL.glb",
+          "verts": 8,
+          "tris": 12,
+          "bytes": 1528
+        }
+      }
+    },
+    {
+      "name": "W070_Urban_FireHydrantCluster",
+      "materials": 4,
+      "hasUV": true,
+      "nanVerts": 0,
+      "lods": {
+        "LOD0": {
+          "file": "W070_Urban_FireHydrantCluster_LOD0.glb",
+          "verts": 480,
+          "tris": 920,
+          "bytes": 71232
+        },
+        "LOD1": {
+          "file": "W070_Urban_FireHydrantCluster_LOD1.glb",
+          "verts": 213,
+          "tris": 386,
+          "bytes": 32144
+        },
+        "LOD2": {
+          "file": "W070_Urban_FireHydrantCluster_LOD2.glb",
+          "verts": 102,
+          "tris": 164,
+          "bytes": 15872
+        },
+        "COL": {
+          "file": "W070_Urban_FireHydrantCluster_COL.glb",
+          "verts": 8,
+          "tris": 12,
+          "bytes": 1528
+        }
+      }
+    },
+    {
+      "name": "W070_DamagedFacadeModule",
+      "materials": 3,
+      "hasUV": true,
+      "nanVerts": 0,
+      "lods": {
+        "LOD0": {
+          "file": "W070_DamagedFacadeModule_LOD0.glb",
+          "verts": 456,
+          "tris": 836,
+          "bytes": 66440
+        },
+        "LOD1": {
+          "file": "W070_DamagedFacadeModule_LOD1.glb",
+          "verts": 213,
+          "tris": 350,
+          "bytes": 31268
+        },
+        "LOD2": {
+          "file": "W070_DamagedFacadeModule_LOD2.glb",
+          "verts": 113,
+          "tris": 150,
+          "bytes": 14152
+        },
+        "COL": {
+          "file": "W070_DamagedFacadeModule_COL.glb",
+          "verts": 8,
+          "tris": 12,
+          "bytes": 1496
+        }
+      }
+    }
+  ]
+}
