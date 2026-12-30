@@ -43,7 +43,7 @@ local function string3(frame, first, hits, hz)
             local move, side = Acts.act(name, m.action, m.chain, "")
             L:play(Moves[move], Acts.lands(m.when - s.t, Moves[move].contact), side)
             Reach.aim(r, L, foe, false)
-            row = { name = name, move = move, side = side, chain = m.chain, from = s.t, lands = m.when - s.t, free = m.ready - s.t, hits = hits, rest = {}, peak = 0, press = 0, over = 0, run = 0, turns = 0, drive = 0, hip = 0, hipAt = 0, chest = 0, chestAt = 0, jump = 0 }
+            row = { name = name, move = move, side = side, chain = m.chain, from = s.t, lands = m.when - s.t, free = m.ready - s.t, hits = hits, rest = {}, peak = 0, press = 0, over = 0, run = 0, turns = 0, drive = 0, hip = 0, hipAt = 0, chest = 0, chestAt = 0, jump = 0, leap = 0, dip = 0, sag = 0 }
             for k, cf in L.pose do row.rest[k] = cf end
             table.insert(rows, row)
         end
@@ -60,6 +60,9 @@ local function string3(frame, first, hits, hz)
         L:step(h, { x = x, z = z, yaw = 0, wary = 1 })
         if row then
             local t = s.t - row.from
+            row.leap = math.max(row.leap, -z)
+            local low = 13.6 - L.pose.Pelvis.Position.Y -- against the height it stands at, not where the last blow left it
+            if row.seen then row.sag = math.max(row.sag, low) else row.dip = math.max(row.dip, low) end
             local hand, torso, pelvis = L.pose["Hand_" .. row.side], L.pose.Torso, L.pose.Pelvis
             if not row.first and (pelvis.Position - row.rest.Pelvis.Position).Magnitude + (torso.Position - row.rest.Torso.Position).Magnitude > 0.3 then row.first = t end
             if last then
@@ -102,6 +105,9 @@ for frame, name in { "Gipsy", "Striker", "Atlas", "Hunter" } do
                 local at = `{r.name} {r.move} {r.chain} {if hits then "hit" else "miss"}`
                 check(r.first and r.first <= 0.1, `{at}: the body answers the key after {r.first}`)
                 check(r.seen and math.abs(r.seen - r.lands) <= 0.035, `{at}: touches at {r.seen}, the server at {r.lands}`)
+                check(hits or r.leap <= 5.01, `{at}: leaps {r.leap} studs at the empty air`)
+                check(r.dip < 7.5, `{at}: the hips drop {r.dip} studs in the lunge`) -- the back foot stands while the body goes up to 16 studs forward
+                check(r.sag < 4.5, `{at}: the hips drop {r.sag} studs after it`)
                 check(r.peak < 300, `{at}: the arm jumps, {r.peak} studs/s`)
                 if not Moves[r.move].blade then check(r.hipAt <= r.chestAt - 0.02, `{at}: hips at {r.hipAt}, chest at {r.chestAt}: no force passes upward`) end
                 check((r.harm ~= nil) == hits, `{at}: harm {r.harm}`)

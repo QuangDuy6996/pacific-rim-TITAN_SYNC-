@@ -608,7 +608,7 @@ end
 
 -- ---- the body ----------------------------------------------------------------------------------------------------------
 local function sole(self: any, q: any, tip: number): (CFrame, CFrame)
-    local flat = F(q.pos + V(0, q.up, 0)) * tilt(q.flat) * A(0, q.facing, 0)
+    local flat = F(q.pos + V(0, q.up, 0) + (q.drawn or ZERO)) * tilt(q.flat) * A(0, q.facing, 0)
     local pivot = if tip < 0 then V(0, 0, q.ball.Z) else q.heel
     return flat * F(pivot) * A(tip, 0, 0) * F(-pivot), flat
 end
@@ -944,6 +944,14 @@ function Loco:solve(): any
 
     -- reach: a trailing heel comes up first, only then do the hips come down
     local sink = 0
+    for _, q in ipairs(limbs) do -- a foot in the air is carried along by the body; it does not pull the hips down to where it was left
+        q.drawn = nil
+        if q.swing and #limbs == 2 and air < 0.02 then
+            local gap = sole(self, q, q.tip) * q.ankle - pelvis * q.rootOff
+            local flat, most = math.sqrt(gap.X * gap.X + gap.Z * gap.Z), (q.a + q.b) * lerp(0.95, 0.66, smooth(q.u / 0.4))
+            if flat > most then q.drawn = V(gap.X, 0, gap.Z) * (most / flat - 1) end
+        end
+    end
     for pass = 1, 2 do
         for _, q in ipairs(limbs) do
             local kick = if q.side == side then ch.legN else ch.legF

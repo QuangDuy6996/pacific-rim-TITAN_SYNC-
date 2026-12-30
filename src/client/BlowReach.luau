@@ -97,6 +97,10 @@ function R.aim(r: any, loco: any, foe: any?, short: boolean?)
     end
     -- step and arm together reach 28 studs from where it stood: the server counts a blow from 38, and the other body is some 10 deep
     r.act, r.from, r.most, r.going = a, r.off, if short then 4 else math.clamp(28 + r.tip.Z, 10, 20), true
+    -- Nobody within reach: one step into the blow. A leap of 20 studs at the empty air is the jump of something light.
+    local gap = foe.pose[r.joint] * r.at - loco.at
+    r.void = math.sqrt(gap.X * gap.X + gap.Z * gap.Z) + r.root.Z > r.most + r.long + 6
+    if r.void then r.most = math.min(r.most, 5) end
 end
 -- Returns how far the body is drawn from its place, and leaves the target in loco.target. x, z, yaw: where the server has it.
 function R.step(r: any, dt: number, loco: any, foe: any?, x: number, z: number, yaw: number): (number, number)
@@ -104,7 +108,7 @@ function R.step(r: any, dt: number, loco: any, foe: any?, x: number, z: number, 
     if a and (loco.action ~= a or not foe or not foe.pose[r.joint]) then a, r.act = nil, nil end
     local late = if a then a.t - a.move.contact else 1
     local goal = if a then foe.pose[r.joint] * r.at else nil
-    loco.target = if late < 0.45 then goal else nil
+    loco.target = if late < 0.45 and not (a and r.void) then goal else nil
     if goal and late < 0.2 then
         local turn = A(0, yaw, 0)
         local d = turn:VectorToObjectSpace(goal - V(x, 0, z)) - r.root
