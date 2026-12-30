@@ -141,7 +141,7 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
         while try <= 2 do
             ok, body = pcall(Body.build, data, size, try, function() return gone end, if foe and keyId == 3 then Color3.new(0.6, 0.47, 0.5) elseif not foe then Acts.paint[keyId] else nil, small)
             if ok or gone then break end
-            warn(`TITAN model {name} level {try}: {body}`)
+            warn(`TITAN model {name} level {try}: {body} | held: {Body.held()}`)
             if not small and string.find(tostring(body), "picture") then small = true else try += 1 end -- no room for large pictures: smaller ones, the same shape
             if try > 2 and string.find(tostring(body), "budget") and waited < 40 then -- the bay it comes from has not given its room back yet: a full budget is never the end
                 waited += 2

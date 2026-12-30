@@ -54,6 +54,20 @@ local function giveBack(key: string)
         for _, x in e.thing.own do x:Destroy() end
     end
 end
+-- Who has the room the engine has for meshes, for a report.
+function Body.held(): string
+    local by: { [string]: any } = {}
+    for key, e in store do
+        local kind = string.match(key, "^(.*):[^:]*$") or key
+        by[kind] = by[kind] or { 0, 0 }
+        by[kind][1] += if e.thing then #e.thing.own else 1
+        by[kind][2] = math.max(by[kind][2], e.users)
+    end
+    local out = {}
+    for k, v in by do table.insert(out, `{k} {v[1]} for {v[2]}`) end
+    table.sort(out)
+    return table.concat(out, ", ")
+end
 -- Where a joint rests. A twin (tools/mech_cut060.py) sits where its joint sits.
 local function home(spec: any, name: string): any
     return spec.joints[name] or spec.joints[spec.twins[name][1]]
@@ -184,11 +198,20 @@ local function assemble(self: any, data: Instance, scale: number, level: number,
         task.wait()
         if stop() then self:Destroy() return nil end
     end
+    -- The engine has one small budget for meshes AND pictures together (measured in Studio: an empty mesh takes the room of three pictures of 1024).
+    -- A machine of three or four skins keeps its colours sharp and wears the smaller relief, metal and roughness, or the foe finds no room at all.
+    local many = 0
+    for _ in spec.sheets do many += 1 end
+    local area: { [string]: number } = {}
+    for _, row in spec.lods[1] do
+        local skin = string.match(row.look, "^[^@~]+") :: string
+        area[skin] = (area[skin] or 0) + row.tris
+    end
     for _, sheet in spec.sheets do
         local cover = lend(self, `{data.Name}:{sheet}:{small}`, function()
             local maps: any, own: { any } = {}, {}
             for kind, slot in { color = "ColorMap", normal = "NormalMap", metal = "MetalnessMap", rough = "RoughnessMap", glow = "EmissiveMask" } do
-                local folder = (if small then data:FindFirstChild(`{sheet}_{kind}_s`) else nil) or data:FindFirstChild(`{sheet}_{kind}`)
+                local folder = (if small or many > 2 and kind ~= "color" or (area[tostring(sheet)] or 0) < 500 and many > 1 then data:FindFirstChild(`{sheet}_{kind}_s`) else nil) or data:FindFirstChild(`{sheet}_{kind}`)
                 if folder then
                     local pixels = read(folder)
                     local size = Vector2.one * math.sqrt(buffer.len(pixels) / 4)
