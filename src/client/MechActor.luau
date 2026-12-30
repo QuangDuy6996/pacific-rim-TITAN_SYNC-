@@ -582,6 +582,9 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
     end
     local snout: number?, offX: number, offZ: number = nil, 0, 0
     local aloft, rammed, tossed = 0, 0, false
+    local lie: Vector3?, settle = nil, 0
+    local heading = 0 -- the way it is drawn to face: the server turns a foe in one step, a body of this mass takes its time
+    local hurled = false -- thrown through the air: it lies, and gets up, where the server has it and not a body length beyond
     local function drawFoe(e: any, t: number, dt: number, stamp: number)
         local loco = self.loco
         World.now = t
@@ -589,25 +592,38 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
         AnimMath.trailStep(trail, e.x, e.z, e.yaw, e.step or 0, stamp, t, dt)
         if not shown or (trail.x - ox) ^ 2 + (trail.z - oz) ^ 2 > 45 * 45 then
             loco:place(trail.x, trail.z, -trail.yaw)
-            offX, offZ = 0, 0
+            offX, offZ, heading = 0, 0, trail.yaw
         end
+        local turn = (if hurled then 1.6 elseif settle > 0 then 2.4 else 4.5) * dt
+        heading += math.clamp(AnimMath.wrapAngle(trail.yaw - heading), -turn, turn)
         do -- a long snout goes to the armour, not through it; in a hold the server has already made the room
-            local x, z, best = 0, 0, math.huge
-            if not (hold or own or fallen) and e.hp > 0 and e.state ~= "Dive" then
+            local x, z, best, pull = 0, 0, math.huge, 7
+            local doing = loco.action and loco.action.move.name
+            hurled = hurled and (doing == "KHurlSide" or doing == "KHurlOver" or fallen ~= nil or doing == lastMove) and e.hp > 0
+            if hurled and loco.pose.Torso then
+                if (e.stun or 0) > t + 0.1 or not lie then lie = V(trail.x, 0, trail.z) end -- the server lets it walk before it stands: it gets up first
+                x, z, pull, settle = self.x - loco.pose.Torso.X + (lie :: Vector3).X - trail.x, self.z - loco.pose.Torso.Z + (lie :: Vector3).Z - trail.z, 16, 1.6
+            elseif not (hold or own or fallen) and e.hp > 0 and e.state ~= "Dive" then
                 for _, m in (if self.match then self.match.mechs else {}) :: { any } do
                     local far = (m.x - trail.x) ^ 2 + (m.z - trail.z) ^ 2
                     if m.hp > 0 and far < best then
                         best = far
-                        x, z = AnimMath.standOff(trail.x, trail.z, trail.yaw, m.x, m.z, snout or 0)
+                        x, z = AnimMath.standOff(trail.x, trail.z, heading, m.x, m.z, snout or 0)
                     end
                 end
             elseif fallen or e.hp <= 0 then x, z = offX, offZ end -- it lies where it fell
-            local k = 1 - math.exp(-7 * dt)
-            offX += (x - offX) * k
-            offZ += (z - offZ) * k
+            local k = 1 - math.exp(-pull * dt)
+            local goX, goZ = (x - offX) * k, (z - offZ) * k
+            if not hurled then
+                lie, settle = nil, if hold or own then 0 else settle - dt
+                local slow = if settle > 0 then math.min(1, 9 * dt / math.max(1e-3, math.sqrt(goX * goX + goZ * goZ))) else 1 -- then it walks to its place
+                goX, goZ = goX * slow, goZ * slow
+            end
+            offX += goX
+            offZ += goZ
         end
         local atX, atZ = trail.x + offX, trail.z + offZ
-        self.x, self.z, self.yaw = atX, atZ, trail.yaw
+        self.x, self.z, self.yaw = atX, atZ, heading
         local fresh = lastHp == nil
         local b = if not fresh and e.blow ~= lastBlow then Contact.read(e.blow) else nil
         lastBlow, lastHit, lastHp = e.blow or "", e.hit or 0, e.hp
@@ -704,7 +720,7 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
                 local rate = nil :: number?
                 if b.class == "FALL" and thrown and e.hp > 0 then
                     name, side, rate = flown(thrown)
-                    soak = 0.2
+                    soak, hurled = 0.2, name == "KHurlSide" or name == "KHurlOver"
                 elseif b.kind == "Pull" and loco.action and loco.action.move.name == "KDriven" then
                     name = nil
                 end
@@ -762,7 +778,7 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
         spin += math.clamp(math.clamp((back - twist) * 7, -4, 4) - spin, -14 * dt, 14 * dt)
         twist = if back == 0 and math.abs(twist) < 0.01 and math.abs(spin) < 0.05 then 0 else twist + spin * dt
         Clinch.foe(clinch, if e.hp > 0 and not fallen then hold or (if tossed then nil else own) else nil, dt, self.partner(), loco)
-        local pose = loco:step(dt, { x = atX, z = atZ, yaw = -trail.yaw + twist, wade = math.clamp(deep(atX, atZ) / (0.4 * loco.leg), 0, 1), fly = (e.air or 0) > t, high = if (e.air or 0) > t then 14 elseif aloft > 0 then aloft else nil })
+        local pose = loco:step(dt, { x = atX, z = atZ, yaw = -heading + twist, wade = math.clamp(deep(atX, atZ) / (0.4 * loco.leg), 0, 1), fly = (e.air or 0) > t, high = if (e.air or 0) > t then 14 elseif aloft > 0 then aloft else nil })
         if not snout and pose.Head then -- measured once, with the pose of this very frame: the one before may have stood elsewhere
             local ahead = -(CFrame.new(atX, 0, atZ) * CFrame.Angles(0, loco.yaw, 0)):PointToObjectSpace(pose.Head.Position).Z
             local tip = 0
