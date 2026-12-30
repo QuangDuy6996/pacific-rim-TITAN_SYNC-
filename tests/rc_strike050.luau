@@ -51,9 +51,9 @@ for n = 0, 11 do -- stops at many points of the stride
     G.place(0, 60, 0, -60)
     local hold = 0.8 + n * 0.05
     local lead, back = math.huge, 0
-    G.run(hold + 1.6, function(i)
+    G.run(hold + 2.2, function(i)
         G.W.key("W", i / 60 < hold)
-        if i / 60 > hold + 0.35 then
+        if i / 60 > hold + 0.35 and G.m.walk < 3 then -- once the body has stopped; a heavy one runs on a little
             local front = math.min(joint("Foot_L").Z, joint("Foot_R").Z)
             lead = math.min(lead, front)
             back = math.max(back, front - lead)

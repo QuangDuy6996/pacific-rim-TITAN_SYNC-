@@ -1,5 +1,5 @@
 $ luau-compile --null src/client/AnimMath.luau src/client/BlowReach.luau src/client/BodyWater.luau src/client/BuildingDamage.luau src/client/CameraClear.luau src/client/CameraRig.luau src/client/Cinematic.luau src/client/CityDress.luau src/client/CityKit.luau src/client/CityLife.luau src/client/CitySimulation.luau src/client/Clash.luau src/client/Clinch.luau src/client/ClinchMoves.luau src/client/CockpitLive.luau src/client/CockpitSet.luau src/client/CodexData.luau src/client/CombatWorld.luau src/client/CreatureLocomotion.luau src/client/DebrisPool.luau src/client/Deployment.luau src/client/DestructionConfig.luau src/client/DestructionController.luau src/client/DestructionLOD.luau src/client/Dock.luau src/client/DropAir.luau src/client/DropScene.luau src/client/Effects.luau src/client/EnvAudio.luau src/client/EnvironmentalFX.luau src/client/Facade.luau src/client/Finale.luau src/client/FireSmokeController.luau src/client/FootRig.luau src/client/FootRigMesh.luau src/client/FractureLibrary.luau src/client/Gait.luau src/client/HangarCrew.luau src/client/HangarDoor.luau src/client/HangarDress.luau src/client/HangarEnvironment.luau src/client/HangarFacility.luau src/client/HangarGantry.luau src/client/HangarLive.luau src/client/HangarNext.luau src/client/HangarPanel.luau src/client/HangarPeople.luau src/client/HangarRelease.luau src/client/HangarSet.luau src/client/HeavyLocomotion.luau src/client/HeroParts.luau src/client/HeroRig.luau src/client/Highlights.luau src/client/Hud.luau src/client/HudLocale.luau src/client/HudModals.luau src/client/HudReport.luau src/client/HudTheme.luau src/client/HudTutorial.luau src/client/IndustrialArm.luau src/client/IndustrialLighting.luau src/client/KaijuMoves.luau src/client/KaijuReact.luau src/client/KaijuWounds.luau src/client/Keybinds.luau src/client/LightingZones.luau src/client/LimbDrop.luau src/client/MaintenanceBridge.luau src/client/MaintenanceWorkers.luau src/client/MatchReport.luau src/client/MechActor.luau src/client/MechActs.luau src/client/MechAnswer.luau src/client/MechBody.luau src/client/MechCamera.luau src/client/MechCombo.luau src/client/MechDamage.luau src/client/MechFx.luau src/client/MechGear.luau src/client/MechImpact.luau src/client/MechLight.luau src/client/MechMaintenance.luau src/client/MechMoves.luau src/client/MechReact.luau src/client/MechSound.luau src/client/MechStartup.luau src/client/MechStyles.luau src/client/MechWeapons.luau src/client/MechWounds.luau src/client/MeshKnit.luau src/client/MeshTurn.luau src/client/OceanController.luau src/client/PilotActor.luau src/client/PilotFace.luau src/client/PilotFaceMesh.luau src/client/PilotMoves.luau src/client/Play.client.luau src/client/Port.luau src/client/PowerConnector.luau src/client/ReactMoves.luau src/client/RepairCrane.luau src/client/RepairPlan.luau src/client/Rig.luau src/client/Rumble.luau src/client/ServicePlatform.luau src/client/StructuralState.luau src/client/ThrowMoves.luau src/client/TrafficController.luau src/client/TrafficGraph.luau src/client/VehiclePool.luau src/client/Viewer.luau src/client/WaterDisplacement.luau src/client/WaterFx.luau src/client/WeatherController.luau src/client/WeldingFX.luau src/client/WorkerBody.luau src/client/WorkerMesh.luau src/client/WorldBridge.luau src/client/WorldDestructionSystem.luau src/client/WorldHaLong.luau src/client/WorldHarbor.luau src/client/WorldKit.luau src/client/WorldLabUI.luau src/client/WorldMapUI.luau src/client/WorldMeta.luau src/client/WorldNewYork.luau src/client/WorldOptimizer.luau src/client/WorldPrototypes.luau src/client/WorldShanghai.luau src/client/WorldSwitch.luau src/client/WorldTerrain.luau src/client/XRay.luau src/server/Battle.luau src/server/BattleDamage.luau src/server/Boss.luau src/server/Deals.luau src/server/Enemy.luau src/server/Host.server.luau src/server/Inventory.luau src/server/Journal.luau src/server/Operations.luau src/server/Profiles.luau src/server/Reactor.luau src/server/Record.luau src/server/Season.luau src/server/Trade.luau src/shared/Blocks.luau src/shared/Config.luau src/shared/Impact.luau src/shared/MechParts.luau src/shared/PrepPlan.luau
-Compiled 44 KLOC into 3100 KB bytecode (read 0.04s, parse 0.05s, compile 0.12s)
+Compiled 44 KLOC into 3102 KB bytecode (read 0.05s, parse 0.06s, compile 0.15s)
 
 $ luau-analyze src/client/AnimMath.luau src/client/Cinematic.luau src/client/CodexData.luau src/client/Gait.luau src/client/Highlights.luau src/client/HudLocale.luau src/client/HudTutorial.luau src/client/Keybinds.luau src/server/Battle.luau src/server/Boss.luau src/server/Deals.luau src/server/Enemy.luau src/server/Inventory.luau src/server/Journal.luau src/server/Reactor.luau src/server/Record.luau src/server/Season.luau src/server/Trade.luau src/shared/Blocks.luau src/shared/Config.luau src/shared/Impact.luau
 
@@ -18,7 +18,7 @@ PASS rebinding, HUD size and role survive leaving and rejoining
 PASS trading is off by default, full exchange through commands when allowed
 PASS preserved Solo hold on rejoin, immediate G release before Heartbeat
 PASS dual pairing, cross-seat damage, NaN rejection, dropout and rejoin
-Win 5 +130 CR  /  Common  B 527.9333333335105
+Win 5 +130 CR  /  Common  B 541.5333333334981
 PASS five-wave client/server bridge, reward receipt, rematch
 
 $ lune run tools/stage
@@ -36,14 +36,14 @@ PASS rebinding, HUD size and role survive leaving and rejoining
 PASS trading is off by default, full exchange through commands when allowed
 PASS preserved Solo hold on rejoin, immediate G release before Heartbeat
 PASS dual pairing, cross-seat damage, NaN rejection, dropout and rejoin
-Win 5 +130 CR  /  Common  B 527.9333333335105
+Win 5 +130 CR  /  Common  B 541.5333333334981
 PASS five-wave client/server bridge, reward receipt, rematch
 
 $ lune run tests/perf_leak
 PASS perf_leak: 10 rounds Lite/Cinema, 0 runtime Instance.new in 300f combat, parts=6954/7031, connections=156
 
 $ lune run tests/perf_stress30
-PASS perf_stress30 (Lune CLI simulation, NOT Studio FPS): 30 rounds (incl. 6 Dual->Solo dropouts), 0 runtime Instance.new across 3600 combat frames, parts=6954/7031, connections=156, wall=107.57s
+PASS perf_stress30 (Lune CLI simulation, NOT Studio FPS): 30 rounds (incl. 6 Dual->Solo dropouts), 0 runtime Instance.new across 3600 combat frames, parts=6954/7031, connections=156, wall=109.60s
 
 $ lune run tests/rc_hero040
 PASS hero model: accepted wherever it stands and at any scale, 8 kinds of broken model refused, built-in chassis instead
@@ -52,15 +52,15 @@ PASS hero lamps: energy lines, headlights and navigation lights follow the react
 PASS hero in a match: same fight to the last digit, no parts made, cockpit window loses at most 0.0% of the attack rings, punches included
 
 $ lune run tests/rc_soak040 dual
-     Elimination in Dual: won in 334 s
+     Elimination in Dual: won in 335 s
 PASS whole matches through the real client: dual
 
 $ lune run tests/rc_soak040 1
-     Cảng Đêm: won in 512 s
+     Cảng Đêm: won in 536 s
 PASS whole matches through the real client: 1
 
 $ lune run tests/rc_soak040 4
-     Rescue: won in 616 s
+     Rescue: won in 607 s
 PASS whole matches through the real client: 4
 
 $ lune run tests/rc_legs040
@@ -72,7 +72,7 @@ PASS first steps: hips never below 10.2, moving at most 27 studs/s
 $ lune run tests/rc_strike050
 PASS Right: hand furthest -0.017 s from the hit, chest turned 29.3 degrees by then
 PASS Left: hand furthest -0.017 s from the hit, chest turned 29.3 degrees by then
-PASS 12 stops: braking foot moves back at most 0.46 studs, feet at most 6.7 apart
+PASS 12 stops: braking foot moves back at most 0.21 studs, feet at most 2.8 apart
 
 $ lune run tests/rc_launch040
 PASS launch shot: feet, locks and foe in frame, locks clear of the legs, over before the first wind-up
@@ -85,9 +85,9 @@ $ lune run tests/rc_net040 clean
 PASS 0, 50, 150 and 250 ms: steady orders and clock, every press one strike, parry and emergency hold as drawn
 
 $ lune run tests/rc_net040 bad
-     250 ms, mat 3%: mat lenh di 0.0%, dong ho dung 0.7%, hinh khung 3.5%, ra don 12/12, do hoan hao 8/8, giu G true
-     250 ms, mat 3%: mat lenh di 0.0%, dong ho dung 0.7%, hinh khung 1.7%, ra don 12/12, do hoan hao 7/8, giu G true
-     150 ms, mat 3%, goi lap: mat lenh di 0.0%, dong ho dung 0.0%, hinh khung 0.0%, ra don 12/12, do hoan hao 8/8, giu G true
+     250 ms, mat 3%: mat lenh di 0.0%, dong ho dung 0.5%, hinh khung 2.6%, ra don 12/12, do hoan hao 6/8, giu G true
+     250 ms, mat 3%: mat lenh di 0.0%, dong ho dung 0.4%, hinh khung 1.0%, ra don 12/12, do hoan hao 8/8, giu G true
+     150 ms, mat 3%, goi lap: mat lenh di 0.0%, dong ho dung 0.0%, hinh khung 0.0%, ra don 12/12, do hoan hao 7/8, giu G true
      150 ms, mat 3%, dao thu tu: mat lenh di 0.0%, dong ho dung 0.0%, hinh khung 0.0%, ra don 12/12, do hoan hao 8/8, giu G true
 PASS 3% loss at 250 ms, doubled and overtaken packets: no lost walk, no second strike
 
@@ -110,10 +110,10 @@ PASS 198 matches of dodging, hiding and running: at most 5.0 s between two blows
 $ lune run tests/rc_motion040
 PASS steady walk in Lite, studs/s on screen: W 29-31, D 29-31, S 29-31, A 29-31
 PASS steady walk in Cinema, studs/s on screen: W 29-31, D 29-31, S 29-31, A 29-31
-PASS wall 0.17 studs past, foe kept 15.7 away, settles on the server's spot, dash drawn at 119 studs/s
-     mang 50 ms: than may 29-32 studs/s, rung 0.43 px/khung^2
-     mang 150 ms: than may 28-39 studs/s, rung 0.96 px/khung^2
-     mang 250 ms, 3% mat goi: than may 4-57 studs/s, rung 3.01 px/khung^2
+PASS wall 0.17 studs past, foe kept 15.7 away, settles on the server's spot, dash drawn at 121 studs/s
+     mang 50 ms: than may 27-31 studs/s, rung 0.38 px/khung^2
+     mang 150 ms: than may 26-36 studs/s, rung 0.79 px/khung^2
+     mang 250 ms, 3% mat goi: than may 2-58 studs/s, rung 2.88 px/khung^2
 PASS even motion at 50 and 150 ms, 30 and 144 Hz
 PASS odd render steps keep chassis and camera in place
 
@@ -174,7 +174,7 @@ footrig060: 712920 of 712920 right
 
 $ lune run tests/cockpit060
 blows the pilots only ride out: FrontKick Knee SideKick Stomp
-at most 475 parts, slowest frame 39.0 ms here
+at most 475 parts, slowest frame 12.9 ms here
 cockpit060: 128413 of 128413 right
 
 $ lune run tests/face070
@@ -312,13 +312,13 @@ $ lune run tests/mech060_clinch Hunter
 mech060 clinch Hunter: 411192 of 411192 right
 
 $ lune run tests/kaiju060_react Leatherback
-kaiju060 react Leatherback: 412 of 412 right
+kaiju060 react Leatherback: 413 of 413 right
 
 $ lune run tests/kaiju060_react Otachi
-kaiju060 react Otachi: 431 of 431 right
+kaiju060 react Otachi: 432 of 432 right
 
 $ lune run tests/crew060
-tool to metal at most 0.000 studs; 60 people cost 21.60 ms a frame here
+tool to metal at most 0.000 studs; 60 people cost 19.51 ms a frame here
 crew060: 1394043 of 1394043 right
 
 $ lune run tests/water060
@@ -334,12 +334,12 @@ $ lune run tests/clashcity070
 PASS clashcity070 1676/1676, 2375 parts, adapter took 62
 
 $ lune run tests/camera060
-camera060: 41108 of 41108 right, other place in 89 of 216 stands, 3.86 ms a frame here with 400 houses
+camera060: 41108 of 41108 right, other place in 89 of 216 stands, 2.22 ms a frame here with 400 houses
 
 $ lune run tests/arena060
-1296 matches: 22312 blows given, 4535 taken, 657 falls, 520 kneels, 1320 holds (1293 ended), 432 arms lost, 422 foes cut, 432 reactors saved by the pilot who stayed, 14 machines down, 47 motions, longest off its feet or reeling 5.5 s
-BladeImpact 6049, BodyCollision 3881, GrappleStart 1991, MissileImpact 610, PlasmaImpact 1751, PunchImpact 9658, ReactorBurst 149, RocketPunchImpact 601, ShoulderCollision 1324, TailSweep 833
-PASS arena060 5273146/5273146
+1296 matches: 22352 blows given, 4334 taken, 620 falls, 501 kneels, 1277 holds (1247 ended), 432 arms lost, 423 foes cut, 432 reactors saved by the pilot who stayed, 13 machines down, 50 motions, longest off its feet or reeling 5.5 s
+BladeImpact 6052, BodyCollision 3799, GrappleStart 1981, MissileImpact 612, PlasmaImpact 1752, PunchImpact 9581, ReactorBurst 157, RocketPunchImpact 609, ShoulderCollision 1317, TailSweep 826
+PASS arena060 5272089/5272089
 
 $ lune run tests/hangar060 Gipsy
 Gipsy    21 places, floor clear 4.2 s, towers apart 7.2 s, last piece still 17.3 s, most in the air at once 36, 9.0 studs to the edge of the hatch
@@ -406,14 +406,17 @@ $ lune run tests/mech060_limbs Otachi
 mech060 limbs: 224 of 224 right
 
 $ luau tests/clash070.luau
-  thrown (studs from the machine): Striker 25.0  Gipsy 27.0  Atlas 30.9 | Atlas with Otachi 29.1, boss 22.9
+  thrown (studs from the machine): Striker 25.6  Gipsy 27.5  Atlas 31.3 | Atlas with Otachi 29.3, boss 22.9
   the glass house came down after 6 throws at one place
-  25 minutes of fights: 54 throws, 11 walls, longest halt of a foe that wants to come 0.0 s
-  broken knee: Throw, 21.5 studs; whole: Throw, 27.9
-clash070: 1859152 of 1859152 right
+  25 minutes of fights: 39 throws, 14 walls, longest halt of a foe that wants to come 0.0 s
+  broken knee: Throw, 24.5 studs; whole: Throw, 30.7
+clash070: 1859091 of 1859091 right
+
+$ luau tests/inertia070.luau
+inertia070: 8 of 8 right
 
 $ luau tests/pylon060.luau
-PASS a standing pylon is walked round: never nearer than 8.0 studs, at most 2.1 s for 52 studs
+PASS a standing pylon is walked round: never nearer than 8.0 studs, at most 2.5 s for 52 studs
 
 $ luau tests/tiers.luau
      Thường moi     thang 12/12
@@ -428,34 +431,34 @@ $ luau tests/tiers.luau
 PASS every tier can be finished by a skilled pilot
 
 $ luau tests/pacing.luau
-     moi     thang 22/24  p10 865  giua 992  p90 1115  boss 469
-     thuong  thang 24/24  p10 513  giua 721  p90 798  boss 332
-     gioi    thang 24/24  p10 387  giua 482  p90 514  boss 206
+     moi     thang 21/24  p10 906  giua 1030  p90 1102  boss 477
+     thuong  thang 24/24  p10 521  giua 732  p90 789  boss 330
+     gioi    thang 24/24  p10 379  giua 488  p90 516  boss 209
 PASS pacing: average pilot 10-15 minutes, new pilots mostly win
 
 $ luau tests/claude_balance040.luau
 ten                        | thang   | giay | boss | sat thuong | mat HP | guc | khan cap | nong | pha giap | combo | phu | CR | ly do thua
-Cảng Đêm Solo          |   6/6   |  486 | 222 | 20831 |  301 | 0.00 | 1.00 |   95 | 10.0 | 81.8 |   0% | 150 | 
-Cảng Đêm Dual          |   6/6   |  523 | 232 | 20506 |  347 | 0.00 | 1.00 |   96 | 10.0 | 80.0 |   0% | 150 | 
-Elimination Solo           |   6/6   |  270 | 126 | 11379 |  121 | 0.00 | 1.00 |   51 | 10.0 | 42.0 | 100% | 158 | 
-Elimination Dual           |   6/6   |  303 | 132 | 11178 |  152 | 0.00 | 1.00 |   55 | 10.5 | 39.0 | 100% | 160 | 
-Defense Solo               |   6/6   |  490 | 230 | 20893 |  295 | 0.00 | 1.00 |   94 | 10.0 | 84.8 | 100% | 160 | 
-Defense Dual               |   6/6   |  556 | 240 | 20962 |  317 | 0.00 | 1.00 |   97 | 10.0 | 81.8 | 100% | 160 | 
-Rescue Solo                |   6/6   |  514 | 226 | 20699 |  334 | 0.00 | 1.00 |   94 | 10.0 | 79.7 | 100% | 150 | 
-Rescue Dual                |   6/6   |  557 | 235 | 20967 |  328 | 0.00 | 1.00 |   97 | 10.0 | 81.8 | 100% | 150 | 
-Escort Solo                |   6/6   |  504 | 224 | 20721 |  258 | 0.00 | 1.00 |   98 | 10.0 | 80.8 | 100% | 155 | 
-Escort Dual                |   6/6   |  534 | 230 | 20444 |  380 | 0.00 | 1.00 |   95 | 10.2 | 79.0 | 100% | 155 | 
-Survival Solo              |   6/6   |  330 |  52 | 13167 |  248 | 0.00 | 1.00 |   53 |  8.2 | 55.2 | 100% | 160 | 
-Survival Dual              |   6/6   |  330 |  42 | 12736 |  202 | 0.00 | 1.00 |   51 |  8.2 | 55.5 | 100% | 160 | 
-Hunt Solo                  |   6/6   |  518 | 232 | 20648 |  358 | 0.00 | 1.00 |   97 | 30.0 | 80.5 | 100% | 155 | 
-Hunt Dual                  |   6/6   |  535 | 232 | 20551 |  342 | 0.00 | 1.00 |   98 | 30.0 | 80.5 | 100% | 155 | 
-Containment Solo           |   6/6   |  517 | 233 | 20961 |  332 | 0.00 | 1.00 |   96 | 10.0 | 85.0 | 100% | 165 | 
-Containment Dual           |   6/6   |  539 | 233 | 20712 |  356 | 0.00 | 1.00 |   96 | 10.0 | 79.8 | 100% | 165 | 
+Cảng Đêm Solo          |   6/6   |  503 | 225 | 20857 |  249 | 0.00 | 1.00 |   98 | 10.0 | 83.3 |   0% | 150 | 
+Cảng Đêm Dual          |   6/6   |  530 | 230 | 20749 |  332 | 0.00 | 1.00 |  100 | 10.0 | 77.8 |   0% | 150 | 
+Elimination Solo           |   6/6   |  278 | 127 | 11329 |   96 | 0.00 | 1.00 |   52 | 10.0 | 45.5 | 100% | 160 | 
+Elimination Dual           |   6/6   |  299 | 136 | 11362 |  119 | 0.00 | 1.00 |   58 | 10.8 | 42.3 | 100% | 160 | 
+Defense Solo               |   6/6   |  516 | 236 | 20601 |  193 | 0.00 | 1.00 |   94 | 10.0 | 87.0 | 100% | 160 | 
+Defense Dual               |   6/6   |  512 | 229 | 20620 |  307 | 0.00 | 1.00 |  100 | 10.0 | 82.5 | 100% | 160 | 
+Rescue Solo                |   6/6   |  511 | 233 | 20743 |  251 | 0.00 | 1.00 |   96 | 10.0 | 85.2 | 100% | 150 | 
+Rescue Dual                |   6/6   |  515 | 221 | 20633 |  214 | 0.00 | 1.00 |   97 | 10.0 | 84.2 | 100% | 150 | 
+Escort Solo                |   6/6   |  518 | 240 | 21289 |  275 | 0.00 | 1.00 |  102 | 10.0 | 80.7 | 100% | 155 | 
+Escort Dual                |   6/6   |  540 | 231 | 20879 |  291 | 0.00 | 1.00 |   98 | 10.2 | 81.0 | 100% | 155 | 
+Survival Solo              |   6/6   |  330 |  64 | 13791 |  162 | 0.00 | 1.00 |   58 |  8.2 | 59.5 | 100% | 160 | 
+Survival Dual              |   6/6   |  330 |  42 | 12792 |  182 | 0.00 | 1.00 |   57 |  8.2 | 54.5 | 100% | 160 | 
+Hunt Solo                  |   6/6   |  522 | 228 | 20577 |  194 | 0.00 | 1.00 |   96 | 30.0 | 83.2 | 100% | 155 | 
+Hunt Dual                  |   6/6   |  515 | 222 | 20449 |  286 | 0.00 | 1.00 |  101 | 30.0 | 78.3 | 100% | 155 | 
+Containment Solo           |   6/6   |  503 | 227 | 20549 |  238 | 0.00 | 1.00 |   98 | 10.0 | 82.3 | 100% | 165 | 
+Containment Dual           |   6/6   |  528 | 225 | 20736 |  236 | 0.00 | 1.00 |   99 | 10.0 | 83.3 | 100% | 165 | 
 PASS a good pilot can finish every mission, Solo and Dual
 
 $ luau tests/squad.luau
-PASS 10 squad loops • pilots	2	wins	10
-PASS 10 squad loops • pilots	4	wins	10
+PASS 10 squad loops • pilots	2	wins	9
+PASS 10 squad loops • pilots	4	wins	9
 PASS 10 squad loops • pilots	8	wins	10
 
 $ luau tests/rc_gait040.luau
@@ -475,7 +478,7 @@ PASS shoves, charges and dives never overshoot
 
 $ luau tests/claude_ai040.luau
      quai 1 bon may danh deu: 14/16/23/19  lien tiep nhieu nhat 3
-     quai 1 mot may danh:     64/3/4/1
+     quai 1 mot may danh:     64/4/4/0
      quai 2 bon may danh deu: 16/18/23/15  lien tiep nhieu nhat 4
      quai 2 mot may danh:     62/0/12/1
      quai 3 bon may danh deu: 17/17/21/19  lien tiep nhieu nhat 3
@@ -584,18 +587,18 @@ PASS 1500 racing schedules keep one owner per core	491 trades completed
 
 $ luau tests/sim.luau
 PASS authority, double confirmation, critical, forced cooling, defeat
-1	Rail	Win	715	8	520	Đã khóa khe nứt và bảo vệ cảng	100
-1	Pump	Win	796	8	520	Đã khóa khe nứt và bảo vệ cảng	100
-2	Rail	Win	600	8	390	Đã khóa khe nứt và bảo vệ cảng	100
-2	Pump	Win	660	8	390	Đã khóa khe nứt và bảo vệ cảng	100
-3	Rail	Win	748	8	670	Đã khóa khe nứt và bảo vệ cảng	100
-3	Pump	Win	816	8	670	Đã khóa khe nứt và bảo vệ cảng	100
-4	Rail	Win	736	8	420	Đã khóa khe nứt và bảo vệ cảng	100
-4	Pump	Win	855	8	420	Đã khóa khe nứt và bảo vệ cảng	95.75999999999934
-5	Rail	Win	774	8	475	Đã khóa khe nứt và bảo vệ cảng	92.75999999999887
-5	Pump	Win	937	8	475	Đã khóa khe nứt và bảo vệ cảng	87.7999999999981
-6	Rail	Win	732	8	560	Đã khóa khe nứt và bảo vệ cảng	100
-6	Pump	Win	886	8	560	Đã khóa khe nứt và bảo vệ cảng	100
+1	Rail	Win	652	8	520	Đã khóa khe nứt và bảo vệ cảng	93.35999999999896
+1	Pump	Win	765	8	520	Đã khóa khe nứt và bảo vệ cảng	93.35999999999896
+2	Rail	Win	598	8	390	Đã khóa khe nứt và bảo vệ cảng	100
+2	Pump	Win	689	8	390	Đã khóa khe nứt và bảo vệ cảng	100
+3	Rail	Win	684	8	670	Đã khóa khe nứt và bảo vệ cảng	100
+3	Pump	Win	756	8	670	Đã khóa khe nứt và bảo vệ cảng	100
+4	Rail	Win	741	8	420	Đã khóa khe nứt và bảo vệ cảng	100
+4	Pump	Win	876	8	420	Đã khóa khe nứt và bảo vệ cảng	100
+5	Rail	Win	775	8	475	Đã khóa khe nứt và bảo vệ cảng	100
+5	Pump	Win	882	8	475	Đã khóa khe nứt và bảo vệ cảng	100
+6	Rail	Win	751	8	560	Đã khóa khe nứt và bảo vệ cảng	98.15999999999971
+6	Pump	Win	807	8	560	Đã khóa khe nứt và bảo vệ cảng	98.15999999999971
 PASS mode-specific defeat gates, survival timer, practice reset/slow motion
 PASS defensive controls while hot, recovery and expired duo offer
 PASS emergency deadline, cooldown, fresh crossing, Solo takeover and duplicate
@@ -608,12 +611,12 @@ PASS Crush ignores control and exposes the core late
 PASS two-arm counter needs both seats	0	9	50
 PASS Solo can counter Crush or simply evade it
 PASS two chassis can split the counter
-PASS Solo boss clear without counter	1	616	513
-PASS Solo boss clear without counter	2	549	332
-PASS Solo boss clear without counter	3	619	670
-PASS Solo boss clear without counter	4	681	363
-PASS Solo boss clear without counter	5	757	422
-PASS Solo boss clear without counter	6	678	514
+PASS Solo boss clear without counter	1	682	472
+PASS Solo boss clear without counter	2	513	334
+PASS Solo boss clear without counter	3	630	670
+PASS Solo boss clear without counter	4	688	372
+PASS Solo boss clear without counter	5	763	469
+PASS Solo boss clear without counter	6	690	553
 PASS Crush waits for crises and rescues to clear
 
 $ luau tests/enemy.luau
@@ -625,7 +628,7 @@ PASS stays inside the arena and slides off walls
 PASS one short retreat when badly hurt
 PASS delayed, limited, deterministic evasion	63/200
 PASS guard breaker is marked unblockable and rate limited
-PASS step cost 55.1 us per foe (CLI, not Studio)
+PASS step cost 47.8 us per foe (CLI, not Studio)
 PASS Razorback skids only after a missed charge
 PASS practice drill repeats the missed blow, slow then full speed
 
@@ -639,7 +642,7 @@ PASS parry and perfect-dodge rewards, dodge into Counter Launch
 PASS knockback, hitstun with buffered follow-up, guarded chip only
 PASS poise stagger interrupts, Venomjaw sac rupture
 PASS dash cancels recovery only
-PASS Solo and Dual produce identical outcomes for identical intents	336	409.00000000000006
+PASS Solo and Dual produce identical outcomes for identical intents	382	409.00000000000006
 PASS Aerial Punisher shockwave reaches only nearby foes
 PASS every specialisation skill has a cost
 

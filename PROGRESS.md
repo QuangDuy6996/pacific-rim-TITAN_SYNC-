@@ -382,3 +382,11 @@ QA d153531 + Claude 123aa00. Sửa hướng vung tay và chân LOD, build PASS, 
 - `kaiju060_react` có phép thử mới: ngực văng 20,2 stud trên mã cũ, dưới 7 trên mã mới.
 - `tools/build.py` thoát mã 0 sau 10 phút, 255 dòng PASS.
 - Còn: lúc đứng dậy sau cú quật, thân vẫn trượt khoảng 10 stud trong 0,05 giây. Lỗi này có từ trước.
+
+### 070-P10 • Robot có quán tính: tăng tốc, phanh, xoay và cắm chân như cỗ máy nặng
+- Trước: sau 0,2 giây đã chạy 82% tốc độ, buông cần là gần như đứng ngay, xoay 90 độ trong nửa giây. Đó là nguồn chính của cảm giác nhẹ.
+- Giờ `Config.tune.fight`: `gather` 2,2/giây (khoảng một giây để đạt tốc độ), `settle` 3,0/giây (trôi thêm khi buông cần), `swing` 1,6 rad/giây (nửa tốc độ xoay cũ), `footing` 0,3 (lúc vung đòn chỉ còn 30% tốc độ, trước là 61%). Độ lớn tốc độ đổi chậm, hướng đổi nhanh. Quay ngược chiều thì phải dừng trước.
+- Hai lỗi cũ lộ ra khi nhịp trận đổi, đã sửa tận gốc: cú đẩy lùi của đòn đánh và cú đánh trúng Kaiju đang trượt không kiểm tra tường. Nếu cùng nhịp đó thân bị ném, bước dọn tường bị bỏ qua, nên thân lún 3,5 đến 7 stud vào nhà. Giờ cả hai dừng ở mặt tường.
+- Phép thử: `inertia070` mới, 8/8 (hỏng 3 trên mã cũ). `rc_motion040`, `rc_net040`, `rc_strike050` chờ lâu hơn trước khi đo vì robot cần thời gian đạt tốc độ, ngưỡng giữ nguyên. Độ rung lúc đi ngang 0,34, bản cũ 0,36.
+- `tools/build.py` thoát mã 0 sau 9 phút, 255 dòng PASS. Nhịp trận vẫn 10 đến 15 phút, người mới vẫn thắng 24/24.
+- Chưa thử trong Studio. Chưa đo cảm giác tay cầm thật.

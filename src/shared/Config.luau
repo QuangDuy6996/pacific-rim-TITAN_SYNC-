@@ -253,6 +253,10 @@ C.tune = {
     stages = { 2, 2, 1, 2, 1 },
     -- Pilot combat feel. See BALANCE.md for the reasoning behind each number.
     fight = {
+        gather = 2.2, -- how fast a machine comes up to speed, a second: thousands of tonnes do not start at once
+        settle = 3.0, -- and how fast it stops: it carries on a little after the stick is let go
+        swing = 1.6, -- how fast it turns to its foe, radians a second
+        footing = 0.3, -- what is left of its speed while a blow winds up: the feet are set before the weight goes in
         buffer = 0.25,
         commit = 0.55,
         chain = 0.6,

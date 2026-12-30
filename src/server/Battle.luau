@@ -35,15 +35,16 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any, Blocks: any)
         a.z = math.clamp(a.z + z, -147, 147)
     end
     -- Strikes move a foe through here. One about to charge has its feet planted: it gives less
-    -- ground, but the charge starts from where it was shoved to instead of snapping back.
-    local function shift(e: any, x: number, z: number)
-        if e.state == "Wind" and e.attack == "Rush" then
-            local ox, oz = e.x, e.z
-            move(e, x * FT.planted, z * FT.planted)
+    -- ground, but the charge starts from where it was shoved to instead of snapping back. Never into a wall, even while it slides.
+    local function shift(s: any, e: any, x: number, z: number)
+        local rush = e.state == "Wind" and e.attack == "Rush"
+        if rush then x, z = x * FT.planted, z * FT.planted end
+        local free = Blocks.sweep(s.town, e.x, e.z, x, z, BODY.foeWide[e.kind])
+        local ox, oz = e.x, e.z
+        move(e, x * free, z * free)
+        if rush then
             e.ax += e.x - ox
             e.az += e.z - oz
-        else
-            move(e, x, z)
         end
     end
     local function note(s: any, msg: string)
@@ -509,9 +510,11 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any, Blocks: any)
         end
         return x, z
     end
-    local function push(m: any, e: any, n: number)
+    -- A blow drives a machine back, up to the first wall: in the tick it is thrown the walls are not looked at again.
+    local function push(s: any, m: any, e: any, n: number)
         local x, z = unit(m.x - e.x, m.z - e.z)
-        move(m, x * n, z * n)
+        local free = Blocks.sweep(s.town, m.x, m.z, x * n, z * n, wide(m))
+        move(m, x * n * free, z * n * free)
     end
     -- Practice drill: two clean answers in a row bring the replayed blow up to full speed.
     local function answered(s: any, clean: boolean)
@@ -591,7 +594,7 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any, Blocks: any)
             e.blocks += 1
             if heavy then
                 answered(s, true)
-                push(m, e, FT.blockPush)
+                push(s, m, e, FT.blockPush)
                 loadMissile(s, m, true)
             end
         elseif s.serial == 1 and not m.cover and blockable then
@@ -601,7 +604,7 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any, Blocks: any)
             return "cover"
         elseif heavy then
             -- Unguarded heavy hits shove the chassis and briefly stop new strikes.
-            push(m, e, if I.down(m) then FT.knock * 0.5 else FT.knock)
+            push(s, m, e, if I.down(m) then FT.knock * 0.5 else FT.knock)
             if m.boost <= t then
                 m.reel = t + FT.hitstun
             end
@@ -628,7 +631,7 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any, Blocks: any)
             local blocked = blockable and m.guard > t
             local b = met(s, m, e, part, if blocked then "block" else "hit", how, arm)
             if I.hit(m, b, t, blocked) == "FALL" then
-                push(m, e, T.body.slide)
+                push(s, m, e, T.body.slide)
                 m.pending = false
                 m.action = ""
                 m.chain = 0
@@ -817,7 +820,7 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any, Blocks: any)
             local x, z = unit(e.x - m.x, e.z - m.z)
             local away = math.clamp(T.body.holdBack - dist(m, e), -8, 7)
             if away > 0 and dist({ x = e.x + x * away, z = e.z + z * away }, CORE) < dist(e, CORE) then away = 0 end -- a pilot who breaks free does not drive it at the harbour's core
-            shift(e, x * away, z * away)
+            shift(s, e, x * away, z * away)
             e.opened = math.max(e.opened, t + T.body.holdOpen)
             R.sync(m, 5)
             s.freed += 1
@@ -826,7 +829,7 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any, Blocks: any)
             stun(e, t, 1.1)
             local x, z = unit(e.x - m.x, e.z - m.z) -- pulled past the pilot's hip, face down at its feet
             local near = math.max(0, dist(m, e) - 17)
-            shift(e, -x * near, -z * near)
+            shift(s, e, -x * near, -z * near)
             m.counter = t + 1.2
             m.shove = t + 1.2
             R.sync(m, 8)
@@ -1161,7 +1164,7 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any, Blocks: any)
         if k == "Pull" then
             local x, z = unit(m.x - e.x, m.z - e.z)
             local haul = math.clamp(d - 19, 0, 23) * (if maimed then T.body.oneArm else 1)
-            shift(e, x * haul, z * haul)
+            shift(s, e, x * haul, z * haul)
             if thrown then
                 m.catch = `{s.blows + 1};{throw(s, m, m.by, blocking == true)};{math.floor(t * 100) / 100}`
             end
@@ -1246,7 +1249,7 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any, Blocks: any)
         if k == "Left" or k == "Right" or k == "Finish" then
             local x, z = unit(e.x - m.x, e.z - m.z)
             local push = 7 / (C.foes[e.kind].mass or 1) * (if finisher then 2 else 1)
-            shift(e, x * push, z * push)
+            shift(s, e, x * push, z * push)
             for j, p in ipairs(PYLONS) do
                 if s.pins[j] and (e.x - p[1]) ^ 2 + (e.z - p[2]) ^ 2 < 18 ^ 2 then
                     s.pins[j] = false
@@ -1808,7 +1811,7 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any, Blocks: any)
                         e.stun = t
                         seize(s, m, h, C.foes[e.kind].damage * T.foeDamage * C.tiers[s.tier].damage * 0.4)
                     else
-                        push(m, e, 7)
+                        push(s, m, e, 7)
                         m.reel = math.max(m.reel, t + 0.35)
                         note(s, "NÓ GIẰNG RA  /  Lùi lại và đỡ")
                     end
@@ -1895,7 +1898,7 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any, Blocks: any)
                 speed *= 0.56
             end
             if m.pending then
-                speed *= 0.61
+                speed *= FT.footing
             end
             local gone = flight(s, m)
             if m.stand == "KNEEL" or I.down(m) or held(s, m) or gone then
@@ -1904,9 +1907,22 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any, Blocks: any)
             local prey = flight(s, e)
             local ram = prey and prey.ram == m -- it drives its foe on with the shoulder
             if t > m.dash and not ram then
-                local a = math.min(1, dt * 8)
-                m.vx += (m.dx * speed - m.vx) * a
-                m.vz += (m.dz * speed - m.vz) * a
+                -- how fast it goes changes slowly, where it goes quickly; turning back, it first has to stop
+                local tx, tz = m.dx * speed, m.dz * speed
+                local want, now = math.sqrt(tx * tx + tz * tz), math.sqrt(m.vx * m.vx + m.vz * m.vz)
+                local ux, uz = if now > 0.01 then m.vx / now else 0, if now > 0.01 then m.vz / now else 0
+                if want > 0.01 then
+                    local wx, wz = tx / want, tz / want
+                    if now < 0.5 then
+                        ux, uz = wx, wz
+                    else
+                        want *= math.max(0, ux * wx + uz * wz)
+                        local k = math.min(1, dt * 8)
+                        ux, uz = unit(ux + (wx - ux) * k, uz + (wz - uz) * k)
+                    end
+                end
+                now += (want - now) * math.min(1, dt * (if want > now then FT.gather else FT.settle))
+                m.vx, m.vz = ux * now, uz * now
             end
             move(m, m.vx * dt, m.vz * dt)
             m.walk = math.sqrt(m.vx ^ 2 + m.vz ^ 2)
@@ -1919,7 +1935,7 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any, Blocks: any)
             if not held(s, m) then around(s, m, dt) end
             if not gone then solid(s, m) end
             local aim = math.atan2(e.x - m.x, m.z - e.z) - m.yaw
-            m.yaw += math.clamp(math.atan2(math.sin(aim), math.cos(aim)), -dt * 3.2, dt * 3.2)
+            m.yaw += math.clamp(math.atan2(math.sin(aim), math.cos(aim)) * math.min(1, dt * 4), -dt * FT.swing, dt * FT.swing) -- eases in, so a turn that keeps up with a circling foe does not jerk
             if s.hazard and s.hazard.expire > t and dist(m, s.hazard) < 23 then
                 hurt(s, m, 9 * dt, false)
             end

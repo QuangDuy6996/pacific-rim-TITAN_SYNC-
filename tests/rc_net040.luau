@@ -51,7 +51,7 @@ local function pilot(o)
     for leg = 1, 4 do
         local key = if leg % 2 == 1 then "D" else "A"
         G.W.key(key, true)
-        G.run(0.8)
+        G.run(1.6) -- it turns round through a standstill: that takes a heavy machine a moment
         local was = body.CFrame.Position
         G.run(3.2, function()
             local at = body.CFrame.Position
