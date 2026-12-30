@@ -593,13 +593,6 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
             offX, offZ = 0, 0
         end
         do -- a long snout goes to the armour, not through it; in a hold the server has already made the room
-            if not snout and loco.pose.Head then
-                local p = CFrame.new(trail.x, 0, trail.z) * CFrame.Angles(0, loco.yaw, 0)
-                local ahead = -p:PointToObjectSpace(loco.pose.Head.Position).Z
-                local tip = 0
-                for _, q in ipairs(loco.hull.Head or {}) do tip = math.max(tip, -q.Z) end
-                snout = 2 + math.max(0, ahead) + tip
-            end
             local x, z, best = 0, 0, math.huge
             if not (hold or own or fallen) and e.hp > 0 and e.state ~= "Dive" then
                 for _, m in (if self.match then self.match.mechs else {}) :: { any } do
@@ -771,6 +764,12 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
         twist = if back == 0 and math.abs(twist) < 0.01 and math.abs(spin) < 0.05 then 0 else twist + spin * dt
         Clinch.foe(clinch, if e.hp > 0 and not fallen then hold or (if tossed then nil else own) else nil, dt, self.partner(), loco)
         local pose = loco:step(dt, { x = atX, z = atZ, yaw = -trail.yaw + twist, wade = math.clamp(deep(atX, atZ) / (0.4 * loco.leg), 0, 1), fly = (e.air or 0) > t, high = if (e.air or 0) > t then 14 elseif aloft > 0 then aloft else nil })
+        if not snout and pose.Head then -- measured once, with the pose of this very frame: the one before may have stood elsewhere
+            local ahead = -(CFrame.new(atX, 0, atZ) * CFrame.Angles(0, loco.yaw, 0)):PointToObjectSpace(pose.Head.Position).Z
+            local tip = 0
+            for _, q in ipairs(loco.hull.Head or {}) do tip = math.max(tip, -q.Z) end
+            snout = 2 + math.max(0, ahead) + tip
+        end
         self.damage.reactor = 1
         self.damage.lame = if (e.limp or 0) > t then 0.8 else 0 -- the plates of its legs are gone: it drags one
         self.sore = if (e.tenderUntil or 0) > t and e.hp > 0 then (if e.tender == 3 then "Tail2" else "Shin_L") else nil

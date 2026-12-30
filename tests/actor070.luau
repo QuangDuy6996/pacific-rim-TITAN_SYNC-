@@ -59,6 +59,18 @@ local function scene(frame, kind)
     return G
 end
 
+do -- the foe is moved right after it was drawn for the first time: it is still drawn where the server has it
+    for kind, beast in { "Leatherback", "Otachi" } do
+        local G = scene(1, kind)
+        local x = 0 -- first in front of the place it is moved to: that way its snout was measured 56 studs too long
+        G.hold = function(_, m, e) m.x, m.z, m.vx, m.vz, e.x, e.z, e.yaw, e.state = 26, 16, 0, 0, x, 16, -math.pi / 2, "Chase" end
+        G.step(1)
+        x = 56
+        G.step(90)
+        local p = G.foe.loco.pose.Pelvis.Position
+        check((p - V(56, p.Y, 16)).Magnitude < 16, `{beast} stands at 56, 16 and is drawn at {p.X}, {p.Z}`)
+    end
+end
 local NAMES = { "Gipsy", "Striker", "Atlas", "Hunter" }
 for frame, name in NAMES do
     if not only or only == name then

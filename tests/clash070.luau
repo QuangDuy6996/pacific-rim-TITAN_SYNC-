@@ -372,4 +372,46 @@ do -- 11. long fights in every place: no body inside a wall, nothing stuck, noth
     ok(stuckMost < 3, `a foe stood at a wall for {stuckMost} s`)
     print(string.format("  25 minutes of fights: %d throws, %d walls, longest halt of a foe that wants to come %.1f s", throws, walls, stuckMost))
 end
+do -- 12. the awkward places: a broken knee, a foe with its back to the wall, the edge of the water, a pilot who is gone while it lifts
+    local s, m, e = match(NEWYORK, 1, 3)
+    m.knee = "L"
+    m.x, m.z, e.x, e.z = -20, 34, -20, 14
+    local lame = throw(s, m, e, -20, 34, -20, 14, 1, 0)
+    local s2, m2, e2 = match(NEWYORK, 1, 3)
+    local whole = throw(s2, m2, e2, -20, 34, -20, 14, 1, 0)
+    ok(whole == "Throw" and math.abs(e.x + 20) < math.abs(e2.x + 20) * 0.8, `a broken knee throws {lame} {e.x + 20}, a whole one {whole} {e2.x + 20}`)
+    print(string.format("  broken knee: %s, %.1f studs; whole: %s, %.1f", lame, math.abs(e.x + 20), whole, math.abs(e2.x + 20)))
+    for _, key in { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } do -- whatever the key, a foe at the wall ends beside it
+        s, m, e = match(NEWYORK, 1, 3)
+        local heard, listen = ears(s)
+        throw(s, m, e, 46, 16, 63, 16, key[1], key[2], listen)
+        run(s, 1.5, listen)
+        for _, a in { m, e } do
+            local x, z = Blocks.clear(s.town, a.x, a.z, if a.frame then T.wide else T.foeWide[a.kind])
+            ok(math.abs(x - a.x) + math.abs(z - a.z) < 0.6, `key {key[1]} {key[2]}: a body in the wall at {a.x} {a.z}`)
+        end
+        ok(#s.town.flights == 0 and m.pinned <= s.t, `it does not end at the wall: {#s.town.flights} {m.toss} {m.pinned - s.t}`)
+        ok(count(heard, "WallImpact") + count(heard, "FacadeBreach") <= 2, "the wall is paid more than once")
+    end
+    for _, side in { -1, 1 } do -- over the edge of the flooded quay and back out of it
+        for _, out in { 1, -1 } do
+            s, m, e = match(SHANGHAI, 1, 1)
+            s.pins, s.flood = { false, false, false, false }, true
+            local heard, listen = ears(s)
+            throw(s, m, e, side * 66, 20, side * 66, 0, side * out, 0, listen)
+            local wet = math.abs(e.x) > 70
+            ok(count(heard, "WaterEntry") == (if wet then 1 else 0) and count(heard, "KaijuFall") == (if wet then 0 else 1), `lands at {e.x}: {s.clash}`)
+            ok(math.abs(e.x) <= 138 and math.abs(m.x) <= 138, "thrown out of the world")
+        end
+    end
+    s, m, e = match(NEWYORK, 1, 3) -- gone while the foe is in its arms: the seat is empty, nobody steers
+    m.x, m.z, e.x, e.z, m.yaw = 40, 34, 40, 14, 0
+    B.act(s, 1, 1, "Solo", "Pin", 0)
+    run(s, 0.3)
+    m.dx = 1
+    B.act(s, 1, 1, "Solo", "Pull", 0)
+    m.dx, m.dz, s.stats[1] = 0, 0, nil
+    run(s, 4)
+    ok(#s.town.flights == 0 and s.t > m.pinned, "a hold without a pilot never ends")
+end
 print(`clash070: {n} of {n} right`)

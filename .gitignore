@@ -42,3 +42,5 @@ build/films060/
 
 # Built again by tools/pilot_scene060.py, 17 MB
 art/pilot060/*.blend
+build/films070/
+build/shots070/

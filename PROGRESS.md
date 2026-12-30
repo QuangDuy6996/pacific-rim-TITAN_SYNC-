@@ -367,3 +367,11 @@ QA d153531 + Claude 123aa00. Sửa hướng vung tay và chân LOD, build PASS, 
 - **Chưa thử trong Studio.** Rung tay cầm chưa thử với tay cầm thật. Chi tiết: `reports/CLAUDE_070_CAMERA.md`.
 - Bước tiếp: phần 18, 19, 20.
 
+### 070-P8 • Kiểm thử cuối, ảnh minh chứng, bàn giao
+- `rematch070`: 30 trận đấu lại liên tiếp, mỗi trận bỏ dở ở một chỗ khó, trận sau luôn sạch, số vật thể giữ nguyên 8.278.
+- `clash070` thêm gãy gối, đối thủ tựa tường, mép nước, mất phi công lúc đang nhấc.
+- `tools/town_run070.luau` và `tools/town_reel070.py` dựng lại cú quật vào nhà bằng Blender từ mã game thật. Đã xem ba thế: quật hông làm thủng tường, quật qua vai, húc ép.
+- Dựng phim húc ép mới lộ ra một lỗi thật: hình Kaiju lệch khỏi chỗ máy chủ tới 55 stud và không về lại. `MechActor` đo chiều dài mõm đúng một lần nhưng bằng tư thế của khung hình trước, nên nếu Kaiju vừa được dời chỗ thì số đo dài thêm đúng quãng dời. Giờ đo bằng tư thế của chính khung hình đó. `actor070` có phép thử, hỏng trên mã cũ (vẽ ở 84,6 thay vì 56), đạt trên mã mới. Lỗi chỉ xảy ra khi Kaiju bị dời xa ngay sau khung hình đầu tiên. Trong phim thử là do kịch bản đặt lại chỗ, chưa thấy trong trận thật.
+- 23 trên 24 mục ảnh minh chứng: 20 mục có ảnh Studio, 3 mục chỉ có ảnh Blender (14, 15, 21). Thiếu ảnh xem lại. 25 bảng khung có dấu thời gian của 16 video. Tất cả ngoài Git.
+- Bàn giao: `reports/CLAUDE_070_TESTS.md`, `reports/CLAUDE_070_HANDOFF.md`.
+- **Còn chặn:** Studio đòi cập nhật. Bước tiếp khi Studio mở được: xem lần lượt các dòng "Chưa thử" trong `CLAUDE_070_TESTS.md`, đầu tiên là nhiệm vụ 06 với bốn lệnh `Throw Toss`, `Over Toss`, `Ram Toss`, `Foe Toss`.
