@@ -408,6 +408,45 @@ function HaLongOceanEngine:onRobotImpact(rawPos: Vector3, rawDir: Vector3, rawFo
 	self:_emitVesselImpulse(pos.X, pos.Z, math.min(4.8, 1.9 * scale), 75 + scale * 25, d.X, d.Z)
 end
 
+-- === PHẦN 15: Mech Water Fall (bilateral torso push + giant column + air bubbles + boil + shockwave) ===
+function HaLongOceanEngine:onMechWaterFall(rawPos: Vector3, rawDir: Vector3, rawMass: number)
+	local pos = finiteVec3(rawPos, 0, self.waterY, 0)
+	local dir = finiteVec3(rawDir, 0, 0, -1)
+	local mass = math.clamp(finiteOr(rawMass, 1.0), 0.5, 2.0)
+	local fwd = if dir.Magnitude > 0.05 then Vector3.new(dir.X, 0, dir.Z).Unit else Vector3.new(0, 0, -1)
+	local right = Vector3.new(-fwd.Z, 0, fwd.X)
+	-- Bilateral water displacement pushing outward from both flanks of the fallen chassis
+	self:spawnFoamNode("ImpactBoil", pos.X + right.X * 6.5, self.waterY + 1.0, pos.Z + right.Z * 6.5, 4.4 * mass, 4.6, right.X * 14, 16 * mass, right.Z * 14)
+	self:spawnFoamNode("ImpactBoil", pos.X - right.X * 6.5, self.waterY + 1.0, pos.Z - right.Z * 6.5, 4.4 * mass, 4.6, -right.X * 14, 16 * mass, -right.Z * 14)
+	self:onRobotImpact(pos, fwd, 95.0 * mass, "Fall")
+end
+
+-- === PHẦN 15: Kaiju Underwater Dive (swirl vortex + bubble path + surface disturbance telegraph!) ===
+function HaLongOceanEngine:onKaijuDive(rawPos: Vector3, rawDir: Vector3, rawSpeed: number)
+	local pos = finiteVec3(rawPos, 0, self.waterY, 0)
+	local dir = finiteVec3(rawDir, 0, 0, 1)
+	local spd = math.clamp(finiteOr(rawSpeed, 20.0), 5.0, 50.0)
+	local fwd = if dir.Magnitude > 0.05 then Vector3.new(dir.X, 0, dir.Z).Unit else Vector3.new(0, 0, 1)
+	-- Whirlpool suction + trail of rising underwater bubbles + surface disturbance ahead of emerge!
+	self:addWhirlpool(pos.X, pos.Z, 24.0, 6.2, 5.0)
+	local trailCount = if self.quality == "Lite" then 3 else 6
+	for i = 1, trailCount do
+		local ahead = i * (spd * 0.25)
+		self:spawnFoamNode("UnderwaterBubble", pos.X + fwd.X * ahead, self.waterY - 5.0, pos.Z + fwd.Z * ahead, 2.2, 4.2, fwd.X * 2.0, 2.8, fwd.Z * 2.0)
+	end
+	self:spawnRing(pos.X, pos.Z, 1.9, 64, 16, true)
+end
+
+-- === PHẦN 15: Kaiju Breach / Emerge (rising water dome + breaking curtain + vessel-rocking shockwave!) ===
+function HaLongOceanEngine:onKaijuEmerge(rawPos: Vector3, rawDir: Vector3, rawMass: number)
+	local pos = finiteVec3(rawPos, 0, self.waterY, 0)
+	local dir = finiteVec3(rawDir, 0, 0, 1)
+	local mass = math.clamp(finiteOr(rawMass, 1.4), 0.7, 2.5)
+	self:onRobotImpact(pos, dir, 120.0 * mass, "KaijuBreach")
+	self:spawnRing(pos.X, pos.Z, math.min(7.2, 4.2 * mass), 130, 24, false)
+	self:_emitVesselImpulse(pos.X, pos.Z, math.min(5.5, 2.8 * mass), 120, dir.X, dir.Z)
+end
+
 -- === Per-Frame Pooled Update with Frustum/Distance Culling (Zero Allocation!) ===
 function HaLongOceanEngine:step(dt: number)
 	if type(dt) ~= "number" or dt ~= dt or dt <= 0 or math.abs(dt) >= 1e9 then

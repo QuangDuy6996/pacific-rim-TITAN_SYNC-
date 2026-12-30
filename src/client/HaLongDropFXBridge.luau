@@ -13,6 +13,7 @@ export type DropStage =
 	| "MechFreeFall"
 	| "WaterEntry"
 	| "HeavyLanding"
+	| "UrbanLanding"
 	| "MechRecovery"
 	| "DeploymentComplete"
 
@@ -27,6 +28,17 @@ export type DropEventPayload = {
 	mass: number, -- 0.85 Hunter, 0.95 Striker, 1.0 Gipsy, 1.3 Atlas
 }
 
+local CANONICAL_STAGES: { DropStage } = {
+	"DeploymentStart",
+	"RotorDownwash",
+	"CableRelease",
+	"MechFreeFall",
+	"WaterEntry",
+	"HeavyLanding",
+	"MechRecovery",
+	"DeploymentComplete",
+}
+
 local ALL_STAGES: { DropStage } = {
 	"DeploymentStart",
 	"RotorDownwash",
@@ -34,6 +46,7 @@ local ALL_STAGES: { DropStage } = {
 	"MechFreeFall",
 	"WaterEntry",
 	"HeavyLanding",
+	"UrbanLanding",
 	"MechRecovery",
 	"DeploymentComplete",
 }
@@ -67,7 +80,8 @@ end
 
 local HaLongDropFXBridge = {}
 HaLongDropFXBridge.__index = HaLongDropFXBridge
-HaLongDropFXBridge.CONTRACT_STAGES = ALL_STAGES
+HaLongDropFXBridge.CONTRACT_STAGES = CANONICAL_STAGES
+HaLongDropFXBridge.EXTENDED_STAGES = ALL_STAGES
 
 function HaLongDropFXBridge.new(oceanEngine: any, bathymetry: any)
 	local self = setmetatable({}, HaLongDropFXBridge)
@@ -159,6 +173,30 @@ function HaLongDropFXBridge:onDropEvent(payload: DropEventPayload): (boolean, st
 		self.ocean:spawnRing(pos.X, pos.Z, surgeAmp, 88, 20)
 		self.ocean:onRobotImpact(pos, dirVec, 72.0 * mass * depthScale, "Fall")
 		self.stats.heavyLandingSurges += 1
+
+	elseif payload.stage == "UrbanLanding" then
+		-- PHẦN 16 UrbanLanding: Forwards dust/crack/paper/tree/vehicle shockwave when landing on city street!
+		self.downwashActive = false
+		self.stats.heavyLandingSurges += 1
+		if self.urbanAdapter and self.urbanAdapter.dispatch then
+			self.urbanAdapter:dispatch("UrbanLanding", {
+				eventId = seqId .. ":UrbanLanding",
+				timestamp = finiteNum(payload.time, 0),
+				sourceId = seqId,
+				targetId = "",
+				position = pos,
+				normal = Vector3.new(0, 1, 0),
+				velocity = velVec,
+				direction = dirVec,
+				massClass = if mass >= 1.25 then "Colossal" elseif mass >= 0.98 then "Heavy" else "Medium",
+				energyClass = "Kinetic",
+				radius = 28.0 * mass,
+				material = "Asphalt",
+				buildingId = nil,
+				zoneId = nil,
+				confirmed = true,
+			})
+		end
 
 	elseif payload.stage == "MechRecovery" then
 		-- Stage VI MechRecovery: Water drains off shoulders, arms & chest for 3.2s while sea gradually calms
