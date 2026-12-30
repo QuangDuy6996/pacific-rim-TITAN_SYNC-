@@ -174,7 +174,8 @@ if part == "all" or part == "skip" then
     local r = { slide = 0 }
     local function limp(_, L) L.hurt.R, L.hurt.ArmR = 1, 1 end
     r = Lib.measure("Gipsy", "walk", 60, nil, limp)
-    check(r.slide < 0.02 and not r.nan and r.steps >= 5, `limp: slide {r.slide}, steps {r.steps}`)
+    -- 7 s on the way; since 0.9.0 a wounded leg takes 1.3 to 1.8 s a step (directive 04), so four or five and never the six of a sound one
+    check(r.slide < 0.02 and not r.nan and r.steps >= 4 and r.steps <= 5, `limp: slide {r.slide}, steps {r.steps}`)
 end
 if part == "all" or part == "proof" then
     -- broken on purpose: each measure has to see its own fault

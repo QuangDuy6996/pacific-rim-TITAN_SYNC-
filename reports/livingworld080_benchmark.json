@@ -1,33 +1,33 @@
 {
-  "allocTotal": 18594,
-  "destroyTotal": 18592,
+  "allocTotal": 20114,
+  "destroyTotal": 20112,
   "framesPerTier": 300,
   "leakedInstances": 0,
   "tag": "CLI_SIMULATION_LUNE_NOT_ROBLOX_STUDIO",
   "tiers": {
     "BALANCED": {
-      "meanMs": 0.324,
-      "p50Ms": 0.307,
-      "p95Ms": 0.47,
-      "p99Ms": 0.568
+      "meanMs": 0.42,
+      "p50Ms": 0.407,
+      "p95Ms": 0.595,
+      "p99Ms": 0.744
     },
     "CINEMA": {
-      "meanMs": 0.327,
-      "p50Ms": 0.307,
-      "p95Ms": 0.501,
-      "p99Ms": 0.597
+      "meanMs": 0.405,
+      "p50Ms": 0.397,
+      "p95Ms": 0.566,
+      "p99Ms": 0.749
     },
     "LITE": {
-      "meanMs": 0.351,
-      "p50Ms": 0.325,
-      "p95Ms": 0.529,
-      "p99Ms": 1.055
+      "meanMs": 0.434,
+      "p50Ms": 0.425,
+      "p95Ms": 0.565,
+      "p99Ms": 0.738
     },
     "ULTRA_LITE": {
-      "meanMs": 0.455,
-      "p50Ms": 0.39,
-      "p95Ms": 1.002,
-      "p99Ms": 1.67
+      "meanMs": 0.465,
+      "p50Ms": 0.451,
+      "p95Ms": 0.667,
+      "p99Ms": 1.106
     }
   }
 }
