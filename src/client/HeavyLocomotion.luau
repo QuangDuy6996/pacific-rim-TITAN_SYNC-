@@ -159,24 +159,57 @@ local function mirror(c: any)
         end
     end
 end
+-- What a blow carries on past its contact. heft: 0 a probing jab, 1 the heaviest. Only the picture: the server's times stay.
+-- channel -> { how far it may overrun, how much of that is left when the blow meets a body, how far it runs ahead of the arm before the contact (part of the time to the contact) }
+local CARRY = { hip = { 0.2, 0.6, 0.11 }, chest = { 0.26, 0.5, 0.055 }, tilt = { 0.08, 0.6, 0.08 }, near = { 0.34, 0.12, 0 }, far = { 0.2, 0.6, 0 }, shrug = { 0.4, 0.3, 0.03 } } :: { [string]: { number } }
 -- Starts a move. keys: see MechMoves. contact: seconds from now until the server's hit lands, or nil for the move's own time.
 -- rate: how fast, where no contact sets it. from: seconds into the move the body already is.
 function Loco:play(move: any, contact: number?, side: string?, rate: number?, from: number?)
-    if self.action and self.action.move ~= move then
+    local was = self.action
+    if was and (was.move ~= move or was.blow) then
+        local drift = nil
+        if was.blow and not self.fade and was.t > 0.03 then -- an arm on its way does not stand still because the next blow is ordered
+            local now, d = self:sample(), 0.015
+            was.t -= d * was.rate
+            was.since -= d
+            drift = self:sample()
+            was.t += d * was.rate
+            was.since += d
+            for name in pairs(CARRY) do
+                for i, v in ipairs(drift[name]) do
+                    drift[name][i] = clamp((now[name][i] - v) / d, -5, 5)
+                end
+            end
+        end
         self.last = self:channels()
-        self.fade, self.ease = 0, move.ease or 0.18
+        self.fade, self.ease, self.drift = 0, move.ease or 0.18, drift
         if self.last.side and self.last.side ~= (side or move.side or "R") then
             mirror(self.last)
+            if drift then mirror(drift) end
         end
     end
-    self.action = { move = move, t = from or 0, rate = if contact and contact > 0.05 and move.contact then move.contact / contact else rate or 1, side = side or move.side or "R", hit = false, stop = 0, debt = 0, mark = 1 }
+    self.action = { move = move, t = from or 0, rate = if contact and contact > 0.05 and move.contact then move.contact / contact else rate or 1, side = side or move.side or "R", hit = false, stop = 0, debt = 0, mark = 1, since = 0, age = 0, kept = 1, met = false }
+    local act = self.action
+    if move.contact and not (move.gun or move.grab or move.defend or move.stay or self.style.solve) then
+        act.blow = true
+        act.heft = clamp((move.contact - 0.3) / 0.6, 0, 1)
+        act.mass = self.style.mass or 1
+        if contact and contact > 0.05 then act.due, act.even = contact, clamp((act.rate - 1) * 0.32, 0, 0.4) end
+    end
 end
 -- The server says the blow landed. The fist stops for a moment and the shock runs back into the shoulder; only this picture waits, the clock of the move catches up.
 function Loco:impact(strength: number, side: string?)
     local act = self.action
     local k = side or (if act then act.side else "R")
-    if act then
+    if act and (not act.blow or act.hit or act.move.contact - act.t < 0.1 * act.rate) then -- else it is the word on the blow before
         act.stop = clamp(0.03 + 0.05 * strength, 0, 0.1)
+        if act.blow and not act.met then -- the other body pushes back: chest and hips give, the knees take the rest
+            act.met = true
+            local k2 = strength * (0.45 + 0.75 * act.heft) / act.mass
+            self.hitP.v += 1.5 * k2
+            self.hipZ.v += 10 * k2
+            self.thud.v -= 2.5 * k2
+        end
     end
     local j = if k == "L" then self.joltL else self.joltR
     j.v += 5.5 * strength
@@ -185,7 +218,7 @@ function Loco:impact(strength: number, side: string?)
 end
 function Loco:stop()
     if self.action then
-        self.last, self.fade, self.ease = self:channels(), 0, 0.18
+        self.last, self.fade, self.ease, self.drift = self:channels(), 0, 0.18, nil
         self.action = nil
     end
 end
@@ -277,7 +310,17 @@ function Loco:sample(): any
     for name, n in pairs(CHANNELS) do
         out[name] = table.create(n, 0)
         if act and act.move[name] then
-            read(act.move[name], act.t, out[name])
+            local c = if act.blow then CARRY[name] else nil
+            read(act.move[name], act.t + (if c then c[3] * (if act.move.blade then 0 else 1) * act.move.contact * smooth(act.t / act.move.contact * 2) else 0), out[name])
+            local v = if c and act.push then act.push[name] else nil
+            if c and v then -- each joint runs on the way it was going, brakes, and comes back
+                local long = act.long
+                local on = math.max(0, act.since - 0.02) -- the frame of the contact itself is where the move puts it
+                local k = on * math.exp(-on / long) * lerp(c[2], if act.near then 0.5 else 1, act.kept)
+                local most = c[1] * math.exp(1) / long
+                for i = 1, math.min(n, 4) do out[name][i] += clamp(v[i], -most, most) * k end
+                if n == 5 then out[name][4] = math.max(out[name][4], 0.04) end -- an elbow does not bend backward
+            end
         end
     end
     out.hold = 0
@@ -302,7 +345,9 @@ function Loco:channels(): any
         local lies = table.clone(now.lay)
         for name, n in pairs(CHANNELS) do
             for i = 1, n do
-                now[name][i] = lerp(last[name][i], now[name][i], k)
+                local from = last[name][i]
+                if self.drift and CARRY[name] and i < 5 then from += self.drift[name][i] * 0.07 * (1 - math.exp(-self.fade / 0.07)) end
+                now[name][i] = lerp(from, now[name][i], k)
             end
         end
         if last.lay[3] > 0.5 and lies[3] > 0.5 then -- from lying to lying: over the shoulder, never by way of standing
@@ -598,7 +643,21 @@ function Loco:tick(h: number, input: any)
     local act = self.action
     if act then
         local rate = act.rate
-        if act.stop > 0 then
+        if act.due and not act.hit then -- a hurried blow loads quickly and swings slower than it loaded; it arrives at the same time
+            act.age += h
+            rate *= 1 + act.even * (1 - 2 * math.min(1, (act.age - 0.5 * h) / act.due))
+        end
+        if act.hit and act.blow then
+            act.since += h
+            act.kept += ((if act.met then 0 else 1) - act.kept) * (1 - math.exp(-24 * h))
+            if not act.met and not act.lost and act.since > 0.09 then -- nothing there: the mass goes on without a body to stop it
+                act.lost = true
+                self.hipZ.v -= 16 * (0.3 + act.heft) * act.mass
+                self.hitP.v -= 1.5 * (0.3 + act.heft) * act.mass
+                self.thud.v -= 2 * act.heft * act.mass
+            end
+        end
+        if act.stop > 0 and (act.hit or not act.blow) then -- the word of the server may come a frame before the fist
             act.stop -= h
             act.debt += h * rate * 0.92
             rate *= 0.08
@@ -608,11 +667,26 @@ function Loco:tick(h: number, input: any)
             act.t += back
         end
         act.t += h * rate
-        if act.hit and act.rate ~= 1 then -- hurried or held for the server's hit; what follows takes its own time again
-            act.rate += (1 - act.rate) * (1 - math.exp(-9 * h))
+        if act.hit then -- hurried or held for the server's hit; what follows takes its own time again, a heavy arm more of it, and a blow in the air a beat longer. Only where the server keeps the time: a chain without one opens by this clock
+            local own = if act.due and act.since < 0.5 then (if act.met then 0.92 else 0.72) - 0.14 * act.heft * act.mass else 1
+            act.rate += (own - act.rate) * (1 - math.exp(-(if act.blow then 16 else 9) * h))
         end
         if act.move.contact and not act.hit and act.t >= act.move.contact then
             act.hit = true
+            if act.blow then -- how fast every joint goes at this moment
+                local hand = self.pose["Hand_" .. act.side]
+                act.near = self.target ~= nil and hand ~= nil and (self.target - hand.Position).Magnitude < 6 -- a body is there: the arm cannot run on through it
+                act.long = (0.085 + 0.05 * act.heft) * act.mass
+                local d, now = 0.02, self:sample()
+                act.t -= d
+                local before = self:sample()
+                act.t += d
+                act.push = {}
+                for name in pairs(CARRY) do
+                    act.push[name] = table.create(5, 0)
+                    for i, v in ipairs(before[name]) do act.push[name][i] = (now[name][i] - v) / d * rate end
+                end
+            end
             table.insert(self.events, { kind = "contact", move = act.move.name, side = act.side })
         end
         local marks = act.move.marks

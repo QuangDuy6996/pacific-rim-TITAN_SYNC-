@@ -18,7 +18,7 @@ local function biped(changes: any): any
         stomp = 5.2, thudHertz = 1.7, crouch = 0.03, bob = 0.022, fore = 0.1, -- how the knees take a landing
         shiftHip = 0.44, hipYaw = 0.34, roll = 0.05, torsoRoll = 0.55, -- weight over the standing leg
         counter = 0.42, arms = 0.95, upper = 1.15, -- chest and arms against the legs, and how late (hertz)
-        lean = 0.1, give = 1, lunge = 0.2,
+        lean = 0.1, give = 1, lunge = 0.2, mass = 1, -- mass: how long a blow runs on, see CARRY in HeavyLocomotion
         hang = { 0.02, 0.07, 0, 0.2, 0.3 }, -- shoulder forward, out, twist, elbow, fingers
         guardPose = { 0.92, -0.05, -0.5, 1.95 },
         follow = { Chest = "Torso", Plate = "Shoulder", Cannon = "Torso", Barrel = "Torso", PanelA = "Forearm", PanelB = "Forearm", PanelC = "Forearm", Caster = "Forearm", EngineA = "Forearm", EngineB = "Forearm", Rack = "Torso",
@@ -36,16 +36,19 @@ end
 Styles.Gipsy = biped({ runReach = 1.30 })
 -- quicker rhythm, leans into it, long steps, turns fast
 Styles.Striker = biped({
+    mass = 0.85,
     fast = 18, stepSlow = 1.15, stepFast = 0.86, runReach = 1.4, dutyRun = 0.39, dutySlow = 0.62, dutyFast = 0.55, shift = 0.2, adjust = 0.52, reach = 1, lift = 0.17, toe = 0.72,
     stomp = 4.4, thudHertz = 2.1, crouch = 0.055, lean = 0.17, counter = 0.5, arms = 1.1, upper = 1.4, give = 0.8, lunge = 0.24, hang = { 0.1, 0.12, 0, 0.42, 0.45 },
 })
 -- easy to read: every phase a little longer and larger
 Styles.Atlas = biped({
+    mass = 1.25,
     fast = 13, stepSlow = 1.5, stepFast = 1.08, dutySlow = 0.66, dutyFast = 0.6, shift = 0.4, adjust = 0.78, lift = 0.19, heel = 0.36,
     stomp = 6.2, thudHertz = 1.45, shiftHip = 0.52, roll = 0.065, counter = 0.5, arms = 1.15, upper = 0.95, give = 1.25, hang = { 0, 0.1, 0, 0.16, 0.2 },
 })
 -- a gun platform: wide, level, little swing, so the cannons stay on target
 Styles.Hunter = biped({
+    mass = 1.05,
     fast = 14, stepSlow = 1.25, stepFast = 0.98, wide = 1.3, lift = 0.13, heel = 0.24, toe = 0.5, stomp = 4.6, crouch = 0.07, bob = 0.012,
     shiftHip = 0.4, hipYaw = 0.24, roll = 0.03, counter = 0.24, arms = 0.62, upper = 1.3, lean = 0.06, lunge = 0.26, hang = { 0.05, 0.14, 0, 0.34, 0.35 },
 })

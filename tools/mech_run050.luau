@@ -96,7 +96,7 @@ function Lib.run(name, script, rate, each, style)
     return L
 end
 function Lib.measure(name, script, rate, style, spoil)
-    local r = { slide = 0, under = 0, jump = 0, knee = 0, stretch = 0, steps = 0, nan = false, peak = 0 }
+    local r = { slide = 0, under = 0, jump = 0, knee = 0, stretch = 0, steps = 0, nan = false, peak = 0, stepAt = {} }
     local held, last = {}, {}
     local lastT = 0
     Lib.run(name, script, rate, function(t, L, pose, _)
@@ -130,7 +130,7 @@ function Lib.measure(name, script, rate, style, spoil)
             end
         end
         for _, e in L.events do
-            if e.kind == "step" then r.steps += 1 end
+            if e.kind == "step" then r.steps += 1 table.insert(r.stepAt, t) end
         end
         for joint, cf in pose do
             local p = cf.Position

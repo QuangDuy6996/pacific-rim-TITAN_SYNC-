@@ -176,6 +176,11 @@ if part == "all" or part == "skip" then
     r = Lib.measure("Gipsy", "walk", 60, nil, limp)
     -- 7 s on the way; since 0.9.0 a wounded leg takes 1.3 to 1.8 s a step (directive 04), so four or five and never the six of a sound one
     check(r.slide < 0.02 and not r.nan and r.steps >= 4 and r.steps <= 5, `limp: slide {r.slide}, steps {r.steps}`)
+    -- the count alone would pass a leg that rushes two steps and then stands: each step has its own time. The last one comes to a stop and may take longer.
+    local gaps = {}
+    for i = 2, #r.stepAt do table.insert(gaps, r.stepAt[i] - r.stepAt[i - 1]) end
+    for i, long in gaps do check(long >= 0.6 and long <= (if i == #gaps then 3 else 2.2), `limp: step {i} takes {long} s`) end
+    if #gaps > 0 then print("limp, seconds a step: " .. table.concat((function() local l = {} for i, v in gaps do l[i] = string.format("%.2f", v) end return l end)(), " ")) end
 end
 if part == "all" or part == "proof" then
     -- broken on purpose: each measure has to see its own fault

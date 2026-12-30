@@ -5,6 +5,20 @@ local Stage = require("./rc_stage")
 local only = require("@lune/process").args[1]
 local gKey = { KeyCode = Stage.rb.Enum.KeyCode.G, UserInputType = Stage.rb.Enum.UserInputType.Keyboard }
 
+-- The longest time a walk was ordered while the server did not move the body and the picture did not move either. A share of the server's speed cannot see this: 0 is not less than 0.
+local function idle(list)
+    local long, now = 0, 0
+    for _, f in list do
+        now = if f.order and f.speed < 1 and f.moved < 1 then now + f.dt else 0
+        long = math.max(long, now)
+    end
+    return long
+end
+do -- it has to see its own fault
+    local function row(n, order, speed, moved) local l = {} for i = 1, n do l[i] = { order = order, speed = speed, moved = moved, dt = 1 / 60 } end return l end
+    assert(idle(row(120, true, 0, 0)) > 1.9, "an ordered walk that stands still is not seen")
+    assert(idle(row(120, false, 0, 0)) == 0 and idle(row(120, true, 20, 20)) == 0 and idle(row(120, true, 20, 0)) == 0, "a fault where there is none")
+end
 local function pilot(o)
     local link, server = Stage.link(o), Stage.server()
     if o.double then
@@ -47,6 +61,7 @@ local function pilot(o)
     -- Walking to and fro. The order must not run out while the key is down, the match clock must not stop.
     G.place(-60, 60, 0, -100)
     r.stuck = 0
+    local walk = {}
     local body = G.chassis()[1]
     for leg = 1, 4 do
         local key = if leg % 2 == 1 then "D" else "A"
@@ -57,6 +72,7 @@ local function pilot(o)
             local at = body.CFrame.Position
             -- Frozen: under 8 of the 29 studs a second of a full walk. A share of what the server walks just now, for a heavy machine is still gathering speed here.
             r.stuck += if (at - was).Magnitude * 60 < 8 / 29 * math.min(29, math.sqrt(G.m.vx ^ 2 + G.m.vz ^ 2)) then 1 else 0
+            table.insert(walk, { order = G.m.dx ~= 0 or G.m.dz ~= 0, speed = math.sqrt(G.m.vx ^ 2 + G.m.vz ^ 2), moved = (at - was).Magnitude * 60, dt = 1 / 60 })
             was = at
             r.frames += 1
             r.stop += if G.m.dx == 0 and G.m.dz == 0 then 1 else 0
@@ -64,6 +80,9 @@ local function pilot(o)
         end)
         G.W.key(key, false)
     end
+
+    r.idle = idle(walk)
+    assert(r.idle < 0.25, `walk ordered for {r.idle} s while server and picture stand still`)
 
     -- One press, one strike.
     G.place(0, 11, 0, -11)
@@ -113,9 +132,9 @@ local function pilot(o)
         end
     end, 30)
     r.saved = G.m.used
-    print(("     %3.0f ms, mat %.0f%%%s: mat lenh di %.1f%%, dong ho dung %.1f%%, hinh khung %.1f%%, ra don %d/%d, do hoan hao %d/%d, giu G %s"):format(
+    print(("     %3.0f ms, mat %.0f%%%s: mat lenh di %.1f%%, dong ho dung %.1f%%, hinh khung %.1f%%, ra don %d/%d, do hoan hao %d/%d, giu G %s, dung yen khi co lenh %.2f s"):format(
         o.ping * 1000, (o.loss or 0) * 100, if o.double then ", goi lap" elseif o.ordered == false then ", dao thu tu" else "",
-        r.stop / r.frames * 100, r.halt / r.frames * 100, r.stuck / r.frames * 100, r.struck, r.pressed, r.parry, r.asked, tostring(r.saved)))
+        r.stop / r.frames * 100, r.halt / r.frames * 100, r.stuck / r.frames * 100, r.struck, r.pressed, r.parry, r.asked, tostring(r.saved), r.idle))
     return r
 end
 
