@@ -152,7 +152,7 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
         end
         if gone or not ok or not body then
             if ok == false and not gone then
-                if string.find(tostring(body), "budget") then warn() else M.failed[name] = tostring(body) end -- the next match tries again
+                if string.find(tostring(body), "budget") then warn("TITAN model " .. name .. ": no room after " .. waited .. " s") else M.failed[name] = tostring(body) end -- the next match tries again
             end
             self.failed = not ok -- the block body stays after all
             if ok and body then body:Destroy() end

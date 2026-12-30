@@ -48,6 +48,18 @@ local function hold(u: any)
     end
     u.writing = true
 end
+-- Results that could not be written because the store was silent. Their receipts make a second try safe, even if the first one landed after all.
+local SILENT = "Tạm dừng ghi"
+local function settle(u: any)
+    while u.owed and u.owed[1] and not u.readonly do
+        local event = u.owed[1]
+        P.change(u, function(p: any)
+            return I.apply(p, event)
+        end)
+        if u.readonly then return end -- still silent, or the record belongs to another server now
+        table.remove(u.owed, 1)
+    end
+end
 -- A record that cannot be verified is never replaced by a blank one: the pilot plays without saving.
 function P.open(u: any)
     if u.opening then
@@ -69,6 +81,7 @@ function P.open(u: any)
     u.prefs = Rec.prefs(if ok and p then p.prefs else u.prefs)
     u.opening = false
     u.loaded = true
+    settle(u)
 end
 -- Applies fn to the stored record under this server's lease.
 function P.change(u: any, fn: (any) -> string?): string
@@ -86,7 +99,7 @@ function P.change(u: any, fn: (any) -> string?): string
     if ok and p then
         u.p = p
     else
-        u.readonly = if ok then why else "Tạm dừng ghi"
+        u.readonly = if ok then why else SILENT
         why = u.readonly
     end
     u.writing = false
@@ -124,9 +137,15 @@ function P.side(u: any): any
 end
 function P.write(u: any, event: any): string
     event.at = event.at or os.time()
-    return P.change(u, function(p: any)
+    local why = P.change(u, function(p: any)
         return I.apply(p, event)
     end)
+    if u.readonly == SILENT and event.kind == "Result" then
+        u.owed = u.owed or {}
+        if #u.owed < 20 then table.insert(u.owed, event) end
+        return "Kho lưu tạm lỗi • Thưởng sẽ được trả sau"
+    end
+    return why
 end
 -- Renews the lease and stores options that changed since the last call.
 function P.touch(u: any): string
@@ -138,6 +157,10 @@ function P.touch(u: any): string
 end
 -- Saves options and lets another server open the record at once.
 function P.close(u: any)
+    if u.loaded and u.readonly == SILENT and u.owed and u.owed[1] then -- one last try before the pilot is gone
+        u.readonly = nil
+        settle(u)
+    end
     if not u.loaded or u.readonly then
         return
     end
