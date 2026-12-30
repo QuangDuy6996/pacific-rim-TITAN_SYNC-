@@ -49,3 +49,4 @@ build/shots070/
 *.pyc
 staging_city_zips080/
 art/world080_overhaul/renders/tiles_m21/
+build/TitanSync_Claude090*.rbxlx

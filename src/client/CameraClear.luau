@@ -12,7 +12,7 @@ local STEPS = 6
 local VEIL = 0.86 -- how clear a house becomes that a machine stands in
 local GOOD = 0.72 -- so much of the way free: this place will do
 local LEAST = 0.52 -- never closer to the machine than this share of the way: a wall of the map turns to glass before that
-local BODY = 13 -- the shoulders and arms of a machine reach this far from its chest
+local BODY = 18 -- the shoulders and arms of a machine reach this far from its chest
 local TIGHT = 0.18 -- rock and city houses cannot: there the lens comes as close as this
 
 function C.new(): any

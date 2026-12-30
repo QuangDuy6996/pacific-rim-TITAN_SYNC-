@@ -71,8 +71,8 @@ function C.puddles(c: any, x0: number, x1: number, z0: number, z1: number, many:
     for i = 1, many do
         local x, z, s = r:NextNumber(x0, x1), r:NextNumber(z0, z1), r:NextNumber(4, 13)
         for k = 1, 3 do
-            local p = Kit.box(c.parent, V(0.06, s * r:NextNumber(0.5, 1), s * r:NextNumber(0.4, 0.8)), F(x + r:NextNumber(-0.4, 0.4) * s, 0.03 + k * 0.004, z + r:NextNumber(-0.4, 0.4) * s) * A(0, i + k, 0) * TUBE, rgb("10161b"), M.Glass, "Tube", 0.25)
-            p.Reflectance, p.CastShadow = 0.12, false
+            local p = Kit.box(c.parent, V(0.06, s * r:NextNumber(0.6, 1.1), s * r:NextNumber(0.22, 0.45)), F(x + r:NextNumber(-0.4, 0.4) * s, 0.03 + k * 0.004, z + r:NextNumber(-0.4, 0.4) * s) * A(0, i + k, 0) * TUBE, rgb("46525c"), M.SmoothPlastic, "Tube", 0.66) -- a film of water: the road shows through, the sky lies on it
+            p.Reflectance, p.CastShadow = 0.34, false
         end
     end
 end
