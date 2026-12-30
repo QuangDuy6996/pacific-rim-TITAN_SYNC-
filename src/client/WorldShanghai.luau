@@ -87,6 +87,7 @@ function WorldShanghai.build(parent: Instance, qaMode: boolean?)
     local bundStone = rgb("968268")
     local bundRoof = rgb("2d5952")
     local rustRed = rgb("a83f2e")
+    local red = rgb("ff3b3b")
 
     local zoneLights: { [string]: { Part } } = {
         Hangar = {},
@@ -270,7 +271,7 @@ function WorldShanghai.build(parent: Instance, qaMode: boolean?)
     constrModel.Name = "SH_ConstructionTower_Crane"
     constrModel.Parent = streetFolder
     local cxC, czC = -142, 110
-    Kit.box(constrModel, V(26, 0.8, 24), F(cxC, 0.4, czC), concreteCol, concrete)
+    Kit.box(constrModel, V(26, 0.8, 24), F(cxC, 0.4, czC), rgb("4d555e"), concrete)
     for fl = 1, 6 do
         Kit.box(constrModel, V(22, 0.7, 20), F(cxC, fl * 7.5, czC), rgb("5c6570"), concrete)
     end

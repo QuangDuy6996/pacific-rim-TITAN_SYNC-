@@ -2572,6 +2572,7 @@ function WorldShanghai.build(parent: Instance, qaMode: boolean?)
     local bundStone = rgb("968268")
     local bundRoof = rgb("2d5952")
     local rustRed = rgb("a83f2e")
+    local red = rgb("ff3b3b")
 
     local zoneLights: { [string]: { Part } } = {
         Hangar = {},
@@ -2755,7 +2756,7 @@ function WorldShanghai.build(parent: Instance, qaMode: boolean?)
     constrModel.Name = "SH_ConstructionTower_Crane"
     constrModel.Parent = streetFolder
     local cxC, czC = -142, 110
-    Kit.box(constrModel, V(26, 0.8, 24), F(cxC, 0.4, czC), concreteCol, concrete)
+    Kit.box(constrModel, V(26, 0.8, 24), F(cxC, 0.4, czC), rgb("4d555e"), concrete)
     for fl = 1, 6 do
         Kit.box(constrModel, V(22, 0.7, 20), F(cxC, fl * 7.5, czC), rgb("5c6570"), concrete)
     end
@@ -8314,7 +8315,7 @@ cam.CameraType = Enum.CameraType.Scriptable
 
 local MAPS = { "Shanghai", "NewYork", "HaLong" }
 local QUALITIES = { "Cinema", "Balanced", "Lite" }
-local PRESETS = Weather.PRESET_NAMES
+local PRESETS = Weather.PRESET_ORDER
 
 local mapIdx = 1
 local qualIdx = 1
@@ -8322,7 +8323,6 @@ local presetIdx = 5 -- Night default
 local worldHandle: any = nil
 local simHandle: any = nil
 local adapter070: any = nil
-local vfx070: any = nil
 local evSeq = 0
 
 local actorFolder = Instance.new("Folder"); actorFolder.Name = "World070_Proxies"; actorFolder.Parent = workspace
@@ -8345,7 +8345,6 @@ local function mountMap(idx: number)
 	local mapName = MAPS[mapIdx]
 	local quality = QUALITIES[qualIdx]
 	if adapter070 then adapter070:destroy(); adapter070 = nil end
-	if vfx070 then vfx070:destroy(); vfx070 = nil end
 	if simHandle and simHandle.root then simHandle.root:Destroy(); simHandle = nil end
 	if worldHandle then
 		if worldHandle.occlusion then worldHandle.occlusion:destroy() end
@@ -8359,26 +8358,30 @@ local function mountMap(idx: number)
 	else
 		worldHandle = WorldHaLong.build(workspace, false)
 	end
-	vfx070 = VFX070.new(workspace, quality)
-	adapter070 = Adapter070.new({ mapName = mapName, quality = quality, vfx = vfx070 })
+	adapter070 = Adapter070.new({ parent = workspace, mapName = mapName, quality = quality, weather = PRESETS[presetIdx] })
 	if mapName ~= "HaLong" then
 		simHandle = CitySimulation.new(workspace, mapName)
 		local c = Contract.get(mapName)
 		for _, b in ipairs(c.buildings) do
 			adapter070:registerBuilding({
 				id = b.id, cx = b.cx, cz = b.cz, sx = b.sx, sy = b.sy, sz = b.sz,
-				material = if mapName == "NewYork" then "Brick" else "Glass",
+				materialClass = if mapName == "NewYork" then "NYCBrick" else "GlassCurtain",
 				blocksRoadEdge = b.blocksRoadEdge,
 			})
 		end
-		adapter070:registerSmallProp({ id = mapName .. "_Lamp_01", kind = "StreetLamp", position = V3(-35, 0, 47) })
-		adapter070:registerSmallProp({ id = mapName .. "_Hydrant_01", kind = "FireHydrant", position = V3(-36, 0, 42) })
-		adapter070:registerSmallProp({ id = mapName .. "_Billboard_01", kind = "Billboard", position = V3(39, 22, 31) })
-		if mapName == "Shanghai" then
-			adapter070:registerSmallProp({ id = "SH_Overpass_01", kind = "Overpass", position = V3(0, 39, -14), edgeId = "SH_E_CentralMid" })
+		for vi = 1, 18 do
+			local laneX = if vi % 3 == 0 then -96 elseif vi % 3 == 1 then 0 else 96
+			adapter070:registerVehicle(mapName .. "_Car_" .. vi, laneX + (vi % 2) * 8 - 4, -100 + vi * 12, 0, if vi % 2 == 0 then 1 else -1, 14)
 		end
+		adapter070:registerProp(mapName .. "_Lamp_01", "StreetLamp", -35, 47)
+		adapter070:registerProp(mapName .. "_Hydrant_01", "FireHydrant", -36, 42)
+		adapter070:registerProp(mapName .. "_Billboard_01", "Billboard", 39, 31)
+		if mapName == "Shanghai" then
+			adapter070:registerProp("SH_Overpass_01", "Overpass", 0, -14, "SH_E_CentralMid")
+		end
+		adapter070:populateCivilians(36)
 	end
-	Weather.applyPreset(Lighting, PRESETS[presetIdx])
+	Weather.apply(PRESETS[presetIdx], quality, 0)
 	curMechPos = V3(0, 13.5, 47)
 	curBossPos = V3(0, 17.2, -24)
 	curCamPos = V3(12, 22, 84)
@@ -8439,31 +8442,34 @@ qualBtn = mkBtn("Quality: Cinema", 92, 186, 174, function()
 	local q = QUALITIES[qualIdx]
 	qualBtn.Text = "Quality: " .. q
 	if adapter070 then adapter070:setQuality(q) end
-	if vfx070 then vfx070:setQuality(q) end
 end)
 
 local wxBtn: TextButton
 wxBtn = mkBtn("Weather: Night (10 presets)", 124, 8, 352, function()
 	presetIdx = (presetIdx % #PRESETS) + 1
-	local p = Weather.applyPreset(Lighting, PRESETS[presetIdx])
-	wxBtn.Text = "Weather: " .. p.name .. string.format(" (Fog=%.2f)", p.atmosphereDensity)
+	local p = Weather.apply(PRESETS[presetIdx], QUALITIES[qualIdx], 0)
+	if adapter070 then adapter070:setWeather(PRESETS[presetIdx]) end
+	wxBtn.Text = "Weather: " .. p.id .. string.format(" (Fog=%.2f)", p.atmosphereDensity)
 end)
 
-mkBtn("Fire WallSlam + Vehicle + Hydrant", 156, 8, 352, function()
+mkBtn("Fire WallImpact + Vehicle + Hydrant", 156, 8, 352, function()
 	evSeq += 1
 	local isNY = MAPS[mapIdx] == "NewYork"
 	local p = if isNY then V3(40, 12, 31) else V3(-40, 12, 28)
 	local d = if isNY then V3(1, 0, 0) else V3(-1, 0, 0)
-	adapter070:dispatchEvent({
-		eventId = "QA_SLAM_" .. evSeq, eventType = "WallSlam", confirmed = true,
-		position = p, direction = d, impactForce = 180, radius = 16,
-		damageType = "Blunt", targetBuildingId = if isNY then "NY_Blk_EastDrop" else "SH_Blk_CanyonSW",
-		floorIndex = 3, timestamp = os.clock(),
+	adapter070:dispatch("WallImpact", {
+		eventId = "QA_SLAM_" .. evSeq, timestamp = os.clock(), sourceId = "Gipsy", targetId = "Boss",
+		position = p, normal = -d, velocity = d * 68, direction = d,
+		massClass = "Heavy", energyClass = "Kinetic", radius = 18,
+		material = if isNY then "Brick" else "Glass",
+		buildingId = if isNY then "NY_Blk_EastDrop" else "SH_Blk_CanyonSW",
+		zoneId = "Facade", confirmed = true,
 	})
-	adapter070:dispatchEvent({
-		eventId = "QA_VEH_" .. evSeq, eventType = "VehicleImpact", confirmed = true,
-		position = V3(-29, 1, 44), direction = V3(1, 0.2, -0.5), impactForce = 95, radius = 10,
-		damageType = "Blunt", timestamp = os.clock(),
+	adapter070:dispatch("UrbanLanding", {
+		eventId = "QA_LAND_" .. evSeq, timestamp = os.clock() + 0.3, sourceId = "Striker", targetId = "",
+		position = V3(-30, 0.5, 44), normal = V3(0, 1, 0), velocity = V3(0, -36, 0), direction = V3(1, 0, -0.3),
+		massClass = "Heavy", energyClass = "Kinetic", radius = 14, material = "Asphalt",
+		buildingId = nil, zoneId = nil, confirmed = true,
 	})
 	if simHandle then simHandle.ApplyForceImpulse(p, d, 120, 48) end
 end)
@@ -8472,7 +8478,7 @@ mkBtn("Test Material Bay (6 Materials)", 188, 8, 352, function()
 	curCamPos = V3(0, 12, 165); curCamLook = V3(0, 4.5, 195)
 	local mats = { { "Glass", -25 }, { "Concrete", -15 }, { "Brick", -5 }, { "Metal", 5 }, { "Wood", 15 }, { "Water", 25 } }
 	for _, m in ipairs(mats) do
-		vfx070:spawnForMaterial(m[1], V3(m[2], 4.5, 194), V3(0, 0.4, -1), 1.4, false)
+		if adapter070 then adapter070.vfx:spawnForMaterial(m[1], V3(m[2], 4.5, 194), V3(0, 0.4, -1), 1.4) end
 	end
 end)
 
@@ -8490,21 +8496,23 @@ RunService.RenderStepped:Connect(function(dt: number)
 	table.insert(frameMs, dt * 1000)
 	if #frameMs > 120 then table.remove(frameMs, 1) end
 	if adapter070 then adapter070:step(dt, curCamPos) end
-	if vfx070 then vfx070:step(dt, curCamPos) end
 	if simHandle then simHandle.Step(dt, curCamPos, QUALITIES[qualIdx]) end
 	if worldHandle and worldHandle.occlusion then
 		worldHandle.occlusion:step(dt, curCamPos, curMechPos, curBossPos)
 	end
 	cam.CFrame = CFrame.lookAt(curCamPos, curCamLook)
 	if adapter070 then
-		local snap = adapter070:getStateSnapshot()
+		local snap = adapter070:exportSnapshot()
 		local bId = if MAPS[mapIdx] == "NewYork" then "NY_Blk_EastDrop" else "SH_Blk_CanyonSW"
 		local bs = snap.buildings[bId]
-		local bTxt = if bs then string.format("%s=%s (dmg=%.2f)", bId, bs.state, bs.damageRatio) else "Maritime/NoBldg"
+		local bTxt = if bs then string.format("%s=%s (dmg=%.0f sup=%.2f)", bId, bs.state, bs.cumulativeDamage, bs.structuralSupport) else "Maritime/NoBldg"
+		local nNear, nMid, nFar, nSafe = 0, 0, 0, 0
+		for _, v in pairs(adapter070.vehicles) do
+			if v.simTier == "Near" then nNear += 1 elseif v.simTier == "Mid" then nMid += 1 else nFar += 1 end
+		end
+		for _, c in ipairs(adapter070.civilians) do if c.sheltered then nSafe += 1 end end
 		inspectorLabel.Text = string.format("Map: %s | Weather: %s\nBldg: %s\nTraffic: N=%d M=%d F=%d | CivsSafe=%d/%d | VFX=%d",
-			MAPS[mapIdx], PRESETS[presetIdx], bTxt,
-			snap.trafficTiers.Near, snap.trafficTiers.Mid, snap.trafficTiers.Far,
-			snap.civiliansEvacuated, snap.civiliansTotal, if vfx070 then vfx070.activeCount else 0)
+			MAPS[mapIdx], PRESETS[presetIdx], bTxt, nNear, nMid, nFar, nSafe, #adapter070.civilians, adapter070.vfx.stats.active)
 	end
 	if #frameMs >= 20 then
 		local sorted = table.clone(frameMs); table.sort(sorted)
