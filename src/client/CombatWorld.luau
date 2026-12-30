@@ -140,10 +140,31 @@ function W.payload070(e: any): any?
         massClass = e.massClass, energyClass = e.energyClass, radius = e.radius, material = e.material, buildingId = e.buildingId, zoneId = e.zoneId, confirmed = e.confirmed and e.type ~= "GrappleThrow",
     }
 end
--- adapter: WorldCombatAdapter070.new(...) or 060. From now on the houses belong to it. Returns what ends it.
+-- WorldCombatContract090: thirteen names. It takes older names too, but not most of these, and guesses every speed and mass it is not told.
+local NINETY = {
+    FootPlant = "OnFootContact", HeavyStomp = "OnGroundSlam", GroundSlide = "OnBodyImpact", BodyCollision = "OnBodyImpact", TailSweep = "OnBodyImpact", WallImpact = "OnStructureImpact",
+    FacadeBreach = "OnStructureImpact", StructuralImpact = "OnStructureImpact", HeavyLanding = "OnHeavyLanding", MechFall = "OnHeavyLanding", KaijuFall = "OnHeavyLanding",
+    GrappleThrow = "OnGrappleThrow", WaterEntry = "OnActorEnterWater", WaterExit = "OnActorExitWater", PlasmaImpact = "OnProjectileImpact", MissileImpact = "OnProjectileImpact", ReactorBurst = "OnProjectileImpact",
+} :: { [string]: string }
+local TONS = { Light = 700, Medium = 1500, Heavy = 1980, Colossal = 2900 } :: { [string]: number }
+function W.payload090(e: any): (string?, any)
+    local name = NINETY[e.type]
+    if not name then return nil, nil end
+    return name, {
+        eventId = e.eventId, timestamp = e.timestamp, position = e.position, normal = e.normal, direction = e.direction, speed = if e.velocity then e.velocity.Magnitude else 0,
+        effectiveMass = TONS[e.massClass] or 1980, radius = e.radius, magnitude = 120 * math.max(0.2, e.force or 1), material = e.material, actorId = e.sourceId,
+        targetId = e.buildingId, confirmed = e.confirmed and e.type ~= "GrappleThrow", -- a target is a house, never the body that was hit
+    }
+end
+-- adapter: WorldCombatContract090.new(...), WorldCombatAdapter070.new(...) or 060. From now on the houses belong to it. Returns what ends it.
 function W.attach(adapter: any): () -> ()
     W.owned = true
     local off = W.on(function(e)
+        if adapter.OnStructureImpact then
+            local name, told = W.payload090(e)
+            if name then adapter:dispatch(name, told) end
+            return
+        end
         local new = if adapter.dispatch then W.payload070(e) else nil
         local p = if new then nil else W.payload(e)
         if new then adapter:dispatch(e.type, new) elseif p and adapter.dispatchEvent then adapter:dispatchEvent(p) end
