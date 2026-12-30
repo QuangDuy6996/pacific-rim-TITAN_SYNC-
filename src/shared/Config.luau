@@ -211,6 +211,8 @@ C.boss = {
     scar = 0.5,
     roar = 1.4,
     ready = { 3.37, 3.04, 2.71 },
+    -- Its great blow strains one part, another in every phase: for a while that part gives way as if it had no plate, and the bare flesh takes more.
+    tender = { time = 3, more = 1.22, after = { Tail = 3, Slam = 2, Dive = 2 }, text = { [2] = "CHÂN HỞ  /  B nhắm chân", [3] = "ĐUÔI HỞ  /  B nhắm đuôi" } },
     crush = { every = { 0, 3, 2 }, expose = 1.4, stagger = 3, open = 6, bonus = 0.04 },
 }
 C.left = { Guard = true, Dash = true, Left = true, Pin = true }
@@ -406,6 +408,15 @@ C.tune = {
         skid = 2.4,
         crash = 16,
         pylon = 8, -- nobody stands inside a mooring pylon that still holds
+        -- What suits the moment. Only what every eye can see: room, limbs, water, a house that comes down.
+        room = 26, -- closer than this there is no way for a run-up
+        likes = 1.6,
+        dislikes = 0.55,
+        wade = 0.75, -- a land beast in deep water; the two sea beasts gain instead
+        swim = 1.1,
+        flank = 2, -- seconds before it thinks again about which side it circles to
+        quake = 36, -- a house that falls this near makes it leap away
+        quakeRest = 0.6,
     },
 }
 function C.costOf(kit: number): number

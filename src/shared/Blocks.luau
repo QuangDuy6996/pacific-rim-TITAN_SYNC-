@@ -203,7 +203,9 @@ function B.clear(city: any, x: number, z: number, r: number): (number, number, a
                         nx, nz, out = (if lx < 0 then -1 else 1) * cx / math.max(far, 1e-6), (if lz < 0 then -1 else 1) * cz / math.max(far, 1e-6), r - far
                     else
                         local sx, sz = if lx < 0 then -1 else 1, if lz < 0 then -1 else 1
-                        if pass > 1 then -- between two houses with no room for it: out into the street, or away from the gate
+                        if math.abs(b.x + sx * (hx + r)) > 138 then ox = 1e9 end -- that face looks out of the arena: nobody can stand there
+                        if math.abs(b.z + sz * (hz + r)) > 147 then oz = 1e9 end
+                        if pass > 1 or ox == oz then -- between two houses with no room for it: out into the street, or away from the gate
                             sx, sz = if b.x > 0 then -1 else 1, if b.z > 0 then -1 else 1
                             ox, oz = if math.abs(b.x) > 70 then hx + r - sx * lx else 1e9, hz + r - sz * lz
                             if ox < 1e9 then oz = 1e9 end
@@ -236,6 +238,7 @@ end
 
 -- Which way to walk to get there: straight on, or to the corner that leads round the first house in between.
 function B.way(city: any, x: number, z: number, tx: number, tz: number, r: number): (number, number)
+    tx, tz = B.clear(city, tx, tz, r + 0.2) -- a slim one leans on a wall where the wide one cannot stand: next to it, then
     local dx, dz = tx - x, tz - z
     local far = math.sqrt(dx * dx + dz * dz)
     local free, hit = B.sweep(city, x, z, dx, dz, r)

@@ -457,6 +457,7 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any, Blocks: any)
             x = a.x - hit.nx * wide(a), z = a.z - hit.nz * wide(a), nx = hit.nx, nz = hit.nz, vx = vx, vz = vz, work = work, house = hit.block.id, bay = bay, state = tostring(hit.block.state),
         })
         s.city = Blocks.text(s.town)
+        if result == "COLLAPSE" then AI.quake(s, s.enemy, hit.block.x, hit.block.z) end
         return left, if result == "LIGHT" then 0 else work
     end
     local function flight(s: any, a: any): any?
@@ -472,7 +473,23 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any, Blocks: any)
         if x ~= a.x or z ~= a.z then move(a, x - a.x, z - a.z) end
     end
     function AI.way(s: any, e: any, a: any): (number, number)
-        return unit(Blocks.way(s.town, e.x, e.z, a.x, a.z, wide(e)))
+        local x, z = unit(Blocks.way(s.town, e.x, e.z, a.x, a.z, wide(e)))
+        local r = T.ai.pylon
+        for j, p in ipairs(PYLONS) do
+            local px, pz = p[1] - e.x, p[2] - e.z
+            local ahead = px * x + pz * z
+            if s.pins[j] and ahead > 0 and ahead < r + 6 and math.abs(pz * x - px * z) < r then -- a mooring pylon in the way: past it on the side with room
+                local best, bx, bz = math.huge, x, z
+                for k = -1, 1, 2 do
+                    local gx, gz = px - z * k * (r + 1), pz + x * k * (r + 1)
+                    local _, wall = Blocks.sweep(s.town, e.x, e.z, gx, gz, wide(e))
+                    local long = math.sqrt(gx * gx + gz * gz) + (if wall then 400 else 0)
+                    if long < best then best, bx, bz = long, gx, gz end
+                end
+                return unit(bx, bz)
+            end
+        end
+        return x, z
     end
     local function push(m: any, e: any, n: number)
         local x, z = unit(m.x - e.x, m.z - e.z)
@@ -1189,11 +1206,11 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any, Blocks: any)
                     note(s, "GIÁP VỠ  /  " .. C.parts[i])
                 end
                 stun(e, t, 1)
-            else
+            elseif not X.soft(e, i, t) then
                 damage *= 0.75
             end
         else
-            if e.opened > t then damage *= 1.22 end
+            if e.opened > t then damage *= 1.22 elseif X.soft(e, i, t) then damage *= C.boss.tender.more end
             if AI.covers(s, e, i) then
                 damage *= T.ai.cover
                 note(s, "NÓ CHE CHỖ HỞ  /  B đổi điểm ngắm")
@@ -1666,6 +1683,7 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any, Blocks: any)
         if e.phase == 3 then
             e.opened = math.max(e.opened, t + 2.8)
         end
+        if e.state == "Recover" then X.spent(s, e, note) end
     end
     local function wave(s: any)
         local t = s.t

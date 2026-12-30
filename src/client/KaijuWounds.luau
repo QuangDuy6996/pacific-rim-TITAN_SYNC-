@@ -61,6 +61,11 @@ function W.new(parent: Instance, loco: any, many: number): any
     chips.Size, chips.Transparency = NumberSequence.new(0.9, 0.35), NumberSequence.new(0, 0.6)
     chips.Lifetime, chips.Speed, chips.SpreadAngle, chips.Acceleration, chips.EmissionDirection, chips.Parent = NumberRange.new(0.6, 1.1), NumberRange.new(16, 34), Vector2.new(55, 55), V(0, -70, 0), Enum.NormalId.Front, holder
     self.chips, self.chip = holder, chips
+    local sore = piece(folder, DARK, Enum.Material.Slate) -- the part that gives way after a great blow (e.tender): it shines and bleeds
+    sore.Transparency = 1
+    local lamp = Instance.new("PointLight")
+    lamp.Color, lamp.Range, lamp.Shadows, lamp.Brightness, lamp.Parent = GLOW, 20, false, 0, sore
+    self.sore = { p = sore, lamp = lamp, jet = spray(sore, 40), joint = nil }
     return self
 end
 
@@ -180,6 +185,11 @@ function W:step(pose: any, dt: number, drop: any)
             end
         end
     end
+    local sore = self.sore
+    local at = sore.joint and pose[sore.joint]
+    sore.jet.Enabled = at ~= nil and much > 0.04
+    sore.lamp.Brightness = if at then 3 + 3 * math.abs(math.sin(self.clock * 5)) else 0
+    if at then sore.p.CFrame = at end
     if #parts > 0 then workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged) end
 end
 function W:reset()

@@ -234,7 +234,9 @@ function B.clear(city: any, x: number, z: number, r: number): (number, number, a
                         nx, nz, out = (if lx < 0 then -1 else 1) * cx / math.max(far, 1e-6), (if lz < 0 then -1 else 1) * cz / math.max(far, 1e-6), r - far
                     else
                         local sx, sz = if lx < 0 then -1 else 1, if lz < 0 then -1 else 1
-                        if pass > 1 then -- between two houses with no room for it: out into the street, or away from the gate
+                        if math.abs(b.x + sx * (hx + r)) > 138 then ox = 1e9 end -- that face looks out of the arena: nobody can stand there
+                        if math.abs(b.z + sz * (hz + r)) > 147 then oz = 1e9 end
+                        if pass > 1 or ox == oz then -- between two houses with no room for it: out into the street, or away from the gate
                             sx, sz = if b.x > 0 then -1 else 1, if b.z > 0 then -1 else 1
                             ox, oz = if math.abs(b.x) > 70 then hx + r - sx * lx else 1e9, hz + r - sz * lz
                             if ox < 1e9 then oz = 1e9 end
@@ -267,6 +269,7 @@ end
 
 -- Which way to walk to get there: straight on, or to the corner that leads round the first house in between.
 function B.way(city: any, x: number, z: number, tx: number, tz: number, r: number): (number, number)
+    tx, tz = B.clear(city, tx, tz, r + 0.2) -- a slim one leans on a wall where the wide one cannot stand: next to it, then
     local dx, dz = tx - x, tz - z
     local far = math.sqrt(dx * dx + dz * dz)
     local free, hit = B.sweep(city, x, z, dx, dz, r)
@@ -626,6 +629,8 @@ C.boss = {
     scar = 0.5,
     roar = 1.4,
     ready = { 3.37, 3.04, 2.71 },
+    -- Its great blow strains one part, another in every phase: for a while that part gives way as if it had no plate, and the bare flesh takes more.
+    tender = { time = 3, more = 1.22, after = { Tail = 3, Slam = 2, Dive = 2 }, text = { [2] = "CHÂN HỞ  /  B nhắm chân", [3] = "ĐUÔI HỞ  /  B nhắm đuôi" } },
     crush = { every = { 0, 3, 2 }, expose = 1.4, stagger = 3, open = 6, bonus = 0.04 },
 }
 C.left = { Guard = true, Dash = true, Left = true, Pin = true }
@@ -821,6 +826,15 @@ C.tune = {
         skid = 2.4,
         crash = 16,
         pylon = 8, -- nobody stands inside a mooring pylon that still holds
+        -- What suits the moment. Only what every eye can see: room, limbs, water, a house that comes down.
+        room = 26, -- closer than this there is no way for a run-up
+        likes = 1.6,
+        dislikes = 0.55,
+        wade = 0.75, -- a land beast in deep water; the two sea beasts gain instead
+        swim = 1.1,
+        flank = 2, -- seconds before it thinks again about which side it circles to
+        quake = 36, -- a house that falls this near makes it leap away
+        quakeRest = 0.6,
     },
 }
 function C.costOf(kit: number): number
@@ -1933,6 +1947,7 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any, Blocks: any)
             x = a.x - hit.nx * wide(a), z = a.z - hit.nz * wide(a), nx = hit.nx, nz = hit.nz, vx = vx, vz = vz, work = work, house = hit.block.id, bay = bay, state = tostring(hit.block.state),
         })
         s.city = Blocks.text(s.town)
+        if result == "COLLAPSE" then AI.quake(s, s.enemy, hit.block.x, hit.block.z) end
         return left, if result == "LIGHT" then 0 else work
     end
     local function flight(s: any, a: any): any?
@@ -1948,7 +1963,23 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any, Blocks: any)
         if x ~= a.x or z ~= a.z then move(a, x - a.x, z - a.z) end
     end
     function AI.way(s: any, e: any, a: any): (number, number)
-        return unit(Blocks.way(s.town, e.x, e.z, a.x, a.z, wide(e)))
+        local x, z = unit(Blocks.way(s.town, e.x, e.z, a.x, a.z, wide(e)))
+        local r = T.ai.pylon
+        for j, p in ipairs(PYLONS) do
+            local px, pz = p[1] - e.x, p[2] - e.z
+            local ahead = px * x + pz * z
+            if s.pins[j] and ahead > 0 and ahead < r + 6 and math.abs(pz * x - px * z) < r then -- a mooring pylon in the way: past it on the side with room
+                local best, bx, bz = math.huge, x, z
+                for k = -1, 1, 2 do
+                    local gx, gz = px - z * k * (r + 1), pz + x * k * (r + 1)
+                    local _, wall = Blocks.sweep(s.town, e.x, e.z, gx, gz, wide(e))
+                    local long = math.sqrt(gx * gx + gz * gz) + (if wall then 400 else 0)
+                    if long < best then best, bx, bz = long, gx, gz end
+                end
+                return unit(bx, bz)
+            end
+        end
+        return x, z
     end
     local function push(m: any, e: any, n: number)
         local x, z = unit(m.x - e.x, m.z - e.z)
@@ -2665,11 +2696,11 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any, Blocks: any)
                     note(s, "GIÁP VỠ  /  " .. C.parts[i])
                 end
                 stun(e, t, 1)
-            else
+            elseif not X.soft(e, i, t) then
                 damage *= 0.75
             end
         else
-            if e.opened > t then damage *= 1.22 end
+            if e.opened > t then damage *= 1.22 elseif X.soft(e, i, t) then damage *= C.boss.tender.more end
             if AI.covers(s, e, i) then
                 damage *= T.ai.cover
                 note(s, "NÓ CHE CHỖ HỞ  /  B đổi điểm ngắm")
@@ -3142,6 +3173,7 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any, Blocks: any)
         if e.phase == 3 then
             e.opened = math.max(e.opened, t + 2.8)
         end
+        if e.state == "Recover" then X.spent(s, e, note) end
     end
     local function wave(s: any)
         local t = s.t
@@ -3815,6 +3847,18 @@ return function(C: any)
         e.since = 0
         e.struck = false
         e.exposed = false
+        e.tender, e.tenderUntil = 0, 0
+    end
+
+    -- A blow of the boss is over. In the last phase its core stands open instead (Battle).
+    function X.spent(s: any, e: any, note: (any, string) -> ())
+        local part = K.tender.after[e.attack]
+        if e.kind ~= 3 or e.phase == 3 or not part or (part == 3 and string.find(e.lost, "Tail", 1, true)) then return end
+        e.tender, e.tenderUntil = part, s.t + K.tender.time
+        note(s, K.tender.text[part])
+    end
+    function X.soft(e: any, part: number, t: number): boolean
+        return e.tender == part and e.tenderUntil > t
     end
 
     -- Crush cannot be interrupted by pins, parries or stagger: only the two-arm counter.
@@ -3913,6 +3957,7 @@ return function(C: any)
             e.poise, e.poiseMax = 0, K.poise[e.phase]
             e.since = 0
             e.struck, e.exposed = false, false
+            e.tender = 0
             e.unblockable = false
             e.hopUntil = 0
             e.air = 0
@@ -4115,6 +4160,41 @@ return function(C: any)
         e.fled = false
         e.cover, e.coverAt, e.coverUntil, e.bareHits, e.barePart = 0, 0, 0, 0, 0
         e.parried, e.feintAt = 0, 0
+        e.flankAt = 0
+    end
+    -- The flooded edges of the bay: Battle slows the pilots there.
+    function E.wet(s: any, a: any): boolean
+        return (s.flood or s.branch == "Rail") and math.abs(a.x) > 70
+    end
+    -- How well a move suits what stands before it, 1 being neither well nor badly.
+    local function suits(s: any, e: any, a: any, name: string, d: number): number
+        local spec, w = C.attacks[name], 1
+        if name == "Rush" then
+            w = (if d > A.room then A.likes else A.dislikes) * (if E.wet(s, e) then A.dislikes else 1)
+        elseif d <= A.room and name ~= "Tail" then
+            w = A.likes
+        end
+        if (a.knee ~= "" or a.leg < 25) and not spec.self then w *= A.likes end -- it hardly walks: a blow aimed at a place finds it there
+        if name == "Tail" then -- somebody else stands behind it
+            local x, z = unit(a.x - e.x, a.z - e.z)
+            for _, m in ipairs(s.mechs :: { any }) do
+                if m ~= a and m.hp > 0 and dist(m, e) < spec.radius and (m.x - e.x) * x + (m.z - e.z) * z < 0 then return w * A.likes end
+            end
+        end
+        return w
+    end
+    -- The side on which a machine is hurt: 1 its right, -1 its left, 0 none.
+    local function sore(a: any): number
+        local side = if a.lost ~= "" then string.sub(a.lost, -1) else a.knee
+        return if side == "R" then 1 elseif side == "L" then -1 else 0
+    end
+    -- A house comes down beside it: it leaps clear and needs a moment. A blow on its way is not broken off.
+    function E.quake(s: any, e: any, x: number, z: number)
+        if drill(s) or (e.state ~= "Chase" and e.state ~= "Recover") or e.stun > s.t or dist(e, { x = x, z = z }) > A.quake then return end
+        local ux, uz = unit(e.x - x, e.z - z)
+        local speed = A.hop / A.hopTime * (if e.limp > s.t then 0.52 else 1)
+        e.hx, e.hz, e.hopUntil = ux * speed, uz * speed, s.t + A.hopTime
+        e.ready = math.max(e.ready, e.hopUntil + A.quakeRest)
     end
     -- A blow has gone into part i where no armour is left. After a few of them the foe turns that side away for a moment.
     function E.stung(s: any, e: any, i: number)
@@ -4197,7 +4277,7 @@ return function(C: any)
     end
 
     -- Picks a blow that can plausibly connect, avoiding the same one over and over.
-    function E.choose(s: any, e: any, d: number, rng: (any) -> number): string?
+    function E.choose(s: any, e: any, d: number, rng: (any) -> number, a: any?): string?
         local t = s.t
         local f = C.foes[e.kind]
         local near = d <= f.reach or (e.kind == 3 and e.phase >= 2)
@@ -4222,10 +4302,10 @@ return function(C: any)
             local spec = C.attacks[name]
             local usable = (not spec.self or d <= spec.radius + 4) and (name ~= "Tail" or e.tail <= t) and not (NEEDS[name] and gone(e, NEEDS[name]))
             if usable then
-                local w = 1
+                local w = if a then suits(s, e, a, name, d) else 1
                 if gone(e, "Arm") and (name == "Rush" or name == "Slam") then w = A.stumpRush end
                 if name == e.attack then
-                    w = if e.repeats >= A.repeatCap then 0 else A.repeatPenalty
+                    w = if e.repeats >= A.repeatCap then 0 else w * A.repeatPenalty
                 end
                 table.insert(names, name)
                 table.insert(weights, w)
@@ -4297,7 +4377,12 @@ return function(C: any)
         local orbit = f.orbit + (if gone(e, "Arm") then A.stumpOrbit else 0)
         local x, z = unit(a.x - e.x, a.z - e.z)
         e.yaw = math.atan2(x, -z)
-        local speed = f.speed * (if e.limp > t then 0.52 else 1) * (if gone(e, "Arm") then C.tune.body.stump else 1)
+        local speed = f.speed * (if e.limp > t then 0.52 else 1) * (if gone(e, "Arm") then C.tune.body.stump else 1) * (if not E.wet(s, e) then 1 elseif e.kind == 1 then A.wade else A.swim)
+        local hurt = if drill(s) or t < e.flankAt then 0 else sore(a)
+        if hurt ~= 0 then -- it circles to the side that cannot hit back
+            e.flankAt = t + A.flank
+            e.side = if (-z * math.cos(a.yaw) + x * math.sin(a.yaw)) * hurt < 0 then -1 else 1
+        end
         local function walk(dx: number, dz: number, mult: number)
             -- A wall turns the blocked part of the step into a slide; only a corner flips sides.
             local bx = math.abs(e.x) >= 137 and e.x * dx > 0
@@ -4359,7 +4444,7 @@ return function(C: any)
             end
         end
         if t >= e.ready then
-            local name = E.choose(s, e, d, rng)
+            local name = E.choose(s, e, d, rng, a)
             if name then
                 return name, a
             end
@@ -21247,7 +21332,7 @@ function Loco.new(spec: any, style: any, scale: number, x: number, z: number, ya
         phase = 0, walking = false, clock = 0, limbs = {}, pose = {}, events = {},
         hipX = rest0(), hipZ = rest0(), hipY = rest0(), thud = rest0(), floor = rest0(), pitch = rest0(), roll = rest0(),
         twist = rest0(), counter = rest0(), headYaw = rest0(), headPitch = rest0(), swingL = rest0(), swingR = rest0(), nose = rest0(), haunch = rest0(), high = rest0(), wing = 0, fly = 0, beat = 0, crawl = 0, tailTurn = { rest0(), rest0(), rest0(), rest0() }, hitP = rest0(), hitY = rest0(), hitR = rest0(), plate = rest0(),
-        stance = 0, stanceSide = 1, wade = 0, pace = 0, guard = 0, proud = 0, spin = 0, panels = {}, hurt = { L = 0, R = 0, ArmL = 0, ArmR = 0 }, limp = rest0(), deploy = { L = 0, R = 0 }, action = nil, jaw = 0, sway = 0,
+        stance = 0, stanceSide = 1, wade = 0, pace = 0, guard = 0, proud = 0, spin = 0, panels = {}, hurt = { L = 0, R = 0, ArmL = 0, ArmR = 0 }, wristHurt = { L = 0, R = 0 }, limp = rest0(), deploy = { L = 0, R = 0 }, action = nil, jaw = 0, sway = 0,
         gear = { L = { caster = 0, rocket = 0, ring = 0, thrust = 0, charge = 0, beam = 0, hot = 0 }, R = { caster = 0, rocket = 0, ring = 0, thrust = 0, charge = 0, beam = 0, hot = 0 }, chest = 0, rack = 0, tube = 0 }, keep = { L = {}, R = {} } :: any, clips = {}, target = nil,
         snapP = rest0(), snapY = rest0(), snapR = rest0(), slack = rest0(), wave = {} :: { any }, joltL = rest0(), joltR = rest0(), jostle = rest0(), kick = { L = 0, R = 0 },
         ground = function(_: number, _: number): (number, Vector3) return 0, UP end,
@@ -22399,7 +22484,8 @@ function Loco:arms(ch: any, side: number, hold: number, guard: number, breath: n
             pose[up] = upper + from
         end
         pose[fo] = fore + pose[up] * (rest[fo] - rest[up])
-        local hand = fore * A((-math.max(0, e - 0.3) * 0.12 + wrist[1]) * claw, 0, 0) * A(0, k * (wrist[2] * claw), 0)
+        local loose = self.wristHurt[if k < 0 then "L" else "R"] * (0.55 + 0.12 * math.sin(self.sway * 3.1) + self.plate.x * 0.2) -- the forearm is broken: the hand hangs and swings
+        local hand = fore * A((-math.max(0, e - 0.3) * 0.12 + wrist[1]) * claw - loose, 0, 0) * A(0, k * (wrist[2] * claw), 0)
         pose[ha] = hand + pose[fo] * (rest[ha] - rest[fo])
         if ch.lay[3] > 0 then -- the hand lies on the ground instead of digging into it
             local at = pose[ha].Position
@@ -24513,8 +24599,9 @@ local function make(callback: any, beginHold: any, keyStore: any?)
             targetName,
             C.parts[m.target] .. "  •  " .. (if plateHp > 0 then TF("armorLeft", plateHp) else T("armorBroken"))
         )
-        setGaugeTarget(armorGauge, plateHp / maxPlate, if e.opened > t then col.cyan else col.amber)
-        targetStroke.Color = if e.opened > t then col.cyan else col.slateHi
+        local soft = e.opened > t or (e.tender == m.target and (e.tenderUntil or 0) > t) -- the core stands open, or the part aimed at gives way
+        setGaugeTarget(armorGauge, plateHp / maxPlate, if soft then col.cyan else col.amber)
+        targetStroke.Color = if soft then col.cyan else col.slateHi
         local rangeText = if foeDist <= 38
             then T("rangeMelee")
             elseif foeDist <= 78 then T("rangePull")
@@ -27290,6 +27377,11 @@ function W.new(parent: Instance, loco: any, many: number): any
     chips.Size, chips.Transparency = NumberSequence.new(0.9, 0.35), NumberSequence.new(0, 0.6)
     chips.Lifetime, chips.Speed, chips.SpreadAngle, chips.Acceleration, chips.EmissionDirection, chips.Parent = NumberRange.new(0.6, 1.1), NumberRange.new(16, 34), Vector2.new(55, 55), V(0, -70, 0), Enum.NormalId.Front, holder
     self.chips, self.chip = holder, chips
+    local sore = piece(folder, DARK, Enum.Material.Slate) -- the part that gives way after a great blow (e.tender): it shines and bleeds
+    sore.Transparency = 1
+    local lamp = Instance.new("PointLight")
+    lamp.Color, lamp.Range, lamp.Shadows, lamp.Brightness, lamp.Parent = GLOW, 20, false, 0, sore
+    self.sore = { p = sore, lamp = lamp, jet = spray(sore, 40), joint = nil }
     return self
 end
 
@@ -27409,6 +27501,11 @@ function W:step(pose: any, dt: number, drop: any)
             end
         end
     end
+    local sore = self.sore
+    local at = sore.joint and pose[sore.joint]
+    sore.jet.Enabled = at ~= nil and much > 0.04
+    sore.lamp.Brightness = if at then 3 + 3 * math.abs(math.sin(self.clock * 5)) else 0
+    if at then sore.p.CFrame = at end
     if #parts > 0 then workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged) end
 end
 function W:reset()
@@ -28915,6 +29012,7 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
     local self: any = { root = block.root, key = keyId, tint = tint, lights = {}, gait = block.gait, x = 0, z = 0, yaw = 0, inside = false, hero = true, size = 1, name = name, foe = foe, ready = false, block = block, tall = 27 }
     local track, trail = AnimMath.trackNew(), AnimMath.trailNew()
     local lastAct, lastHit, lastImpact, lastHp, lastDmg, wait, shown = "", nil :: any, nil :: any, nil :: number?, nil :: string?, nil :: any, false
+    local jam = nil :: string? -- the side of the arm that has just fired
     local gunUntil, downed, vented, dashing, clock = -1, false, false, false, 0
     local lastBlow, lastMove = nil :: string?, nil :: string?
     local coming, puffs = 0, 0 -- how long a foe has been on its way without a body
@@ -29061,6 +29159,7 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
         end
         if self.hide then
             self.hide.less = self.gear.less
+            self.hide.sore.joint = self.sore
             self.hide:step(pose, dt, self.limbs)
         end
         for _, e in loco.events do
@@ -29105,7 +29204,7 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
     end
     function self.reset()
         lastAct, lastHit, lastImpact, lastHp, lastDmg, wait, downed, vented, dashing = "", nil, nil, nil, nil, nil, false, false, false
-        lastBlow, lastMove, fallen, wreck, guarded, kneeling, knee = nil, nil, nil, false, false, nil, ""
+        lastBlow, lastMove, fallen, wreck, guarded, kneeling, knee, jam = nil, nil, nil, false, false, nil, "", nil
         reach, lastDodge = Reach.new(), nil
         clinch, hold, own, ends, lastCatch, twist, spin = Clinch.new(), nil, nil, nil, "", 0, 0
         if self.ready then
@@ -29223,7 +29322,7 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
                 if name == "Striker" and (act == "Left" or act == "Right") then
                     self.loco.keep.L.blade, self.loco.keep.R.blade = true, true
                 end
-                if act == "Gun" then gunUntil = t + 2.4 end
+                if act == "Gun" then gunUntil, jam = t + 2.4, side or "R" end
                 if kneeling then -- from the broken knee
                     if act == "Left" or act == "Right" or act == "Gun" then
                         local arm = if act == "Left" then "L" else "R"
@@ -29348,6 +29447,11 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
             end
             lastDodge = m.dodgeAt or 0
             if m.mode == "Vent" and not vented and not loco.action then play("Vent") end
+            self.damage.hot = if (m.od or 0) > t or m.mode == "Vent" then 0 else (m.heat or 0) / 100
+            if jam and not loco.action then -- the caster of a broken arm does not close at once after its shot
+                if m.pending ~= true and not fallen and not kneeling and self.damage.level[if jam == "L" then "WeaponLeft" else "WeaponRight"] >= 5 then play("WeaponJam", nil, jam) end
+                jam = nil
+            end
             vented = m.mode == "Vent"
         end
         lastImpact = m.impact or 0
@@ -29561,6 +29665,8 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
         Clinch.foe(clinch, if e.hp > 0 and not fallen then hold or (if tossed then nil else own) else nil, dt, self.partner(), loco)
         local pose = loco:step(dt, { x = atX, z = atZ, yaw = -trail.yaw + twist, wade = math.clamp(deep(atX, atZ) / (0.4 * loco.leg), 0, 1), fly = (e.air or 0) > t, high = if (e.air or 0) > t then 14 elseif aloft > 0 then aloft else nil })
         self.damage.reactor = 1
+        self.damage.lame = if (e.limp or 0) > t then 0.8 else 0 -- the plates of its legs are gone: it drags one
+        self.sore = if (e.tenderUntil or 0) > t and e.hp > 0 then (if e.tender == 3 then "Tail2" else "Shin_L") else nil
         fights = true
         self.show(pose, V(atX, if e.state == "Dive" then -18 else 0, atZ), dt, { 1, 1, if e.hp <= 0 then 0 else 1 })
         fights = false
@@ -30423,7 +30529,7 @@ local FLUID = { LeftArm = true, RightArm = true, LeftForearm = true, RightForear
 local BURNS = { Reactor = true, Chest = true, Back = true, CoolingSystem = true }
 
 function D.new(loco: any): any
-    local self: any = setmetatable({ loco = loco, level = {}, health = {}, clock = 0, next = {}, sources = {}, visor = 1, reactor = 1, lamps = 1, gone = {}, seat = {}, sites = {} }, D)
+    local self: any = setmetatable({ loco = loco, level = {}, health = {}, clock = 0, next = {}, sources = {}, lame = 0, hot = 0, steam = 0, visor = 1, reactor = 1, lamps = 1, gone = {}, seat = {}, sites = {} }, D)
     for _, p in D.parts do
         self.level[p], self.health[p], self.next[p] = 1, 1, 0
     end
@@ -30573,10 +30679,14 @@ function D:step(dt: number): { any }
         return math.clamp((worst - 3) / 3, 0, 1)
     end
     local k = 1 - math.exp(-3 * dt)
-    hurt.L += (bad("LeftLeg", "LeftKnee", "LeftFoot") - hurt.L) * k
+    hurt.L += (math.max(self.lame, bad("LeftLeg", "LeftKnee", "LeftFoot")) - hurt.L) * k -- lame: a creature whose legs have lost their plate
     hurt.R += (bad("RightLeg", "RightKnee", "RightFoot") - hurt.R) * k
     hurt.ArmL += (bad("LeftShoulder", "LeftArm", "LeftForearm") - hurt.ArmL) * k
     hurt.ArmR += (bad("RightShoulder", "RightArm", "RightForearm") - hurt.ArmR) * k
+    for t2, side in { L = "Left", R = "Right" } do -- a broken forearm no longer holds its hand
+        local n = math.max(level[side .. "Forearm"], level[side .. "Hand"])
+        loco.wristHurt[t2] += ((if n >= 6 then 1 elseif n == 5 then 0.4 else 0) - loco.wristHurt[t2]) * k
+    end
     for part, list in LOOSE do
         local n = level[part]
         for _, l in list do
@@ -30612,6 +30722,11 @@ function D:step(dt: number): { any }
             if n >= 5 and BURNS[part] then add("Fire", (n - 4) / 2) end
         end
     end
+    if self.hot > 0.8 and t >= self.steam then -- too hot: it steams at the cooler
+        self.steam = t + 0.5
+        local joint, off = self:where("CoolingSystem", math.random(1, 5))
+        table.insert(out, { joint = joint, off = off, kind = "Smoke", strength = (self.hot - 0.6) * 1.5, part = "CoolingSystem" })
+    end
     return out
 end
 function D:reset()
@@ -30620,6 +30735,7 @@ function D:reset()
     end
     local h = self.loco.hurt
     h.L, h.R, h.ArmL, h.ArmR = 0, 0, 0, 0
+    self.loco.wristHurt.L, self.loco.wristHurt.R, self.lame, self.hot, self.steam = 0, 0, 0, 0, 0
     for _, p in D.parts do
         self.level[p], self.health[p], self.next[p] = 1, 1, 0
     end
@@ -32969,6 +33085,9 @@ local V, F, A, C3 = Vector3.new, CFrame.new, CFrame.Angles, Color3.fromRGB
 local FAR = F(0, -300, 0)
 local MARKS = { 0, 1, 2, 3, 4, 4 } -- wounds shown at each level
 
+local STARS = { 0, 1, 2, 2, 3, 3 } -- and cracks in the visor
+local RODS = { "LeftKnee", "RightKnee", "LeftArm", "RightArm" }
+
 local function piece(up: Instance, shape: string, color: Color3, mat: Enum.Material): BasePart
     local p = Instance.new(if shape == "Wedge" then "WedgePart" else "Part") :: any
     if shape == "Tube" then p.Shape = Enum.PartType.Cylinder end
@@ -33004,6 +33123,24 @@ function W.new(parent: Instance, damage: any, many: number): any
         add("Block", C3(255, 106, 30), Enum.Material.Neon, turn * F(0.05, 0.1, -0.06) * A(0, 0, 0.5), V(0.5, 0.06, 0.05), "Ember")
         self.pool[i] = set
     end
+    self.glass, self.rods = {}, {}
+    if damage.sites.Visor then
+        for i = 1, 3 do -- cracks in the visor: a star of thin bright lines
+            local star = { bits = {} :: { any } }
+            local r = Random.new(i * 13)
+            for k = 1, 6 do
+                local p = piece(folder, "Block", C3(206, 226, 232), Enum.Material.Glass)
+                local long = r:NextNumber(0.7, 1.35)
+                star.bits[k] = { p = p, long = long, at = A(0, 0, k * 1.047 + r:NextNumber(-0.35, 0.35)) * F(long / 2, 0, -0.04) }
+            end
+            self.glass[i] = star
+        end
+    end
+    for _, part in RODS do -- a piston torn from its upper seat: the bare rod and its sleeve hang and swing
+        if damage.sites[part] and #damage.sites[part] > 0 then
+            table.insert(self.rods, { part = part, rod = piece(folder, "Tube", C3(196, 200, 204), Enum.Material.Metal), sleeve = piece(folder, "Tube", C3(58, 60, 64), Enum.Material.Metal) })
+        end
+    end
     return self
 end
 local function choose(self: any)
@@ -33012,7 +33149,7 @@ local function choose(self: any)
     for _, part in d.parts do
         local n = d.level[part]
         local sites = d.sites[part]
-        if sites and n >= 2 then
+        if sites and n >= 2 and part ~= "Visor" then
             for i = 1, math.min(MARKS[n], #sites) do
                 table.insert(list, { part = part, site = sites[i], n = n, weight = n * 10 - i * 4 })
             end
@@ -33028,6 +33165,28 @@ function W:refresh()
     if now ~= self.key then
         self.key = now
         choose(self)
+        local level, sites = self.damage.level, self.damage.sites
+        for i, star in self.glass do
+            star.site = if i <= STARS[level.Visor] then sites.Visor[i] else nil
+            for _, b in star.bits do
+                if star.site then
+                    local r = math.max(0.55, star.site.free * (0.5 + 0.12 * level.Visor))
+                    b.p.Size, b.off = V(b.long * r, 0.06, 0.06), star.site.off * (b.at.Rotation + b.at.Position * r)
+                else
+                    b.p.CFrame = FAR
+                end
+            end
+        end
+        for _, h in self.rods do
+            local list = sites[h.part]
+            h.site = if level[h.part] >= 5 then list[#list] else nil
+            if h.site then
+                h.long = math.clamp(h.site.free * 2.6, 1.8, 3.4)
+                h.rod.Size, h.sleeve.Size = V(h.long, 0.16 * h.long, 0.16 * h.long), V(h.long * 0.45, 0.27 * h.long, 0.27 * h.long)
+            else
+                h.rod.CFrame, h.sleeve.CFrame = FAR, FAR
+            end
+        end
         for i, set in self.pool do
             local e = self.shown[i]
             for _, b in set.bits do
@@ -33064,6 +33223,29 @@ function W:step(pose: any, dt: number, heal: { [string]: number }?)
                 table.insert(frames, if done > (#set.bits - k + 1) / (#set.bits + 1) then FAR else cf * b.off)
                 if b.kind == "Ember" then b.p.Color = Color3.new(1, 0.42 * glow, 0.12 * glow) end
             end
+        end
+    end
+    local function put(p: BasePart, cf: CFrame)
+        table.insert(parts, p)
+        table.insert(frames, cf)
+    end
+    for _, star in self.glass do
+        local cf = star.site and pose[star.site.joint]
+        if cf then
+            local done = heal and heal.Visor or 0
+            for k, b in star.bits do put(b.p, if done > k / 7 then FAR else cf * b.off) end
+        end
+    end
+    for i, h in self.rods do
+        local cf = h.site and pose[h.site.joint]
+        if cf then
+            local seat = cf * h.site.off
+            local rock = self.damage.loco.plate.x * 0.5 + 0.12 * math.sin(self.clock * 2.6 + i)
+            local way = (V(0, -1, 0) + seat.LookVector * 0.45 + seat.RightVector * rock).Unit
+            local at = CFrame.lookAt(seat.Position, seat.Position + way, seat.RightVector) * A(0, math.pi / 2, 0) -- a cylinder lies along its x
+            local off = (heal and heal[h.part] or 0) > 0.5
+            put(h.rod, if off then FAR else at * F(h.long * 0.5, 0, 0))
+            put(h.sleeve, if off then FAR else at * F(h.long * 0.12, 0, 0))
         end
     end
     if #parts > 0 then

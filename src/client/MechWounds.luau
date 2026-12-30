@@ -6,6 +6,9 @@ local V, F, A, C3 = Vector3.new, CFrame.new, CFrame.Angles, Color3.fromRGB
 local FAR = F(0, -300, 0)
 local MARKS = { 0, 1, 2, 3, 4, 4 } -- wounds shown at each level
 
+local STARS = { 0, 1, 2, 2, 3, 3 } -- and cracks in the visor
+local RODS = { "LeftKnee", "RightKnee", "LeftArm", "RightArm" }
+
 local function piece(up: Instance, shape: string, color: Color3, mat: Enum.Material): BasePart
     local p = Instance.new(if shape == "Wedge" then "WedgePart" else "Part") :: any
     if shape == "Tube" then p.Shape = Enum.PartType.Cylinder end
@@ -41,6 +44,24 @@ function W.new(parent: Instance, damage: any, many: number): any
         add("Block", C3(255, 106, 30), Enum.Material.Neon, turn * F(0.05, 0.1, -0.06) * A(0, 0, 0.5), V(0.5, 0.06, 0.05), "Ember")
         self.pool[i] = set
     end
+    self.glass, self.rods = {}, {}
+    if damage.sites.Visor then
+        for i = 1, 3 do -- cracks in the visor: a star of thin bright lines
+            local star = { bits = {} :: { any } }
+            local r = Random.new(i * 13)
+            for k = 1, 6 do
+                local p = piece(folder, "Block", C3(206, 226, 232), Enum.Material.Glass)
+                local long = r:NextNumber(0.7, 1.35)
+                star.bits[k] = { p = p, long = long, at = A(0, 0, k * 1.047 + r:NextNumber(-0.35, 0.35)) * F(long / 2, 0, -0.04) }
+            end
+            self.glass[i] = star
+        end
+    end
+    for _, part in RODS do -- a piston torn from its upper seat: the bare rod and its sleeve hang and swing
+        if damage.sites[part] and #damage.sites[part] > 0 then
+            table.insert(self.rods, { part = part, rod = piece(folder, "Tube", C3(196, 200, 204), Enum.Material.Metal), sleeve = piece(folder, "Tube", C3(58, 60, 64), Enum.Material.Metal) })
+        end
+    end
     return self
 end
 local function choose(self: any)
@@ -49,7 +70,7 @@ local function choose(self: any)
     for _, part in d.parts do
         local n = d.level[part]
         local sites = d.sites[part]
-        if sites and n >= 2 then
+        if sites and n >= 2 and part ~= "Visor" then
             for i = 1, math.min(MARKS[n], #sites) do
                 table.insert(list, { part = part, site = sites[i], n = n, weight = n * 10 - i * 4 })
             end
@@ -65,6 +86,28 @@ function W:refresh()
     if now ~= self.key then
         self.key = now
         choose(self)
+        local level, sites = self.damage.level, self.damage.sites
+        for i, star in self.glass do
+            star.site = if i <= STARS[level.Visor] then sites.Visor[i] else nil
+            for _, b in star.bits do
+                if star.site then
+                    local r = math.max(0.55, star.site.free * (0.5 + 0.12 * level.Visor))
+                    b.p.Size, b.off = V(b.long * r, 0.06, 0.06), star.site.off * (b.at.Rotation + b.at.Position * r)
+                else
+                    b.p.CFrame = FAR
+                end
+            end
+        end
+        for _, h in self.rods do
+            local list = sites[h.part]
+            h.site = if level[h.part] >= 5 then list[#list] else nil
+            if h.site then
+                h.long = math.clamp(h.site.free * 2.6, 1.8, 3.4)
+                h.rod.Size, h.sleeve.Size = V(h.long, 0.16 * h.long, 0.16 * h.long), V(h.long * 0.45, 0.27 * h.long, 0.27 * h.long)
+            else
+                h.rod.CFrame, h.sleeve.CFrame = FAR, FAR
+            end
+        end
         for i, set in self.pool do
             local e = self.shown[i]
             for _, b in set.bits do
@@ -101,6 +144,29 @@ function W:step(pose: any, dt: number, heal: { [string]: number }?)
                 table.insert(frames, if done > (#set.bits - k + 1) / (#set.bits + 1) then FAR else cf * b.off)
                 if b.kind == "Ember" then b.p.Color = Color3.new(1, 0.42 * glow, 0.12 * glow) end
             end
+        end
+    end
+    local function put(p: BasePart, cf: CFrame)
+        table.insert(parts, p)
+        table.insert(frames, cf)
+    end
+    for _, star in self.glass do
+        local cf = star.site and pose[star.site.joint]
+        if cf then
+            local done = heal and heal.Visor or 0
+            for k, b in star.bits do put(b.p, if done > k / 7 then FAR else cf * b.off) end
+        end
+    end
+    for i, h in self.rods do
+        local cf = h.site and pose[h.site.joint]
+        if cf then
+            local seat = cf * h.site.off
+            local rock = self.damage.loco.plate.x * 0.5 + 0.12 * math.sin(self.clock * 2.6 + i)
+            local way = (V(0, -1, 0) + seat.LookVector * 0.45 + seat.RightVector * rock).Unit
+            local at = CFrame.lookAt(seat.Position, seat.Position + way, seat.RightVector) * A(0, math.pi / 2, 0) -- a cylinder lies along its x
+            local off = (heal and heal[h.part] or 0) > 0.5
+            put(h.rod, if off then FAR else at * F(h.long * 0.5, 0, 0))
+            put(h.sleeve, if off then FAR else at * F(h.long * 0.12, 0, 0))
         end
     end
     if #parts > 0 then

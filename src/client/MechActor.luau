@@ -119,6 +119,7 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
     local self: any = { root = block.root, key = keyId, tint = tint, lights = {}, gait = block.gait, x = 0, z = 0, yaw = 0, inside = false, hero = true, size = 1, name = name, foe = foe, ready = false, block = block, tall = 27 }
     local track, trail = AnimMath.trackNew(), AnimMath.trailNew()
     local lastAct, lastHit, lastImpact, lastHp, lastDmg, wait, shown = "", nil :: any, nil :: any, nil :: number?, nil :: string?, nil :: any, false
+    local jam = nil :: string? -- the side of the arm that has just fired
     local gunUntil, downed, vented, dashing, clock = -1, false, false, false, 0
     local lastBlow, lastMove = nil :: string?, nil :: string?
     local coming, puffs = 0, 0 -- how long a foe has been on its way without a body
@@ -265,6 +266,7 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
         end
         if self.hide then
             self.hide.less = self.gear.less
+            self.hide.sore.joint = self.sore
             self.hide:step(pose, dt, self.limbs)
         end
         for _, e in loco.events do
@@ -309,7 +311,7 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
     end
     function self.reset()
         lastAct, lastHit, lastImpact, lastHp, lastDmg, wait, downed, vented, dashing = "", nil, nil, nil, nil, nil, false, false, false
-        lastBlow, lastMove, fallen, wreck, guarded, kneeling, knee = nil, nil, nil, false, false, nil, ""
+        lastBlow, lastMove, fallen, wreck, guarded, kneeling, knee, jam = nil, nil, nil, false, false, nil, "", nil
         reach, lastDodge = Reach.new(), nil
         clinch, hold, own, ends, lastCatch, twist, spin = Clinch.new(), nil, nil, nil, "", 0, 0
         if self.ready then
@@ -427,7 +429,7 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
                 if name == "Striker" and (act == "Left" or act == "Right") then
                     self.loco.keep.L.blade, self.loco.keep.R.blade = true, true
                 end
-                if act == "Gun" then gunUntil = t + 2.4 end
+                if act == "Gun" then gunUntil, jam = t + 2.4, side or "R" end
                 if kneeling then -- from the broken knee
                     if act == "Left" or act == "Right" or act == "Gun" then
                         local arm = if act == "Left" then "L" else "R"
@@ -552,6 +554,11 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
             end
             lastDodge = m.dodgeAt or 0
             if m.mode == "Vent" and not vented and not loco.action then play("Vent") end
+            self.damage.hot = if (m.od or 0) > t or m.mode == "Vent" then 0 else (m.heat or 0) / 100
+            if jam and not loco.action then -- the caster of a broken arm does not close at once after its shot
+                if m.pending ~= true and not fallen and not kneeling and self.damage.level[if jam == "L" then "WeaponLeft" else "WeaponRight"] >= 5 then play("WeaponJam", nil, jam) end
+                jam = nil
+            end
             vented = m.mode == "Vent"
         end
         lastImpact = m.impact or 0
@@ -765,6 +772,8 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
         Clinch.foe(clinch, if e.hp > 0 and not fallen then hold or (if tossed then nil else own) else nil, dt, self.partner(), loco)
         local pose = loco:step(dt, { x = atX, z = atZ, yaw = -trail.yaw + twist, wade = math.clamp(deep(atX, atZ) / (0.4 * loco.leg), 0, 1), fly = (e.air or 0) > t, high = if (e.air or 0) > t then 14 elseif aloft > 0 then aloft else nil })
         self.damage.reactor = 1
+        self.damage.lame = if (e.limp or 0) > t then 0.8 else 0 -- the plates of its legs are gone: it drags one
+        self.sore = if (e.tenderUntil or 0) > t and e.hp > 0 then (if e.tender == 3 then "Tail2" else "Shin_L") else nil
         fights = true
         self.show(pose, V(atX, if e.state == "Dive" then -18 else 0, atZ), dt, { 1, 1, if e.hp <= 0 then 0 else 1 })
         fights = false

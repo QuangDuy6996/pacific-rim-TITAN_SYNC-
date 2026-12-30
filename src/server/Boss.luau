@@ -10,6 +10,18 @@ return function(C: any)
         e.since = 0
         e.struck = false
         e.exposed = false
+        e.tender, e.tenderUntil = 0, 0
+    end
+
+    -- A blow of the boss is over. In the last phase its core stands open instead (Battle).
+    function X.spent(s: any, e: any, note: (any, string) -> ())
+        local part = K.tender.after[e.attack]
+        if e.kind ~= 3 or e.phase == 3 or not part or (part == 3 and string.find(e.lost, "Tail", 1, true)) then return end
+        e.tender, e.tenderUntil = part, s.t + K.tender.time
+        note(s, K.tender.text[part])
+    end
+    function X.soft(e: any, part: number, t: number): boolean
+        return e.tender == part and e.tenderUntil > t
     end
 
     -- Crush cannot be interrupted by pins, parries or stagger: only the two-arm counter.
@@ -108,6 +120,7 @@ return function(C: any)
             e.poise, e.poiseMax = 0, K.poise[e.phase]
             e.since = 0
             e.struck, e.exposed = false, false
+            e.tender = 0
             e.unblockable = false
             e.hopUntil = 0
             e.air = 0

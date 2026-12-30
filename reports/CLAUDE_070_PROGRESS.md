@@ -9,6 +9,7 @@ Nhánh `qa/claude-master060`, worktree `TITAN_MASTER060`. Mỗi mốc một comm
 | 070-P3 | 10, 11 • Vật lộn hai chiều, va chạm công trình | Xong mã và mô phỏng, chưa xem trong Studio. Chi tiết: `CLAUDE_070_COMBAT.md` |
 | 070-P4 | 4, 5, 6 • Phi công, buồng lái, khoang bên cạnh | Xong mã và mô phỏng, chưa xem trong Studio. Chi tiết: `CLAUDE_070_PILOT.md` |
 | 070-P5 | 8, 9 • Bước đi nặng, đòn đánh theo tình huống | Xong mã và mô phỏng, chưa xem trong Studio. Chi tiết: `CLAUDE_070_ANIMATION.md` |
-| 070-P6 | 12, 13 • Hư hại thân máy, trí tuệ quái và trùm | Đang làm |
+| 070-P6 | 12, 13 • Hư hại thân máy, trí tuệ quái và trùm | Xong mã và mô phỏng, chưa xem trong Studio. Chi tiết: `CLAUDE_070_COMBAT.md` |
+| 070-P7 | 14, 15, 16 • Camera, tính năng phụ, sửa chữa sau trận | Đang làm |
 
 Mẫu Pacific Rim chỉ để thử trên máy này, không có trong Git, quyền phát hành chưa xác minh.

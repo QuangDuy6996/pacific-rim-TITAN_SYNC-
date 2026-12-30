@@ -64,7 +64,7 @@ function Loco.new(spec: any, style: any, scale: number, x: number, z: number, ya
         phase = 0, walking = false, clock = 0, limbs = {}, pose = {}, events = {},
         hipX = rest0(), hipZ = rest0(), hipY = rest0(), thud = rest0(), floor = rest0(), pitch = rest0(), roll = rest0(),
         twist = rest0(), counter = rest0(), headYaw = rest0(), headPitch = rest0(), swingL = rest0(), swingR = rest0(), nose = rest0(), haunch = rest0(), high = rest0(), wing = 0, fly = 0, beat = 0, crawl = 0, tailTurn = { rest0(), rest0(), rest0(), rest0() }, hitP = rest0(), hitY = rest0(), hitR = rest0(), plate = rest0(),
-        stance = 0, stanceSide = 1, wade = 0, pace = 0, guard = 0, proud = 0, spin = 0, panels = {}, hurt = { L = 0, R = 0, ArmL = 0, ArmR = 0 }, limp = rest0(), deploy = { L = 0, R = 0 }, action = nil, jaw = 0, sway = 0,
+        stance = 0, stanceSide = 1, wade = 0, pace = 0, guard = 0, proud = 0, spin = 0, panels = {}, hurt = { L = 0, R = 0, ArmL = 0, ArmR = 0 }, wristHurt = { L = 0, R = 0 }, limp = rest0(), deploy = { L = 0, R = 0 }, action = nil, jaw = 0, sway = 0,
         gear = { L = { caster = 0, rocket = 0, ring = 0, thrust = 0, charge = 0, beam = 0, hot = 0 }, R = { caster = 0, rocket = 0, ring = 0, thrust = 0, charge = 0, beam = 0, hot = 0 }, chest = 0, rack = 0, tube = 0 }, keep = { L = {}, R = {} } :: any, clips = {}, target = nil,
         snapP = rest0(), snapY = rest0(), snapR = rest0(), slack = rest0(), wave = {} :: { any }, joltL = rest0(), joltR = rest0(), jostle = rest0(), kick = { L = 0, R = 0 },
         ground = function(_: number, _: number): (number, Vector3) return 0, UP end,
@@ -1216,7 +1216,8 @@ function Loco:arms(ch: any, side: number, hold: number, guard: number, breath: n
             pose[up] = upper + from
         end
         pose[fo] = fore + pose[up] * (rest[fo] - rest[up])
-        local hand = fore * A((-math.max(0, e - 0.3) * 0.12 + wrist[1]) * claw, 0, 0) * A(0, k * (wrist[2] * claw), 0)
+        local loose = self.wristHurt[if k < 0 then "L" else "R"] * (0.55 + 0.12 * math.sin(self.sway * 3.1) + self.plate.x * 0.2) -- the forearm is broken: the hand hangs and swings
+        local hand = fore * A((-math.max(0, e - 0.3) * 0.12 + wrist[1]) * claw - loose, 0, 0) * A(0, k * (wrist[2] * claw), 0)
         pose[ha] = hand + pose[fo] * (rest[ha] - rest[fo])
         if ch.lay[3] > 0 then -- the hand lies on the ground instead of digging into it
             local at = pose[ha].Position

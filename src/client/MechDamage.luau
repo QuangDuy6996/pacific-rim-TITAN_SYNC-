@@ -25,7 +25,7 @@ local FLUID = { LeftArm = true, RightArm = true, LeftForearm = true, RightForear
 local BURNS = { Reactor = true, Chest = true, Back = true, CoolingSystem = true }
 
 function D.new(loco: any): any
-    local self: any = setmetatable({ loco = loco, level = {}, health = {}, clock = 0, next = {}, sources = {}, visor = 1, reactor = 1, lamps = 1, gone = {}, seat = {}, sites = {} }, D)
+    local self: any = setmetatable({ loco = loco, level = {}, health = {}, clock = 0, next = {}, sources = {}, lame = 0, hot = 0, steam = 0, visor = 1, reactor = 1, lamps = 1, gone = {}, seat = {}, sites = {} }, D)
     for _, p in D.parts do
         self.level[p], self.health[p], self.next[p] = 1, 1, 0
     end
@@ -175,10 +175,14 @@ function D:step(dt: number): { any }
         return math.clamp((worst - 3) / 3, 0, 1)
     end
     local k = 1 - math.exp(-3 * dt)
-    hurt.L += (bad("LeftLeg", "LeftKnee", "LeftFoot") - hurt.L) * k
+    hurt.L += (math.max(self.lame, bad("LeftLeg", "LeftKnee", "LeftFoot")) - hurt.L) * k -- lame: a creature whose legs have lost their plate
     hurt.R += (bad("RightLeg", "RightKnee", "RightFoot") - hurt.R) * k
     hurt.ArmL += (bad("LeftShoulder", "LeftArm", "LeftForearm") - hurt.ArmL) * k
     hurt.ArmR += (bad("RightShoulder", "RightArm", "RightForearm") - hurt.ArmR) * k
+    for t2, side in { L = "Left", R = "Right" } do -- a broken forearm no longer holds its hand
+        local n = math.max(level[side .. "Forearm"], level[side .. "Hand"])
+        loco.wristHurt[t2] += ((if n >= 6 then 1 elseif n == 5 then 0.4 else 0) - loco.wristHurt[t2]) * k
+    end
     for part, list in LOOSE do
         local n = level[part]
         for _, l in list do
@@ -214,6 +218,11 @@ function D:step(dt: number): { any }
             if n >= 5 and BURNS[part] then add("Fire", (n - 4) / 2) end
         end
     end
+    if self.hot > 0.8 and t >= self.steam then -- too hot: it steams at the cooler
+        self.steam = t + 0.5
+        local joint, off = self:where("CoolingSystem", math.random(1, 5))
+        table.insert(out, { joint = joint, off = off, kind = "Smoke", strength = (self.hot - 0.6) * 1.5, part = "CoolingSystem" })
+    end
     return out
 end
 function D:reset()
@@ -222,6 +231,7 @@ function D:reset()
     end
     local h = self.loco.hurt
     h.L, h.R, h.ArmL, h.ArmR = 0, 0, 0, 0
+    self.loco.wristHurt.L, self.loco.wristHurt.R, self.lame, self.hot, self.steam = 0, 0, 0, 0, 0
     for _, p in D.parts do
         self.level[p], self.health[p], self.next[p] = 1, 1, 0
     end

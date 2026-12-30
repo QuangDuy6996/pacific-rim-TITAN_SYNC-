@@ -348,3 +348,12 @@ QA d153531 + Claude 123aa00. Sửa hướng vung tay và chân LOD, build PASS, 
 - `tools/build.py` thoát mã 1 ở lần chạy đầu vì `arena060` không biết động tác `Parry` nằm trong `MechMoves`. Đã thêm bảng đó vào bài kiểm. Chạy lại riêng `arena060` và hai bài thế giới chưa kịp chạy trên đúng bản sao đó: đạt.
 - **Chưa thử trong Studio.** Bước tới 20 stud chưa xem bằng camera thật.
 - Bước tiếp: phần 12 và 13, hư hại thân máy và trí tuệ của quái.
+
+### 070-P6 • Hư hại thân máy, trí tuệ quái và trùm
+- Robot có thêm kính nứt, piston gãy lủng lẳng, bàn tay rũ, vũ khí kẹt, hơi nước khi quá nhiệt. Kaiju kéo lê chân khi vỡ giáp chân. Vết thương xoay theo thân.
+- Quái chọn đòn theo khoảng cách, chi hỏng, nước và nhà sập, chỉ dùng thứ ai cũng nhìn thấy. Trùm lộ một chỗ khác nhau ở mỗi pha sau đòn lớn (`e.tender`, `e.tenderUntil`).
+- Sửa ba lỗi cũ về đường đi: quái đứng yên khi robot tựa tường bên kia nhà, trùm kẹt giữa trụ và nhà, robot bị đẩy vào trong nhà ở mép bản đồ.
+- Mô phỏng: `ai070` đạt (360 lần tìm đường), `wound070` 3.756/3.756, `clash070` 1.859.056/1.859.056. `tools/build.py` thoát mã 0 trên bản chép của đúng mã này, 242 dòng PASS, 9 phút 16 giây.
+- Cân bằng gần như không đổi: người mới thắng 43 → 42 trên 48 trận, hai mức kia vẫn thắng hết.
+- **Chưa thử trong Studio.** Không làm gãy sừng vì mẫu không có sừng tách rời.
+- Bước tiếp: phần 14, 15, 16, camera, phòng tập, xem mẫu, báo cáo sau trận, sửa chữa.

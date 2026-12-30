@@ -65,6 +65,41 @@ return function(C: any)
         e.fled = false
         e.cover, e.coverAt, e.coverUntil, e.bareHits, e.barePart = 0, 0, 0, 0, 0
         e.parried, e.feintAt = 0, 0
+        e.flankAt = 0
+    end
+    -- The flooded edges of the bay: Battle slows the pilots there.
+    function E.wet(s: any, a: any): boolean
+        return (s.flood or s.branch == "Rail") and math.abs(a.x) > 70
+    end
+    -- How well a move suits what stands before it, 1 being neither well nor badly.
+    local function suits(s: any, e: any, a: any, name: string, d: number): number
+        local spec, w = C.attacks[name], 1
+        if name == "Rush" then
+            w = (if d > A.room then A.likes else A.dislikes) * (if E.wet(s, e) then A.dislikes else 1)
+        elseif d <= A.room and name ~= "Tail" then
+            w = A.likes
+        end
+        if (a.knee ~= "" or a.leg < 25) and not spec.self then w *= A.likes end -- it hardly walks: a blow aimed at a place finds it there
+        if name == "Tail" then -- somebody else stands behind it
+            local x, z = unit(a.x - e.x, a.z - e.z)
+            for _, m in ipairs(s.mechs :: { any }) do
+                if m ~= a and m.hp > 0 and dist(m, e) < spec.radius and (m.x - e.x) * x + (m.z - e.z) * z < 0 then return w * A.likes end
+            end
+        end
+        return w
+    end
+    -- The side on which a machine is hurt: 1 its right, -1 its left, 0 none.
+    local function sore(a: any): number
+        local side = if a.lost ~= "" then string.sub(a.lost, -1) else a.knee
+        return if side == "R" then 1 elseif side == "L" then -1 else 0
+    end
+    -- A house comes down beside it: it leaps clear and needs a moment. A blow on its way is not broken off.
+    function E.quake(s: any, e: any, x: number, z: number)
+        if drill(s) or (e.state ~= "Chase" and e.state ~= "Recover") or e.stun > s.t or dist(e, { x = x, z = z }) > A.quake then return end
+        local ux, uz = unit(e.x - x, e.z - z)
+        local speed = A.hop / A.hopTime * (if e.limp > s.t then 0.52 else 1)
+        e.hx, e.hz, e.hopUntil = ux * speed, uz * speed, s.t + A.hopTime
+        e.ready = math.max(e.ready, e.hopUntil + A.quakeRest)
     end
     -- A blow has gone into part i where no armour is left. After a few of them the foe turns that side away for a moment.
     function E.stung(s: any, e: any, i: number)
@@ -147,7 +182,7 @@ return function(C: any)
     end
 
     -- Picks a blow that can plausibly connect, avoiding the same one over and over.
-    function E.choose(s: any, e: any, d: number, rng: (any) -> number): string?
+    function E.choose(s: any, e: any, d: number, rng: (any) -> number, a: any?): string?
         local t = s.t
         local f = C.foes[e.kind]
         local near = d <= f.reach or (e.kind == 3 and e.phase >= 2)
@@ -172,10 +207,10 @@ return function(C: any)
             local spec = C.attacks[name]
             local usable = (not spec.self or d <= spec.radius + 4) and (name ~= "Tail" or e.tail <= t) and not (NEEDS[name] and gone(e, NEEDS[name]))
             if usable then
-                local w = 1
+                local w = if a then suits(s, e, a, name, d) else 1
                 if gone(e, "Arm") and (name == "Rush" or name == "Slam") then w = A.stumpRush end
                 if name == e.attack then
-                    w = if e.repeats >= A.repeatCap then 0 else A.repeatPenalty
+                    w = if e.repeats >= A.repeatCap then 0 else w * A.repeatPenalty
                 end
                 table.insert(names, name)
                 table.insert(weights, w)
@@ -247,7 +282,12 @@ return function(C: any)
         local orbit = f.orbit + (if gone(e, "Arm") then A.stumpOrbit else 0)
         local x, z = unit(a.x - e.x, a.z - e.z)
         e.yaw = math.atan2(x, -z)
-        local speed = f.speed * (if e.limp > t then 0.52 else 1) * (if gone(e, "Arm") then C.tune.body.stump else 1)
+        local speed = f.speed * (if e.limp > t then 0.52 else 1) * (if gone(e, "Arm") then C.tune.body.stump else 1) * (if not E.wet(s, e) then 1 elseif e.kind == 1 then A.wade else A.swim)
+        local hurt = if drill(s) or t < e.flankAt then 0 else sore(a)
+        if hurt ~= 0 then -- it circles to the side that cannot hit back
+            e.flankAt = t + A.flank
+            e.side = if (-z * math.cos(a.yaw) + x * math.sin(a.yaw)) * hurt < 0 then -1 else 1
+        end
         local function walk(dx: number, dz: number, mult: number)
             -- A wall turns the blocked part of the step into a slide; only a corner flips sides.
             local bx = math.abs(e.x) >= 137 and e.x * dx > 0
@@ -309,7 +349,7 @@ return function(C: any)
             end
         end
         if t >= e.ready then
-            local name = E.choose(s, e, d, rng)
+            local name = E.choose(s, e, d, rng, a)
             if name then
                 return name, a
             end

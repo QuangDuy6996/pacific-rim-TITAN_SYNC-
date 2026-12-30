@@ -1594,8 +1594,9 @@ local function make(callback: any, beginHold: any, keyStore: any?)
             targetName,
             C.parts[m.target] .. "  •  " .. (if plateHp > 0 then TF("armorLeft", plateHp) else T("armorBroken"))
         )
-        setGaugeTarget(armorGauge, plateHp / maxPlate, if e.opened > t then col.cyan else col.amber)
-        targetStroke.Color = if e.opened > t then col.cyan else col.slateHi
+        local soft = e.opened > t or (e.tender == m.target and (e.tenderUntil or 0) > t) -- the core stands open, or the part aimed at gives way
+        setGaugeTarget(armorGauge, plateHp / maxPlate, if soft then col.cyan else col.amber)
+        targetStroke.Color = if soft then col.cyan else col.slateHi
         local rangeText = if foeDist <= 38
             then T("rangeMelee")
             elseif foeDist <= 78 then T("rangePull")
