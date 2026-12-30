@@ -899,6 +899,13 @@ function Loco:solve(): any
             end
         end
     end
+    for _, q in ipairs(limbs) do -- the hips never come lower for a far foot than the knee of the near one can fold: that foot would go through the ground
+        if sink > 0 and not q.swing and air < 0.02 and q.kicked < 0.6 then
+            local gap = sole(self, q, q.used or q.tip) * q.ankle - pelvis * q.rootOff
+            local near = math.abs(q.a - q.b) + 0.06 * (q.a + q.b)
+            sink = clamp(-gap.Y - math.sqrt(math.max(0, near * near - gap.X * gap.X - gap.Z * gap.Z)), 0, sink)
+        end
+    end
     pelvis -= V(0, sink, 0)
     pose.Pelvis = pelvis
 
