@@ -177,34 +177,44 @@ def generate_pbr_texture_set(out_dir, prefix, preset="limestone_karst", size=256
             p = idx * 4
 
             if preset == "limestone_karst":
-                # Horizontal sedimentary strata + vertical water-erosion streaks + lichen/moss pockets
-                strata = 0.5 + 0.5 * math.sin(v * math.pi * 18.0 + _fbm(u * 4.0, v * 4.0, seed, 3) * 3.8)
-                erosion = _fbm(u * 14.0, v * 3.0, seed + 101, 4)
-                detail = _fbm(u * 26.0, v * 26.0, seed + 211, 3)
-                crack = 1.0 if abs(_fbm(u * 9.0, v * 15.0, seed + 307, 3) - 0.5) < 0.025 else 0.0
-                h = 0.45 * strata + 0.35 * erosion + 0.20 * detail - 0.28 * crack
+                # Non-repetitive organic karst limestone: irregular warped geological strata,
+                # vertical rainwater mineral streaks, fractures, and mottled subtropical lichen (no uniform stripes!)
+                wx = _fbm(u * 3.0, v * 3.0, seed + 5, 3) * 0.45
+                wy = _fbm(u * 3.0 + 7.1, v * 3.0 + 2.3, seed + 19, 3) * 0.45
+                macro = _fbm((u + wx) * 4.5, (v + wy) * 4.5, seed + 41, 4)
+                # Subtle organic bedding planes (irregular frequencies, low amplitude)
+                strata = 0.5 + 0.25 * math.sin((v + wy * 0.85) * math.tau * 3.0) + 0.18 * math.sin((v + wx) * math.tau * 7.0 + macro * 2.5)
+                # Vertical tropical rainwater weathering streaks (iconic dark vertical stains on Ha Long cliffs!)
+                streak = _fbm(u * 12.0 + wx * 0.6, v * 2.2, seed + 101, 4)
+                fine = _fbm(u * 22.0, v * 22.0, seed + 211, 3)
+                crack_val = abs(_fbm(u * 7.0 + wx, v * 11.0 + wy, seed + 307, 3) - 0.5)
+                crack = max(0.0, 1.0 - crack_val / 0.032)
+                h = 0.30 * strata + 0.36 * macro + 0.22 * fine + 0.12 * streak - 0.34 * crack
                 hmap[idx] = max(0.0, min(1.0, h))
-                ao = max(0.45, min(1.0, 0.72 + 0.35 * h - 0.30 * crack))
-                moss = max(0.0, min(1.0, (_fbm(u * 7.0, v * 7.0, seed + 409, 3) - 0.56) * 3.4))
-                # Pale Ha Long weathered grey-ochre karst stone + dark streaks + olive moss
-                r = (118 + 38 * strata - 32 * erosion) * ao
-                g = (122 + 34 * strata - 28 * erosion) * ao
-                b = (114 + 28 * strata - 26 * erosion) * ao
-                r = r * (1.0 - moss) + 46 * moss
-                g = g * (1.0 - moss) + 76 * moss
-                b = b * (1.0 - moss) + 42 * moss
-                rough = int(max(130, min(248, (0.76 + 0.18 * (1.0 - strata) + 0.08 * moss) * 255)))
+                ao = max(0.40, min(1.0, 0.66 + 0.38 * h - 0.36 * crack - 0.18 * max(0.0, streak - 0.52)))
+                # Subtle natural weathered mineral tones (warm pale buff-grey stone + dark vertical runoff + subtle olive lichen)
+                lichen = max(0.0, min(1.0, (_fbm(u * 5.0 + wx, v * 5.0 + wy, seed + 409, 4) - 0.60) * 2.8))
+                dark_streak = max(0.0, min(1.0, (streak - 0.54) * 2.6))
+                r = (138 + 30 * macro + 14 * strata - 46 * dark_streak) * ao
+                g = (135 + 28 * macro + 12 * strata - 42 * dark_streak) * ao
+                b = (124 + 22 * macro + 8 * strata - 38 * dark_streak) * ao
+                r = r * (1.0 - lichen * 0.65) + 52 * (lichen * 0.65)
+                g = g * (1.0 - lichen * 0.65) + 72 * (lichen * 0.65)
+                b = b * (1.0 - lichen * 0.65) + 46 * (lichen * 0.65)
+                rough = int(max(155, min(250, (0.80 + 0.14 * (1.0 - macro) + 0.06 * lichen) * 255)))
                 metal = 0
             elif preset == "tropical_canopy":
-                leaf = _fbm(u * 18.0, v * 18.0, seed + 55, 4)
-                vein = _fbm(u * 34.0, v * 34.0, seed + 88, 3)
-                h = 0.65 * leaf + 0.35 * vein
+                wx = _fbm(u * 4.0, v * 4.0, seed + 3, 3) * 0.3
+                leaf = _fbm((u + wx) * 14.0, (v + wx) * 14.0, seed + 55, 4)
+                macro = _fbm(u * 4.0, v * 4.0, seed + 71, 3)
+                vein = _fbm(u * 28.0, v * 28.0, seed + 88, 3)
+                h = 0.55 * leaf + 0.25 * macro + 0.20 * vein
                 hmap[idx] = h
-                ao = 0.55 + 0.45 * h
-                r = (28 + 42 * leaf) * ao
-                g = (68 + 68 * leaf + 16 * vein) * ao
-                b = (26 + 26 * leaf) * ao
-                rough = int(max(115, min(230, (0.58 + 0.25 * (1.0 - leaf)) * 255)))
+                ao = 0.45 + 0.55 * h
+                r = (22 + 34 * leaf + 16 * macro) * ao
+                g = (52 + 64 * leaf + 24 * macro + 10 * vein) * ao
+                b = (20 + 22 * leaf + 8 * macro) * ao
+                rough = int(max(125, min(235, (0.64 + 0.22 * (1.0 - leaf)) * 255)))
                 metal = 0
             elif preset == "wet_tidal_rock":
                 n1 = _fbm(u * 12.0, v * 8.0, seed + 19, 4)

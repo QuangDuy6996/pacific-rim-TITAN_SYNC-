@@ -5,6 +5,9 @@
 -- 3 tầng màu độ sâu biển và 4 điều kiện khí quyển (dawn_mist, afternoon_sun, moonlight, sea_storm).
 local Kit = require(script.Parent.WorldKit)
 local Meta = require(script.Parent.WorldMeta)
+local WaterCal080 = require(script.Parent.HaLongWaterCalibration080)
+local LivingBay080 = require(script.Parent.HaLongLivingBay080)
+local Ocean080 = require(script.Parent.HaLongOcean080)
 
 local V, F, A = Kit.V, Kit.F, Kit.A
 local rgb = Kit.rgb
@@ -391,24 +394,37 @@ function WorldHaLong.build(parent: Instance, qaMode: boolean?)
     end
 
     local weatherMode: WeatherMode = "dawn_mist"
+    local livingBay080 = LivingBay080.new()
+    local ocean080 = Ocean080.new(64)
+    if root.SetAttribute then
+        root:SetAttribute("SeaLevel080", WaterCal080.SEA_LEVEL)
+        root:SetAttribute("KarstAssetCount080", 24)
+        root:SetAttribute("SubmersionTarget", "45-55pct_WaistDeep")
+    end
+
     local last = -1
     local function resetForRematch()
         last = -1
         for _, p in ipairs(pins) do p.Parent = root end
         cart.setPos(-40, 1.6, 90)
         setWakeCenter(0, -88)
+        livingBay080:reset()
+        ocean080:reset()
         for _, pe in ipairs(rainLayers) do pe.Enabled = (weatherMode == "sea_storm") end
         WorldHaLong.applyLighting(weatherMode, false, false)
     end
 
     local function setWeather(mode: WeatherMode, lite: boolean)
         weatherMode = mode
+        ocean080:setSeaState(if mode == "sea_storm" then 2.35 elseif mode == "moonlight" then 1.05 else 0.80)
         for _, pe in ipairs(rainLayers) do pe.Enabled = (not lite and mode == "sea_storm") end
         WorldHaLong.applyLighting(mode, false, lite)
     end
 
     local function update(s: any?, lite: boolean)
         for _, pe in ipairs(rainLayers) do pe.Enabled = (not lite and weatherMode == "sea_storm") end
+        livingBay080:step(0.05)
+        ocean080:step(0.05)
         if not s then
             if last ~= -1 then resetForRematch() end
             return
@@ -422,11 +438,12 @@ function WorldHaLong.build(parent: Instance, qaMode: boolean?)
         if s.enemy and (s.enemy.state == "Wind" or s.enemy.state == "Dive") then
             local e = s.enemy
             local r = (e.radius or 18) * 2
+            local ringY = math.max(2.35, WaterCal080.getWarningRingY(e.tx or e.x, e.tz or e.z, t, ocean080.seaState) - WaterCal080.SEA_LEVEL + 2.0)
             tele.Size = V(0.15, r, r)
-            Kit.placeRing(tele, e.tx or e.x, e.tz or e.z, 2.35)
+            Kit.placeRing(tele, e.tx or e.x, e.tz or e.z, ringY)
             local v = math.clamp(((e.untilAt or t) - t) / math.max(0.1, e.duration or 1.5), 0.02, 1) * r
             inner.Size = V(0.2, v, v)
-            Kit.placeRing(inner, e.tx or e.x, e.tz or e.z, 2.52)
+            Kit.placeRing(inner, e.tx or e.x, e.tz or e.z, ringY + 0.17)
         else
             Kit.placeRing(tele, 0, 0, -30)
             Kit.placeRing(inner, 0, 0, -30)
@@ -451,6 +468,9 @@ function WorldHaLong.build(parent: Instance, qaMode: boolean?)
         reset = resetForRematch,
         setWeather = setWeather,
         destructibles = destructibles,
+        waterCal080 = WaterCal080,
+        livingBay080 = livingBay080,
+        ocean080 = ocean080,
     }
 end
 
