@@ -20,6 +20,7 @@ local V, F, A = Vector3.new, CFrame.new, CFrame.Angles
 local port = W.build()
 W.above = function(pos: Vector3, focus: Vector3): (Vector3, Vector3) -- the camera stays out of the ground, and out of a deep sea with more than water in the picture
     local deep = (require(script.Parent.WorldTerrain) :: any).sea or 0
+    if math.abs(pos.Z) > 900 then return V(pos.X, math.max(0.4, pos.Y), pos.Z), focus end -- in the bay a lens may stand at the height of a man
     if deep < 9 or math.abs(pos.Z) > 900 then return V(pos.X, math.max(4.5, pos.Y), pos.Z), focus end
     return V(pos.X, math.max(deep + 4, pos.Y), pos.Z), V(focus.X, math.max(deep + 4.8, focus.Y), focus.Z)
 end

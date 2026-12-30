@@ -974,6 +974,9 @@ function L:step(d: any, actor: any, dt: number, o: any): any
         if phase == "Clear" and prep.kind == "Full" and sec > 2 then -- light where the pieces land
             set:put("Flood", CFrame.lookAt(V(-8.5, 5.5, -15), V(0.5, 1.5, 0)))
             set.flood.Brightness = 5
+        elseif prep.kind == "Full" and phase == "Launch" and out < 1.6 then -- an edge of light on the signaller
+            set:put("Flood", CFrame.lookAt(V(19.4, 4.2, -20.6), V(13.8, 0.6, -17.5)))
+            set.flood.Brightness = 4
         elseif set.flood.Brightness > 0 then
             self:dim()
         end
@@ -998,7 +1001,9 @@ function L:step(d: any, actor: any, dt: number, o: any): any
                 local h = input.high or 0
                 local full = prep.kind == "Full"
                 local torso = self:local3(actor.loco.pose.Torso.Position)
-                if out < (if full then 1.6 else 0) then -- low beside its foot: the leaves part, the light runs down the chest
+                if full and out < 1.6 then -- the eyes of a technician behind the signaller, who is one stud tall: the whole machine stands over both of them
+                    self:sight("eyes", V(16.16, 0.55, -18.72), V(1.5, 11.6, 0), 70, dt, V(-0.12, 0.05, 0.12))
+                elseif out < 0 then -- low beside its foot: the leaves part, the light runs down the chest
                     self:sight("roof", V(-11, 3.2, -21), V(1.5, 33, 1), 72, dt, V(2.5, 0.6, 1.5))
                 elseif full and out < 2.4 then -- on the roof, under the crews: the cables go down
                     self:sight("crews", V(17, 63.4, -43), V(0, 74, 0), 66, dt, V(-3, 0.4, 2))

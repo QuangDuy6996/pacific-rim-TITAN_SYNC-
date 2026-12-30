@@ -85,7 +85,7 @@ function P.new(crew: any, gantry: any, Crew: any): any
         table.insert(self.posts, r)
     end
     post(2, "Lead", { { V(-4, 0, -17), PI, "Tablet", 9 }, { V(4.5, 0, -16), PI, "Look", 7 }, { V(-9, 0, -14.6), PI * 1.2, "Point", 5 } }, 0.9, { safe = V(-16, 0, -23) })
-    post(4, "Safety", { { V(9, 0, -20), 2.7, "Signal", 8 }, { V(12, 0, -30), 0, "Radio", 6 } }, 0.95, { safe = V(15.5, 0, -30), shows = "Signal" })
+    post(4, "Safety", { { V(9, 0, -20), 2.7, "Signal", 8 }, { V(12, 0, -30), 0, "Radio", 6 } }, 0.95, { safe = V(13.8, 0, -17.5), shows = "Signal" })
     post(5, "Loader", { { V(-43, 0, -18), PI / 2, "Idle", 3 }, { V(-11, 0, -17.5), PI, "Kneel", 8 }, { V(-34, 0, -34), 0, "Idle", 2 } }, 0.8, { carry = "Push", safe = V(-24, 0, -30) })
     post(8, "Loader", { { V(34, 0, 9.5), 0, "Idle", 2 }, { V(11.5, 0, -16.5), PI, "Kneel", 5 } }, 0.75, { carry = "Carry", safe = V(22, 0, -24) })
     post(11, "Loader", { { V(-31, 0, -21), 0, "Idle", 3 }, { V(-13, 0, -24), PI, "Idle", 2 }, { V(-26, 0, -38), 0, "Tablet", 5 } }, 0.7, { carry = "Roll", safe = V(-27, 0, -25) })
