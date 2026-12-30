@@ -356,7 +356,7 @@ do
     assert(made == 0, made .. " parts made in the fight")
 
     G = Stage.game({ cinema = true, hero = true })
-    for _ = 1, #require("../src/client/CameraRig").modes() - 1 do
+    for _ = 1, #require("../src/client/CameraRig").modes() - 2 do
         G.W.press("V")
         G.run(0.1)
     end

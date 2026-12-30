@@ -356,6 +356,7 @@ function Loco:feet(h: number)
     self.run = run
     local reach = lerp(s.reach, s.runReach or s.reach, run) * self.leg * (if math.abs(ahead) > 0.5 then 1 else 0.62 + 0.13 * run)
     T *= 1 + 0.22 * self.wade -- a leg in water comes forward later
+    T = math.max(T, math.min(1.8, T * (1 + 0.4 * math.max(self.hurt.L, self.hurt.R)))) -- so does a wounded one
     if speed * T > reach then
         T = reach / speed
     end

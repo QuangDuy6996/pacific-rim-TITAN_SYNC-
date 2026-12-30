@@ -24,6 +24,7 @@ local function drive(frame, plan, long)
         B.step(s, DT)
         plan(t, m, e)
         L = L or Loco.new(Lib.spec(MECHS[frame]), Styles[MECHS[frame]], Lib.scale, m.x, m.z, -m.yaw)
+        L.hurt.L = if m.leg < 25 then 0.8 else 0
         local pose = L:step(DT, { x = m.x, z = m.z, yaw = -m.yaw })
         local steps = 0
         for _, ev in L.events do if ev.kind == "step" then steps += 1 end end
@@ -45,17 +46,18 @@ end
 for frame = 1, #MECHS do
     if not MECHS[frame] then continue end
     local top = C.frames[frame].speed
-    local run = { near = {}, far = {} }
-    for key, gap in { near = 24, far = 150 } do -- the foe keeps this far ahead
+    local run = { near = {}, far = {}, lame = {} }
+    for key, gap in { near = 24, far = 150, lame = 23 } do -- the foe keeps this far ahead
         local rows = drive(frame, function(t, m, e)
             m.dx, m.dz = 0, if t < 5 then -1 else 0
+            if key == "lame" then m.leg = 20 end -- a wounded leg carries less: the heavy step of the directive
             if m.z < -110 then m.z += 150 end
             e.x, e.z = m.x, m.z - gap
         end, 9)
         local r = run[key]
         r.first = 0
         for _, q in rows do if q.steps > 0 then r.first = q.t break end end
-        r.step = between(rows, 2.5, 5)
+        r.step = between(rows, if key == "lame" then 1 else 2.5, 5)
         r.v = rows[math.floor(4.9 / DT)].v
         r.half, r.full = 0, 0
         for _, q in rows do
@@ -88,6 +90,7 @@ for frame = 1, #MECHS do
     local n = MECHS[frame]
     check(run.near.step > 0.88 and run.near.step < 1.5, `{n} walks beside its foe in steps of {run.near.step} s`)
     check(run.far.step > (if n == "Striker" then 0.42 else 0.55) and run.far.step < 0.95, `{n} runs in steps of {run.far.step} s`) -- Striker: short legs at 39 studs a second
+    check(run.lame.step >= 1.25 and run.lame.step <= 2, `{n} drags a wounded leg in steps of {run.lame.step} s`)
     check(run.far.v > 0.97 * top, `{n} still reaches its full speed: {run.far.v}`)
     check(run.near.half < 0.4, `{n} answers the stick late: {run.near.half} s`)
     check(run.far.full < 2.1, `{n} needs {run.far.full} s to run`)
