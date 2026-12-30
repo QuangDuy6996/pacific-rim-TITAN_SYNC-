@@ -15,3 +15,5 @@ reports/world050_*.csv
 *.blend2
 __pycache__/
 *.pyc
+staging_city_zips080/
+art/world080_overhaul/renders/tiles_m21/

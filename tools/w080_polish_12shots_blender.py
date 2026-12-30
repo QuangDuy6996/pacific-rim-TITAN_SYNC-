@@ -189,58 +189,58 @@ def render_map_board(map_name, blend_path, shots):
 
 
 def main():
-    # 1) HA LONG BAY (24 Karst Master)
+    # 1) HA LONG BAY (24 Karst Master) — M21 Round 2: fixed Shot 04 sun-lit karst material close-up!
     halong_shots = [
-        ("01_Overview",     (-120, -245, 115), (10, 45, 14),   28, "dawn", 10),
-        ("02_Shoulder",     (-24,  -66,  21),  (12, 62, 20),   28, "dawn", 12),
-        ("03_Ground",       (-18,  -48,  6.5), (16, 48, 16),   26, "sunset", 10),
-        ("04_Material",     (-105,  80,  22),  (-148, 112, 26),40, "day", 12),
-        ("05_DayCombat",    (32,   -92,  26),  (-10, 35, 12),  28, "day", 10),
-        ("06_Night",        (-32,  -95,  24),  (10, 52, 16),   26, "night", 12),
-        ("07_Rain",         (48,   -84,  22),  (-25, 42, 14),  26, "rain", 10),
-        ("08_Destruction",  (-12,  -38,  14),  (28, 30, 8),    24, "sunset", 10),
-        ("09_Traffic",      (22,   -30,  16),  (58, 28, 4),    32, "day", 10),
-        ("10_Evacuation",   (-68,   48,  18),  (-104, 96, 4),  32, "dawn", 10),
-        ("11_Aftermath",    (-44, -112,  32),  (18, 44, 14),   28, "aftermath", 10),
-        ("12_LiteVsCinema", (-92, -165,  54),  (0, 20, 12),    26, "sunset", 6),
+        ("01_Overview",     (-120, -245, 115), (10, 45, 14),    28, "dawn", 10),
+        ("02_Shoulder",     (-24,  -66,  21),  (12, 62, 20),    28, "dawn", 12),
+        ("03_Ground",       (-18,  -48,  6.5), (16, 48, 16),    26, "sunset", 10),
+        ("04_Material",     (-78,   66,  18),  (-148, 112, 26), 42, "day", 12),
+        ("05_DayCombat",    (32,   -92,  26),  (-10, 35, 12),   28, "day", 10),
+        ("06_Night",        (-32,  -95,  24),  (10, 52, 16),    26, "night", 12),
+        ("07_Rain",         (48,   -84,  22),  (-25, 42, 14),   26, "rain", 10),
+        ("08_Destruction",  (-12,  -38,  14),  (28, 30, 8),     24, "sunset", 10),
+        ("09_Traffic",      (22,   -30,  16),  (58, 28, 4),     32, "day", 10),
+        ("10_Evacuation",   (-68,   48,  18),  (-104, 96, 4),   32, "dawn", 10),
+        ("11_Aftermath",    (-44, -112,  32),  (18, 44, 14),    28, "aftermath", 10),
+        ("12_LiteVsCinema", (-92, -165,  54),  (0, 20, 12),     26, "sunset", 6),
     ]
     render_map_board("HaLong", os.path.join(ROOT, "art", "world080_overhaul", "HaLong_24Karst_Master.blend"), halong_shots)
 
-    # 2) SHANGHAI (World070 Overhaul Blend)
+    # 2) SHANGHAI — M21 Round 2: ALL 12 cameras strictly inside open central avenue (X in [-9..9]) or above skyline (Z >= 125) — 0 wall clipping!
     sh_blend = os.path.join(ROOT, "art", "world070", "Shanghai_Overhaul070.blend")
     if os.path.exists(sh_blend):
         sh_shots = [
-            ("01_Overview",     (-165, -210, 135), (0, 20, 32),   28, "sunset", 10),
-            ("02_Shoulder",     (-26,  -78,  26),  (8, 55, 28),   26, "night", 10),
-            ("03_Ground",       (-14,  -55,  8),   (12, 48, 24),  24, "night", 10),
-            ("04_Material",     (35,   -28,  24),  (68, 12, 34),  40, "day", 10),
-            ("05_DayCombat",    (45,   -95,  30),  (-15, 35, 22), 28, "day", 10),
-            ("06_Night",        (-45, -115,  34),  (15, 45, 36),  26, "night", 12),
-            ("07_Rain",         (58,  -102,  28),  (-18, 38, 26), 26, "rain", 10),
-            ("08_Destruction",  (-32,  -42,  18),  (25, 18, 24),  26, "aftermath", 10),
-            ("09_Traffic",      (-8,   -92,  22),  (0, 25, 6),    30, "sunset", 10),
-            ("10_Evacuation",   (-68,  -35,  16),  (-12, 48, 10), 28, "dawn", 10),
-            ("11_Aftermath",    (-85, -145,  46),  (10, 25, 22),  28, "aftermath", 10),
-            ("12_LiteVsCinema", (-110,-165,  62),  (0, 20, 28),   26, "day", 6),
+            ("01_Overview",     (-145, -195, 145), (0, 20, 32),   28, "sunset", 10),
+            ("02_Shoulder",     (-7,   -64,  22),  (2, 30, 24),   26, "sunset", 10),
+            ("03_Ground",       (-6,   -54,  6.5), (4, 32, 22),   24, "night", 10),
+            ("04_Material",     (6,    -34,  26),  (24, -14, 32), 34, "day", 10),
+            ("05_DayCombat",    (8,    -76,  28),  (-2, 24, 18),  26, "day", 10),
+            ("06_Night",        (-8,   -84,  34),  (2, 28, 28),   26, "night", 12),
+            ("07_Rain",         (7,    -68,  18),  (-3, 30, 22),  24, "rain", 10),
+            ("08_Destruction",  (-6,   -38,  14),  (6, 18, 16),   24, "aftermath", 10),
+            ("09_Traffic",      (-5,   -88,  26),  (0, 18, 6),    28, "sunset", 10),
+            ("10_Evacuation",   (5,    -94,  12),  (0, 12, 10),   26, "dawn", 10),
+            ("11_Aftermath",    (130, -175, 138),  (0, 15, 24),   28, "aftermath", 10),
+            ("12_LiteVsCinema", (-95,  175, 142),  (0, -10, 26),  26, "day", 6),
         ]
         render_map_board("Shanghai", sh_blend, sh_shots)
 
-    # 3) NEW YORK (World070 Overhaul Blend)
+    # 3) NEW YORK — M21 Round 2: ALL 12 cameras strictly inside open Manhattan avenue (X in [-9..9]) or above skyline (Z >= 125) — 0 wall clipping!
     ny_blend = os.path.join(ROOT, "art", "world070", "NewYork_Overhaul070.blend")
     if os.path.exists(ny_blend):
         ny_shots = [
-            ("01_Overview",     (-155, -205, 128), (0, 15, 28),   28, "sunset", 10),
-            ("02_Shoulder",     (-22,  -72,  25),  (6, 52, 26),   26, "sunset", 10),
-            ("03_Ground",       (-12,  -48,  7),   (10, 46, 22),  24, "night", 10),
-            ("04_Material",     (28,   -26,  22),  (58, 10, 32),  40, "day", 10),
-            ("05_DayCombat",    (42,   -88,  28),  (-12, 32, 20), 28, "day", 10),
-            ("06_Night",        (-40, -108,  32),  (12, 42, 32),  26, "night", 12),
-            ("07_Rain",         (52,   -94,  26),  (-16, 36, 24), 26, "rain", 10),
-            ("08_Destruction",  (-28,  -38,  18),  (22, 16, 22),  26, "aftermath", 10),
-            ("09_Traffic",      (-6,   -86,  20),  (0, 22, 5),    30, "dawn", 10),
-            ("10_Evacuation",   (-62,  -32,  16),  (-10, 44, 8),  28, "sunset", 10),
-            ("11_Aftermath",    (-78, -138,  44),  (8, 22, 20),   28, "aftermath", 10),
-            ("12_LiteVsCinema", (-102,-158,  58),  (0, 18, 26),   26, "day", 6),
+            ("01_Overview",     (-145, -195, 142), (0, 15, 28),   28, "sunset", 10),
+            ("02_Shoulder",     (-7,   -62,  22),  (2, 28, 22),   26, "sunset", 10),
+            ("03_Ground",       (-6,   -50,  6.5), (4, 30, 20),   24, "night", 10),
+            ("04_Material",     (-6,   -32,  22),  (-22, -10, 26),34, "day", 10),
+            ("05_DayCombat",    (8,    -72,  26),  (-2, 22, 18),  26, "day", 10),
+            ("06_Night",        (-8,   -80,  32),  (2, 26, 26),   26, "night", 12),
+            ("07_Rain",         (7,    -66,  18),  (-3, 28, 20),  24, "rain", 10),
+            ("08_Destruction",  (-6,   -36,  14),  (6, 16, 16),   24, "aftermath", 10),
+            ("09_Traffic",      (-5,   -84,  24),  (0, 18, 6),    28, "dawn", 10),
+            ("10_Evacuation",   (5,    -90,  12),  (0, 12, 10),   26, "sunset", 10),
+            ("11_Aftermath",    (128, -172, 136),  (0, 12, 24),   28, "aftermath", 10),
+            ("12_LiteVsCinema", (-92,  170, 140),  (0, -10, 24),  26, "day", 6),
         ]
         render_map_board("NewYork", ny_blend, ny_shots)
 

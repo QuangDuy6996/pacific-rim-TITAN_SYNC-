@@ -1,0 +1,46 @@
+{
+  "version": "0.8.0-M16",
+  "isolatedFromMainHangar": true,
+  "anchors": {
+    "RoofDoorAnchor": [
+      0.0,
+      0.0,
+      58.0
+    ],
+    "HelicopterLiftAnchor": [
+      0.0,
+      0.0,
+      76.0
+    ],
+    "MaintenanceArmAnchor": [
+      -15.0,
+      0.0,
+      22.0
+    ],
+    "CraneRailAnchor": [
+      0.0,
+      26.0,
+      47.0
+    ],
+    "RepairStationAnchor": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "PilotEntryAnchor": [
+      0.0,
+      -13.5,
+      24.5
+    ],
+    "DeploymentCableAnchor": [
+      14.0,
+      0.0,
+      34.0
+    ]
+  },
+  "glb": "art/world080_overhaul/exports/support_hangar/SupportHangar080_LOD0.glb",
+  "bytes": 742612,
+  "roundtrip_ok": true,
+  "roundtrip_msg": "verified_v16008_p8228",
+  "roblox_status": "IMPORT_READY"
+}
