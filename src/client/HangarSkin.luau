@@ -41,11 +41,12 @@ end
 local function paint(x: number, y: number): (number, number, number, number)
     -- rolled steel under paint: chips with a dark rim, dust in the hollows
     local chip = soft(x, y, 17, 3.1) + 0.55 * soft(x, y, 5, 6.4)
-    if chip > 0.52 then return 122, 120, 116, 0.8 end
-    if chip > 0.47 then return 44, 26, 18, 0.75 end
+    if chip > 0.52 then return 58, 62, 68, 0.85 end
+    if chip > 0.47 then return 214, 208, 190, 0.35 end
     if y % 128 < 1.6 then return 20, 20, 22, 0.55 end
     local dirt = smooth(-0.15, 0.6, soft(x, y, 30, 5.9) + 0.4 * soft(x, y, 7, 0.7))
-    return 16, 13, 10, 0.5 * dirt
+    if (y + 20) % 128 < 9 and x % 32 < 7 and ((x % 32) - 3) ^ 2 + ((y + 20) % 128 - 4) ^ 2 < 8 then return 10, 11, 13, 0.55 end -- bolts
+    return 6, 8, 12, 0.42 * dirt * dirt
 end
 local function slab(x: number, y: number): (number, number, number, number)
     -- a poured floor: cracks, oil, tyre rubber, worn light spots
