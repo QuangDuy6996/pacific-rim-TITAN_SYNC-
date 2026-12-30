@@ -1,0 +1,189 @@
+{
+  "allPassed": true,
+  "failed": 0,
+  "passed": 30,
+  "results": [
+    {
+      "detail": "state=Swaying",
+      "id": "T01",
+      "name": "Light graze on StreetLamp -> Sway/Bend only",
+      "passed": true
+    },
+    {
+      "detail": "state=Fallen, blocksLane=true",
+      "id": "T02",
+      "name": "Heavy impact snaps StreetLamp -> Fallen",
+      "passed": true
+    },
+    {
+      "detail": "state=3, roofFlatten=0.58",
+      "id": "T03",
+      "name": "Mech step crushes vehicle -> CRUSHED state 3",
+      "passed": true
+    },
+    {
+      "detail": "mode=KickSide, slide=6.7 studs",
+      "id": "T04",
+      "name": "Mech kicks vehicle sideways -> KickSide roll & slide",
+      "passed": true
+    },
+    {
+      "detail": "mode=DebrisCrush, state=3",
+      "id": "T05",
+      "name": "Falling debris crushes car -> DebrisCrush",
+      "passed": true
+    },
+    {
+      "detail": "state=LOCAL_DAMAGE, remSupport=0.986",
+      "id": "T06",
+      "name": "Light graze on building -> NEVER whole-building collapse",
+      "passed": true
+    },
+    {
+      "detail": "F06_state=6, F10_state=0, bldg=PARTIAL_COLLAPSE",
+      "id": "T07",
+      "name": "High-floor punch -> localized breach, upper floors intact",
+      "passed": true
+    },
+    {
+      "detail": "hit1Glass=3, hit2Glass=0, hit2IntDisp=1",
+      "id": "T08",
+      "name": "Cumulative hits same cell -> no double glass shatter + interior displaced",
+      "passed": true
+    },
+    {
+      "detail": "remSupport=0.774, state=PARTIAL_COLLAPSE",
+      "id": "T09",
+      "name": "Multi-zone damage on opposite building faces",
+      "passed": true
+    },
+    {
+      "detail": "cellsBroken=8, tracks=4, vfx=5",
+      "id": "T10",
+      "name": "Kaiju throw (WallSlam + BodyRoll) multi-system reaction",
+      "passed": true
+    },
+    {
+      "detail": "buildingsScraped=3, trenchMarks=6",
+      "id": "T11",
+      "name": "Robot ground slide past multiple buildings",
+      "passed": true
+    },
+    {
+      "detail": "signal=PowerOffDropped, carState=2",
+      "id": "T12",
+      "name": "TailSweep across intersection (props + cars + corners)",
+      "passed": true
+    },
+    {
+      "detail": "state=UNSTABLE, partialCount=1",
+      "id": "T13",
+      "name": "Corner collapse -> PARTIAL_COLLAPSE preserving remaining floors",
+      "passed": true
+    },
+    {
+      "detail": "collapsedFloors=0, state=UNSTABLE",
+      "id": "T14",
+      "name": "Multi-floor partial collapse updates visuals & floor flags",
+      "passed": true
+    },
+    {
+      "detail": "UNSTABLE -> MAJOR_COLLAPSE -> RUBBLE, ghosts=0",
+      "id": "T15",
+      "name": "Global collapse telegraph -> MAJOR_COLLAPSE -> RUBBLE + 0 ghost colliders",
+      "passed": true
+    },
+    {
+      "detail": "B1=RUBBLE, B2_dmg=0.32, B5=STABLE",
+      "id": "T16",
+      "name": "Bounded secondary cascade (no infinite chain reaction)",
+      "passed": true
+    },
+    {
+      "detail": "POWERED -> FLICKERING -> OUTAGE -> EMERGENCY_BACKUP (DIST_SOUTH stayed POWERED)",
+      "id": "T17",
+      "name": "Transformer impact -> staggered blackout -> emergency backup",
+      "passed": true
+    },
+    {
+      "detail": "evac=83, sheltered=90, rubblePen=0",
+      "id": "T18",
+      "name": "Civilian evacuation + shelter routing + ZERO rubble walk-through",
+      "passed": true
+    },
+    {
+      "detail": "detours=1",
+      "id": "T19",
+      "name": "Traffic vehicles detour around collapse rubble",
+      "passed": true
+    },
+    {
+      "detail": "firesDamped=1, finalGroup=Smoke",
+      "id": "T20",
+      "name": "HeavyRain dampens active fire into smoke",
+      "passed": true
+    },
+    {
+      "detail": "waves=1, sampleH=11.72",
+      "id": "T21",
+      "name": "Ha Long coastal collapse & WaterEntry spawns displacement waves",
+      "passed": true
+    },
+    {
+      "detail": "burning=4/10 (selective)",
+      "id": "T22",
+      "name": "10-car pileup selective burning (realistic, not all explode)",
+      "passed": true
+    },
+    {
+      "detail": "collapsed=5/5, ghosts=0",
+      "id": "T23",
+      "name": "5 simultaneous building collapses -> 0 ghost colliders",
+      "passed": true
+    },
+    {
+      "detail": "buildings=20, lastStep=3.191ms, peak=3.191ms",
+      "id": "T24",
+      "name": "20 damaged buildings district performance (< 8ms/step)",
+      "passed": true
+    },
+    {
+      "detail": "bldg=PARTIAL_COLLAPSE, lamp=Fallen synced",
+      "id": "T25",
+      "name": "2-Client state synchronization parity",
+      "passed": true
+    },
+    {
+      "detail": "lateJoin=RUBBLE, ghosts=0, dist=OUTAGE",
+      "id": "T26",
+      "name": "Late-join client rejoin snapshot restores RUBBLE + blackout",
+      "passed": true
+    },
+    {
+      "detail": "all 6 subsystems clean",
+      "id": "T27",
+      "name": "Clean map reset restores all 6 subsystems",
+      "passed": true
+    },
+    {
+      "detail": "30 rounds, runtimeAllocDelta=0, ghosts=0",
+      "id": "T28",
+      "name": "30x Rematch soak test (0 drift, 0 runtime alloc)",
+      "passed": true
+    },
+    {
+      "detail": "LiteCiv=32, CinemaCiv=180, eventsOK=19/19",
+      "id": "T29",
+      "name": "Lite/Balanced/Cinema scaling + All 19 Contract Events dispatched",
+      "passed": true
+    },
+    {
+      "detail": "combatNewInstances=0, initAllocated=153, destroyed=153, leaked=0",
+      "id": "T30",
+      "name": "Zero runtime Instance.new during combat + Zero leaks after destroy()",
+      "passed": true
+    }
+  ],
+  "suite": "TITAN SYNC World060 G23 T01-T30",
+  "total": 30
+}

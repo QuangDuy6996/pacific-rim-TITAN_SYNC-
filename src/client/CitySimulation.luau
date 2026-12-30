@@ -35,11 +35,41 @@ type VehicleAgent = {
     lamp: Part,
     laneZ: number,
     x: number,
+    z: number,
     dir: number,
     speed: number,
     baseSpeed: number,
     stopped: boolean,
     detoured: boolean,
+    -- PILOT_LIFT_CITY: Directional physical reaction along impact force vector!
+    vx: number,
+    vz: number,
+    yaw: number,
+    spin: number,
+    damaged: boolean,
+}
+
+type StreetLampAgent = {
+    id: string,
+    x: number,
+    z: number,
+    pole: Part,
+    bulb: Part,
+    bendX: number,
+    bendZ: number,
+    snapped: boolean,
+}
+
+type GlassShard = {
+    part: Part,
+    active: boolean,
+    x: number,
+    y: number,
+    z: number,
+    vx: number,
+    vy: number,
+    vz: number,
+    age: number,
 }
 
 type AirUnit = {
@@ -64,10 +94,11 @@ type SeaUnit = {
     speed: number,
 }
 
-function CitySimulation.new(parent: Instance)
+function CitySimulation.new(parent: Instance, mapId: string?)
     local root = Instance.new("Folder")
     root.Name = "World_CitySimulation"
     root.Parent = parent
+    local activeMap = mapId or "Shanghai"
 
     local white = rgb("eef6ff")
     local cyan = rgb("3ee8ff")
@@ -134,12 +165,41 @@ function CitySimulation.new(parent: Instance)
         body.Name = "Veh_" .. vs.kind .. "_" .. i
         table.insert(vehicles, {
             kind = vs.kind, body = body, top = top, lamp = lamp,
-            laneZ = vs.laneZ, x = vs.startX, dir = vs.dir,
+            laneZ = vs.laneZ, x = vs.startX, z = vs.laneZ, dir = vs.dir,
             speed = vs.spd, baseSpeed = vs.spd, stopped = false, detoured = false,
+            vx = 0, vz = 0, yaw = 0, spin = 0, damaged = false,
         })
     end
     -- Đèn giao thông điều tiết giao lộ (X = 0, Z = 75)
     local signalBulb = Kit.box(trafficFolder, V(1.2, 1.2, 1.2), F(0, 9.5, 75), green, glow, "Ball")
+
+    -- PILOT_LIFT_CITY: Cột đèn dọc đại lộ trung tâm (X=+-34) & bể mảnh kính vỡ cố định (ZERO runtime Instance.new!)
+    local lampFolder = Instance.new("Folder")
+    lampFolder.Name = "StreetLampReactions"
+    lampFolder.Parent = root
+    local lamps: { StreetLampAgent } = {}
+    local lampCoords = if activeMap == "NewYork"
+        then { { -34, 46 }, { 34, 46 }, { -34, 24 }, { 34, 24 }, { -34, -18 }, { 34, -18 }, { -34, -54 }, { 34, -54 } }
+        else { { -34, 46 }, { 34, 46 }, { -34, 20 }, { 34, 20 }, { -34, -8 },  { 34, -8 },  { -34, -44 }, { 34, -44 } }
+    for li, lc in ipairs(lampCoords) do
+        local pole = Kit.box(lampFolder, V(0.45, 8.6, 0.45), F(lc[1], 4.3, lc[2]), dark, steel)
+        local bulb = Kit.box(lampFolder, V(1.1, 0.4, 0.7), F(lc[1] + (if lc[1] < 0 then 1.4 else -1.4), 8.5, lc[2]), amber, glow)
+        pole.Name = "SimLamp_" .. li
+        table.insert(lamps, { id = "SimLamp_" .. li, x = lc[1], z = lc[2], pole = pole, bulb = bulb, bendX = 0, bendZ = 0, snapped = false })
+    end
+
+    local glassFolder = Instance.new("Folder")
+    glassFolder.Name = "GlassShardPool"
+    glassFolder.Parent = root
+    local glassPool: { GlassShard } = table.create(24)
+    local glassCursor = 0
+    for gi = 1, 24 do
+        local gp = Kit.box(glassFolder, V(0.9, 0.14, 0.9), F(0, -120, 0), cyan, Enum.Material.Glass, nil, 1)
+        gp.Name = "GlassShard_" .. gi
+        glassPool[gi] = { part = gp, active = false, x = 0, y = -120, z = 0, vx = 0, vy = 0, vz = 0, age = 0 }
+    end
+    local blockedEdges: { [string]: boolean } = {}
+    local forceReactions = { vehiclesPushed = 0, lampsBent = 0, glassShattered = 0, civsFled = 0 }
 
     -- -------------------------------------------------------------------------
     -- NHÓM L (L01–L10): LỰC LƯỢNG HỖ TRỢ QUÂN SỰ TRÌNH DIỄN
@@ -235,6 +295,100 @@ function CitySimulation.new(parent: Instance)
         obstacleZ = z
     end
 
+    -- PILOT_LIFT_CITY: Đánh dấu tuyến đường bị sập (xe & dân lập tức vòng sang WestLoop/EastLoop!)
+    local function notifyCollapse(buildingId: string, roadEdge: string, x: number, z: number)
+        blockedEdges[roadEdge] = true
+        obstacleX = x
+        obstacleZ = z
+        setAlertState("Evacuating")
+        for _, v in ipairs(vehicles) do
+            v.detoured = true
+        end
+    end
+
+    -- PILOT_LIFT_CITY: Phản ứng theo ĐÚNG HƯỚNG LỰC (xe trượt/xoay, cột đèn cong/gãy, kính vỡ văng, dân chạy ngược hướng lực!)
+    local function applyForceImpulse(pos: Vector3, dir: Vector3, energy: number, radius: number): { vehicles: number, lamps: number, glass: number, civilians: number }
+        local px, py, pz = pos.X, pos.Y, pos.Z
+        local dMag = math.sqrt(dir.X * dir.X + dir.Z * dir.Z)
+        local dx = if dMag > 1e-4 then dir.X / dMag else 1.0
+        local dz = if dMag > 1e-4 then dir.Z / dMag else 0.0
+        local rad = math.max(4.0, radius)
+        local power = math.clamp(energy / 60.0, 0.25, 3.5)
+        local out = { vehicles = 0, lamps = 0, glass = 0, civilians = 0 }
+
+        -- 1. Xe phản ứng đẩy theo vector hướng lực (dir)
+        for _, v in ipairs(vehicles) do
+            local dist = math.sqrt((v.x - px) ^ 2 + (v.z - pz) ^ 2)
+            if dist <= rad then
+                local atten = 1.0 - (dist / rad) * 0.55
+                local push = 14.0 * power * atten
+                v.vx += dx * push
+                v.vz += dz * push
+                v.spin += (if (v.x - px) * dz - (v.z - pz) * dx >= 0 then 1 else -1) * 2.4 * power * atten
+                v.damaged = v.damaged or (energy >= 50)
+                v.detoured = true
+                out.vehicles += 1
+                forceReactions.vehiclesPushed += 1
+            end
+        end
+
+        -- 2. Cột đèn đường cong hoặc gãy đúng theo hướng lực tác động
+        for _, l in ipairs(lamps) do
+            local dist = math.sqrt((l.x - px) ^ 2 + (l.z - pz) ^ 2)
+            if dist <= rad * 1.15 then
+                local atten = 1.0 - (dist / (rad * 1.15)) * 0.5
+                local lean = math.min(1.42, 0.55 * power * atten)
+                l.bendX = math.clamp(l.bendX + dx * lean, -1.45, 1.45)
+                l.bendZ = math.clamp(l.bendZ + dz * lean, -1.45, 1.45)
+                if math.abs(l.bendX) > 0.9 or math.abs(l.bendZ) > 0.9 then
+                    l.snapped = true
+                    l.bulb.Transparency = 0.92
+                end
+                l.pole.CFrame = F(l.x + l.bendX * 2.2, 4.3 - math.abs(l.bendX + l.bendZ) * 1.1, l.z + l.bendZ * 2.2) * A(l.bendZ, 0, -l.bendX)
+                l.bulb.CFrame = F(l.x + l.bendX * 4.5, math.max(0.6, 8.5 - math.abs(l.bendX + l.bendZ) * 2.4), l.z + l.bendZ * 4.5)
+                out.lamps += 1
+                forceReactions.lampsBent += 1
+            end
+        end
+
+        -- 3. Mảnh kính mặt tiền văng ra theo đúng hướng lực (bể cố định 0 Instance.new!)
+        local shards = math.min(8, math.max(3, math.floor(power * 3.5)))
+        for s = 1, shards do
+            glassCursor = (glassCursor % #glassPool) + 1
+            local g = glassPool[glassCursor]
+            local spread = (s - (shards + 1) * 0.5) * 0.28
+            local sx = dx * math.cos(spread) - dz * math.sin(spread)
+            local sz = dx * math.sin(spread) + dz * math.cos(spread)
+            g.active = true
+            g.x = px + sx * 2.0
+            g.y = math.max(3.5, py + (s % 3) * 2.2)
+            g.z = pz + sz * 2.0
+            g.vx = sx * (12.0 + s * 1.8) * math.min(2.0, power)
+            g.vy = 4.5 + (s % 4) * 2.2
+            g.vz = sz * (12.0 + s * 1.8) * math.min(2.0, power)
+            g.age = 0
+            g.part.Transparency = 0.25
+            out.glass += 1
+            forceReactions.glassShattered += 1
+        end
+
+        -- 4. Dân cư gần vùng tác động lập tức sơ tán chạy hướng tránh khỏi điểm va & hướng lực!
+        setAlertState("Evacuating")
+        for _, cg in ipairs(civGroups) do
+            local dCiv = math.sqrt((cg.x - px) ^ 2 + (cg.z - pz) ^ 2)
+            if dCiv <= rad * 3.0 then
+                -- Đẩy mục tiêu tạm ra xa tâm tác động & dọc theo hướng an toàn về hầm trú ẩn
+                cg.targetX = math.clamp(cg.x + dx * 28, -126, 126)
+                cg.targetZ = math.clamp(cg.z + dz * 28, -126, 126)
+                cg.state = "Evacuating"
+                out.civilians += 1
+                forceReactions.civsFled += 1
+            end
+        end
+
+        return out
+    end
+
     local function step(dt: number, camPos: Vector3?, preset: string?)
         local safeDt = math.clamp(if dt == dt and dt < math.huge then dt else 0, 0, 0.1)
         simT += safeDt
@@ -301,16 +455,45 @@ function CitySimulation.new(parent: Instance)
                         end
                     end
                     v.stopped = blocked
-                    local curZ = if v.detoured then v.laneZ + 6 else v.laneZ
-                    if not blocked then
-                        local speedMult = if alertState == "Evacuating" then 1.35 else 1.0
-                        v.x += v.dir * v.baseSpeed * speedMult * safeDt
-                        if v.x > 136 then v.x = -136 elseif v.x < -136 then v.x = 136 end
+                    local targetZ = if v.detoured then v.laneZ + 6 else v.laneZ
+                    -- Tích phân vận tốc đẩy ngang theo hướng lực + giảm chấn ma sát đường
+                    if math.abs(v.vx) > 0.05 or math.abs(v.vz) > 0.05 then
+                        v.x = math.clamp(v.x + v.vx * safeDt, -134, 134)
+                        v.z = math.clamp(v.z + v.vz * safeDt, -134, 134)
+                        v.yaw += v.spin * safeDt
+                        local damp = math.max(0, 1.0 - safeDt * 3.2)
+                        v.vx *= damp; v.vz *= damp; v.spin *= damp
+                    elseif not v.damaged then
+                        v.z += (targetZ - v.z) * math.min(1, safeDt * 4)
+                        if not blocked then
+                            local speedMult = if alertState == "Evacuating" then 1.35 else 1.0
+                            v.x += v.dir * v.baseSpeed * speedMult * safeDt
+                            if v.x > 136 then v.x = -136 elseif v.x < -136 then v.x = 136 end
+                        end
                     end
                     local len = v.body.Size.X
-                    v.body.CFrame = F(v.x, v.body.Size.Y * 0.5 + 0.1, curZ)
-                    v.top.CFrame = F(v.x, v.body.Size.Y * 1.12, curZ)
-                    v.lamp.CFrame = F(v.x + v.dir * len * 0.5, v.body.Size.Y * 0.55, curZ)
+                    local rot = A(0, v.yaw, 0)
+                    v.body.CFrame = F(v.x, v.body.Size.Y * 0.5 + 0.1, v.z) * rot
+                    v.top.CFrame = F(v.x, v.body.Size.Y * 1.12, v.z) * rot
+                    v.lamp.CFrame = (F(v.x, v.body.Size.Y * 0.55, v.z) * rot) * F(v.dir * len * 0.5, 0, 0)
+                end
+            end
+        end
+
+        -- Cập nhật bể mảnh kính văng theo trọng lực (ZERO Instance.new!)
+        for _, g in ipairs(glassPool) do
+            if g.active then
+                g.age += safeDt
+                if g.age >= 2.2 then
+                    g.active = false
+                    g.part.Transparency = 1
+                else
+                    g.vy -= 24.0 * safeDt
+                    g.x += g.vx * safeDt
+                    g.y = math.max(0.15, g.y + g.vy * safeDt)
+                    g.z += g.vz * safeDt
+                    g.part.CFrame = F(g.x, g.y, g.z) * A(g.age * 5, g.age * 3, 0)
+                    g.part.Transparency = math.clamp(0.25 + (g.age / 2.2) * 0.75, 0.25, 1)
                 end
             end
         end
@@ -346,19 +529,80 @@ function CitySimulation.new(parent: Instance)
         end
     end
 
+    -- Đồng bộ trạng thái 2-client (Dual Sync Snapshot)
+    local function exportState(): { [string]: any }
+        local vSnap = {}
+        for i, v in ipairs(vehicles) do
+            vSnap[i] = { x = v.x, z = v.z, yaw = v.yaw, damaged = v.damaged, detoured = v.detoured }
+        end
+        local lSnap = {}
+        for i, l in ipairs(lamps) do
+            lSnap[i] = { bendX = l.bendX, bendZ = l.bendZ, snapped = l.snapped }
+        end
+        return {
+            map = activeMap,
+            alert = alertState,
+            blockedEdges = table.clone(blockedEdges),
+            vehicles = vSnap,
+            lamps = lSnap,
+        }
+    end
+
+    local function applyState(snap: { [string]: any })
+        if not snap then return end
+        if snap.alert then setAlertState(snap.alert) end
+        table.clear(blockedEdges)
+        for edgeId, on in pairs(snap.blockedEdges or {}) do
+            if on then blockedEdges[edgeId] = true end
+        end
+        for i, vs in ipairs(snap.vehicles or {}) do
+            local v = vehicles[i]
+            if v then
+                v.x, v.z, v.yaw, v.damaged, v.detoured = vs.x, vs.z, vs.yaw, vs.damaged == true, vs.detoured == true
+                v.vx, v.vz, v.spin = 0, 0, 0
+            end
+        end
+        for i, ls in ipairs(snap.lamps or {}) do
+            local l = lamps[i]
+            if l then
+                l.bendX, l.bendZ, l.snapped = ls.bendX, ls.bendZ, ls.snapped == true
+                l.bulb.Transparency = if l.snapped then 0.92 else 0
+                l.pole.CFrame = F(l.x + l.bendX * 2.2, 4.3 - math.abs(l.bendX + l.bendZ) * 1.1, l.z + l.bendZ * 2.2) * A(l.bendZ, 0, -l.bendX)
+            end
+        end
+    end
+
     local function reset()
         simT = 0
         obstacleX = nil
         obstacleZ = nil
+        table.clear(blockedEdges)
         alertState = "Normal"
-        for _, g in ipairs(civGroups) do
+        forceReactions.vehiclesPushed = 0
+        forceReactions.lampsBent = 0
+        forceReactions.glassShattered = 0
+        forceReactions.civsFled = 0
+        for gi, g in ipairs(civGroups) do
             g.x, g.z = g.homeX, g.homeZ
+            g.targetX, g.targetZ = civPresets[gi][3], civPresets[gi][4]
             g.state = "Normal"
         end
         for i, v in ipairs(vehicles) do
             v.x = vehicleSpecs[i].startX
+            v.z = vehicleSpecs[i].laneZ
+            v.vx, v.vz, v.yaw, v.spin = 0, 0, 0, 0
             v.stopped = false
             v.detoured = false
+            v.damaged = false
+        end
+        for _, l in ipairs(lamps) do
+            l.bendX, l.bendZ, l.snapped = 0, 0, false
+            l.bulb.Transparency = 0
+            l.pole.CFrame = F(l.x, 4.3, l.z)
+            l.bulb.CFrame = F(l.x + (if l.x < 0 then 1.4 else -1.4), 8.5, l.z)
+        end
+        for _, g in ipairs(glassPool) do
+            g.active = false; g.age = 0; g.part.Transparency = 1; g.part.CFrame = F(0, -120, 0)
         end
         setTrafficEnabled(true)
         setCiviliansEnabled(true)
@@ -372,17 +616,25 @@ function CitySimulation.new(parent: Instance)
         SetMilitaryEnabled = setMilitaryEnabled,
         SetAlertState = setAlertState,
         NotifyHazard = notifyHazard,
+        NotifyCollapse = notifyCollapse,
+        ApplyForceImpulse = applyForceImpulse,
+        ExportState = exportState,
+        ApplyState = applyState,
         Step = step,
         Reset = reset,
         Stats = function()
             return {
+                map = activeMap,
                 civGroups = #civGroups,
                 vehicles = #vehicles,
+                lamps = #lamps,
+                glassPool = #glassPool,
                 airUnits = #airUnits,
                 seaUnits = #seaUnits,
                 alert = alertState,
                 trafficOn = trafficEnabled,
                 civiliansOn = civiliansEnabled,
+                forceReactions = table.clone(forceReactions),
             }
         end,
     }

@@ -44,3 +44,7 @@ build/films060/
 art/pilot060/*.blend
 build/films070/
 build/shots070/
+*.blend2
+*.pyc
+staging_city_zips080/
+art/world080_overhaul/renders/tiles_m21/

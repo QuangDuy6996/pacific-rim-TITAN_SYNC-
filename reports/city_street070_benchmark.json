@@ -1,0 +1,38 @@
+{
+  "cities": {
+    "NewYork": {
+      "Cinema": {
+        "meanMs": 0.4119,
+        "p50Ms": 0.3401,
+        "p95Ms": 0.7352,
+        "p99Ms": 0.9626
+      },
+      "Lite": {
+        "meanMs": 0.2343,
+        "p50Ms": 0.1866,
+        "p95Ms": 0.4358,
+        "p99Ms": 0.5217
+      }
+    },
+    "Shanghai": {
+      "Cinema": {
+        "meanMs": 0.4064,
+        "p50Ms": 0.3457,
+        "p95Ms": 0.7089,
+        "p99Ms": 0.8407
+      },
+      "Lite": {
+        "meanMs": 0.2019,
+        "p50Ms": 0.165,
+        "p95Ms": 0.3818,
+        "p99Ms": 0.4825
+      }
+    }
+  },
+  "failed": 0,
+  "framesPerRun": 300,
+  "leaked": 0,
+  "passed": 8,
+  "runtimeAlloc": 0,
+  "tag": "CLI_BENCHMARK_LUNE_NOT_STUDIO"
+}

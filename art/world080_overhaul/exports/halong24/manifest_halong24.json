@@ -1,0 +1,1110 @@
+{
+  "version": "0.8.0-M04",
+  "sea_level_roblox": 13.02,
+  "mech_height_roblox": 27.0,
+  "submersion_ratio_main_arena": 0.482,
+  "pbr_textures": {
+    "wet_tidal": {
+      "BaseColor": "art/world080_overhaul/textures/halong24/HaLong_WetTidal_BaseColor.png",
+      "Normal": "art/world080_overhaul/textures/halong24/HaLong_WetTidal_Normal.png",
+      "Roughness": "art/world080_overhaul/textures/halong24/HaLong_WetTidal_Roughness.png",
+      "Metalness": "art/world080_overhaul/textures/halong24/HaLong_WetTidal_Metalness.png"
+    },
+    "limestone": {
+      "BaseColor": "art/world080_overhaul/textures/halong24/HaLong_Limestone_BaseColor.png",
+      "Normal": "art/world080_overhaul/textures/halong24/HaLong_Limestone_Normal.png",
+      "Roughness": "art/world080_overhaul/textures/halong24/HaLong_Limestone_Roughness.png",
+      "Metalness": "art/world080_overhaul/textures/halong24/HaLong_Limestone_Metalness.png"
+    },
+    "canopy": {
+      "BaseColor": "art/world080_overhaul/textures/halong24/HaLong_Canopy_BaseColor.png",
+      "Normal": "art/world080_overhaul/textures/halong24/HaLong_Canopy_Normal.png",
+      "Roughness": "art/world080_overhaul/textures/halong24/HaLong_Canopy_Roughness.png",
+      "Metalness": "art/world080_overhaul/textures/halong24/HaLong_Canopy_Metalness.png"
+    }
+  },
+  "islands": [
+    {
+      "id": "HL24_01",
+      "archetype": "HonTrongMai_A",
+      "zone": "interactive",
+      "roblox_pos": [
+        -148,
+        13.02,
+        -112
+      ],
+      "rotation_deg": 18,
+      "approx_size": [
+        48,
+        68,
+        34
+      ],
+      "lods": {
+        "LOD0": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_01_LOD0.glb",
+          "bytes": 1331680,
+          "verts": 1430,
+          "tris": 2784
+        },
+        "LOD1": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_01_LOD1.glb",
+          "bytes": 1286732,
+          "verts": 664,
+          "tris": 1252
+        },
+        "LOD2": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_01_LOD2.glb",
+          "bytes": 1257060,
+          "verts": 288,
+          "tris": 500
+        },
+        "COL": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_01_COL.glb",
+          "bytes": 1496,
+          "verts": 8,
+          "tris": 12
+        }
+      },
+      "roundtrip_ok": true,
+      "roundtrip_msg": "verified_v2670_p2784",
+      "roblox_status": "IMPORT_READY"
+    },
+    {
+      "id": "HL24_02",
+      "archetype": "HonTrongMai_B",
+      "zone": "interactive",
+      "roblox_pos": [
+        -118,
+        13.02,
+        -138
+      ],
+      "rotation_deg": 196,
+      "approx_size": [
+        44,
+        62,
+        32
+      ],
+      "lods": {
+        "LOD0": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_02_LOD0.glb",
+          "bytes": 1328060,
+          "verts": 1430,
+          "tris": 2784
+        },
+        "LOD1": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_02_LOD1.glb",
+          "bytes": 1284564,
+          "verts": 664,
+          "tris": 1252
+        },
+        "LOD2": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_02_LOD2.glb",
+          "bytes": 1256576,
+          "verts": 288,
+          "tris": 500
+        },
+        "COL": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_02_COL.glb",
+          "bytes": 1496,
+          "verts": 8,
+          "tris": 12
+        }
+      },
+      "roundtrip_ok": true,
+      "roundtrip_msg": "verified_v2557_p2784",
+      "roblox_status": "IMPORT_READY"
+    },
+    {
+      "id": "HL24_03",
+      "archetype": "TiTop_Crescent",
+      "zone": "interactive",
+      "roblox_pos": [
+        156,
+        13.02,
+        -95
+      ],
+      "rotation_deg": 42,
+      "approx_size": [
+        84,
+        84,
+        68
+      ],
+      "lods": {
+        "LOD0": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_03_LOD0.glb",
+          "bytes": 1328632,
+          "verts": 1430,
+          "tris": 2784
+        },
+        "LOD1": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_03_LOD1.glb",
+          "bytes": 1283772,
+          "verts": 664,
+          "tris": 1252
+        },
+        "LOD2": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_03_LOD2.glb",
+          "bytes": 1254708,
+          "verts": 288,
+          "tris": 500
+        },
+        "COL": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_03_COL.glb",
+          "bytes": 1496,
+          "verts": 8,
+          "tris": 12
+        }
+      },
+      "roundtrip_ok": true,
+      "roundtrip_msg": "verified_v2575_p2784",
+      "roblox_status": "IMPORT_READY"
+    },
+    {
+      "id": "HL24_04",
+      "archetype": "HangLuon_Arch",
+      "zone": "interactive",
+      "roblox_pos": [
+        132,
+        13.02,
+        128
+      ],
+      "rotation_deg": -34,
+      "approx_size": [
+        92,
+        76,
+        60
+      ],
+      "lods": {
+        "LOD0": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_04_LOD0.glb",
+          "bytes": 1332760,
+          "verts": 1430,
+          "tris": 2784
+        },
+        "LOD1": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_04_LOD1.glb",
+          "bytes": 1287144,
+          "verts": 664,
+          "tris": 1252
+        },
+        "LOD2": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_04_LOD2.glb",
+          "bytes": 1257884,
+          "verts": 288,
+          "tris": 500
+        },
+        "COL": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_04_COL.glb",
+          "bytes": 1492,
+          "verts": 8,
+          "tris": 12
+        }
+      },
+      "roundtrip_ok": true,
+      "roundtrip_msg": "verified_v2704_p2784",
+      "roblox_status": "IMPORT_READY"
+    },
+    {
+      "id": "HL24_05",
+      "archetype": "HangSungSot",
+      "zone": "interactive",
+      "roblox_pos": [
+        -152,
+        13.02,
+        118
+      ],
+      "rotation_deg": 75,
+      "approx_size": [
+        88,
+        92,
+        64
+      ],
+      "lods": {
+        "LOD0": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_05_LOD0.glb",
+          "bytes": 1329064,
+          "verts": 1430,
+          "tris": 2784
+        },
+        "LOD1": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_05_LOD1.glb",
+          "bytes": 1283328,
+          "verts": 664,
+          "tris": 1252
+        },
+        "LOD2": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_05_LOD2.glb",
+          "bytes": 1255484,
+          "verts": 288,
+          "tris": 500
+        },
+        "COL": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_05_COL.glb",
+          "bytes": 1492,
+          "verts": 8,
+          "tris": 12
+        }
+      },
+      "roundtrip_ok": true,
+      "roundtrip_msg": "verified_v2589_p2784",
+      "roblox_status": "IMPORT_READY"
+    },
+    {
+      "id": "HL24_06",
+      "archetype": "TowerSpire",
+      "zone": "interactive",
+      "roblox_pos": [
+        38,
+        13.02,
+        -182
+      ],
+      "rotation_deg": 128,
+      "approx_size": [
+        52,
+        96,
+        42
+      ],
+      "lods": {
+        "LOD0": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_06_LOD0.glb",
+          "bytes": 1323104,
+          "verts": 1430,
+          "tris": 2784
+        },
+        "LOD1": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_06_LOD1.glb",
+          "bytes": 1280484,
+          "verts": 664,
+          "tris": 1252
+        },
+        "LOD2": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_06_LOD2.glb",
+          "bytes": 1253060,
+          "verts": 288,
+          "tris": 500
+        },
+        "COL": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_06_COL.glb",
+          "bytes": 1496,
+          "verts": 8,
+          "tris": 12
+        }
+      },
+      "roundtrip_ok": true,
+      "roundtrip_msg": "verified_v2402_p2784",
+      "roblox_status": "IMPORT_READY"
+    },
+    {
+      "id": "HL24_07",
+      "archetype": "TwinCrag",
+      "zone": "interactive",
+      "roblox_pos": [
+        -42,
+        13.02,
+        176
+      ],
+      "rotation_deg": -62,
+      "approx_size": [
+        68,
+        78,
+        48
+      ],
+      "lods": {
+        "LOD0": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_07_LOD0.glb",
+          "bytes": 1327576,
+          "verts": 1430,
+          "tris": 2784
+        },
+        "LOD1": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_07_LOD1.glb",
+          "bytes": 1282920,
+          "verts": 664,
+          "tris": 1252
+        },
+        "LOD2": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_07_LOD2.glb",
+          "bytes": 1254560,
+          "verts": 288,
+          "tris": 500
+        },
+        "COL": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_07_COL.glb",
+          "bytes": 1496,
+          "verts": 8,
+          "tris": 12
+        }
+      },
+      "roundtrip_ok": true,
+      "roundtrip_msg": "verified_v2542_p2784",
+      "roblox_status": "IMPORT_READY"
+    },
+    {
+      "id": "HL24_08",
+      "archetype": "SeaStack_Shelf",
+      "zone": "interactive",
+      "roblox_pos": [
+        188,
+        13.02,
+        14
+      ],
+      "rotation_deg": 12,
+      "approx_size": [
+        60,
+        72,
+        44
+      ],
+      "lods": {
+        "LOD0": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_08_LOD0.glb",
+          "bytes": 1325592,
+          "verts": 1430,
+          "tris": 2784
+        },
+        "LOD1": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_08_LOD1.glb",
+          "bytes": 1282216,
+          "verts": 664,
+          "tris": 1252
+        },
+        "LOD2": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_08_LOD2.glb",
+          "bytes": 1254724,
+          "verts": 288,
+          "tris": 500
+        },
+        "COL": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_08_COL.glb",
+          "bytes": 1496,
+          "verts": 8,
+          "tris": 12
+        }
+      },
+      "roundtrip_ok": true,
+      "roundtrip_msg": "verified_v2480_p2784",
+      "roblox_status": "IMPORT_READY"
+    },
+    {
+      "id": "HL24_09",
+      "archetype": "HangLuon_Arch",
+      "zone": "midground",
+      "roblox_pos": [
+        -268,
+        13.02,
+        -36
+      ],
+      "rotation_deg": 64,
+      "approx_size": [
+        104,
+        98,
+        70
+      ],
+      "lods": {
+        "LOD0": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_09_LOD0.glb",
+          "bytes": 1294716,
+          "verts": 914,
+          "tris": 1776
+        },
+        "LOD1": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_09_LOD1.glb",
+          "bytes": 1265764,
+          "verts": 425,
+          "tris": 798
+        },
+        "LOD2": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_09_LOD2.glb",
+          "bytes": 1246708,
+          "verts": 185,
+          "tris": 318
+        },
+        "COL": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_09_COL.glb",
+          "bytes": 1492,
+          "verts": 8,
+          "tris": 12
+        }
+      },
+      "roundtrip_ok": true,
+      "roundtrip_msg": "verified_v1706_p1776",
+      "roblox_status": "IMPORT_READY"
+    },
+    {
+      "id": "HL24_10",
+      "archetype": "TiTop_Crescent",
+      "zone": "midground",
+      "roblox_pos": [
+        -235,
+        13.02,
+        -210
+      ],
+      "rotation_deg": 145,
+      "approx_size": [
+        96,
+        108,
+        76
+      ],
+      "lods": {
+        "LOD0": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_10_LOD0.glb",
+          "bytes": 1292580,
+          "verts": 914,
+          "tris": 1776
+        },
+        "LOD1": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_10_LOD1.glb",
+          "bytes": 1264160,
+          "verts": 425,
+          "tris": 798
+        },
+        "LOD2": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_10_LOD2.glb",
+          "bytes": 1246356,
+          "verts": 185,
+          "tris": 318
+        },
+        "COL": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_10_COL.glb",
+          "bytes": 1496,
+          "verts": 8,
+          "tris": 12
+        }
+      },
+      "roundtrip_ok": true,
+      "roundtrip_msg": "verified_v1639_p1776",
+      "roblox_status": "IMPORT_READY"
+    },
+    {
+      "id": "HL24_11",
+      "archetype": "BaiTuLong_Ridge",
+      "zone": "midground",
+      "roblox_pos": [
+        76,
+        13.02,
+        -295
+      ],
+      "rotation_deg": -18,
+      "approx_size": [
+        136,
+        118,
+        72
+      ],
+      "lods": {
+        "LOD0": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_11_LOD0.glb",
+          "bytes": 1295776,
+          "verts": 914,
+          "tris": 1776
+        },
+        "LOD1": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_11_LOD1.glb",
+          "bytes": 1266232,
+          "verts": 425,
+          "tris": 798
+        },
+        "LOD2": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_11_LOD2.glb",
+          "bytes": 1247536,
+          "verts": 185,
+          "tris": 318
+        },
+        "COL": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_11_COL.glb",
+          "bytes": 1492,
+          "verts": 8,
+          "tris": 12
+        }
+      },
+      "roundtrip_ok": true,
+      "roundtrip_msg": "verified_v1739_p1776",
+      "roblox_status": "IMPORT_READY"
+    },
+    {
+      "id": "HL24_12",
+      "archetype": "HangSungSot",
+      "zone": "midground",
+      "roblox_pos": [
+        274,
+        13.02,
+        -186
+      ],
+      "rotation_deg": 88,
+      "approx_size": [
+        108,
+        114,
+        80
+      ],
+      "lods": {
+        "LOD0": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_12_LOD0.glb",
+          "bytes": 1293248,
+          "verts": 914,
+          "tris": 1776
+        },
+        "LOD1": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_12_LOD1.glb",
+          "bytes": 1264608,
+          "verts": 425,
+          "tris": 798
+        },
+        "LOD2": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_12_LOD2.glb",
+          "bytes": 1246136,
+          "verts": 185,
+          "tris": 318
+        },
+        "COL": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_12_COL.glb",
+          "bytes": 1496,
+          "verts": 8,
+          "tris": 12
+        }
+      },
+      "roundtrip_ok": true,
+      "roundtrip_msg": "verified_v1660_p1776",
+      "roblox_status": "IMPORT_READY"
+    },
+    {
+      "id": "HL24_13",
+      "archetype": "TowerSpire",
+      "zone": "midground",
+      "roblox_pos": [
+        310,
+        13.02,
+        82
+      ],
+      "rotation_deg": -44,
+      "approx_size": [
+        72,
+        124,
+        56
+      ],
+      "lods": {
+        "LOD0": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_13_LOD0.glb",
+          "bytes": 1289360,
+          "verts": 914,
+          "tris": 1776
+        },
+        "LOD1": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_13_LOD1.glb",
+          "bytes": 1261892,
+          "verts": 425,
+          "tris": 798
+        },
+        "LOD2": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_13_LOD2.glb",
+          "bytes": 1245112,
+          "verts": 185,
+          "tris": 318
+        },
+        "COL": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_13_COL.glb",
+          "bytes": 1496,
+          "verts": 8,
+          "tris": 12
+        }
+      },
+      "roundtrip_ok": true,
+      "roundtrip_msg": "verified_v1538_p1776",
+      "roblox_status": "IMPORT_READY"
+    },
+    {
+      "id": "HL24_14",
+      "archetype": "TwinCrag",
+      "zone": "midground",
+      "roblox_pos": [
+        215,
+        13.02,
+        264
+      ],
+      "rotation_deg": 162,
+      "approx_size": [
+        104,
+        104,
+        72
+      ],
+      "lods": {
+        "LOD0": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_14_LOD0.glb",
+          "bytes": 1290028,
+          "verts": 914,
+          "tris": 1776
+        },
+        "LOD1": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_14_LOD1.glb",
+          "bytes": 1262328,
+          "verts": 425,
+          "tris": 798
+        },
+        "LOD2": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_14_LOD2.glb",
+          "bytes": 1245108,
+          "verts": 185,
+          "tris": 318
+        },
+        "COL": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_14_COL.glb",
+          "bytes": 1492,
+          "verts": 8,
+          "tris": 12
+        }
+      },
+      "roundtrip_ok": true,
+      "roundtrip_msg": "verified_v1559_p1776",
+      "roblox_status": "IMPORT_READY"
+    },
+    {
+      "id": "HL24_15",
+      "archetype": "BaiTuLong_Ridge",
+      "zone": "midground",
+      "roblox_pos": [
+        -96,
+        13.02,
+        308
+      ],
+      "rotation_deg": 25,
+      "approx_size": [
+        132,
+        112,
+        76
+      ],
+      "lods": {
+        "LOD0": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_15_LOD0.glb",
+          "bytes": 1292156,
+          "verts": 914,
+          "tris": 1776
+        },
+        "LOD1": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_15_LOD1.glb",
+          "bytes": 1264092,
+          "verts": 425,
+          "tris": 798
+        },
+        "LOD2": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_15_LOD2.glb",
+          "bytes": 1245428,
+          "verts": 185,
+          "tris": 318
+        },
+        "COL": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_15_COL.glb",
+          "bytes": 1496,
+          "verts": 8,
+          "tris": 12
+        }
+      },
+      "roundtrip_ok": true,
+      "roundtrip_msg": "verified_v1625_p1776",
+      "roblox_status": "IMPORT_READY"
+    },
+    {
+      "id": "HL24_16",
+      "archetype": "SeaStack_Shelf",
+      "zone": "midground",
+      "roblox_pos": [
+        -282,
+        13.02,
+        192
+      ],
+      "rotation_deg": -110,
+      "approx_size": [
+        84,
+        94,
+        64
+      ],
+      "lods": {
+        "LOD0": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_16_LOD0.glb",
+          "bytes": 1291960,
+          "verts": 914,
+          "tris": 1776
+        },
+        "LOD1": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_16_LOD1.glb",
+          "bytes": 1263644,
+          "verts": 425,
+          "tris": 798
+        },
+        "LOD2": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_16_LOD2.glb",
+          "bytes": 1246000,
+          "verts": 185,
+          "tris": 318
+        },
+        "COL": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_16_COL.glb",
+          "bytes": 1488,
+          "verts": 8,
+          "tris": 12
+        }
+      },
+      "roundtrip_ok": true,
+      "roundtrip_msg": "verified_v1620_p1776",
+      "roblox_status": "IMPORT_READY"
+    },
+    {
+      "id": "HL24_17",
+      "archetype": "BaiTuLong_Ridge",
+      "zone": "horizon",
+      "roblox_pos": [
+        -455,
+        13.02,
+        -260
+      ],
+      "rotation_deg": 32,
+      "approx_size": [
+        192,
+        152,
+        104
+      ],
+      "lods": {
+        "LOD0": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_17_LOD0.glb",
+          "bytes": 1269992,
+          "verts": 572,
+          "tris": 1108
+        },
+        "LOD1": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_17_LOD1.glb",
+          "bytes": 1251788,
+          "verts": 267,
+          "tris": 498
+        },
+        "LOD2": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_17_LOD2.glb",
+          "bytes": 1240324,
+          "verts": 117,
+          "tris": 198
+        },
+        "COL": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_17_COL.glb",
+          "bytes": 1492,
+          "verts": 8,
+          "tris": 12
+        }
+      },
+      "roundtrip_ok": true,
+      "roundtrip_msg": "verified_v1058_p1108",
+      "roblox_status": "IMPORT_READY"
+    },
+    {
+      "id": "HL24_18",
+      "archetype": "TwinCrag",
+      "zone": "horizon",
+      "roblox_pos": [
+        -180,
+        13.02,
+        -485
+      ],
+      "rotation_deg": -24,
+      "approx_size": [
+        164,
+        164,
+        96
+      ],
+      "lods": {
+        "LOD0": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_18_LOD0.glb",
+          "bytes": 1271128,
+          "verts": 572,
+          "tris": 1108
+        },
+        "LOD1": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_18_LOD1.glb",
+          "bytes": 1252780,
+          "verts": 267,
+          "tris": 498
+        },
+        "LOD2": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_18_LOD2.glb",
+          "bytes": 1240444,
+          "verts": 117,
+          "tris": 197
+        },
+        "COL": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_18_COL.glb",
+          "bytes": 1492,
+          "verts": 8,
+          "tris": 12
+        }
+      },
+      "roundtrip_ok": true,
+      "roundtrip_msg": "verified_v1094_p1108",
+      "roblox_status": "IMPORT_READY"
+    },
+    {
+      "id": "HL24_19",
+      "archetype": "BaiTuLong_Ridge",
+      "zone": "horizon",
+      "roblox_pos": [
+        210,
+        13.02,
+        -470
+      ],
+      "rotation_deg": 15,
+      "approx_size": [
+        196,
+        158,
+        108
+      ],
+      "lods": {
+        "LOD0": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_19_LOD0.glb",
+          "bytes": 1269232,
+          "verts": 572,
+          "tris": 1108
+        },
+        "LOD1": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_19_LOD1.glb",
+          "bytes": 1250880,
+          "verts": 267,
+          "tris": 498
+        },
+        "LOD2": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_19_LOD2.glb",
+          "bytes": 1239604,
+          "verts": 117,
+          "tris": 197
+        },
+        "COL": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_19_COL.glb",
+          "bytes": 1492,
+          "verts": 8,
+          "tris": 12
+        }
+      },
+      "roundtrip_ok": true,
+      "roundtrip_msg": "verified_v1035_p1108",
+      "roblox_status": "IMPORT_READY"
+    },
+    {
+      "id": "HL24_20",
+      "archetype": "TowerSpire",
+      "zone": "horizon",
+      "roblox_pos": [
+        495,
+        13.02,
+        -235
+      ],
+      "rotation_deg": 76,
+      "approx_size": [
+        136,
+        172,
+        92
+      ],
+      "lods": {
+        "LOD0": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_20_LOD0.glb",
+          "bytes": 1267716,
+          "verts": 572,
+          "tris": 1108
+        },
+        "LOD1": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_20_LOD1.glb",
+          "bytes": 1250320,
+          "verts": 267,
+          "tris": 498
+        },
+        "LOD2": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_20_LOD2.glb",
+          "bytes": 1239264,
+          "verts": 117,
+          "tris": 198
+        },
+        "COL": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_20_COL.glb",
+          "bytes": 1496,
+          "verts": 8,
+          "tris": 12
+        }
+      },
+      "roundtrip_ok": true,
+      "roundtrip_msg": "verified_v986_p1108",
+      "roblox_status": "IMPORT_READY"
+    },
+    {
+      "id": "HL24_21",
+      "archetype": "BaiTuLong_Ridge",
+      "zone": "horizon",
+      "roblox_pos": [
+        510,
+        13.02,
+        195
+      ],
+      "rotation_deg": -52,
+      "approx_size": [
+        188,
+        148,
+        100
+      ],
+      "lods": {
+        "LOD0": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_21_LOD0.glb",
+          "bytes": 1268264,
+          "verts": 572,
+          "tris": 1108
+        },
+        "LOD1": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_21_LOD1.glb",
+          "bytes": 1250680,
+          "verts": 267,
+          "tris": 498
+        },
+        "LOD2": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_21_LOD2.glb",
+          "bytes": 1239556,
+          "verts": 117,
+          "tris": 198
+        },
+        "COL": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_21_COL.glb",
+          "bytes": 1496,
+          "verts": 8,
+          "tris": 12
+        }
+      },
+      "roundtrip_ok": true,
+      "roundtrip_msg": "verified_v1003_p1108",
+      "roblox_status": "IMPORT_READY"
+    },
+    {
+      "id": "HL24_22",
+      "archetype": "HangSungSot",
+      "zone": "horizon",
+      "roblox_pos": [
+        245,
+        13.02,
+        475
+      ],
+      "rotation_deg": 134,
+      "approx_size": [
+        172,
+        156,
+        104
+      ],
+      "lods": {
+        "LOD0": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_22_LOD0.glb",
+          "bytes": 1268868,
+          "verts": 572,
+          "tris": 1108
+        },
+        "LOD1": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_22_LOD1.glb",
+          "bytes": 1251024,
+          "verts": 267,
+          "tris": 498
+        },
+        "LOD2": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_22_LOD2.glb",
+          "bytes": 1239232,
+          "verts": 117,
+          "tris": 198
+        },
+        "COL": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_22_COL.glb",
+          "bytes": 1496,
+          "verts": 8,
+          "tris": 12
+        }
+      },
+      "roundtrip_ok": true,
+      "roundtrip_msg": "verified_v1022_p1108",
+      "roblox_status": "IMPORT_READY"
+    },
+    {
+      "id": "HL24_23",
+      "archetype": "BaiTuLong_Ridge",
+      "zone": "horizon",
+      "roblox_pos": [
+        -215,
+        13.02,
+        490
+      ],
+      "rotation_deg": 12,
+      "approx_size": [
+        196,
+        162,
+        112
+      ],
+      "lods": {
+        "LOD0": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_23_LOD0.glb",
+          "bytes": 1269060,
+          "verts": 572,
+          "tris": 1108
+        },
+        "LOD1": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_23_LOD1.glb",
+          "bytes": 1251340,
+          "verts": 267,
+          "tris": 498
+        },
+        "LOD2": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_23_LOD2.glb",
+          "bytes": 1239520,
+          "verts": 117,
+          "tris": 197
+        },
+        "COL": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_23_COL.glb",
+          "bytes": 1496,
+          "verts": 8,
+          "tris": 12
+        }
+      },
+      "roundtrip_ok": true,
+      "roundtrip_msg": "verified_v1028_p1108",
+      "roblox_status": "IMPORT_READY"
+    },
+    {
+      "id": "HL24_24",
+      "archetype": "TwinCrag",
+      "zone": "horizon",
+      "roblox_pos": [
+        -490,
+        13.02,
+        215
+      ],
+      "rotation_deg": -84,
+      "approx_size": [
+        168,
+        144,
+        100
+      ],
+      "lods": {
+        "LOD0": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_24_LOD0.glb",
+          "bytes": 1269668,
+          "verts": 572,
+          "tris": 1108
+        },
+        "LOD1": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_24_LOD1.glb",
+          "bytes": 1251636,
+          "verts": 267,
+          "tris": 498
+        },
+        "LOD2": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_24_LOD2.glb",
+          "bytes": 1239732,
+          "verts": 117,
+          "tris": 198
+        },
+        "COL": {
+          "file": "art/world080_overhaul/exports/halong24/HL24_24_COL.glb",
+          "bytes": 1496,
+          "verts": 8,
+          "tris": 12
+        }
+      },
+      "roundtrip_ok": true,
+      "roundtrip_msg": "verified_v1047_p1108",
+      "roblox_status": "IMPORT_READY"
+    }
+  ],
+  "roundtrip_passed": 24,
+  "roundtrip_failed": 0
+}

@@ -1,0 +1,46 @@
+[
+  {
+    "name": "DST_ShanghaiBreachShell",
+    "style": "SHBreach",
+    "lod0_tris": 2820,
+    "lod0_nans": 0,
+    "lod0_bytes": 157580,
+    "lod1_tris": 1000,
+    "lod1_nans": 0,
+    "lod1_bytes": 61960,
+    "valid": true
+  },
+  {
+    "name": "DST_ShanghaiCornerSlab",
+    "style": "SHCorner",
+    "lod0_tris": 2724,
+    "lod0_nans": 0,
+    "lod0_bytes": 152420,
+    "lod1_tris": 964,
+    "lod1_nans": 0,
+    "lod1_bytes": 60000,
+    "valid": true
+  },
+  {
+    "name": "DST_NewYorkBrickBreach",
+    "style": "NYBrick",
+    "lod0_tris": 2928,
+    "lod0_nans": 0,
+    "lod0_bytes": 162952,
+    "lod1_tris": 1016,
+    "lod1_nans": 0,
+    "lod1_bytes": 62264,
+    "valid": true
+  },
+  {
+    "name": "DST_NewYorkSteelFrame",
+    "style": "NYSteel",
+    "lod0_tris": 2964,
+    "lod0_nans": 0,
+    "lod0_bytes": 165388,
+    "lod1_tris": 1122,
+    "lod1_nans": 0,
+    "lod1_bytes": 69836,
+    "valid": true
+  }
+]

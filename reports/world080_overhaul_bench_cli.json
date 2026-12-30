@@ -1,0 +1,23 @@
+{
+  "failed": 0,
+  "hardware": "Intel Core i5-12450H / Intel UHD Graphics / 16GB RAM",
+  "passed": 15,
+  "quotasExecuted": {
+    "buildingImpacts": 100,
+    "combatScenarios": 8,
+    "mapSwitches": 30,
+    "propDestructions": 100,
+    "qualitySwitches": 10,
+    "rematches": 30,
+    "waterDrops": 100,
+    "weatherSwitches": 20
+  },
+  "studioPlayFpsStatus": "NOT_VERIFIED_EXTERNAL_STUDIO_RUNNING",
+  "tag": "CLI_SIMULATION_NOT_STUDIO_FPS",
+  "timingsMsCLI": {
+    "hundredBuildingImpactsMs": 3.31,
+    "thirtyMapBuildSwitchResetMs": 1910.58,
+    "totalSuiteMs": 2203.55
+  },
+  "totalChecks": 15
+}

@@ -1,0 +1,30 @@
+{
+  "allocTotal": 3186,
+  "destroyTotal": 3184,
+  "framesPerTier": 300,
+  "leakedInstances": 0,
+  "tag": "CLI_BENCHMARK_LUNE_NOT_STUDIO",
+  "tiers": {
+    "Balanced": {
+      "meanMs": 0.259,
+      "p50Ms": 0.261,
+      "p95Ms": 0.381,
+      "p99Ms": 0.482,
+      "poolSize": 156
+    },
+    "Cinema": {
+      "meanMs": 0.316,
+      "p50Ms": 0.31,
+      "p95Ms": 0.488,
+      "p99Ms": 0.544,
+      "poolSize": 280
+    },
+    "Lite": {
+      "meanMs": 0.236,
+      "p50Ms": 0.224,
+      "p95Ms": 0.346,
+      "p99Ms": 0.498,
+      "poolSize": 72
+    }
+  }
+}
