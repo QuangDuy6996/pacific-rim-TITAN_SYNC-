@@ -185,9 +185,11 @@ function WorldShanghai.build(parent: Instance, qaMode: boolean?)
         -- Thân tòa nhà có va chạm thật CanCollide=true khớp 1:1 collider bàn giao cho Claude!
         local hull = addBP(Kit.box(bm, V(sb.sx, sb.sy, sb.sz), F(sb.cx, sb.sy * 0.5, sb.cz), sb.col, steel, nil, nil, true))
         hull.Name = sb.id
-        -- Khối giật tầng mái + thiết bị HVAC
+        -- Khối giật tầng mái + thiết bị HVAC + đèn hàng không đỏ trên đỉnh cao ốc Thượng Hải (PHẦN 4)
         addBP(Kit.box(bm, V(sb.sx * 0.72, 10, sb.sz * 0.72), F(sb.cx, sb.sy + 5, sb.cz), slate, steel))
         addBP(Kit.box(bm, V(6, 3.2, 5), F(sb.cx - sb.face * 5, sb.sy + 11.5, sb.cz), dark, steel))
+        addBP(Kit.box(bm, V(0.5, 4.8, 0.5), F(sb.cx + sb.face * 6, sb.sy + 12.4, sb.cz), pale, steel))
+        addBP(regLight("FinancialDistrict", Kit.box(bm, V(1.1, 1.1, 1.1), F(sb.cx + sb.face * 6, sb.sy + 15.1, sb.cz), red, glow, "Ball")))
         -- Tầng trệt thương mại kính sáng ấm + biển hiệu neon dọc đặc trưng phố Thượng Hải
         local fx = sb.cx + sb.face * (sb.sx * 0.5 + 0.35)
         addBP(regLight("Residential", Kit.box(bm, V(0.5, 3.8, sb.sz * 0.84), F(fx, 2.4, sb.cz), warmWin, glow)))
@@ -247,6 +249,60 @@ function WorldShanghai.build(parent: Instance, qaMode: boolean?)
         table.insert(lp, Kit.box(dropPropsFolder, V(2.8, 0.35, 0.35), F(sl[1] + dirIn * 1.3, 9.0, sl[2]), dark, steel))
         table.insert(lp, regLight("EvacuationRoute", Kit.box(dropPropsFolder, V(1.3, 0.4, 0.7), F(sl[1] + dirIn * 2.3, 8.75, sl[2]), warmWin, glow)))
         table.insert(destructibles, { id = string.format("SH_Lamp_%d_%d", sl[1], sl[2]), kind = "lamp", x = sl[1], y = 4.6, z = sl[2], sx = 2.8, sy = 9.2, sz = 0.8, parts = lp })
+    end
+
+    -- PHẦN 4 BỔ SUNG KIẾN TRÚC PHỐ THƯỢNG HẢI (KHÔNG ĐỤNG ĐIỂM ĐÁP / PYLON / ĐOÀN XE Z=90):
+    -- (A) Cầu đi bộ kính trên cao bắc qua Đường Vòng Đông (Y=39.5 -> gầm thoáng 38.0u > Boss 34.43u!)
+    local skybridge = Instance.new("Model")
+    skybridge.Name = "SH_PedestrianSkybridge_East"
+    skybridge.Parent = streetFolder
+    Kit.box(skybridge, V(42, 0.9, 5.4), F(96, 39.2, 26), slate, steel)
+    Kit.box(skybridge, V(42, 0.7, 5.8), F(96, 43.8, 26), dark, steel)
+    local sbGlassN = Kit.box(skybridge, V(40, 3.8, 0.35), F(96, 41.5, 23.4), glassBlue, Enum.Material.Glass)
+    sbGlassN.Transparency = 0.42
+    local sbGlassS = Kit.box(skybridge, V(40, 3.8, 0.35), F(96, 41.5, 28.6), glassBlue, Enum.Material.Glass)
+    sbGlassS.Transparency = 0.42
+    regLight("FinancialDistrict", Kit.box(skybridge, V(40, 0.35, 0.35), F(96, 38.6, 23.2), cyan, glow))
+    regLight("FinancialDistrict", Kit.box(skybridge, V(40, 0.35, 0.35), F(96, 38.6, 28.8), cyan, glow))
+
+    -- (B) Cao ốc đang xây dựng khung thép + Cần trục tháp công trường vàng (góc Tây-Nam ngoài lộ trình X=-142, Z=+110)
+    local constrModel = Instance.new("Model")
+    constrModel.Name = "SH_ConstructionTower_Crane"
+    constrModel.Parent = streetFolder
+    local cxC, czC = -142, 110
+    Kit.box(constrModel, V(26, 0.8, 24), F(cxC, 0.4, czC), concreteCol, concrete)
+    for fl = 1, 6 do
+        Kit.box(constrModel, V(22, 0.7, 20), F(cxC, fl * 7.5, czC), rgb("5c6570"), concrete)
+    end
+    for _, sxOff in ipairs({ -10, 0, 10 }) do
+        for _, szOff in ipairs({ -9, 9 }) do
+            Kit.box(constrModel, V(1.1, 49, 1.1), F(cxC + sxOff, 24.5, czC + szOff), rgb("78442a"), steel)
+        end
+    end
+    -- Cần trục tháp vàng công trường cao 74u + cần vươn 34u + đèn báo đỏ
+    local craneYellow = rgb("e0a922")
+    Kit.box(constrModel, V(2.4, 74, 2.4), F(cxC + 12, 37, czC - 8), craneYellow, steel)
+    Kit.box(constrModel, V(38, 2.2, 2.2), F(cxC + 24, 73, czC - 8), craneYellow, steel)
+    Kit.box(constrModel, V(14, 2.2, 2.2), F(cxC + 2, 73, czC - 8), craneYellow, steel)
+    Kit.box(constrModel, V(4.2, 3.0, 3.2), F(cxC - 3, 72.5, czC - 8), rgb("454c54"), concrete) -- Đối trọng bê tông
+    regLight("FinancialDistrict", Kit.box(constrModel, V(1.4, 1.4, 1.4), F(cxC + 12, 76.2, czC - 8), red, glow, "Ball"))
+    regLight("FinancialDistrict", Kit.box(constrModel, V(1.1, 1.1, 1.1), F(cxC + 42, 74.5, czC - 8), red, glow, "Ball"))
+
+    -- (C) Nhà xe nhiều tầng & khối dân cư tầm vai robot (24u, ngoài trục đoàn xe Z=90 tại X=+138, Z=+110)
+    local parkStruct = Instance.new("Model")
+    parkStruct.Name = "SH_ParkingDeck_Midrise"
+    parkStruct.Parent = streetFolder
+    Kit.box(parkStruct, V(28, 24, 22), F(138, 12, 110), rgb("3a424d"), concrete)
+    for pf = 1, 4 do
+        Kit.box(parkStruct, V(28.6, 1.2, 22.6), F(138, pf * 5.2, 110), pale, concrete)
+        regLight("Residential", Kit.box(parkStruct, V(0.5, 0.9, 18), F(123.7, pf * 5.2 + 1.5, 110), warmWin, glow))
+    end
+    -- Trạm chờ xe buýt & trụ chắn vỉa hè tầm dưới gối (tăng cảm nhận kích thước 27u ngay tại điểm đáp!)
+    Kit.box(dropPropsFolder, V(2.2, 3.2, 8.0), F(-36.5, 1.6, 36), rgb("232c38"), steel)
+    regLight("EvacuationRoute", Kit.box(dropPropsFolder, V(0.3, 2.2, 5.2), F(-35.3, 1.7, 36), cyan, glow))
+    for bz = 40, 52, 4 do
+        Kit.box(dropPropsFolder, V(0.35, 1.1, 0.35), F(-35.8, 0.55, bz), pale, steel)
+        Kit.box(dropPropsFolder, V(0.35, 1.1, 0.35), F( 35.8, 0.55, bz), pale, steel)
     end
 
     -- -------------------------------------------------------------------------

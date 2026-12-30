@@ -286,8 +286,50 @@ function WorldNewYork.build(parent: Instance, qaMode: boolean?)
         table.insert(blackoutLamps, lp[3])
         table.insert(destructibles, { id = string.format("NY_Lamp_%d_%d", sl[1], sl[2]), kind = "lamp", x = sl[1], y = 4.5, z = sl[2], sx = 2.6, sy = 9.0, sz = 0.8, parts = lp })
     end
-    -- Trụ nước cứu hỏa đỏ NYC ngay góc vỉa hè điểm đáp
+    -- Trụ nước cứu hỏa đỏ NYC, quầy báo vỉa hè (tầm dưới gối 3.6u) & lỗ thông hơi bốc khói ngay góc điểm đáp
     Kit.box(nyDropProps, V(0.7, 1.3, 0.7), F(-36, 0.8, 42), fireRed, steel, "Tube")
+    Kit.box(nyDropProps, V(0.7, 1.3, 0.7), F( 36, 0.8, -14), fireRed, steel, "Tube")
+    Kit.box(nyDropProps, V(2.8, 3.4, 5.2), F(36.2, 1.7, 39), subwayGreen, steel) -- Quầy báo NYC dưới gối
+    Kit.box(nyDropProps, V(0.35, 1.6, 3.8), F(34.7, 1.9, 39), warmWin, glow)
+    Kit.box(nyDropProps, V(2.2, 0.14, 2.2), F(-32, 0.12, 26), darkSteel, steel) -- Lưới hầm hơi nước Manhattan
+
+    -- PHẦN 5 BỔ SUNG ĐẶC TRƯNG MANHATTAN:
+    -- (A) Giàn giáo vỉa hè Local Law 11 xanh lá dọc mặt tiền khối NY_Blk_WestStag (X=-38.2, Z=-24)
+    local scaffModel = Instance.new("Model")
+    scaffModel.Name = "NY_LocalLaw11_Scaffolding"
+    scaffModel.Parent = streetFolder
+    Kit.box(scaffModel, V(3.8, 1.6, 34), F(-38.0, 5.4, -24), rgb("1f5434"), Enum.Material.Wood)
+    Kit.box(scaffModel, V(4.0, 0.35, 34.4), F(-38.0, 4.5, -24), darkSteel, steel)
+    for scZ = -39, -9, 6 do
+        Kit.box(scaffModel, V(0.35, 4.5, 0.35), F(-36.4, 2.25, scZ), darkSteel, steel)
+        Kit.box(scaffModel, V(0.35, 4.5, 0.35), F(-39.4, 2.25, scZ), darkSteel, steel)
+        table.insert(blackoutLamps, Kit.box(scaffModel, V(0.6, 0.25, 0.6), F(-38.0, 4.2, scZ), warmWin, glow))
+    end
+
+    -- (B) Biển quảng cáo Midtown khung thép có thể chớp tắt / rơi (gắn trên NY_Blk_EastDrop & NY_Blk_WestNorth)
+    local bbFolder = Instance.new("Model")
+    bbFolder.Name = "NY_MidtownBillboards"
+    bbFolder.Parent = streetFolder
+    local bb1Parts: { Part } = {}
+    table.insert(bb1Parts, Kit.box(bbFolder, V(0.6, 12, 20), F(39.4, 22, 31), darkSteel, steel))
+    table.insert(bb1Parts, Kit.box(bbFolder, V(0.45, 10.6, 18.4), F(39.0, 22, 31), cyan, glow))
+    table.insert(blackoutLamps, bb1Parts[2])
+    table.insert(destructibles, { id = "NY_Billboard_EastDrop", kind = "billboard", x = 39.4, y = 22, z = 31, sx = 1.2, sy = 12, sz = 20, parts = bb1Parts })
+    local bb2Parts: { Part } = {}
+    table.insert(bb2Parts, Kit.box(bbFolder, V(0.6, 11, 18), F(-39.4, 24, -82), darkSteel, steel))
+    table.insert(bb2Parts, Kit.box(bbFolder, V(0.45, 9.6, 16.4), F(-39.0, 24, -82), yellow, glow))
+    table.insert(blackoutLamps, bb2Parts[2])
+    table.insert(destructibles, { id = "NY_Billboard_WestNorth", kind = "billboard", x = -39.4, y = 24, z = -82, sx = 1.2, sy = 11, sz = 18, parts = bb2Parts })
+
+    -- (C) Khối nhà gạch tầm vai robot (26u — tầng giữa trong phân cấp 3 tầng chiều cao: >64u / 26u / <5u)
+    local loftModel = Instance.new("Model")
+    loftModel.Name = "NY_BrownstoneLoft_MidScale"
+    loftModel.Parent = streetFolder
+    Kit.box(loftModel, V(26, 26, 22), F(134, 13, 66), brick, concrete)
+    Kit.box(loftModel, V(27, 1.4, 23), F(134, 26.7, 66), limestone, concrete)
+    for lfl = 1, 3 do
+        table.insert(blackoutLamps, Kit.box(loftModel, V(0.4, 2.2, 16), F(120.8, 5 + lfl * 6.0, 66), warmWin, glow))
+    end
 
     -- -------------------------------------------------------------------------
     -- 3. B07 ĐẦY ĐỦ 4 LOẠI PHƯƠNG TIỆN (TAXI VÀNG, XE BUÝT, CỨU THƯƠNG, CỨU HỎA) + ĐÈN GIAO THÔNG
