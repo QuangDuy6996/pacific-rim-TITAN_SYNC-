@@ -88,5 +88,19 @@ do -- how much further back a long snout is drawn: only when it faces the machin
         end
     end
 end
+do -- thrown over a head, belly to the sky: the body turns about its chest and stays over the place it was thrown from
+    local Throw = Lib.load("ThrowMoves")
+    for _, name in models do
+        local L = Loco.new(Lib.spec(name), Styles[name], Lib.scale, 0, 0, 0)
+        for _ = 1, 24 do L:step(1 / 60, HOME) end
+        local away = 0
+        L:play(Throw.moves.KHurlOver)
+        for _ = 1, 48 do
+            local p = L:step(1 / 60, HOME).Torso.Position
+            away = math.max(away, math.sqrt(p.X ^ 2 + p.Z ^ 2))
+        end
+        check(away < 7, `{name}: over the head the chest swings {math.round(away * 10) / 10} studs off its place`)
+    end
+end
 print(`kaiju060 react {table.concat(models, " ")}: {count - fails} of {count} right`)
 if fails > 0 then process.exit(1) end

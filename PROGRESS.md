@@ -375,3 +375,10 @@ QA d153531 + Claude 123aa00. Sửa hướng vung tay và chân LOD, build PASS, 
 - 23 trên 24 mục ảnh minh chứng: 20 mục có ảnh Studio, 3 mục chỉ có ảnh Blender (14, 15, 21). Thiếu ảnh xem lại. 25 bảng khung có dấu thời gian của 16 video. Tất cả ngoài Git.
 - Bàn giao: `reports/CLAUDE_070_TESTS.md`, `reports/CLAUDE_070_HANDOFF.md`.
 - **Còn chặn:** Studio đòi cập nhật. Bước tiếp khi Studio mở được: xem lần lượt các dòng "Chưa thử" trong `CLAUDE_070_TESTS.md`, đầu tiên là nhiệm vụ 06 với bốn lệnh `Throw Toss`, `Over Toss`, `Ram Toss`, `Foe Toss`.
+
+### 070-P9 • Kaiju bị quật bay đúng đường của máy chủ
+- Lúc bị lật ngửa, Kaiju quay quanh điểm dưới chân nên văng ngược ra sau gần bằng chiều cao thân. Khi bị quật qua vai, nó rơi chậm hơn đường bay của máy chủ 14 stud và đè lên robot. Giờ hai động tác bị ném bay (có `lands`) quay quanh ngực, đổi tâm có làm mượt.
+- Đo bằng `tools/town_run070`: quật qua vai lệch lớn nhất 19,3 xuống 8,7 stud, bằng lúc đứng yên. Quật hông 14,7 xuống 12,7. Không khớp nào lún sâu hơn.
+- `kaiju060_react` có phép thử mới: ngực văng 20,2 stud trên mã cũ, dưới 7 trên mã mới.
+- `tools/build.py` thoát mã 0 sau 10 phút, 255 dòng PASS.
+- Còn: lúc đứng dậy sau cú quật, thân vẫn trượt khoảng 10 stud trong 0,05 giây. Lỗi này có từ trước.

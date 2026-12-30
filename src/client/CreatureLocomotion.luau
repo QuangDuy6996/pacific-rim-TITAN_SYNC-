@@ -428,7 +428,11 @@ function C.solve(self: any): any
         if coil and coil.w > 0.001 then C.wrap(self, pose, coil) end
     end
     if math.abs(lay[1]) + math.abs(lay[2]) + down > 0.001 then -- over it goes; whatever is lowest then touches the ground
-        local pivot = F(self.at + V(0, self.floor.x, 0)) * A(0, self.facing, 0)
+        -- a thrown body turns about its chest, not its feet, so it stays on the path the server gives it; eased, so it never jumps
+        local want = if self.action and self.action.move.lands and pose.Torso then pose.Torso.Position.Y - self.at.Y else self.floor.x
+        self.mid = (self.mid or want) + (want - (self.mid or want)) * (1 - math.exp(-5 * (self.dt or 1 / 60)))
+        local mid = self.mid
+        local pivot = F(self.at + V(0, mid, 0)) * A(0, self.facing, 0)
         local turn = pivot * A(lay[1], 0, 0) * A(0, 0, lay[2] * side) * A(0, lay[5] * side, 0) * pivot:Inverse()
         for name, cf in pose do pose[name] = turn * cf end
         local up = V(0, (self.ground(self.at.X, self.at.Z) + lay[4] * leg - lerp(self:lowest(pose, ALL), self:lowest(pose, REST_ON), smooth(down * 1.4 - 0.4))) * smooth((math.abs(lay[1]) + math.abs(lay[2])) / 0.25), 0)
