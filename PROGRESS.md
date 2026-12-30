@@ -501,3 +501,16 @@ Mọi kết quả trong phần này là mô phỏng CLI hoặc ảnh Blender, tr
 - Tiếp: M7 chạy lại build trọn, M8 đo p50/p95, New York, Dual, tái đấu, M9 báo cáo.
 
 **M7–M9 (30/12/2026)**: build trọn bắt được một lỗi (pylon060 đi vào nhà mới), đã sửa bài thử và chạy lại các bài phía sau, đều đạt. Studio Play thật: Dual cắt trái và cắt phải đạt (máy chủ + 2 client), 10 lần đấu lại không rò, mất tay → chẩn đoán → thay tay đạt, p95 18,4–19,4 ms trên ba bản đồ ở Lite và Cinema. Báo cáo: reports/CLAUDE_INTEGRATION080.md, reports/CODEX_REVIEW080.md. Còn dở: máy đen sau Bỏ qua, phim ném xuống nước, một lượt build liền mạch trên bản cuối. Bước tiếp: 0.9.0 ở TITAN_CLAUDE090.
+
+## Alpha 0.9.0 • Gameplay và kinh tế (`TITAN_CLAUDE090`, nhánh `feature/claude-gameplay090`, từ `1cc98b9`)
+- **Chuyển động, vật, camera, AI (P0–P3):** đi rồi mới chạy, bước 0,91–1,15 s, quái nằm và dậy đúng chỗ máy chủ tính, camera vòng quanh máy, Kaiju bậc 2+ phạt cú đấm hụt.
+- **Quái khối trong trận (P4):** gốc lỗi là lưới và ảnh Editable dùng chung một ngân sách. Robot nhiều lớp da nay dùng ảnh phụ nhỏ. [ROBLOX STUDIO PLAY] 5/5 robot gặp Leatherback thật; STRIKER và BASTION gặp đủ ba loại quái.
+- **Kinh tế (E1–E3, nhận từ DeepSeek):** 19/19 ca R1 bị từ chối; thưởng không mất khi kho lưu im lặng; `Progress.luau` chưa nối; mô phỏng 11.664 trận.
+- **Thử bền [ROBLOX STUDIO PLAY]:** 30 đòn, 20 cú vật, 10 tái đấu, 10 lần đổi robot, Dual cắt ghế trái và phải.
+- **FPS [ROBLOX STUDIO PLAY]:** p50 khoảng 60 FPS trên ba bản đồ, cả Lite và Cinema.
+- **Lỗi do build đầy đủ bắt được, đã sửa:** hông hạ quá thấp làm bàn chân lún một khung hình (`blow070`).
+- Hai bài thử đổi cách đo vì máy cố ý nặng hơn, ngưỡng giữ nguyên hoặc theo chỉ thị: `rc_net040`, `mech050_motion skip`.
+- Báo cáo: `reports/CLAUDE_*090.md`. Bắt đầu đọc từ `CLAUDE_HANDOFF090.md`.
+- **Còn dở:** model riêng cho HALO, ANCHOR và trùm; khối trơn trong khoang; thân máy tối vài giây sau khi bỏ qua phim; phi công có lúc thiếu mặt; chưa thử điện thoại, mạng thật, DataStore thật.
+- **Kiểm chứng cuối:** build đầy đủ exit 0 trên `6f8e921`; 5/5 robot đạt lại trong Studio. Chi tiết: `reports/CLAUDE_QA090.md`.
+- **Bước tiếp:** Codex gộp nhánh, chọn hướng cho Survival và bậc khó, quyết định nối `Progress`.

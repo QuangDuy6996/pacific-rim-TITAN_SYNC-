@@ -106,7 +106,7 @@
       "title": "30x Rematch clean reset soak test (0 runtime alloc)"
     },
     {
-      "detail": "combatAlloc=0, init=223, destroyed=223, leaked=0, stepMs=2.571",
+      "detail": "combatAlloc=0, init=223, destroyed=223, leaked=0, stepMs=0.714",
       "id": "HL18",
       "passed": true,
       "title": "Zero runtime Instance.new in RenderStepped + Zero memory leaks"

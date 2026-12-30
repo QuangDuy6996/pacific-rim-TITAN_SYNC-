@@ -18,14 +18,14 @@ p50 khoảng 60 FPS ở mọi ô. Đây là Studio trên một máy, chưa phả
 ## Lỗi "mesh budget reached at 0, 8998" mà Codex báo
 **Nguyên nhân:** trên máy khách, `EditableMesh` và `EditableImage` dùng **chung** một ngân sách. Tôi đo trong trận: chỗ trống còn lại vừa đủ 3 ảnh 1024 **hoặc** 1 lưới rỗng, không được cả hai. Robot có ba, bốn lớp da chiếm hết bằng ảnh, nên lưới Kaiju không còn chỗ. Không có rò rỉ.
 
-**Đã sửa:** robot từ ba lớp da trở lên giữ ảnh màu 1024, còn ảnh nổi, kim loại và nhám dùng bản nhỏ. Lớp da phủ dưới 500 tam giác cũng dùng bản nhỏ. Nếu vẫn hết chỗ thì thử lại trong 40 giây, và trận sau thử lại từ đầu.
+**Đã sửa:** robot từ ba lớp da trở lên giữ ảnh màu 1024, còn ảnh nổi, kim loại và nhám dùng bản nhỏ. Lớp da phủ dưới 20% số tam giác của máy cũng dùng bản nhỏ (chỉ STRIKER có, lớp 0 và 3). Nếu vẫn hết chỗ thì thử lại trong 40 giây, và trận sau thử lại từ đầu.
 
 | | Lượt đổi robot | Lượt có Kaiju thật |
 |---|---|---|
 | Trước khi sửa, STRIKER, BASTION, MERIDIAN | 3 | 0 |
 | Sau khi sửa, STRIKER, BASTION, MERIDIAN, HALO, ANCHOR | 5 | 5 |
 
-STRIKER là ca sát nhất: Kaiju phải dùng ảnh nhỏ.
+STRIKER và BASTION đã gặp đủ ba loại Kaiju, tải được ngay lần đầu. Lượt 5/5 được lặp lại trên `6f8e921`.
 
 **Gemini và Codex cần biết:** mỗi lưới hoặc ảnh môi trường dựng bằng Editable đều lấy từ cùng ngân sách này.
 

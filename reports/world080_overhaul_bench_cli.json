@@ -15,9 +15,9 @@
   "studioPlayFpsStatus": "NOT_VERIFIED_EXTERNAL_STUDIO_RUNNING",
   "tag": "CLI_SIMULATION_NOT_STUDIO_FPS",
   "timingsMsCLI": {
-    "hundredBuildingImpactsMs": 2.76,
-    "thirtyMapBuildSwitchResetMs": 1789.31,
-    "totalSuiteMs": 2079.65
+    "hundredBuildingImpactsMs": 3.31,
+    "thirtyMapBuildSwitchResetMs": 1910.58,
+    "totalSuiteMs": 2203.55
   },
   "totalChecks": 15
 }
