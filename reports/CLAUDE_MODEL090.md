@@ -5,9 +5,9 @@ Số lấy từ `assets_local/game/*/mech.json` và các tệp ảnh kèm theo n
 | Model | Vai trong game | Khớp | Tam giác LOD0 / 1 / 2 | Lưới LOD0 | Bộ ảnh (màu, pháp tuyến, kim loại, nhám) | Vết hư riêng | Đã Play trong Studio ở 0.9.0 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Gipsy | Khung 1 | 118 | 67.960 / 27.378 / 12.337 | 14 | 2 bộ, đủ | 24 | Có |
-| Striker | Khung 2 | 54 | 65.957 / 25.944 / 9.753 | 7 | 4 bộ, đủ | 24 | Xem `CLAUDE_QA090.md` |
-| Atlas | Khung 3 | 52 | 61.987 / 24.983 / 8.983 | 4 | 3 bộ, đủ | 24 | Xem `CLAUDE_QA090.md` |
-| Hunter | Khung 4 | 57 | 61.943 / 24.935 / 9.065 | 5 | 3 bộ, đủ | 24 | Xem `CLAUDE_QA090.md` |
+| Striker | Khung 2 | 54 | 65.957 / 25.944 / 9.753 | 7 | 4 bộ, đủ | 24 | Có |
+| Atlas | Khung 3 | 52 | 61.987 / 24.983 / 8.983 | 4 | 3 bộ, đủ | 24 | Có |
+| Hunter | Khung 4 | 57 | 61.943 / 24.935 / 9.065 | 5 | 3 bộ, đủ | 24 | Có |
 | Leatherback | RAZORBACK | 47 | 63.772 / 28.343 / 10.460 | 7 | 1 bộ, đủ | thịt, vết cắt, xương | Có |
 | Otachi | VENOMJAW và LEVIATHAN | 33 | 65.563 / 28.758 / 11.175 | 7 | 1 bộ, đủ | thịt, vết cắt, xương | Xem `CLAUDE_QA090.md` |
 | Phi công | Buồng lái, sảnh | 41 | 16.602 / 7.000 / 2.200 | 1 | 1 bộ, đủ | không cần | Có |
@@ -18,7 +18,7 @@ Số lấy từ `assets_local/game/*/mech.json` và các tệp ảnh kèm theo n
 
 ## Lỗi và phần còn thiếu
 
-1. Khung 5 và 6 (HALO, ANCHOR) **chưa có model chi tiết**, vẫn là robot dựng từ khối.
+1. Khung 5 và 6 (HALO, ANCHOR) **chưa có model riêng**. Chúng dùng model Gipsy và Hunter sơn màu khác, không còn là robot khối.
 2. Trùm LEVIATHAN dùng lại Otachi, phóng to 1,38 lần và tối màu hơn. Chưa có model trùm riêng.
 3. Phi công đôi khi mất khuôn mặt vì hết bộ nhớ `EditableMesh`, hay gặp khi bản đồ cũng dùng nhiều `EditableMesh`.
 4. Hư hại từ nhẹ tới nặng là tấm giáp bị dịch, vết dán và hiệu ứng, chưa phải lưới riêng cho từng mức.
