@@ -3,7 +3,7 @@
 local A = {}
 -- by frame of the game (Config.frames) and by kind of foe (Config.foes). Where no model stands, the block body stays.
 A.mechs = { "Gipsy", "Striker", "Atlas", "Hunter", "Gipsy", "Hunter" } :: { [number]: string }
-A.paint = { [5] = Color3.new(0.62, 0.86, 0.5), [6] = Color3.new(0.56, 0.42, 0.76) } :: { [number]: Color3 } -- HALO and ANCHOR have no model of their own yet: another one's, in their colours
+A.paint = { [5] = Color3.new(0.6, 0.62, 0.66), [6] = Color3.new(0.34, 0.3, 0.33) } :: { [number]: Color3 } -- HALO and ANCHOR have no model of their own yet: another one's, in their colours
 A.foes = { "Leatherback", "Otachi", "Otachi" } :: { [number]: string }
 A.grow = { 1, 1, 1.38 } -- the boss is the winged kind, a third larger and darker: there is no third model
 -- { move, side }, one for each step of a chain of three; every machine fights with its own weapons

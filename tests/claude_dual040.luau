@@ -379,3 +379,114 @@ do
     assert(#W.s.mechs == 1 and b.data.index == 0, "joined a running match")
     print("PASS rematch starts clean, Home leaves the partner in Solo")
 end
+do
+    -- Somebody's line drops while the foe holds the machine, while it flies, and while the machine throws the foe.
+    local function grab(W)
+        local s = W.s
+        local m, e = s.mechs[1], s.enemy
+        s.serial, s.convoy.state, m.freeTill, m.guard, m.dash, m.hp, m.yaw = math.max(2, s.serial), "Idle", 0, 0, 0, m.max, 0
+        e.x, e.z = m.x, m.z - 20
+        e.attack, e.state, e.stun, e.grabs, e.unblockable, e.feintAt = "Gore", "Wind", 0, 0, false, 0
+        e.duration, e.untilAt, e.tx, e.tz, e.radius = 1, s.t + 1, m.x, m.z, W.C.attacks.Gore.radius
+        for _ = 1, 60 do
+            W.loop(1 / 30)
+            if s.grip then return s, m, e end
+        end
+        error("the foe took no hold")
+    end
+    for _, who in { "Left", "Right", "both" } do
+        for _, wait in { 0, 0.4 } do -- in the hold, and a little later
+            local W, a, b = duo()
+            local s, m, e = grab(W)
+            W.loop(wait)
+            if who ~= "Right" then W.leave(a) end
+            if who ~= "Left" then W.leave(b) end
+            if who ~= "both" and s.grip then
+                local stay = if who == "Left" then b else a
+                for i = 1, 12 do
+                    W.send(stay, if i % 2 == 0 then "Left" else "Right")
+                    W.loop(0.12)
+                end
+            end
+            W.loop(6)
+            assert(not s.grip and e.state ~= "Hold", who .. ": the hold never ends")
+            assert(m.x == m.x and math.abs(m.x) < 500 and math.abs(m.z) < 500, "the machine left the field")
+            if who ~= "Right" then a = W.join(1) end
+            if who ~= "Left" then b = W.join(2) end
+            W.loop(1)
+            local x, y = seats(W, a, b)
+            assert(s == W.s and x == "Left" and y == "Right", who .. ": seats lost " .. x .. " " .. y)
+        end
+    end
+    local caught = 0
+    for _, late in { 0.1, 0.45, 0.8, 1.2 } do
+        local W, a, b = duo()
+        local s = W.s
+        local m, e = safe(W)
+        e.stun, e.immune, s.convoy.state = 0, 0, "Idle"
+        m.z, m.yaw = e.z + 22, 0
+        W.send(b, "Pin")
+        W.send(a, "Pin")
+        W.loop(0.45)
+        W.send(b, "Pull")
+        W.send(a, "Pull")
+        W.loop(late)
+        if (m.toss or "") ~= "" or #s.town.flights > 0 then caught += 1 end
+        W.leave(a)
+        W.leave(b)
+        W.loop(6)
+        assert(#s.town.flights == 0 and e.x == e.x and math.abs(e.x) < 500 and math.abs(e.z) < 500, "a throw never lands")
+        a = W.join(1)
+        W.loop(1)
+        assert(a.data.seat == "Solo" or a.data.seat == "Left", a.data.seat)
+    end
+    assert(caught >= 2, "only " .. caught .. " left in the middle of a throw")
+    print("PASS leaving in the foe's hold, in a throw of one's own, alone and both at once")
+end
+do
+    -- The film before the match: who leaves during it holds nobody back, and one alone starts nothing.
+    for _, at in { 0.5, 4, 9 } do
+        local W = boot()
+        local a, b = W.join(1), W.join(2)
+        W.loop(0.5)
+        W.send(a, "Join", 3)
+        W.send(b, "Join", 1)
+        W.loop(at)
+        assert(not W.s, "began during the film")
+        W.leave(a)
+        W.loop(12)
+        assert(W.s and #W.s.mechs == 1 and b.data.seat == "Solo", at .. " s: the one who stayed still waits")
+        a = W.join(1)
+        W.loop(1)
+        assert(a.data.seat == "" or a.data.seat == nil or #W.s.mechs == 1, "the leaver took a machine")
+        W = boot()
+        a = W.join(1)
+        W.loop(0.5)
+        W.send(a, "Join", 3)
+        W.loop(at)
+        W.leave(a)
+        W.loop(50)
+        assert(not W.s, at .. " s: a match for nobody")
+        a = W.join(1)
+        W.loop(0.5)
+        W.send(a, "Join", 3)
+        W.loop(3)
+        W.send(a, "Prep", 1) -- skipped
+        W.loop(6)
+        assert(W.s and W.s.status == "Play" and a.data.seat == "Solo", "skipping does not begin the match")
+    end
+    -- Another battlefield is a matter of the lobby: a press in a match changes nothing.
+    local W = boot()
+    local a = W.join(1)
+    W.loop(0.5)
+    W.send(a, "Map", 2)
+    W.loop(0.2)
+    W.send(a, "Join")
+    W.loop(6.5)
+    local map = W.s.map
+    assert(map and map ~= "Shanghai", tostring(map))
+    W.send(a, "Map", 1)
+    W.loop(0.5)
+    assert(W.s.map == map and W.s.status == "Play")
+    print("PASS leaving and skipping the film before the match, changing the map only in the lobby")
+end
