@@ -404,7 +404,7 @@ local function make(callback: any, beginHold: any, keyStore: any?)
     ui.replayAngle.TextSize, ui.replayStill.TextSize, ui.replayEnd.TextSize = 12, 12, 12
 
     -- Header Boss & Nhiệm vụ (Top Center, gồm thanh Poise mất thăng bằng)
-    local header, headerStroke = panel(hud, 325, 12, 630, 106, col.cyan, 0.14, 8, "top")
+    local header, headerStroke = panel(hud, 325, 12, 630, 106, col.cyan, 0.42, 8, "top")
     local enemy = label(header, 16, 6, 598, 22, "", 18, col.light, "center")
     local bossGauge = gauge(header, 18, 32, 594, 10, col.red, nil)
     local phaseTick70 = box(bossGauge.bg, math.floor(594 * 0.7), -1, 2, 12, col.light, 0.35)
@@ -468,7 +468,7 @@ local function make(callback: any, beginHold: any, keyStore: any?)
     }
 
     -- Hộp Hướng dẫn 90 giây đầu (có nút Bỏ qua)
-    local tutBox, tutStroke = panel(hud, 24, 58, 290, 146, col.cyan, 0.12, 8, "left")
+    local tutBox, tutStroke = panel(hud, 24, 58, 290, 146, col.cyan, 0.38, 8, "left")
     local tutPhase = label(tutBox, 14, 8, 196, 18, "", 11, col.cyan)
     local tutSkipBtn = button(tutBox, 212, 6, 70, 24, T("tutSkip"), "UiSkipTut", 0, "ghost")
     tutSkipBtn.TextSize = 11
@@ -479,7 +479,7 @@ local function make(callback: any, beginHold: any, keyStore: any?)
     local tutFill = box(tutTrack, 0, 0, 0, 5, col.cyan, 0, 2)
 
     -- Cụm Chỉ số Sinh tồn Buồng lái (Readout)
-    local readout, readoutStroke = panel(hud, 24, 444, 300, 204, col.cyan, 0.12, 8, "left")
+    local readout, readoutStroke = panel(hud, 24, 444, 300, 204, col.cyan, 0.42, 8, "left")
     local roleBadge, roleBadgeText, roleBadgeStroke = badge(readout, 14, 10, 96, 22, "SOLO", col.cyan, col.ink)
     local callsign = label(readout, 116, 10, 172, 22, "", 13, col.light)
     local linkStatus = label(readout, 14, 33, 146, 16, "", 11, col.muted)
@@ -505,7 +505,7 @@ local function make(callback: any, beginHold: any, keyStore: any?)
     local energyHint = label(readout, 14, 191, 272, 12, "", 10, col.cyan, "center")
 
     -- Thẻ Mục tiêu & Giáp (Top Right)
-    local targetBox, targetStroke = panel(hud, 966, 62, 290, 82, col.cyan, 0.14, 8, "top")
+    local targetBox, targetStroke = panel(hud, 966, 62, 290, 82, col.cyan, 0.42, 8, "top")
     local targetName = label(targetBox, 12, 8, 186, 22, "", 15, col.light)
     local dmgPop = label(targetBox, 200, 6, 78, 24, "", 16, col.amber, "right")
     local armorGauge = gauge(targetBox, 12, 34, 266, 8, col.amber, nil)
@@ -558,12 +558,12 @@ local function make(callback: any, beginHold: any, keyStore: any?)
     local radarLegend = label(chartWrap, 0, 194, 194, 28, T("radarLegend"), 11, col.muted, "center")
 
     -- Thẻ Vai trò & Phím nhanh (Bottom Right trên PC)
-    local keysBox, keysStroke = panel(hud, 962, 488, 294, 158, col.cyan, 0.14, 8, "top")
+    local keysBox, keysStroke = panel(hud, 962, 488, 294, 158, col.cyan, 0.42, 8, "top")
     local keys = label(keysBox, 14, 12, 266, 136, "", 14, col.light)
     keys.TextStrokeTransparency = 0.4
 
     -- Thanh gợi ý điều khiển đáy màn hình (PC / Gamepad)
-    local hintBar = panel(hud, 24, 664, 1232, 38, col.cyan, 0.16, 6)
+    local hintBar = panel(hud, 24, 664, 1232, 38, col.cyan, 0.42, 6)
     local hint = label(hintBar, 12, 2, 1208, 34, "", 13, col.light, "center")
 
     -- Bỏ phiếu Đợt 3 (y=286..460, tách biệt hoàn toàn khỏi emergency y=488..644)
@@ -1322,8 +1322,9 @@ local function make(callback: any, beginHold: any, keyStore: any?)
 
         -- Tương thích bố cục PC / Mobile / Gamepad (không chồng lấn)
         touch.Visible = pad and not state.watch
-        keysBox.Visible = not pad and not state.watch
-        hintBar.Visible = not pad and not state.watch
+        local learning = tutBox.Visible or state.menu or s.t < 25 -- the list of keys leaves the picture once they are known; the menu brings it back
+        keysBox.Visible = not pad and not state.watch and learning
+        hintBar.Visible = keysBox.Visible
         menuKey.Visible = not state.watch
         setText(
             menuKey,

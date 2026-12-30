@@ -215,7 +215,7 @@ end
 -- 4. Cockpit: the attack rings and the foe stay in sight.
 do
     local G = Stage.game({ cinema = true })
-    for _ = 1, #require("../src/client/CameraRig").modes() - 1 do
+    for _ = 1, #require("../src/client/CameraRig").modes() - 2 do -- from the low camera, the second one, to the last
         G.W.press("V")
         G.run(0.1)
     end
@@ -406,7 +406,7 @@ do
         local up = G.cam.CFrame.UpVector
         local side = G.cam.CFrame.RightVector
         assert(math.abs(side.Y) < 1e-4 and up.Y > 0, "camera rolls with reduced motion")
-        assert(math.abs(G.cam.FieldOfView - 61) < 0.01, "field of view moves with reduced motion")
+        assert(math.abs(G.cam.FieldOfView - 58) < 0.01, "field of view moves with reduced motion")
     end)
     print("PASS intro yields to a wind-up, a key, Skip and G; no bars or camera motion in Lite and reduced motion")
 end

@@ -176,6 +176,8 @@ function C.step(self: any, dt: number, center: Vector3, pos: Vector3, right: Vec
     glide(self.side, if self.pick == 2 then 1 else 0, dt, 1.5)
     glide(self.top, if self.pick == 3 then 1 else 0, dt, 1.5)
     local at = pos + (places[2] - pos) * self.side[1] + (places[3] - pos) * self.top[1]
+    local cross = self.side[1]
+    at += V(0, math.max(0, 4 * cross * (1 - cross) * 13) + math.max(0, 1 - self.share[1]) * 12, 0) -- over the shoulders while it changes sides or comes close: else the machine hides its foe
     -- softly before the wall is there, at once when it is
     local soft = self:free(center, at, WIDE, true)
     if self.new then self.share[1], self.new = soft, false end

@@ -58,6 +58,8 @@ do -- everything that splashes asks the same map
 end
 local waterFx = WaterFx.new()
 local fightLight = require(script.Parent.MechLight).new(workspace) :: any
+local Telegraph = require(script.Parent.Telegraph) :: any
+local telegraph = Telegraph.new(workspace)
 local small = UIS.TouchEnabled and not UIS.MouseEnabled -- a phone or a tablet: lighter bodies when Lite is on
 local cockpitOverlay = CameraRig.makeCockpitOverlay()
 local lens = (require(script.Parent.CameraClear) :: any).new() -- no wall between the pilot and the machine
@@ -103,7 +105,7 @@ local state: any = {
     watch = false,
     signals = false,
     cockpit = false,
-    camMode = "Standard",
+    camMode = "Heavy", -- low: a machine this tall is looked up at
     angle = "Side", -- of the replay
     still = false, -- the replay stands still
     xray = false,
@@ -360,7 +362,7 @@ RS.Frame.OnClientEvent:Connect(function(d: any)
         state.photo = false
         state.cockpit = false
         if state.camMode == "Cockpit" then
-            state.camMode = "Standard"
+            state.camMode = "Heavy"
         end
         state.confirm = nil
         state.signals = false
@@ -716,9 +718,13 @@ local function update(dt: number)
         refresh(rendered)
     end
     quiet(state.finale == true or (d.prep ~= nil and not s) or (d.team ~= nil and #d.team < 2))
-    if s or drop.on then port(s, state.lite, if s then t else clock) end -- in the bay the battlefield rests
+    if s or drop.on then port(Telegraph.hide(s), state.lite, if s then t else clock) end -- in the bay the battlefield rests
     if drop.on and City.active then City.active:step(safeDt, crowd) end
     actors.step(safeDt, state.lite)
+    do
+        local sea = (require(script.Parent.WorldTerrain) :: any).sea
+        telegraph:step(if state.finale or state.watch then nil else s, t, if sea then sea + 0.9 else 0.6)
+    end
     if add and (not s or not s.add) then
         disposeRig(add)
         add = nil
