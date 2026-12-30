@@ -60,6 +60,7 @@ return function(C: any)
         e.far = 0
         e.retreated = false
         e.shockAt = 0
+        e.punishAt = 0
         e.lastAttack = s.t
         e.skidUntil = 0
         e.fled = false
@@ -109,6 +110,13 @@ return function(C: any)
         if e.bareHits >= A.coverHits and s.t >= e.coverAt and e.stun <= s.t then
             e.cover, e.coverUntil, e.coverAt, e.bareHits = i, s.t + A.coverTime, s.t + A.coverRest, 0
         end
+    end
+    -- A punch went into the air within its reach: it makes up its mind sooner. The wind-up keeps its full length, so a guard is still in time.
+    function E.missed(s: any, e: any, m: any)
+        local t = s.t
+        if s.drill or drill(s) or s.tier < 2 or e.state ~= "Chase" or e.stun > t or t < e.punishAt or s.mechs[e.target] ~= m or dist(e, m) > C.foes[e.kind].reach then return end
+        e.punishAt = t + A.punishRest
+        e.ready = math.min(e.ready, t + A.react)
     end
     function E.covers(s: any, e: any, i: number): boolean
         return e.cover == i and e.coverUntil > s.t and e.stun <= s.t

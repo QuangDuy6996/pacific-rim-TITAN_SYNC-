@@ -385,6 +385,7 @@ C.tune = {
         coverTime = 1.6,
         coverRest = 14,
         cover = 0.85, -- what still gets through there; every other place is open
+        punishRest = 8, -- seconds before it uses another blow that went into the air
         feintAfter = 2, -- parries in a row before it breaks off a blow halfway
         feintChance = 0.4,
         feintAt = 0.5,

@@ -164,3 +164,23 @@ do -- never lost in the streets
     end
     print("PASS finds its way through the streets", runs, "times, the slowest took", math.floor(worst * 100) / 100, "of what was allowed")
 end
+do -- a punch into the air
+    local function when(tier, gap, act)
+        local s, m, e = match(1)
+        s.tier, s.convoy = tier, nil
+        m.x, m.z, e.x, e.z, m.yaw = 0, 0, gap, 0, math.pi / 2
+        e.ready, e.evadeAt, e.think, e.target = 4, 1e9, 1e9, 1
+        if act then B.act(s, 1, 1, "Solo", "Left", 0) end
+        while e.state ~= "Wind" and s.t < 9 do
+            m.x, m.z, e.x, e.z = 0, 0, gap, 0
+            B.step(s, DT)
+        end
+        return s.t, e.duration
+    end
+    local calm, wind = when(2, 45, false)
+    local soon, same = when(2, 45, true)
+    assert(calm > 3.9 and soon < 2.5, `it does not use the miss: {calm} {soon}`)
+    assert(same == wind, "the wind-up became shorter")
+    assert(when(1, 45, true) > 3.9, "the first level must stay gentle")
+    print("PASS a punch into the air is answered sooner, with the same warning")
+end

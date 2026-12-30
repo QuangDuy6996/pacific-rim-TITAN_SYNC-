@@ -1108,6 +1108,7 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any, Blocks: any)
         end
         local reach = if ranged then 230 elseif k == "Pull" then 78 else 38
         if d > reach or e.state == "Dive" then
+            if PUNCH[k] and not s.convoy then AI.missed(s, e, m) end
             m.chain = 0
             m.chainKey = ""
             note(s, "Ngoài tầm • Áp sát mục tiêu")
