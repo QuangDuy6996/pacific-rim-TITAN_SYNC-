@@ -103,7 +103,9 @@ for frame, name in { "Gipsy", "Striker", "Atlas", "Hunter" } do
     data.prep = { id = 1, at = 0, kind = "Full", robot = frame, map = "NewYork", mission = 1 }
     local lone = 0
     local clear, apart, last = nil, nil, nil
-    local long = Prep.long("Full", frame) - 13.6
+    local begin = Prep.from("Full", frame, "Launch")
+    local long = begin + Prep.sky.Full.lift[2] - 0.1
+    local heights, seen, tight = {}, {}, 9
     for i = 1, math.floor(long / dt) do
         local t = i * dt
         data.prep.at = t
@@ -120,6 +122,39 @@ for frame, name in { "Gipsy", "Striker", "Atlas", "Hunter" } do
         for _, b in rel.bits do if b.state == "fall" or b.state == "held" then fly += 1 end end
         if fly == 0 and not last then last = t end
         lone = math.max(lone, rel.moving or 0)
+        -- up through the roof, and only that way
+        local s = bay.prepAt - begin -- its own clock runs a frame ahead
+        local state = Prep.state("Full", frame, bay.prepAt)
+        if seen[#seen] ~= state then table.insert(seen, state) end
+        local feet = math.min(L.pose.Foot_L.Position.Y, L.pose.Foot_R.Position.Y)
+        table.insert(heights, feet)
+        check(bay.gate < 0.01, function() return `{name}: the side gate opens at {t}` end)
+        check(math.abs(L.at.X) < 0.01 and math.abs(L.at.Z - 1500) < 0.01, function() return `{name}: it walks to {L.at} at {t}` end)
+        if s < Prep.sky.Full.lift[1] then check(L.high.x == 0, function() return `{name}: it is in the air {s} s before the lift` end) end
+        if L.high.x > 0.6 then check(bay.clamp < 0.05 and Prep.weight("Full", s) == 1 and Prep.roof("Full", s) == 1 and bay.air.state == "carry", function() return `{name}: lifted with clamp {bay.clamp}, roof {Prep.roof("Full", s)}, {bay.air.state}` end) end
+        if s > Prep.sky.Full.load[1] and s < Prep.sky.Full.free then check(bay.clamp > 0.6, function() return `{name}: the clamps let go at {s} before the cables carry` end) end
+        if bay.air and bay.air.state == "carry" then
+            for n, c in bay.air.cables do
+                local top = bay.air.crews[n].at
+                check(top.Y > 66, function() return `{name}: crew {n} at {top} is not over the roof` end)
+                local a, b = bay:local3(c.tip), bay:local3(top)
+                if a.Y < 60 and b.Y > 60 then
+                    local p = a:Lerp(b, (60 - a.Y) / (b.Y - a.Y))
+                    check(math.abs(p.X) < 19 and math.abs(p.Z) < 16, function() return `{name}: cable {n} cuts the edge of the hatch at {p}` end)
+                end
+            end
+        end
+        if s > 0 then
+            for joint, hull in L.hull do
+                local cf = bay:frame(joint)
+                if cf then
+                    for _, q in hull do
+                        local p = cf * q
+                        if p.Y > 48 and p.Y < 63 then tight = math.min(tight, 20 - math.abs(p.X), 17 - math.abs(p.Z)) end
+                    end
+                end
+            end
+        end
         if phase ~= "Found" and phase ~= "Clear" and phase ~= "Sync" then -- the machine moves: nothing of the bay may be where it is
             for joint, hull in L.hull do
                 local cf = bay:frame(joint)
@@ -138,11 +173,26 @@ for frame, name in { "Gipsy", "Striker", "Atlas", "Hunter" } do
     check(clear and clear < 6.2, `{name}: the floor is clear after {clear} s`)
     check(apart and apart < 9, `{name}: the towers are apart after {apart} s`)
     check(last and last < long - 1, `{name}: the last piece lies still after {last} s`)
-    check((heard.BitLight or 0) + (heard.BitHeavy or 0) > 20 and (heard.TowerStop or 0) == 2 and (heard.WireOff or 0) == #rel.ropes and (heard.FlapUp or 0) == 7, function() return `{name}: heard {heard.BitLight} {heard.BitHeavy} {heard.TowerStop} {heard.WireOff} {heard.FlapUp}` end)
-    print(string.format("%-8s %d places, floor clear %.1f s, towers apart %.1f s, last piece still %.1f s, most in the air at once %d, walks out at %.1f s", name, places, clear or -1, apart or -1, last or -1, lone, long - 3.4))
+    check((heard.BitLight or 0) + (heard.BitHeavy or 0) > 20 and (heard.TowerStop or 0) == 4 and heard.Lock == 1 and (heard.WireOff or 0) == #rel.ropes and (heard.FlapUp or 0) == 7, function() return `{name}: heard {heard.BitLight} {heard.BitHeavy} {heard.TowerStop} {heard.WireOff} {heard.FlapUp}` end)
+    check(heights[#heights] > Prep.CLEAR and tight > 2.5, `{name}: feet {heights[#heights]} at the end, {tight} studs to the edge of the hatch`)
+    for i = 2, #heights do check(heights[i] > heights[i - 1] - 0.25, function() return `{name}: it sinks from {heights[i - 1]} to {heights[i]}` end) end
+    check(table.concat(seen, " ") == table.concat(Prep.states, " ", 2, 11), function() return `{name}: {table.concat(seen, " ")}` end)
+    print(string.format("%-8s %d places, floor clear %.1f s, towers apart %.1f s, last piece still %.1f s, most in the air at once %d, %.1f studs to the edge of the hatch", name, places, clear or -1, apart or -1, last or -1, lone, tight))
     -- ---- back again, then a rematch: free from the first moment
     bay:leave()
+    check(bay.air == nil and L.high.x == 0 and L.tilt == nil and bay.set.open == 0 and not bay.hook.load, `{name}: something of the lift stays after the scene`)
     data.prep = nil
+    table.clear(was)
+    for _ = 1, 60 do each("start") end
+    -- left in the middle of the lift: everything back, at any moment
+    for _, t in { begin - 1, begin + 1, begin + 3.5, begin + 7 } do
+        data.prep = { id = t, at = t, kind = "Full", robot = frame, map = "NewYork", mission = 1 }
+        for i = 1, 4 do data.prep.at = t + i * dt bay:step(data, actor, dt, options) end
+        check(bay.air ~= nil, `{name}: no crews at {t}`)
+        data.prep = nil
+        bay:step(data, actor, dt, options)
+        check(bay.air == nil and L.high.x == 0 and bay.set.open == 0, `{name}: called off at {t}, something stays`)
+    end
     table.clear(was)
     for _ = 1, 60 do each("start") end
     check(g.open.L == 0 and g.fold < 0.6, `{name}: after a match the towers stand at the machine again`)

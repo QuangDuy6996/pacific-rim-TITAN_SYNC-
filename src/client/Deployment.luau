@@ -55,12 +55,22 @@ M.lift = {
 }
 M.mass = { Gipsy = 1.0, Striker = 0.95, Atlas = 1.3, Hunter = 0.85 }
 
--- opts: map, quality, reduceFx, waterY, yaw, mine (index of the player's own robot), gameCamera() -> CFrame, fov?, env?, on(name, data)?, spawn?
+-- The four places of the hooks for a pose, front left, front right, back left, back right. Also used in the bay.
+function M.hooks(name: string, torso: CFrame, scale: number, out: { CFrame }?): { CFrame }
+    local list, l, size = out or {}, M.lift[name] or M.lift.Gipsy, scale / 0.3404835
+    for k = 1, 4 do
+        local back = k > 2
+        list[k] = torso * F((if k % 2 == 1 then -1 else 1) * l[1] * size, (if back then l[4] else l[2]) * size, (if back then l[5] else l[3]) * size)
+    end
+    return list
+end
+
+-- opts: from (seconds of the flight that nobody sees), map, quality, reduceFx, waterY, yaw, mine (index of the player's own robot), gameCamera() -> CFrame, fov?, env?, on(name, data)?, spawn?
 --       robots = { { id, model, loco, spot = Vector3 } }   spot: where the server puts the mech; loco.ground knows the floor there
 function M.new(opts: any): any
     local forward = CFrame.Angles(0, opts.yaw, 0).LookVector
     local self: any = setmetatable({
-        opts = opts, t = 0, wait = 0, state = "loading", env = opts.env, robots = {}, forward = forward, side = forward:Cross(Vector3.yAxis),
+        opts = opts, t = opts.from or 0, wait = 0, state = "loading", env = opts.env, robots = {}, forward = forward, side = forward:Cross(Vector3.yAxis),
         queue = 1, shake = 0, seed = 0, fired = {}, control = false,
         context = { map = opts.map, quality = opts.quality or "Balanced", reduceFx = opts.reduceFx == true, waterY = opts.waterY, robots = {}, camera = CFrame.new() },
     }, M)
@@ -227,12 +237,8 @@ function M:fill()
         c.root = CFrame.lookAlong(r.at, self.forward)
         c.feet = self:feet(r)
         if r.pose then
-            local p, l = r.pose, M.lift[r.model] or M.lift.Gipsy
-            local size = r.loco.scale / 0.3404835
-            for k = 1, 4 do
-                local back = k > 2
-                c.lift[k] = p.Torso * F((if k % 2 == 1 then -1 else 1) * l[1] * size, (if back then l[4] else l[2]) * size, (if back then l[5] else l[3]) * size)
-            end
+            local p = r.pose
+            M.hooks(r.model, p.Torso, r.loco.scale, c.lift)
             for _, j in ipairs({ "Shoulder_L", "Shoulder_R", "Forearm_L", "Forearm_R", "Head", "Torso", "Shin_L", "Shin_R" }) do
                 c.drip[j] = p[j]
             end
@@ -250,8 +256,8 @@ function M:shot(): (Vector3, Vector3, number)
     local land = V(r.drop.X, sea, r.drop.Z)
     if t < 1.5 then -- above and behind the formation: rotors, cables, the machine and the city far below
         return at + u * (86 - 5 * t) - f * (52 - 3 * t) + s * (26 - 3 * t), at + u * 26 + f * 6, 52
-    elseif t < 2.7 then -- the whole flight comes towards the lens
-        local k = t - 1.5
+    elseif t < 2.7 or t < (self.opts.from or 0) + 1.1 then -- the whole flight comes towards the lens
+        local k = t - math.max(1.5, self.opts.from or 0)
         return at + s * (36 - 4 * k) + f * (58 - 6 * k) + u * (15 + 2 * k), at + u * 31, 58
     elseif t < 4.3 then -- beside the chest, over the horizon
         local k = t - 2.7

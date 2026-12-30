@@ -8,6 +8,7 @@ local Set, Crew, Plan = require(P.HangarSet) :: any, require(P.HangarCrew) :: an
 local Maint, Startup, Prep = require(P.MechMaintenance) :: any, require(P.MechStartup) :: any, require(Titan.PrepPlan) :: any
 local Gantry, People, Release, Dress = require(P.HangarGantry) :: any, require(P.HangarPeople) :: any, require(P.HangarRelease) :: any, require(P.HangarDress) :: any
 local Parts, Cockpit, Pilot = require(Titan.MechParts) :: any, require(P.CockpitSet) :: any, require(P.PilotActor) :: any
+local Rig, Air, Deployment = require(P.FootRig) :: any, require(P.DropAir) :: any, require(P.Deployment) :: any
 local V, F, A = Vector3.new, CFrame.new, CFrame.Angles
 local L = {}
 L.__index = L
@@ -24,7 +25,7 @@ end
 
 -- ctx: view(pos, focus, fov, dt, fast), send(k, v), sound() -> MechSound or nil
 function L.new(ctx: any): any
-    local self: any = setmetatable({ ctx = ctx, on = false, state = "Idle", clock = 0, rev = 0, done = 0, power = 0, alarm = 0, gate = 0, clamp = 1, link = 1, cradles = {}, arms = {}, focus = nil, shot = nil, shotAt = 0, carry = F(), local_ = 0 }, L)
+    local self: any = setmetatable({ ctx = ctx, on = false, did = {}, state = "Idle", clock = 0, rev = 0, done = 0, power = 0, alarm = 0, gate = 0, clamp = 1, link = 1, cradles = {}, arms = {}, focus = nil, shot = nil, shotAt = 0, carry = F(), local_ = 0 }, L)
     return self
 end
 
@@ -42,6 +43,7 @@ function L:build(o: any)
     end
     for i, s in { "L", "R" } do self.arms[i] = { s = s, k = if s == "L" then -1 else 1, tip = V((if s == "L" then -1 else 1) * 13, 9, -13), way = V(0, -0.6, 1), high = 4, job = nil } end
     self.hook = { x = -20, y = 38, z = 20, tx = -20, ty = 38, tz = 20 }
+    Rig.prepare()
     self.gantry = Gantry.new(set)
     Dress.build(set)
     self.people = People.new(crew, self.gantry, Crew)
@@ -87,6 +89,7 @@ function L:leave()
         self.inside:Destroy()
         self.inside = nil
     end
+    self:land()
     Pilot.keep() -- before the foe takes the room the engine has for meshes
     local light = game:GetService("Lighting") :: any
     for k, v in self.kept do light[k] = v end
@@ -224,6 +227,63 @@ function L:life(dt: number)
         set:put("Outer" .. s, F(d * 24.5 * g2, 0, Set.gate - 1.2))
     end
     set.gate = g2
+end
+-- ---- the way out: straight up through the roof ---------------------------------------------------------------------------------------------------------
+-- s: seconds since "Launch" began. Everything follows from the plan, so two pilots of one machine, or one who comes back, see the same.
+local ROPE = 56 -- the crews stay well over the roof
+function L:ascend(kind: string, s: number, input: any, dt: number, less: boolean)
+    local set, loco, h = self.set, self.actor.loco, self.hook
+    local sky = Prep.sky[kind]
+    local open, weight, high = Prep.roof(kind, s), Prep.weight(kind, s), Prep.high(kind, s)
+    set:roof_(open, open > 0.98)
+    h.load, h.tx, h.ty, h.tz, h.fast = true, -30, 44, 44, 1.1 -- the crane of the bay is out of the way
+    local sound = self.ctx.sound and self.ctx.sound()
+    local function once(name: string, at: number, what: string, where: Vector3, strength: number)
+        if s >= at and not self.did[name] then
+            self.did[name] = true
+            if sound and s < at + 1 then sound:play(what, set.home * where, strength, 2) end
+        end
+    end
+    once("roof", sky.roof[1], "TowerGo", V(0, 58, 0), 1)
+    once("open", sky.roof[2] - 0.15, "TowerStop", V(0, 58, 0), 1)
+    once("lock", sky.lock, "Lock", V(0, 26, 0), 1)
+    once("free", sky.free, "TowerStop", V(0, 20, 4), 0.8)
+    local first = sky.roof[1] + 0.4
+    if s < first then return end
+    if not self.air then -- the crews are there when the leaves are half way
+        self.air = Air.new(less)
+        self.air:Initialize(nil)
+        self.air:come(math.max(1, sky.cable[1] - first), ROPE, { sky.cable[1] - first, sky.cable[2] - first })
+        self.air:late(s - first)
+    end
+    self.air.slack = 1 - weight
+    if s >= sky.lock then self.air:carry() end
+    self.air.rope = ROPE - 24 * smooth((s - sky.lift[1]) / (sky.lift[2] - sky.lift[1])) -- the winches take in while the crews climb
+    if high > 0 then
+        if not self.did.hang then
+            self.did.hang = true
+            loco:play(Deployment.moves.Carried)
+        end
+        local t, k = s - sky.lift[1], math.min(1, high / 8)
+        input.high = high
+        input.tilt = A((math.sin(t * 1.5) * 0.022 - 0.03 * math.exp(-t * 0.8)) * k, 0, math.sin(t * 1.15 + 0.6) * 0.03 * k)
+    end
+end
+-- Nothing of it stays: also when the pilot skips, leaves or is called back in the middle.
+function L:land()
+    if self.air then
+        self.air:Destroy()
+        self.air = nil
+    end
+    table.clear(self.did)
+    if self.hook.load then self.hook.load = nil end
+    self.set:roof_(0, false)
+    local loco = self.actor and self.actor.loco
+    if loco and loco.high and loco.high.x > 0 then
+        loco:stop()
+        loco.fade, loco.last = nil, nil
+        loco.high.x, loco.tilt = 0, nil
+    end
 end
 function L:hold(dt: number)
     local set, a = self.set, self.actor
@@ -425,6 +485,13 @@ function L:look(key: string, from: Vector3, at: Vector3, fov: number, dt: number
     local p = from + (drift or V(0, 0, 0)) * (t / (t + 5))
     p = V(math.clamp(p.X, -41, 41), math.clamp(p.Y, 1.2, 46), math.clamp(p.Z, Set.gate + 4, 48))
     self.ctx.view(self.set.home * p, self.set.home * at, fov, dt, cut)
+end
+-- As look, for the shots that belong over the roof.
+function L:sight(key: string, from: Vector3, at: Vector3, fov: number, dt: number, drift: Vector3?)
+    local cut = self.shot ~= key
+    if cut then self.shot, self.shotAt = key, self.clock end
+    local t = self.clock - self.shotAt
+    self.ctx.view(self.set.home * (from + (drift or V(0, 0, 0)) * (t / (t + 3))), self.set.home * at, fov, dt, cut)
 end
 function L:lens(dt: number)
     local bay = self.actor.bay
@@ -859,7 +926,7 @@ function L:step(d: any, actor: any, dt: number, o: any): any
         end
         fast = if LOOSE[prep.kind] then LOOSE[prep.kind].fast else 1
         mode = self:loose(prep.kind, self.prepAt, if phase == "Startup" then sec elseif phase == "Launch" or phase == "Drop" or phase == "Done" then 9 else 0)
-        rise = if (phase == "Clear" and sec > 4.6) or not (phase == "Found" or phase == "Clear") then 0 else 1
+        rise = if (phase == "Clear" and sec > 4) or not (phase == "Found" or phase == "Clear") then 0 else 1
         if prep.kind == "Full" and (phase == "Found" or phase == "Clear" or phase == "Sync") then Pilot.let() elseif not self.inside then Pilot.keep() end
         local woke = phase == "Startup" or phase == "Launch" or phase == "Drop" or phase == "Done"
         local before = phase == "Found" or phase == "Clear" or phase == "Sync"
@@ -874,12 +941,16 @@ function L:step(d: any, actor: any, dt: number, o: any): any
             alarm = 0.6
             if actor.bay.clip == nil or phase ~= "Startup" then clamp = 0 end
         end
-        if phase == "Launch" or phase == "Drop" or phase == "Done" then
-            if phase == "Drop" then k, sec = 1, sec + 3.4 end -- no model for the drop: the picture stays at the gate
-            gate = math.clamp(k * 2.4, 0, 1)
-            local go = math.clamp((sec - 0.8), 0, 9)
-            input.z = home.Z - math.min(44, go * go * 1.6 + go * 3) -- walks out on its own feet
-            view.dark = if prep.kind == "Rematch" then smooth((k - 0.4) / 0.6) else smooth((k - 0.82) / 0.18)
+        -- it stays where it stands until the crews have it: no step out of the bay
+        local sky = Prep.sky[prep.kind]
+        local out = self.prepAt - Prep.from(prep.kind, d.frame, "Launch")
+        view.sky = Prep.state(prep.kind, d.frame, self.prepAt)
+        if sky then
+            if out > sky.cable[1] then clamp = if out < sky.free then 1 else 0 end -- the clamps hold it once more until the cables do
+            if out > sky.roof[1] - 3 then self:ascend(prep.kind, out, input, dt, o.less == true) end
+            view.dark = smooth((out - sky.lift[2] + 0.4) / 0.4)
+        elseif phase == "Launch" or phase == "Done" then
+            view.dark = if phase == "Done" then 1 else smooth((k - 0.4) / 0.6)
         end
         if prep.kind == "Full" and phase == "Clear" and k > 0.15 and not self.inside then -- the pilots need a moment to be made: the room stands ready before the lens goes in
             self.inside = Cockpit.new(self.set.home * F(0, 420, 0), prep.partner ~= nil, o.less == true, { paint = Pilot.paint[Pilot.crew[actor.name] or "Slate"] })
@@ -899,8 +970,8 @@ function L:step(d: any, actor: any, dt: number, o: any): any
                 self:look("found", V(12, 3, -27), V(0, 13, 0), 56, dt, V(-4, 1.5, 4))
             elseif phase == "Clear" then
                 if prep.kind ~= "Full" then self:look("clear", V(11, 4, -22), V(1, 13, 0), 56, dt, V(-4, 2, 2)) -- short: one picture is enough
-                elseif sec < 2.2 then self:look("clear1", V(-4, 20.5, -20), V(-7.5, 17, 0), 44, dt, V(2, -2.5, 3)) -- they run, the decks fold behind them, the cables jump off
-                elseif sec < 4.4 then self:look("clear2", V(9.5, 2, -15.5), V(1.5, 13.5, 0), 62, dt, V(-3.5, 0.6, 1.5)) -- what held it comes down, the towers part
+                elseif sec < 1.9 then self:look("clear1", V(-4, 20.5, -20), V(-7.5, 17, 0), 44, dt, V(2, -2.5, 3)) -- they run, the decks fold behind them, the cables jump off
+                elseif sec < 3.6 then self:look("clear2", V(9.5, 2, -15.5), V(1.5, 13.5, 0), 62, dt, V(-3.5, 0.6, 1.5)) -- what held it comes down, the towers part
                 else self:look("clear3", V(-9.6, 1.2, -11.5), V(-1.5, 2.6, 0), 52, dt, V(3, 0.2, 1)) end -- and hits the floor beside its feet
             elseif phase == "Sync" and prep.kind == "Full" and sec < Cockpit.long then -- inside first, then the head from outside as the eyes wake
                 self.inside = self.inside or Cockpit.new(self.set.home * F(0, 420, 0), prep.partner ~= nil, o.less == true, { paint = Pilot.paint[Pilot.crew[actor.name] or "Slate"] })
@@ -911,9 +982,25 @@ function L:step(d: any, actor: any, dt: number, o: any): any
                 self:look("sync", V(4.6, 25, -13), V(0, 22.6, 0), 42, dt, V(-4.4, -0.4, 5))
             elseif phase == "Startup" and self:lens(dt) then
                 return
+            elseif sky then
+                local h = input.high or 0
+                local full = prep.kind == "Full"
+                local torso = self:local3(actor.loco.pose.Torso.Position)
+                if out < (if full then 1.6 else 0) then -- low beside its foot: the leaves part, the light runs down the chest
+                    self:sight("roof", V(-11, 3.2, -21), V(1.5, 33, 1), 72, dt, V(2.5, 0.6, 1.5))
+                elseif full and out < 2.4 then -- on the roof, under the crews: the cables go down
+                    self:sight("crews", V(17, 63.4, -43), V(0, 74, 0), 66, dt, V(-3, 0.4, 2))
+                elseif out < sky.free + 0.25 then -- at the shoulder: the hooks go in, the cables draw tight, the clamps let go
+                    self:sight("hooks", V(9.5, torso.Y + 10.5, -10.5), V(0, torso.Y + 4.5, 0.6), 54, dt, V(-1, 1.2, -0.5))
+                elseif h < 13 then -- the feet leave the base
+                    self:sight("feet", V(-8.5, 1.8, -13), V(0, 3 + h * 0.75, 0), 58, dt)
+                elseif h < 34 then -- from below against the open sky
+                    self:sight("under", V(3.5, 4.5, -17), V(0, 14 + h, 0), 68, dt)
+                else -- over the roof: first the head, then all of it comes out of the hole
+                    self:sight("over", V(-17, 64.6, -45), V(0, math.max(63, h + 13), 0), 62, dt, V(3, 1, 3))
+                end
             else
-                local z = input.z - home.Z
-                if prep.kind == "Full" and k < 0.5 then self:look("launch1", V(-13, 3, -44), V(0, 15, z), 58, dt) else self:look("launch2", V(8, 6, 26), V(0, 15, z - 6), 54, dt, V(-3, 3, 0)) end
+                self:look("again", V(8, 6, -26), V(0, 15, 0), 54, dt, V(-2, 1, 1))
             end
         end
     elseif ready and own and not self.checked then
@@ -1031,6 +1118,7 @@ function L:step(d: any, actor: any, dt: number, o: any): any
         end
     end
     self.wasBusy = self.state ~= "Idle"
+    if self.state ~= "Prep" and self.air then self:land() end -- called off
     if self.state ~= "Prep" then
         Pilot.let()
         local n = if closed then 0 else 1
@@ -1066,6 +1154,7 @@ function L:step(d: any, actor: any, dt: number, o: any): any
         actor.x, actor.z = input.x, input.z
         actor.gear.less = o.less
         actor.show(pose, V(home.X, 0, home.Z), dt, light, heal)
+        if self.air then self.air:fly(dt, Deployment.hooks(actor.name, pose.Torso, actor.loco.scale), home.Y, home.LookVector) end
         actor.body:inside(false)
     elseif actor.block and not actor.failed and Rep:FindFirstChild("MechData") then
         actor.block.root.Parent = nil -- the lamps stay low until the real one stands there

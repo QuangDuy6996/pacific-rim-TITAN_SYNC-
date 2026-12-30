@@ -1,7 +1,7 @@
 --!strict
--- The helicopters of the drop and of the rescue: eight heavy lifters, two to a hook, each with a winch, a taut cable, turning rotors and a lamp that follows the machine.
+-- The helicopters of the way out of the bay, of the drop and of the rescue: six heavy lifters, the front hooks have two, each with a winch, a taut cable, turning rotors and a lamp that follows the machine.
 -- It is the environment side of reports/DEPLOYMENT_CONTRACT050.md: Deployment owns the clock and says what happens, this module only answers.
--- It is also used without Deployment: come(lift) lets the crews fly to a machine that cannot walk any more (Finale).
+-- It is also used without Deployment: come() lets the crews fly to a machine that cannot walk any more (Finale), or over the open roof of the bay (HangarLive).
 local Air: any = {}
 Air.__index = Air
 Air.sea = nil :: (() -> number?)? -- as in MechFx
@@ -18,7 +18,8 @@ end
 
 function Air.new(less: boolean?): any
     local self: any = setmetatable({ less = less == true, crews = {}, cables = {}, bits = {}, clock = 0, state = "carry", since = 0, live = false }, Air)
-    self.many = if less then 4 else 8
+    self.many = if less then 4 else 6
+    self.rope, self.slack = LONG, 0 -- how far the winch hangs over the hook; 1: hooked on, but nothing hangs there yet
     return self
 end
 
@@ -71,7 +72,7 @@ function Air:build()
             glow.Color, glow.Range, glow.Brightness, glow.Shadows, glow.Parent = C3(255, 206, 160), 13, 1.1, false, h.parts[17][1]
         end
         self.crews[i] = h
-        self.cables[i] = { part = part(V(0.17, 0.17, 1), C3(24, 25, 27)), hook = part(V(0.7, 0.9, 0.7), STRIPE), tip = FAR, old = FAR, held = false, long = LONG }
+        self.cables[i] = { part = part(V(0.17, 0.17, 1), C3(24, 25, 27)), hook = part(V(0.34, 1, 0.34), DARK), eye = part(V(0.22, 0.8, 0.8), C3(150, 154, 158), M.Metal, S.Cylinder), latch = part(V(0.62, 0.26, 0.3), STRIPE), tip = FAR, old = FAR, held = false, long = LONG }
     end
     local function jet(texture: string, a: number, b: number, life: number, speed: number, spread: number, fall: number, clear: number, color: Color3): (BasePart, ParticleEmitter)
         local p = part(V(1, 1, 1), DARK)
@@ -129,6 +130,14 @@ function Air:HandleEvent(name: string, data: any)
         self.state, self.since = "leave", math.max(self.since, 2)
     end
 end
+-- Somebody who joins in the middle: the crews are where they would be by now.
+function Air:late(sec: number)
+    self.since += math.max(0, sec)
+end
+-- The hooks are in and the weight is on them: from now on the crews and the machine are one.
+function Air:carry()
+    if self.state ~= "carry" then self.state, self.since = "carry", 0 end
+end
 function Air:land(at: Vector3, power: number)
     if not self.live then return end
     local sea = Air.sea and Air.sea()
@@ -168,7 +177,7 @@ function Air:fly(dt: number, lift: { CFrame }, ground: number, forward: Vector3)
         local k = if h.hook % 2 == 1 then -1 else 1
         local hook = lift[h.hook].Position
         local sway = V(math.sin(t * 0.7 + i * 1.9) * 0.6, math.sin(t * 0.9 + i) * 0.45, math.cos(t * 0.6 + i * 1.3) * 0.6)
-        local home = V(middle.X, hook.Y, middle.Z) + side * k * seat[1] - forward * seat[3] + V(0, LONG - 5 + seat[2], 0) + sway
+        local home = V(middle.X, hook.Y, middle.Z) + side * k * seat[1] - forward * seat[3] + V(0, self.rope - 5 + seat[2], 0) + sway
         local want, quick = home, 1.6
         if self.state == "loose" then
             want, quick = V(h.at.X, math.max(h.at.Y, (self.top or home.Y) + 7), h.at.Z) + sway * 0.4 + side * k * 0.6, 0.7
@@ -215,7 +224,7 @@ function Air:fly(dt: number, lift: { CFrame }, ground: number, forward: Vector3)
         if self.state == "carry" then
             c.tip, c.old, c.held = hook, hook, true
         elseif self.state == "come" then
-            local down = smooth((self.since - self.long * 0.86) / (self.long * 0.3))
+            local down = smooth((self.since - self.low[1]) / (self.low[2] - self.low[1]))
             c.tip, c.held = winch:Lerp(hook, down), down >= 1
             c.old = c.tip
         else
@@ -233,9 +242,12 @@ function Air:fly(dt: number, lift: { CFrame }, ground: number, forward: Vector3)
             c.size = size
             c.part.Size = V(0.17, 0.17, size)
         end
-        local hum = if c.held then V(math.sin(t * 61 + i), 0, math.cos(t * 53 + i)) * 0.03 else V(0, 0, 0)
+        local hum = if c.held then V(math.sin(t * 61 + i), 0, math.cos(t * 53 + i)) * (0.03 + 0.05 * self.slack) + V(math.sin(t * 2.1 + i), 0, math.cos(t * 1.7 + i * 2)) * 0.5 * self.slack else V(0, 0, 0)
         put(c.part, CFrame.lookAt((winch + c.tip) / 2 + hum, c.tip + V(1e-3, 0, 0)))
-        put(c.hook, CFrame.lookAt(c.tip, winch + V(1e-3, 0, 0)))
+        local at = CFrame.lookAt(c.tip, winch + V(1e-3, 0, 0)) * A(math.pi / 2, 0, 0) -- the block, the ring in the lug of the machine, the latch over it
+        put(c.hook, at * F(0, -0.75, 0))
+        put(c.eye, at)
+        put(c.latch, at * F(0, -0.32, 0))
     end
     if self.state == "carry" then self.top = self.crews[1].at.Y end
     self.set = true
@@ -263,10 +275,10 @@ function Air:Update(dt: number, context: any)
     local r = context.robots[1]
     if r then self:fly(dt, r.lift, context.waterY, r.root.LookVector) end
 end
--- The rescue: the crews arrive within `long` seconds, their hooks reach the machine at the end.
-function Air:come(long: number)
+-- The crews arrive within `long` seconds, their hooks reach the machine at the end. low: when the cables start to come down and when they are there.
+function Air:come(long: number, rope: number?, low: { number }?)
     if not self.folder then self:build() end
-    self.state, self.since, self.long, self.set = "come", 0, long, false
+    self.state, self.since, self.long, self.set, self.rope, self.low = "come", 0, long, false, rope or LONG, low or { long * 0.86, long * 1.16 }
     self.folder.Parent, self.live = workspace, true
 end
 return Air

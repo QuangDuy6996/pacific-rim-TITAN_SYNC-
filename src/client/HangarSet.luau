@@ -9,6 +9,7 @@ S.__index = S
 S.home = F(0, 0, 1500) -- far from every battlefield
 S.gate = -64
 S.roof = 58
+S.hatch = V(20, 60, 17) -- half width, height and half depth of the hole in the roof: the machine leaves through it
 
 local STEEL, DARK, PALE, YELLOW, RUST, GREY, BLACK = C3(70, 78, 86), C3(34, 38, 43), C3(120, 126, 130), C3(176, 128, 34), C3(104, 58, 40), C3(92, 94, 95), C3(18, 20, 22)
 S.colors = { yellow = YELLOW, steel = STEEL, dark = DARK }
@@ -16,7 +17,7 @@ S.colors = { yellow = YELLOW, steel = STEEL, dark = DARK }
 function S.new(parent: Instance): any
     local root = Instance.new("Folder")
     root.Name = "LiveHangar"
-    local self: any = setmetatable({ root = root, home = S.home, count = 0, lights = {}, movers = {}, from = {}, to = {}, screens = {}, beacons = {}, steam = {}, sparks = {}, hoses = {}, clock = 0, gate = 0, clamp = 1 }, S)
+    local self: any = setmetatable({ root = root, home = S.home, count = 0, lights = {}, movers = {}, from = {}, to = {}, screens = {}, beacons = {}, steam = {}, guides = {}, sparks = {}, hoses = {}, clock = 0, gate = 0, clamp = 1 }, S)
     local H = S.home
     local group: Instance = root
     -- Paint that has stood here for years: strong colours lose a quarter, dark steel is lifted so that the lamps find it.
@@ -167,23 +168,49 @@ function S.new(parent: Instance): any
     -- ---- roof: trusses, runway of the crane, ventilators ------------------------------------------------------------------------------------------
     for i = -3, 3 do
         local z = i * 18
-        bar(V(-57, 56, z), V(57, 56, z), 1.1, DARK)
-        bar(V(-57, 51.5, z), V(57, 51.5, z), 0.9, DARK)
+        for _, s in { -1, 1 } do -- the one in the middle ends at the hatch
+            local from = if i == 0 then 21.5 else 0
+            bar(V(s * 57, 56, z), V(s * from, 56, z), 1.1, DARK)
+            bar(V(s * 57, 51.5, z), V(s * from, 51.5, z), 0.9, DARK)
+            if i == 0 then bar(V(s * from, 51.5, z), V(s * from, 58, z), 0.9, DARK) end
+        end
         for k = -5, 4 do
             local x = k * 11.4
+            if i == 0 and x > -30 and x < 20 then continue end
             bar(V(x, if k % 2 == 0 then 51.5 else 56, z), V(x + 11.4, if k % 2 == 0 then 56 else 51.5, z), 0.55, STEEL)
         end
     end
-    box(0, 59, 0, 118, 1.4, 126, C3(30, 34, 38), M.Metal)
+    local wide, deep = S.hatch.X, S.hatch.Z
+    for _, s in { -1, 1 } do
+        box(s * (wide + (59 - wide) / 2), 59, 0, 59 - wide, 1.4, 126, C3(30, 34, 38), M.Metal)
+        box(0, 59, s * (deep + (63 - deep) / 2), wide * 2, 1.4, 63 - deep, C3(30, 34, 38), M.Metal)
+        -- the frame of the hatch, its guide lamps, the rails the leaves run on
+        box(0, 57.9, s * (deep + 0.6), wide * 2 + 2.4, 1.9, 1.2, YELLOW:Lerp(RUST, 0.3))
+        box(s * (wide + 0.6), 57.9, 0, 1.2, 1.9, deep * 2, YELLOW:Lerp(RUST, 0.3))
+        for _, g in { box(0, 58.4, s * (deep - 0.05), wide * 2 - 2, 0.3, 0.2, BLACK, M.Neon), box(s * (wide - 0.05), 58.4, 0, 0.2, 0.3, deep * 2 - 2, BLACK, M.Neon) } do
+            g.CastShadow = false
+            table.insert(self.guides, g)
+        end
+        box(0, 60, s * (deep + 1.4), wide * 4 + 4, 0.6, 0.7, PALE)
+        for _, d in { -1, 1 } do box(d * (wide * 2 + 1.6), 60.6, s * (deep + 1.4), 2.2, 1.8, 2.2, DARK) end -- the drives
+        -- seen from above: a wall round the edge, ventilators, lamps for the crews
+        box(s * 58.6, 62.6, 0, 0.8, 6, 126, C3(44, 48, 53))
+        box(0, 62.6, s * 62.6, 118, 6, 0.8, C3(44, 48, 53))
+        for _, z in { -46, -30, 32, 48 } do box(s * 47, 61.4, z, 6, 3.4, 5, C3(74, 80, 84)) end
+        for _, z in { -61, 61 } do
+            bar(V(s * 57, 62, z), V(s * 57, 72, z), 0.4, DARK)
+            box(s * 57, 72.2, z, 0.7, 0.7, 0.7, C3(255, 50, 40), M.Neon)
+        end
+    end
     for _, x in { -36, 36 } do box(x, 49.6, 0, 1.6, 1.8, 122, YELLOW:Lerp(RUST, 0.25)) end
     for _, x in { -24, 24 } do
         put("Part", V(1.2, 11, 11), F(x, 57.6, 18) * A(0, 0, math.pi / 2), BLACK, M.Metal, Enum.PartType.Cylinder)
     end
     -- lamps that a reason hangs there for: four banks over the machine, a cold wash from the gate, two at its feet
-    lamp(V(-15, 50, -19), V(-1, 14, 0), C3(255, 244, 228), 2.8, 60, 58, true, 7)
-    lamp(V(16, 50, -15), V(1, 14, 0), C3(255, 240, 220), 2.2, 60, 56, false, 7)
-    lamp(V(-20, 49, 17), V(0, 20, 0), C3(170, 200, 255), 2.4, 60, 56, false, 6)
-    lamp(V(20, 49, 17), V(0, 20, 0), C3(170, 200, 255), 2.4, 60, 56, false, 6)
+    lamp(V(-22, 50, -19), V(-1, 14, 0), C3(255, 244, 228), 2.8, 60, 58, true, 7)
+    lamp(V(22, 50, -15), V(1, 14, 0), C3(255, 240, 220), 2.2, 60, 56, false, 7)
+    lamp(V(-24, 49, 17), V(0, 20, 0), C3(170, 200, 255), 2.4, 60, 56, false, 6)
+    lamp(V(24, 49, 17), V(0, 20, 0), C3(170, 200, 255), 2.4, 60, 56, false, 6)
     lamp(V(-17, 1.2, -13), V(0, 15, 0), C3(255, 176, 100), 1.5, 34, 58, false, 2.4)
     lamp(V(17, 1.2, -13), V(0, 15, 0), C3(255, 176, 100), 1.5, 34, 58, false, 2.4)
 
@@ -266,6 +293,44 @@ function S.new(parent: Instance): any
                 else { { V(0.7, 0.7, 0.9), F(0, 0, 0), DARK }, { V(0.28, 0.28, 1.1), F(0, 0, -0.8), PALE }, { V(0.5, 0.12, 0.12), F(0, 0.42, -0.4), C3(90, 220, 255), M.Neon } })
         end
     end
+    -- the two leaves of the roof. They lie over the hole and run outwards on top of the roof.
+    for _, s in { "L", "R" } do
+        local k = if s == "L" then -1 else 1
+        local list = { { V(1, 1.5, deep * 2 + 1), F(k * 0.55, 60.6, 0), YELLOW:Lerp(RUST, 0.2) }, { V(1, 1.5, deep * 2 + 1), F(k * (wide - 0.1), 60.6, 0), DARK } }
+        for i = -1, 1 do table.insert(list, { V(wide - 0.4, 0.5, deep * 2 / 3 - 0.2), F(k * wide / 2, 61.2, i * deep * 2 / 3), C3(62 + (i % 2) * 8, 68 + (i % 2) * 8, 74 + (i % 2) * 8) }) end
+        for i = -2, 2 do table.insert(list, { V(wide - 1, 1.1, 0.6), F(k * wide / 2, 60.4, i * deep / 2.05), DARK }) end
+        for i = -1, 1, 2 do
+            table.insert(list, { V(wide - 1, 0.12, 0.7), F(k * wide / 2, 61.5, i * (deep - 1)), YELLOW:Lerp(BLACK, 0.15) })
+            table.insert(list, { V(0.5, 0.5, 0.5), F(k * 1.2, 61.7, i * (deep - 1)), C3(255, 120, 40), M.Neon })
+        end
+        mover("Roof" .. s, list)
+    end
+    -- what comes in through the hole: a cold light on the machine and the air it stands in
+    local high = put("Part", V(1, 1, 1), F(0, 63.5, -3), BLACK, M.Metal)
+    high.Transparency, high.CastShadow = 1, false
+    local shaft = Instance.new("SpotLight")
+    shaft.Face, shaft.Color, shaft.Range, shaft.Angle, shaft.Brightness, shaft.Shadows, shaft.Parent = Enum.NormalId.Bottom, C3(196, 216, 255), 60, 44, 0, true, high
+    local ends = {}
+    for i, y in { -4, -58 } do
+        ends[i] = Instance.new("Attachment")
+        ends[i].Position, ends[i].Parent = V(0, y, 2), high
+    end
+    local haze = Instance.new("Beam")
+    haze.Attachment0, haze.Attachment1, haze.Width0, haze.Width1, haze.FaceCamera, haze.Segments = ends[1], ends[2], 30, 36, true, 1
+    haze.Color, haze.LightEmission, haze.LightInfluence, haze.Transparency, haze.Enabled, haze.Parent = ColorSequence.new(C3(176, 200, 240)), 1, 0, NumberSequence.new(1), false, high
+    self.shaft, self.haze, self.tops = shaft, haze, {}
+    for i, p in { { -34, -34 }, { 34, -34 }, { 34, 34 } } do -- floods on the roof: the crews have to see what they lift
+        local from = V(p[1], 63.5, p[2])
+        local b = put("Part", V(3, 0.5, 1.6), CFrame.lookAt(from, V(0, 82, 0)) * A(-math.pi / 2, 0, 0), C3(255, 236, 206), M.Neon)
+        b.CastShadow = false
+        box(p[1], 61.6, p[2], 0.6, 3.6, 0.6, DARK)
+        local l = Instance.new("SpotLight")
+        l.Face, l.Color, l.Range, l.Angle, l.Brightness, l.Shadows, l.Parent = Enum.NormalId.Top, if i == 3 then C3(150, 190, 255) else C3(255, 232, 200), 60, 80, 0, false, b
+        table.insert(self.tops, l)
+        local near = Instance.new("PointLight")
+        near.Color, near.Range, near.Brightness, near.Shadows, near.Parent = l.Color, 46, 0, false, b
+        table.insert(self.tops, near)
+    end
     -- the low platform under its feet: it goes down into the floor before the machine walks
     mover("Plinth", { { V(15, 0.5, 11), F(0, 0.25, -0.4), C3(44, 47, 51), M.Metal }, { V(15.4, 0.34, 0.5), F(0, 0.2, -6.0), YELLOW:Lerp(BLACK, 0.15) }, { V(15.4, 0.34, 0.5), F(0, 0.2, 5.2), YELLOW:Lerp(BLACK, 0.15) }, { V(0.5, 0.34, 11), F(-7.5, 0.2, -0.4), YELLOW:Lerp(BLACK, 0.15) }, { V(0.5, 0.34, 11), F(7.5, 0.2, -0.4), YELLOW:Lerp(BLACK, 0.15) }, { V(0.3, 0.06, 10.8), F(0, 0.5, -0.4), BLACK } })
     mover("Sled", { { V(20, 0.7, 13), F(0, 0.35, 0), DARK, M.DiamondPlate }, { V(20.4, 0.4, 0.8), F(0, 0.4, -6.4), YELLOW }, { V(20.4, 0.4, 0.8), F(0, 0.4, 6.4), YELLOW }, { V(1.2, 0.9, 12), F(-9.6, 0.5, 0), YELLOW:Lerp(RUST, 0.4) }, { V(1.2, 0.9, 12), F(9.6, 0.5, 0), YELLOW:Lerp(RUST, 0.4) } })
@@ -345,6 +410,7 @@ function S.new(parent: Instance): any
         self.sparks[i] = { part = q, jet = f, light = l, on = 0 }
     end
     for i = 1, 6 do self.steam[i].home = ({ F(-15.5, 0.4, 4), F(15.5, 0.4, -6), F(-54, 12, -20), F(54, 12, 14), F(-9, 0.5, 14), F(9, 0.5, 14) })[i] * A(math.pi / 2, 0, 0) end
+    self:roof_(0, false)
     root.Parent = parent
     return self
 end
@@ -360,6 +426,18 @@ function S:put(name: string, cf: CFrame)
             table.insert(self.to, at * p[2])
         end
     end
+end
+-- open: 0..1 of the two leaves. ready: the way is free, the guide lamps say so.
+function S:roof_(open: number, ready: boolean)
+    if self.open == open and self.free == ready then return end
+    self.open, self.free = open, ready
+    for i, s in { "L", "R" } do self:put("Roof" .. s, F((if i == 1 then -1 else 1) * (S.hatch.X + 0.6) * open, 0, 0)) end
+    self.shaft.Brightness = 9 * open
+    for i, l in self.tops do l.Brightness = (if i % 2 == 0 then 1.6 else 6) * open end
+    self.haze.Enabled = open > 0.02
+    self.haze.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1 - 0.13 * open), NumberSequenceKeypoint.new(0.6, 1 - 0.07 * open), NumberSequenceKeypoint.new(1, 1) })
+    local c = if ready then C3(90, 255, 160) elseif open > 0 then C3(255, 150, 50) else C3(46, 40, 34)
+    for _, g in self.guides do g.Color = c end
 end
 -- A rope or a link between two points; the mover is one piece of length 1 along X (or Z when long is given).
 function S:rope(name: string, a: Vector3, b: Vector3, r: number)

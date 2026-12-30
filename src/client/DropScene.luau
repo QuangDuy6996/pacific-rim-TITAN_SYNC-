@@ -6,6 +6,7 @@ local Rep = game:GetService("ReplicatedStorage")
 local Prep = require(Rep:WaitForChild("Titan").PrepPlan) :: any
 local Deployment, Air = require(P.Deployment) :: any, require(P.DropAir) :: any
 local V = Vector3.new
+local FILL = Color3.fromRGB(196, 206, 226)
 local D = {}
 D.__index = D
 D.Z = 47 -- where the server starts every machine
@@ -41,7 +42,7 @@ function D:step(d: any, actor: any, dt: number, o: any): any
         loco:place(x, D.Z, 0)
         self.clock, self.dark, self.pose = 0, 1, nil
         self.run = Deployment.new({
-            map = d.prep.map, quality = if o.less then "Lite" else "Cinema", reduceFx = o.less, waterY = Air.sea and Air.sea() or 0, yaw = 0, mine = 1, fov = 61, env = Air.new(o.less),
+            map = d.prep.map, quality = if o.less then "Lite" else "Cinema", reduceFx = o.less, from = Prep.CARRY, waterY = Air.sea and Air.sea() or 0, yaw = 0, mine = 1, fov = 61, env = Air.new(o.less),
             gameCamera = function() return self.ctx.camera(V(x, 0, D.Z)) end,
             robots = { { id = 1, model = actor.name, loco = loco, spot = V(x, 0, D.Z) } },
             on = function(event: string, e: any)
@@ -56,6 +57,8 @@ function D:step(d: any, actor: any, dt: number, o: any): any
             end,
         })
         self.run:Start()
+        local L = game:GetService("Lighting")
+        self.base = { L.Ambient, L.OutdoorAmbient }
         self.signs = {} -- the signs for the pilot do not belong in the picture
         for _, x in workspace:GetDescendants() do
             if x:IsA("BillboardGui") and x.Enabled then
@@ -77,11 +80,21 @@ function D:step(d: any, actor: any, dt: number, o: any): any
     end
     if out.camera then self.ctx.cam(out.camera, out.fov) else self.ctx.cam(self.ctx.camera(V(x, 0, D.Z)), 61) end
     self.dark = math.max(0, self.dark - dt / 0.8)
+    self:fill(1 - math.clamp((self.clock - 1.8) / 0.8, 0, 1))
     self.where = if r then r.at else V(x, 0, D.Z)
-    return { state = "Prep", phase = name, k = math.clamp(sec / 13.6, 0, 1), prep = d.prep, at = self.at, dark = self.dark }
+    return { state = "Prep", phase = name, k = math.clamp(sec / 10.35, 0, 1), prep = d.prep, at = self.at, dark = self.dark }
+end
+-- After the jump from the bay the engine needs about two seconds to work out the lamps of the new place; until then the sky lends its light, or the machine is a black shape.
+function D:fill(k: number)
+    if not self.base or self.lent == k then return end
+    self.lent = k
+    local L = game:GetService("Lighting")
+    L.Ambient, L.OutdoorAmbient = self.base[1]:Lerp(FILL, k), self.base[2]:Lerp(FILL, k)
 end
 -- Match, cancel or skip: nothing of the scene stays.
 function D:stop()
+    self:fill(0)
+    self.base, self.lent = nil, nil
     if self.run then
         self.run:Skip()
         self.run = nil

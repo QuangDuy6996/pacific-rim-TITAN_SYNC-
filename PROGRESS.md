@@ -315,3 +315,9 @@ QA d153531 + Claude 123aa00. Sửa hướng vung tay và chân LOD, build PASS, 
 - Mỗi chân một bệ riêng: gót, mũi, khớp tròn, càng kép, thanh truyền, piston, dây mềm, hố máy bên dưới. Dựng bằng Blender (`tools/footrig060.py`), chạy bằng `src/client/FootRig.luau` theo bàn chân thật của phi công.
 - Mô phỏng: `footrig060` 676056/676056, `pilot060` 2667119/2667119, `cockpit060` 117508/117508, `finale050` 95064/95064. `tools/build.py` thoát mã 0 (8 phút 39 giây, bản sao đúng nội dung này).
 - Studio Play: đã xem bệ chạy đúng nhịp với robot đang đi. Chi tiết: `reports/CLAUDE_070_PILOT.md`.
+
+### 070-P2 • Cửa trời và trực thăng
+- Robot đứng nguyên trong kho, mái hai cánh mở, sáu trực thăng hạ cáp, cáp nhận tải rồi kẹp mới nhả, nhấc thẳng đứng, vượt mái mới bay ngang.
+- Mô phỏng: `hangar060` đạt trên bốn robot, `hangar050` 7927/7927, `mech050 drop` 307/307. `tools/build.py` thoát mã 0 (cùng lần chạy trên).
+- Studio Play: nhiệm vụ 03 từ hangar không F3 đã xem trọn, nhiệm vụ 01 đã xem trước khi thêm ánh sáng bù. Chưa xem bản rút gọn, bỏ qua giữa lúc nhấc, đấu lại, nhiệm vụ 07. Chi tiết: `reports/CLAUDE_070_DEPLOYMENT.md`.
+- Bước tiếp: phần 10 và 11, vật lộn hai chiều và va chạm công trình do máy chủ quyết định.

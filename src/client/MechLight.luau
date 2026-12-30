@@ -32,7 +32,7 @@ function L:step(own: Vector3, foe: Vector3?, look: Vector3, dt: number, night: n
         local d = foe - own
         if eye then mid = foe elseif d.Magnitude < 90 then mid = own + (if d.Magnitude > 1 then d.Unit * math.min(d.Magnitude * 0.5, 15) else V(0, 0, 0)) end
     end
-    mid = V(mid.X, 13, mid.Z)
+    mid = V(mid.X, 13 + math.max(0, own.Y), mid.Z) -- a machine under the helicopters takes its light along
     local flat = V(look.X, 0, look.Z)
     if flat.Magnitude < 0.05 then flat = self.way end
     if not self.at or (self.at - mid).Magnitude > 70 then

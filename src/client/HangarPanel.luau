@@ -10,7 +10,7 @@ M.maps = { Shanghai = "THƯỢNG HẢI", NewYork = "NEW YORK", HaLong = "VỊNH 
 M.cinema = { [0] = "BỎ QUA", "CHƠI LẠI NHANH", "NGẮN", "ĐẦY ĐỦ" } :: { [number]: string }
 local RESULT = { Win = { "CHIẾN THẮNG", col.emerald }, Loss = { "THẤT BẠI", col.red }, Lost = { "THẤT BẠI", col.red }, Lose = { "THẤT BẠI", col.red }, Left = { "RÚT KHỎI TRẬN", col.amber } } :: { [string]: any }
 local STATE = { "MỚI", "XÂY XÁT", "HỎNG VỪA", "HỎNG NẶNG", "NGUY KỊCH", "MẤT CHỨC NĂNG" }
-local PHASE = { Found = "ĐÃ TÌM THẤY TRẬN", Clear = "THU GIÀN • THÁO ỐNG CẤP", Sync = "ĐỒNG BỘ THẦN KINH", Startup = "KHỞI ĐỘNG", Launch = "XUẤT KÍCH", Drop = "TRIỂN KHAI", Done = "SẴN SÀNG" } :: { [string]: string }
+local PHASE = { Found = "ĐÃ TÌM THẤY TRẬN", Clear = "THU GIÀN • THÁO ỐNG CẤP", Sync = "ĐỒNG BỘ THẦN KINH", Startup = "KHỞI ĐỘNG", Launch = "XUẤT KÍCH", RoofOpening = "MỞ CỬA TRỜI", CableLowering = "TRỰC THĂNG HẠ CÁP", CableAttached = "KHÓA MÓC TREO", LoadTransfer = "CHUYỂN TẢI LÊN CÁP", VerticalLift = "NHẤC THẲNG ĐỨNG", RoofClear = "ĐÃ QUA MÁI", Drop = "TRIỂN KHAI", Done = "SẴN SÀNG" } :: { [string]: string }
 
 local function heat(v: number): Color3
     return if v > 0.9 then col.emerald elseif v > 0.7 then col.cyan elseif v > 0.45 then col.amber elseif v > 0.2 then col.red else col.critical
@@ -176,7 +176,7 @@ function M.new(on: (string, any) -> ()): any
             cardMap.Text = `{M.maps[p.map] or p.map}  •  {string.upper(C.modes[p.mission] or "")}`
             cardWho.Text = C.frames[p.robot].name
             cardMate.Text = if p.partner then `Đồng phi công: {p.partner}` elseif p.of > 1 then `{p.of} phi công trong trận` else "Một phi công"
-            stripText.Text = if p.wait then `ĐANG CHỜ ĐỒNG ĐỘI • {p.done}/{p.of}` else PHASE[v.phase] or ""
+            stripText.Text = if p.wait then `ĐANG CHỜ ĐỒNG ĐỘI • {p.done}/{p.of}` else PHASE[v.sky or ""] or PHASE[v.phase] or ""
             pass.Visible = not p.wait
             stripFill.Size = UDim2.fromOffset(340 * math.clamp(v.at / math.max(0.1, p.long), 0, 1), 6)
             if v.phase == "Sync" then
