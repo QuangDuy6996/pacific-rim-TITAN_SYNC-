@@ -579,12 +579,28 @@ local lastHit = -1
 local flash = 0
 local curFov = 61
 local trauma = AnimMath.traumaNew()
+local round: Vector3? = nil -- the machine the lens belongs to: on its way to another side it goes round it, never through
 local function view(pos: Vector3, focus: Vector3, fov: number, dt: number, fast: boolean?, roll: number?)
     local safePos: Vector3
     safePos, focus = W.above(pos, focus)
     local cf = CFrame.lookAt(safePos, focus) * A(0, 0, roll or 0)
     cam.CameraType = Enum.CameraType.Scriptable
-    local now = cam.CFrame:Lerp(cf, if fast then 1 else 1 - math.exp(-dt * 8))
+    local ease = if fast then 1 else 1 - math.exp(-dt * 8)
+    local arc = false
+    if round and not fast then
+        local from, to = cam.CFrame.Position - round, safePos - round
+        local r0, r1 = math.sqrt(from.X ^ 2 + from.Z ^ 2), math.sqrt(to.X ^ 2 + to.Z ^ 2)
+        if r0 > 1 and r0 < 90 and r1 > 1 then
+            local a = math.atan2(from.X, from.Z)
+            local turn = math.atan2(to.X, to.Z) - a
+            a += math.clamp(math.atan2(math.sin(turn), math.cos(turn)) * ease, -4 * dt, 4 * dt)
+            local r = r0 + (r1 - r0) * ease
+            safePos = round + V(math.sin(a) * r, from.Y + (to.Y - from.Y) * ease, math.cos(a) * r)
+            cf, arc = CFrame.lookAt(safePos, focus) * A(0, 0, roll or 0), true
+        end
+    end
+    local now = cam.CFrame:Lerp(cf, ease)
+    if arc then now = now.Rotation + safePos end
     -- between two level pictures the shortest turn leans a little; with reduced motion the horizon stays level
     if hud ~= nil and hud.reduceFx ~= nil and hud.reduceFx() then now = CFrame.lookAt(now.Position, now.Position + now.LookVector) end
     cam.CFrame = now
@@ -1034,6 +1050,11 @@ local function update(dt: number)
         end
     end
     if camMode ~= "Cockpit" and not state.watch then combatPos = lens:step(safeDt, center, combatPos, right) else lens:veil(safeDt) end
+    local chest = camMode ~= "Cockpit" and not state.watch and beast and beast.loco and beast.loco.pose and beast.loco.pose.Torso
+    if chest then -- a foe that is thrown over the shoulder must not fly through the lens: it gives way backwards and up
+        local near = math.clamp(1 - (combatPos - chest.Position).Magnitude / 24, 0, 1)
+        combatPos += (V(0, 9, 0) - facing * 30) * near * near * (3 - 2 * near)
+    end
     local showCockpit3D = false
     if finale.on and not state.watch then
         if state.finaleSkip then finale:skip() end
@@ -1073,7 +1094,9 @@ local function update(dt: number)
             combatFocus -= back
         end
         wideBy += ((if clock < wideTill and not noMotion and camMode ~= "Cockpit" then 8 else 0) - wideBy) * math.min(1, safeDt * 5)
+        round = if camMode == "Cockpit" or state.watch then nil else center
         view(combatPos, combatFocus, camPose.fov + wideBy, safeDt, camPose.snap, camPose.roll)
+        round = nil
         showCockpit3D = camMode == "Cockpit" and not state.watch and not state.lite
     end
     local inHead = headRoom:step(showCockpit3D and me ~= nil, safeDt, cam.CFrame, me, m, d.dual == true, t, reduceFx, m.frame)
