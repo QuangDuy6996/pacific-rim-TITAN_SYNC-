@@ -247,6 +247,7 @@ C.tune = {
     -- Pacing: longer fights need softer blows and a real patch-up between waves.
     foeDamage = 0.6,
     waveRepair = 0.35,
+    survive = 330, -- seconds a Survival match has to be held
     crisisEvery = 120,
     limit = 1200,
     -- Lag compensation. The server measures the ping itself, no client clock is trusted.

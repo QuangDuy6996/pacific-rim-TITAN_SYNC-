@@ -1756,7 +1756,7 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any, Blocks: any)
                 s.voting = t + T.vote
                 s.respawn = s.voting
             end
-            if s.remaining == 0 and s.wave == 5 and s.mode == 6 and t < 330 then
+            if s.remaining == 0 and s.wave == 5 and s.mode == 6 and t < C.tune.survive then
                 s.remaining = 1
             end
             if s.remaining == 0 and s.wave == 5 then
@@ -2008,7 +2008,7 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any, Blocks: any)
         end
         s.loss = 0
         if s.mode ~= 9 then
-            if s.mode == 6 and t >= 330 then
+            if s.mode == 6 and t >= C.tune.survive then
                 finish(s, "Win", "Tiếp viện đã đến")
                 return
             end
