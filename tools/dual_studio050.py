@@ -23,9 +23,10 @@ def put(text, old, new):
 
 host.text = 'assert(game:GetService("RunService"):IsStudio() and game.PlaceId == 0)\n' + put(host.text, 'B.step(match, dt)', '''
         if not match.qaStart then match.enemy.ready = 60 end
-        if match.t >= 6 and not match.qaStart then
+        if match.t >= 25 and not match.qaStart then -- both clients have the city loaded by then, also on a PC short of memory
             match.qaStart = true
             match.enemy.ready = 60
+            for _, u in pairs(users) do u.last = elapsed end -- a pair in a fight: a pilot idle for 18 s hands the machine over, which is another rule
             assert(#match.mechs == 1, "TS_DUAL expected one pair")
             match.mechs[1].heat, match.mechs[1].energy = 100, 30
         end
