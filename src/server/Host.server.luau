@@ -531,6 +531,11 @@ local function trial()
     local order = gate and match and game:GetService("RunService"):IsStudio() and gate:GetAttribute("Order")
     if type(order) ~= "string" or order == "" then return end
     gate:SetAttribute("Order", "")
+    local named = string.match(order, "^(%a*) ?.*Grab$") or string.match(order, "^(%a+) .*Strike$")
+    if named and not C.attacks[named] then -- an order without the name of a blow would stop the match in the middle of a step
+        warn(`WorldQA: "{order}" refused, "{named}" is no attack. Say for example "Gore Grab" or "Slam 90 2 Strike".`)
+        return
+    end
     if string.find(order, "Foe$") then -- "2 Foe": the foe becomes that kind
         match.enemy.kind = math.clamp(tonumber(string.match(order, "%d+")) or 1, 1, #C.foes)
         return

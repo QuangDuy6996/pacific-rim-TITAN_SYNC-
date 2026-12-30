@@ -296,7 +296,8 @@ function Stage.mech(over)
 end
 
 -- The real Host over the real Battle, with pilots driven by the test.
-function Stage.server()
+-- place: a workspace of the test's own, for the orders of the test place.
+function Stage.server(place: any?)
     local S: any = { members = {}, uuid = 0 }
     local players = { PlayerAdded = signal(), PlayerRemoving = signal() }
     function players:GetPlayers()
@@ -327,7 +328,7 @@ function Stage.server()
         game = { PlaceId = 0, GetService = function(_, k)
             return services[k]
         end },
-        workspace = { FindFirstChild = function() end },
+        workspace = place or { FindFirstChild = function() end },
         script = { Parent = ref },
         task = { spawn = function(f, ...)
             f(...)
