@@ -1,0 +1,669 @@
+{
+  "version": "0.8.0",
+  "generatedAt": "2026-12-30 10:06:05",
+  "assetCount": 15,
+  "glbCount": 60,
+  "allValidationPass": true,
+  "assets": [
+    {
+      "id": "M080_ArmoredVehicle",
+      "category": "MilitarySupport",
+      "version": "0.8.0",
+      "sourceBlend": "art/world080/MilitarySupport080_Pack.blend",
+      "thumbnail": "../../renders/world080/thumbs/M080_ArmoredVehicle.png",
+      "materials": 3,
+      "hasUV": true,
+      "appliedTransform": true,
+      "pivotBottomCenter": true,
+      "nanVerts": 0,
+      "dimensions": [
+        3.35,
+        6.2,
+        3.09
+      ],
+      "lods": {
+        "LOD0": {
+          "file": "M080_ArmoredVehicle_LOD0.glb",
+          "verts": 528,
+          "tris": 1016,
+          "bytes": 77036
+        },
+        "LOD1": {
+          "file": "M080_ArmoredVehicle_LOD1.glb",
+          "verts": 233,
+          "tris": 426,
+          "bytes": 33748
+        },
+        "LOD2": {
+          "file": "M080_ArmoredVehicle_LOD2.glb",
+          "verts": 111,
+          "tris": 182,
+          "bytes": 16400
+        },
+        "COL": {
+          "file": "M080_ArmoredVehicle_COL.glb",
+          "verts": 8,
+          "tris": 12,
+          "bytes": 1540
+        }
+      },
+      "validationPass": true
+    },
+    {
+      "id": "M080_CommandVehicle",
+      "category": "MilitarySupport",
+      "version": "0.8.0",
+      "sourceBlend": "art/world080/MilitarySupport080_Pack.blend",
+      "thumbnail": "../../renders/world080/thumbs/M080_CommandVehicle.png",
+      "materials": 4,
+      "hasUV": true,
+      "appliedTransform": true,
+      "pivotBottomCenter": true,
+      "nanVerts": 0,
+      "dimensions": [
+        3.22,
+        7.6,
+        6.03
+      ],
+      "lods": {
+        "LOD0": {
+          "file": "M080_CommandVehicle_LOD0.glb",
+          "verts": 636,
+          "tris": 1228,
+          "bytes": 93076
+        },
+        "LOD1": {
+          "file": "M080_CommandVehicle_LOD1.glb",
+          "verts": 279,
+          "tris": 514,
+          "bytes": 41128
+        },
+        "LOD2": {
+          "file": "M080_CommandVehicle_LOD2.glb",
+          "verts": 132,
+          "tris": 220,
+          "bytes": 19556
+        },
+        "COL": {
+          "file": "M080_CommandVehicle_COL.glb",
+          "verts": 8,
+          "tris": 12,
+          "bytes": 1520
+        }
+      },
+      "validationPass": true
+    },
+    {
+      "id": "M080_TransportTruck",
+      "category": "MilitarySupport",
+      "version": "0.8.0",
+      "sourceBlend": "art/world080/MilitarySupport080_Pack.blend",
+      "thumbnail": "../../renders/world080/thumbs/M080_TransportTruck.png",
+      "materials": 4,
+      "hasUV": true,
+      "appliedTransform": true,
+      "pivotBottomCenter": true,
+      "nanVerts": 0,
+      "dimensions": [
+        3.12,
+        8.08,
+        3.09
+      ],
+      "lods": {
+        "LOD0": {
+          "file": "M080_TransportTruck_LOD0.glb",
+          "verts": 504,
+          "tris": 972,
+          "bytes": 74424
+        },
+        "LOD1": {
+          "file": "M080_TransportTruck_LOD1.glb",
+          "verts": 222,
+          "tris": 408,
+          "bytes": 32828
+        },
+        "LOD2": {
+          "file": "M080_TransportTruck_LOD2.glb",
+          "verts": 105,
+          "tris": 174,
+          "bytes": 16624
+        },
+        "COL": {
+          "file": "M080_TransportTruck_COL.glb",
+          "verts": 8,
+          "tris": 12,
+          "bytes": 1536
+        }
+      },
+      "validationPass": true
+    },
+    {
+      "id": "M080_RescueVehicle",
+      "category": "MilitarySupport",
+      "version": "0.8.0",
+      "sourceBlend": "art/world080/MilitarySupport080_Pack.blend",
+      "thumbnail": "../../renders/world080/thumbs/M080_RescueVehicle.png",
+      "materials": 4,
+      "hasUV": true,
+      "appliedTransform": true,
+      "pivotBottomCenter": true,
+      "nanVerts": 0,
+      "dimensions": [
+        3.22,
+        7.2,
+        3.37
+      ],
+      "lods": {
+        "LOD0": {
+          "file": "M080_RescueVehicle_LOD0.glb",
+          "verts": 384,
+          "tris": 736,
+          "bytes": 57812
+        },
+        "LOD1": {
+          "file": "M080_RescueVehicle_LOD1.glb",
+          "verts": 170,
+          "tris": 308,
+          "bytes": 25948
+        },
+        "LOD2": {
+          "file": "M080_RescueVehicle_LOD2.glb",
+          "verts": 82,
+          "tris": 132,
+          "bytes": 13764
+        },
+        "COL": {
+          "file": "M080_RescueVehicle_COL.glb",
+          "verts": 8,
+          "tris": 12,
+          "bytes": 1524
+        }
+      },
+      "validationPass": true
+    },
+    {
+      "id": "M080_ReconHelicopter",
+      "category": "MilitarySupport",
+      "version": "0.8.0",
+      "sourceBlend": "art/world080/MilitarySupport080_Pack.blend",
+      "thumbnail": "../../renders/world080/thumbs/M080_ReconHelicopter.png",
+      "materials": 4,
+      "hasUV": true,
+      "appliedTransform": true,
+      "pivotBottomCenter": true,
+      "nanVerts": 0,
+      "dimensions": [
+        8.6,
+        11.6,
+        3.23
+      ],
+      "lods": {
+        "LOD0": {
+          "file": "M080_ReconHelicopter_LOD0.glb",
+          "verts": 348,
+          "tris": 644,
+          "bytes": 52660
+        },
+        "LOD1": {
+          "file": "M080_ReconHelicopter_LOD1.glb",
+          "verts": 161,
+          "tris": 270,
+          "bytes": 25688
+        },
+        "LOD2": {
+          "file": "M080_ReconHelicopter_LOD2.glb",
+          "verts": 83,
+          "tris": 102,
+          "bytes": 11600
+        },
+        "COL": {
+          "file": "M080_ReconHelicopter_COL.glb",
+          "verts": 8,
+          "tris": 12,
+          "bytes": 1500
+        }
+      },
+      "validationPass": true
+    },
+    {
+      "id": "M080_RescueHelicopter",
+      "category": "MilitarySupport",
+      "version": "0.8.0",
+      "sourceBlend": "art/world080/MilitarySupport080_Pack.blend",
+      "thumbnail": "../../renders/world080/thumbs/M080_RescueHelicopter.png",
+      "materials": 4,
+      "hasUV": true,
+      "appliedTransform": true,
+      "pivotBottomCenter": true,
+      "nanVerts": 0,
+      "dimensions": [
+        9.4,
+        12.65,
+        3.46
+      ],
+      "lods": {
+        "LOD0": {
+          "file": "M080_RescueHelicopter_LOD0.glb",
+          "verts": 276,
+          "tris": 512,
+          "bytes": 42676
+        },
+        "LOD1": {
+          "file": "M080_RescueHelicopter_LOD1.glb",
+          "verts": 127,
+          "tris": 214,
+          "bytes": 21128
+        },
+        "LOD2": {
+          "file": "M080_RescueHelicopter_LOD2.glb",
+          "verts": 66,
+          "tris": 84,
+          "bytes": 10332
+        },
+        "COL": {
+          "file": "M080_RescueHelicopter_COL.glb",
+          "verts": 8,
+          "tris": 12,
+          "bytes": 1504
+        }
+      },
+      "validationPass": true
+    },
+    {
+      "id": "M080_SupportAircraft",
+      "category": "MilitarySupport",
+      "version": "0.8.0",
+      "sourceBlend": "art/world080/MilitarySupport080_Pack.blend",
+      "thumbnail": "../../renders/world080/thumbs/M080_SupportAircraft.png",
+      "materials": 3,
+      "hasUV": true,
+      "appliedTransform": true,
+      "pivotBottomCenter": true,
+      "nanVerts": 0,
+      "dimensions": [
+        9.8,
+        10.2,
+        2.39
+      ],
+      "lods": {
+        "LOD0": {
+          "file": "M080_SupportAircraft_LOD0.glb",
+          "verts": 240,
+          "tris": 452,
+          "bytes": 36760
+        },
+        "LOD1": {
+          "file": "M080_SupportAircraft_LOD1.glb",
+          "verts": 108,
+          "tris": 188,
+          "bytes": 17288
+        },
+        "LOD2": {
+          "file": "M080_SupportAircraft_LOD2.glb",
+          "verts": 54,
+          "tris": 76,
+          "bytes": 8916
+        },
+        "COL": {
+          "file": "M080_SupportAircraft_COL.glb",
+          "verts": 8,
+          "tris": 12,
+          "bytes": 1516
+        }
+      },
+      "validationPass": true
+    },
+    {
+      "id": "M080_PatrolBoat",
+      "category": "MilitarySupport",
+      "version": "0.8.0",
+      "sourceBlend": "art/world080/MilitarySupport080_Pack.blend",
+      "thumbnail": "../../renders/world080/thumbs/M080_PatrolBoat.png",
+      "materials": 5,
+      "hasUV": true,
+      "appliedTransform": true,
+      "pivotBottomCenter": true,
+      "nanVerts": 0,
+      "dimensions": [
+        3.6,
+        13.2,
+        5.1
+      ],
+      "lods": {
+        "LOD0": {
+          "file": "M080_PatrolBoat_LOD0.glb",
+          "verts": 144,
+          "tris": 264,
+          "bytes": 23996
+        },
+        "LOD1": {
+          "file": "M080_PatrolBoat_LOD1.glb",
+          "verts": 67,
+          "tris": 110,
+          "bytes": 13872
+        },
+        "LOD2": {
+          "file": "M080_PatrolBoat_LOD2.glb",
+          "verts": 35,
+          "tris": 42,
+          "bytes": 8180
+        },
+        "COL": {
+          "file": "M080_PatrolBoat_COL.glb",
+          "verts": 8,
+          "tris": 12,
+          "bytes": 1508
+        }
+      },
+      "validationPass": true
+    },
+    {
+      "id": "M080_ObserverDrone",
+      "category": "MilitarySupport",
+      "version": "0.8.0",
+      "sourceBlend": "art/world080/MilitarySupport080_Pack.blend",
+      "thumbnail": "../../renders/world080/thumbs/M080_ObserverDrone.png",
+      "materials": 3,
+      "hasUV": true,
+      "appliedTransform": true,
+      "pivotBottomCenter": true,
+      "nanVerts": 0,
+      "dimensions": [
+        3.52,
+        3.32,
+        0.89
+      ],
+      "lods": {
+        "LOD0": {
+          "file": "M080_ObserverDrone_LOD0.glb",
+          "verts": 468,
+          "tris": 896,
+          "bytes": 68628
+        },
+        "LOD1": {
+          "file": "M080_ObserverDrone_LOD1.glb",
+          "verts": 208,
+          "tris": 376,
+          "bytes": 30560
+        },
+        "LOD2": {
+          "file": "M080_ObserverDrone_LOD2.glb",
+          "verts": 100,
+          "tris": 160,
+          "bytes": 14480
+        },
+        "COL": {
+          "file": "M080_ObserverDrone_COL.glb",
+          "verts": 8,
+          "tris": 12,
+          "bytes": 1516
+        }
+      },
+      "validationPass": true
+    },
+    {
+      "id": "M080_MobileCommandPost",
+      "category": "MilitarySupport",
+      "version": "0.8.0",
+      "sourceBlend": "art/world080/MilitarySupport080_Pack.blend",
+      "thumbnail": "../../renders/world080/thumbs/M080_MobileCommandPost.png",
+      "materials": 4,
+      "hasUV": true,
+      "appliedTransform": true,
+      "pivotBottomCenter": true,
+      "nanVerts": 0,
+      "dimensions": [
+        6.92,
+        8.3,
+        7.64
+      ],
+      "lods": {
+        "LOD0": {
+          "file": "M080_MobileCommandPost_LOD0.glb",
+          "verts": 252,
+          "tris": 480,
+          "bytes": 39408
+        },
+        "LOD1": {
+          "file": "M080_MobileCommandPost_LOD1.glb",
+          "verts": 112,
+          "tris": 200,
+          "bytes": 19676
+        },
+        "LOD2": {
+          "file": "M080_MobileCommandPost_LOD2.glb",
+          "verts": 55,
+          "tris": 84,
+          "bytes": 10144
+        },
+        "COL": {
+          "file": "M080_MobileCommandPost_COL.glb",
+          "verts": 8,
+          "tris": 12,
+          "bytes": 1520
+        }
+      },
+      "validationPass": true
+    },
+    {
+      "id": "I080_OfficeInteriorKit",
+      "category": "InteriorUnderground",
+      "version": "0.8.0",
+      "sourceBlend": "art/world080/InteriorUnderground080_Pack.blend",
+      "thumbnail": "../../renders/world080/thumbs/I080_OfficeInteriorKit.png",
+      "materials": 5,
+      "hasUV": true,
+      "appliedTransform": true,
+      "pivotBottomCenter": true,
+      "nanVerts": 0,
+      "dimensions": [
+        10.0,
+        8.0,
+        4.3
+      ],
+      "lods": {
+        "LOD0": {
+          "file": "I080_OfficeInteriorKit_LOD0.glb",
+          "verts": 264,
+          "tris": 484,
+          "bytes": 40800
+        },
+        "LOD1": {
+          "file": "I080_OfficeInteriorKit_LOD1.glb",
+          "verts": 123,
+          "tris": 202,
+          "bytes": 21648
+        },
+        "LOD2": {
+          "file": "I080_OfficeInteriorKit_LOD2.glb",
+          "verts": 65,
+          "tris": 76,
+          "bytes": 10616
+        },
+        "COL": {
+          "file": "I080_OfficeInteriorKit_COL.glb",
+          "verts": 8,
+          "tris": 12,
+          "bytes": 1456
+        }
+      },
+      "validationPass": true
+    },
+    {
+      "id": "I080_ResidentialInteriorKit",
+      "category": "InteriorUnderground",
+      "version": "0.8.0",
+      "sourceBlend": "art/world080/InteriorUnderground080_Pack.blend",
+      "thumbnail": "../../renders/world080/thumbs/I080_ResidentialInteriorKit.png",
+      "materials": 5,
+      "hasUV": true,
+      "appliedTransform": true,
+      "pivotBottomCenter": true,
+      "nanVerts": 0,
+      "dimensions": [
+        9.0,
+        7.5,
+        4.1
+      ],
+      "lods": {
+        "LOD0": {
+          "file": "I080_ResidentialInteriorKit_LOD0.glb",
+          "verts": 324,
+          "tris": 600,
+          "bytes": 49308
+        },
+        "LOD1": {
+          "file": "I080_ResidentialInteriorKit_LOD1.glb",
+          "verts": 149,
+          "tris": 250,
+          "bytes": 24068
+        },
+        "LOD2": {
+          "file": "I080_ResidentialInteriorKit_LOD2.glb",
+          "verts": 78,
+          "tris": 104,
+          "bytes": 11920
+        },
+        "COL": {
+          "file": "I080_ResidentialInteriorKit_COL.glb",
+          "verts": 8,
+          "tris": 12,
+          "bytes": 1476
+        }
+      },
+      "validationPass": true
+    },
+    {
+      "id": "I080_MallInteriorKit",
+      "category": "InteriorUnderground",
+      "version": "0.8.0",
+      "sourceBlend": "art/world080/InteriorUnderground080_Pack.blend",
+      "thumbnail": "../../renders/world080/thumbs/I080_MallInteriorKit.png",
+      "materials": 4,
+      "hasUV": true,
+      "appliedTransform": true,
+      "pivotBottomCenter": true,
+      "nanVerts": 0,
+      "dimensions": [
+        11.0,
+        8.5,
+        3.85
+      ],
+      "lods": {
+        "LOD0": {
+          "file": "I080_MallInteriorKit_LOD0.glb",
+          "verts": 120,
+          "tris": 220,
+          "bytes": 20064
+        },
+        "LOD1": {
+          "file": "I080_MallInteriorKit_LOD1.glb",
+          "verts": 56,
+          "tris": 92,
+          "bytes": 11724
+        },
+        "LOD2": {
+          "file": "I080_MallInteriorKit_LOD2.glb",
+          "verts": 29,
+          "tris": 34,
+          "bytes": 6764
+        },
+        "COL": {
+          "file": "I080_MallInteriorKit_COL.glb",
+          "verts": 8,
+          "tris": 12,
+          "bytes": 1464
+        }
+      },
+      "validationPass": true
+    },
+    {
+      "id": "I080_WarehouseInteriorKit",
+      "category": "InteriorUnderground",
+      "version": "0.8.0",
+      "sourceBlend": "art/world080/InteriorUnderground080_Pack.blend",
+      "thumbnail": "../../renders/world080/thumbs/I080_WarehouseInteriorKit.png",
+      "materials": 5,
+      "hasUV": true,
+      "appliedTransform": true,
+      "pivotBottomCenter": true,
+      "nanVerts": 0,
+      "dimensions": [
+        11.0,
+        8.5,
+        4.15
+      ],
+      "lods": {
+        "LOD0": {
+          "file": "I080_WarehouseInteriorKit_LOD0.glb",
+          "verts": 168,
+          "tris": 308,
+          "bytes": 27152
+        },
+        "LOD1": {
+          "file": "I080_WarehouseInteriorKit_LOD1.glb",
+          "verts": 78,
+          "tris": 128,
+          "bytes": 15176
+        },
+        "LOD2": {
+          "file": "I080_WarehouseInteriorKit_LOD2.glb",
+          "verts": 41,
+          "tris": 52,
+          "bytes": 8692
+        },
+        "COL": {
+          "file": "I080_WarehouseInteriorKit_COL.glb",
+          "verts": 8,
+          "tris": 12,
+          "bytes": 1472
+        }
+      },
+      "validationPass": true
+    },
+    {
+      "id": "U080_SubwayTunnelModule",
+      "category": "InteriorUnderground",
+      "version": "0.8.0",
+      "sourceBlend": "art/world080/InteriorUnderground080_Pack.blend",
+      "thumbnail": "../../renders/world080/thumbs/U080_SubwayTunnelModule.png",
+      "materials": 6,
+      "hasUV": true,
+      "appliedTransform": true,
+      "pivotBottomCenter": true,
+      "nanVerts": 0,
+      "dimensions": [
+        12.4,
+        10.0,
+        6.25
+      ],
+      "lods": {
+        "LOD0": {
+          "file": "U080_SubwayTunnelModule_LOD0.glb",
+          "verts": 332,
+          "tris": 616,
+          "bytes": 51196
+        },
+        "LOD1": {
+          "file": "U080_SubwayTunnelModule_LOD1.glb",
+          "verts": 153,
+          "tris": 258,
+          "bytes": 25248
+        },
+        "LOD2": {
+          "file": "U080_SubwayTunnelModule_LOD2.glb",
+          "verts": 79,
+          "tris": 98,
+          "bytes": 12616
+        },
+        "COL": {
+          "file": "U080_SubwayTunnelModule_COL.glb",
+          "verts": 8,
+          "tris": 12,
+          "bytes": 1476
+        }
+      },
+      "validationPass": true
+    }
+  ]
+}
