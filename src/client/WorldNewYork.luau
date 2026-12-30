@@ -571,12 +571,42 @@ function WorldNewYork.build(parent: Instance, qaMode: boolean?)
         Kit.placeRing(acid, if h then h.x else 0, if h then h.z else 0, if h and (h.expire or 0) > t then 2.13 else -30)
     end
 
+    -- M09 Upgrade: Times Square original billboards, rooftop water towers, iron fire escapes, pocket park & burst water main
+    local nyDetail080 = Instance.new("Folder")
+    nyDetail080.Name = "NewYork080_MidtownAndStreetDetails"
+    nyDetail080.Parent = root
+    -- Original Times Square multi-tier LED towers (TITAN SYNC brand only)
+    for i = 1, 4 do
+        local sx = if i <= 2 then -54 else 54
+        local sz = if i % 2 == 1 then -36 else 36
+        Kit.box(nyDetail080, V(1.2, 16, 14), F(sx, 26, sz), if i % 2 == 1 then cyan else amber, glow)
+        -- Rooftop cedar water tower + iron frame
+        Kit.box(nyDetail080, V(6.5, 8.5, 6.5), F(sx + (if sx < 0 then -12 else 12), 54, sz), woodTank, Enum.Material.WoodPlanks)
+        -- Zig-zag iron fire escapes on brick flank
+        for fl = 1, 4 do
+            Kit.box(nyDetail080, V(1.6, 0.4, 7.5), F(sx + (if sx < 0 then 2.2 else -2.2), 6 + fl * 5.2, sz), darkSteel, steel)
+        end
+    end
+    -- Pocket Park greenery & kiosks
+    Kit.box(nyDetail080, V(22, 0.5, 18), F(-76, 0.35, 82), rgb("3a6e44"), Enum.Material.Grass)
+    Kit.box(nyDetail080, V(5, 3.8, 3.5), F(-68, 2.2, 74), subwayGreen, steel)
+    -- Burst water main emitter marker (toggleable during combat shock)
+    local burstWaterPart = Kit.box(nyDetail080, V(4, 14, 4), F(18, 7, -14), cyan, Enum.Material.Water, nil, 0.85, false)
+    burstWaterPart.Transparency = 1
+    local function triggerWaterMainBurst(active: boolean)
+        burstWaterPart.Transparency = if active then 0.28 else 1
+    end
+    if root.SetAttribute then
+        root:SetAttribute("NewYork080Upgraded", true)
+    end
+
     WorldNewYork.applyLighting(false, false, phase)
     return {
         root = root,
         update = update,
         reset = resetForRematch,
         setCityPhase = setCityPhase,
+        triggerWaterMainBurst = triggerWaterMainBurst,
         destructibles = destructibles,
         buildings = streetBuildingHandles,
         setBuildingState = setBuildingState,

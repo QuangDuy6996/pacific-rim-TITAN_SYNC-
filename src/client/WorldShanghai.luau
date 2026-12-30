@@ -6,6 +6,7 @@
 local Kit = require(script.Parent.WorldKit)
 local Meta = require(script.Parent.WorldMeta)
 local Occlusion = require(script.Parent.CityOcclusion070)
+local ShanghaiCatalog080 = require(script.Parent.ShanghaiModularCatalog080)
 
 local V, F, A = Kit.V, Kit.F, Kit.A
 local rgb = Kit.rgb
@@ -787,6 +788,29 @@ function WorldShanghai.build(parent: Instance, qaMode: boolean?)
         Kit.placeRing(acid, if h then h.x else 0, if h then h.z else 0, if h and (h.expire or 0) > t then 2.13 else -30)
     end
 
+    -- M08 Upgrade: Nanpu Bridge Spiral Interchange landmark + Rooftop HVAC & TITAN SYNC original billboards
+    local nanpuFolder = Instance.new("Folder")
+    nanpuFolder.Name = "Shanghai080_NanpuAndModularDetails"
+    nanpuFolder.Parent = root
+    for seg = 0, 11 do
+        local ang = (seg / 12) * math.pi * 2
+        local rad = 34
+        local yStep = 6 + seg * 2.1
+        local sx = -158 + math.cos(ang) * rad
+        local sz = 148 + math.sin(ang) * rad
+        Kit.box(nanpuFolder, V(12, 1.6, 16), F(sx, yStep, sz) * A(0, -ang, 0), deckCol, concrete)
+        if seg % 2 == 0 then
+            Kit.box(nanpuFolder, V(2.4, yStep, 2.4), F(sx, yStep * 0.5, sz), slate, concrete)
+            Kit.box(nanpuFolder, V(11.5, 0.5, 1.2), F(sx, yStep - 0.9, sz) * A(0, -ang, 0), cyan, glow)
+        end
+    end
+    -- Original TITAN SYNC holo-signage along commercial corridor (no real trademark clones!)
+    Kit.box(nanpuFolder, V(1.4, 18, 8), F(-68, 22, -48), cyan, glow)
+    Kit.box(nanpuFolder, V(1.4, 16, 7), F(68, 24, 34), amber, glow)
+    if root.SetAttribute then
+        root:SetAttribute("ModularCatalogCount080", ShanghaiCatalog080.count())
+    end
+
     WorldShanghai.applyLighting(preset, false, false)
     return {
         root = root,
@@ -804,6 +828,7 @@ function WorldShanghai.build(parent: Instance, qaMode: boolean?)
         setBuildingState = setBuildingState,
         attachCombatAdapter = attachCombatAdapter,
         occlusion = occlusion,
+        catalog080 = ShanghaiCatalog080,
         doors = { left = doorL, right = doorR },
     }
 end
