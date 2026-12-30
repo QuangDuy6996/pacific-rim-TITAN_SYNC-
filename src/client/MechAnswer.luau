@@ -49,7 +49,10 @@ function A.pick(b: any, body: any): (string?, string, number)
     local power = math.clamp(b.force / 46, 0.35, 1.6)
     local list: { string } = {}
     local function add(name: string) table.insert(list, name) end
-    if b.result == "parry" then return nil, to, 0.15 end
+    if b.result == "parry" then -- the forearm that met it throws it aside
+        if body.busy then return nil, to, 0.15 end
+        return "Parry", if side ~= "" then side else to, 0.15
+    end
     if b.result == "block" or b.result == "cover" then
         if body.busy then return nil, to, power * 0.4 end
         if b.class == "HEAVY" or b.class == "FALL" then add("GuardBreak") elseif b.force >= 50 then add("DoubleStepBack") add("GuardImpact") else add("GuardImpact") end

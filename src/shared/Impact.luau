@@ -294,6 +294,40 @@ return function(C: any): any
         set(m, "FALLING", t, T.falling)
         m.reel = math.max(m.reel, m.standBy)
     end
+    -- Which motion a punch becomes, by what is really there. Only the picture: harm, reach and time stay those of the key.
+    -- Named by the server, so that every client and the place where the blow lands agree. "" = the machine's own chain (client MechActs).
+    -- one row for each frame that has a model; { left hand's key, right hand's key }
+    I.forms = {
+        { Down = { "Stomp", "GroundPunch" }, Counter = { "Counter", "Counter" }, Dash = { "Shoulder", "Shoulder" }, Run = { "RunningPunch", "RunningPunch" }, Side = { "Backhand", "SideKick" }, Close = { "Elbow", "Knee" } },
+        { Down = { "Stomp", "SlashHeavy" }, Counter = { "Thrust", "Thrust" }, Dash = { "Shoulder", "Shoulder" }, Run = { "Thrust", "RunningPunch" }, Side = { "SlashFlat", "SideKick" }, Close = { "Knee", "Elbow" } },
+        { Down = { "Stomp", "GroundPunch" }, Counter = { "Push", "Push" }, Dash = { "BodyCheck", "BodyCheck" }, Run = { "Shoulder", "Shoulder" }, Side = { "Backhand", "Backhand" }, Close = { "Push", "Knee" } },
+        { Down = { "Stomp", "Stomp" }, Counter = { "Counter", "Counter" }, Dash = { "Shoulder", "Shoulder" }, Run = { "FrontKick", "FrontKick" }, Side = { "SideKick", "SideKick" }, Close = { "Knee", "Elbow" } },
+    } :: { [number]: { [string]: { string } } }
+    I.legs = { Knee = true, FrontKick = true, SideKick = true, Stomp = true } :: { [string]: boolean }
+    local BODIES = { Shoulder = true, BodyCheck = true } :: { [string]: boolean }
+    -- key: "Left" or "Right". step: place in the chain. counter: the window after a parry or a dodge is open.
+    function I.form(m: any, e: any, key: string, step: number, counter: boolean, t: number): string
+        local rows = I.forms[m.frame]
+        if not rows or m.stand == "GROUNDED" or m.stand == "KNEEL" or m.stand == "RECOVERING" then return "" end
+        local ex, ez = e.x - m.x, e.z - m.z
+        local far = math.sqrt(ex * ex + ez * ez)
+        local dx, dz = unit(ex, ez)
+        local down = e.stun > t and (e.fell or -9) > t - 6 and t - (e.fell or -9) > 0.25 and (e.air or 0) <= t -- it lies; not: it is still on its way down
+        if step >= 3 and not down then return "" end -- the last of a chain is the machine's own
+        local right, ahead = I.turn(dx, dz, m.yaw)
+        local closing = (m.vx or 0) * dx + (m.vz or 0) * dz
+        local why = if down then "Down" elseif counter and step <= 1 then "Counter" elseif t - m.dash < 0.4 and m.dash > 0 and closing > 0 then "Dash"
+            elseif math.abs(right) > math.max(0, ahead) * 1.2 and far < 30 then "Side" elseif far < 19 then "Close" elseif closing > 13 then "Run" else ""
+        local row = rows[why]
+        if not row then return "" end
+        local name = row[if key == "Left" then 1 else 2]
+        if I.legs[name] then
+            -- not at the boss: its head hangs before its breast, a sole does not come under it. Not from afar: a leg is no spear.
+            return if e.kind ~= 3 and far < 31 and m.leg >= 40 and (m.knee or "") == "" and m.stand ~= "STAGGER" then name else "" -- a leg that hardly carries does not kick, nor stand alone
+        end
+        local lost = m.lost or ""
+        return if lost == "" or BODIES[name] or (name ~= "Push" and lost ~= (if key == "Left" then "ArmL" else "ArmR")) then name else ""
+    end
     -- What a pilot holds with F, and what the finisher becomes, by what is really there.
     function I.catch(e: any): string
         if e.kind == 1 and e.state == "Wind" and (e.attack == "Gore" or e.attack == "Slam" or e.attack == "Crush") then return "CatchClaw" end

@@ -308,6 +308,7 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any, Blocks: any)
                 toss = "", -- how it will throw what it holds: Throw, Over, Ram, Shove, Topple
                 tossX = 0,
                 tossZ = 0,
+                form = "", -- the motion this punch became by where the two stand (Impact.form); "" = the machine's own chain
                 wrench = 0, -- when what it holds tears itself loose
                 load = 0,
                 lagLeft = 0,
@@ -939,6 +940,7 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any, Blocks: any)
         local side = if left then "Left" else "Right"
         local part = if m.target == 2 then side .. (if n % 2 == 0 then "Leg" else "Knee") elseif m.target == 3 or ahead < -math.abs(right) then (if C.foes[e.kind].tail then SPINE[n % 2 + 1] else "Back") else FRONT[n % #FRONT + 1]
         if part == "Shoulder" then part = side .. "Shoulder" end
+        if (PUNCH[k] or k == "Echo") and I.legs[m.form] and m.target == 1 and part ~= "Back" then part = "Chest" end -- a knee or a sole does not reach the head
         local spec = I.blows[k] or I.blows.Left
         local b = I.contact(n, table.find(s.mechs, m) or 1, 0, m, e, k, spec, part, spec.force * (if m.chain >= 3 then 1.6 else 1), hand)
         b.armor = if broke then "BROKEN" elseif bare then "BARE" else "WHOLE"
@@ -1535,6 +1537,7 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any, Blocks: any)
             m.guard = 0
         end
         m.start = t
+        m.form = if PUNCH[k] then I.form(m, e, k, step, m.counter > t - lag, t) else ""
         local tosses = k == "Pull" and not m.countered and m.pinned > t - lag and e.stun > t - lag
         if tosses then plan(s, m) else m.toss = "" end
         local wind = (if k == "Gun" then 0.23 elseif k == "Pin" then 0.22 elseif tosses then BODY.throwWind else 0.45)

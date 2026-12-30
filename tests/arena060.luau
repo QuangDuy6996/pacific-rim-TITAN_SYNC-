@@ -9,7 +9,7 @@ local I = Impact(C)
 local B = require("../src/server/Battle")(C, R, require("../src/server/Enemy"), require("../src/server/Boss"), Impact, require("../src/shared/Blocks"))
 local Answer, World = Lib.load("MechAnswer"), Lib.load("CombatWorld")
 local React = Lib.load("ReactMoves")
-local Kaiju, Beast = Lib.load("KaijuReact"), Lib.load("KaijuMoves")
+local Kaiju, Beast, Mech = Lib.load("KaijuReact"), Lib.load("KaijuMoves"), Lib.load("MechMoves")
 local V = Stage.rb.Vector3.new
 local part, parts = tonumber(process.args[1]) or 1, tonumber(process.args[2]) or 1
 local MECHS, FOES = { "Gipsy", "Striker", "Atlas", "Hunter" }, { "Leatherback", "Otachi", "Otachi" }
@@ -144,7 +144,7 @@ local function play(frame, foe, harm, dual, mode, story, seed)
                 if b then
                     local name, side, soak
                     if who == 1 then name, side, soak = Answer.pick(b, { leg = m.leg, last = "", wet = mode == 3, wall = false, busy = m.pending }) else name, side, soak = Kaiju.pick(b, { last = "", dead = e.hp <= 0, busy = false }) end
-                    check(name == nil or React.moves[name] ~= nil or Kaiju.moves[name] ~= nil or Beast[name] ~= nil, function() return `no motion {name}` end)
+                    check(name == nil or React.moves[name] ~= nil or (who == 1 and Mech[name] ~= nil) or Kaiju.moves[name] ~= nil or Beast[name] ~= nil, function() return `no motion {name}` end)
                     check((side == "L" or side == "R") and soak >= 0 and soak < 2, function() return `{name}: {side} {soak}` end)
                     if name then sum.moves[name] = (sum.moves[name] or 0) + 1 end
                     local a = if who == 1 then World.blow(b, V(b.px, b.py, -b.pz), { id = "foe", name = FOES[e.kind], size = if e.kind == 3 then 1.38 else 1 }, { id = "mech1", foe = false })

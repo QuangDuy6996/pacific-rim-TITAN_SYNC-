@@ -14,7 +14,7 @@ I.attacks = {
     Jab = { strength = 0.35 }, Straight = { strength = 0.6 }, Heavy = { strength = 0.95 }, Hook = { strength = 0.75 }, Uppercut = { strength = 0.85, lift = 1 }, Overhand = { strength = 0.9, down = 1 },
     HammerFist = { strength = 1, down = 1 }, Smash = { strength = 1.3, down = 1 }, Rocket = { strength = 1.5, burn = 0.4, world = "RocketPunchImpact" }, Hydraulic = { strength = 1.1 }, RunningPunch = { strength = 1.1 },
     Counter = { strength = 0.95 }, GroundPunch = { strength = 1.2, world = "GroundSlam" }, Finisher = { strength = 1.6 }, Elbow = { strength = 0.7 }, Shoulder = { strength = 0.9, world = "BodyCollision" },
-    Knee = { strength = 0.8, lift = 0.6 }, FrontKick = { strength = 1 }, Stomp = { strength = 1.1, down = 1 }, Backhand = { strength = 0.65 }, BodyCheck = { strength = 0.9, world = "BodyCollision" }, GuardBreak = { strength = 0.8 },
+    Knee = { strength = 0.8, lift = 0.6 }, FrontKick = { strength = 1 }, SideKick = { strength = 1 }, Push = { strength = 0.7, world = "BodyCollision" }, Stomp = { strength = 1.1, down = 1 }, Backhand = { strength = 0.65 }, BodyCheck = { strength = 0.9, world = "BodyCollision" }, GuardBreak = { strength = 0.8 },
     Grab = { strength = 0.25 }, GrabThrow = { strength = 0.9 }, BodySlam = { strength = 1.7, down = 1, world = "GroundSlam" }, GroundPound = { strength = 0.9, down = 1 }, WallSlam = { strength = 1.2, world = "BodyCollision" },
     Tackle = { strength = 1.2, world = "BodyCollision" }, Execution = { strength = 1.8 },
     Slash = { strength = 0.8, cut = true }, SlashFlat = { strength = 0.75, cut = true }, SlashHeavy = { strength = 1.2, cut = true }, Thrust = { strength = 0.95, cut = true }, SlashReverse = { strength = 0.7, cut = true },

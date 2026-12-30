@@ -56,6 +56,7 @@ Lib.scripts = {
     plasma = { long = 7.2, { 0.4, function(_, L, M) L:play(M.PlasmaReady) end }, { 2.75, function(_, L, M) L:play(M.PlasmaShot) end }, { 4.7, function(_, L, M) L:play(M.PlasmaStow) end } },
     blade = { long = 8.6, { 0.4, function(_, L, M) L.keep.R.blade = true L:play(M.BladeDraw) end }, { 1.8, function(_, L, M) L:play(M.Slash) end }, { 2.95, function(_, L, M) L:play(M.SlashReverse) end }, { 4.3, function(_, L, M) L:play(M.SlashHeavy) end }, { 6.5, function(_, L, M) L:play(M.Thrust) end }, { 7.9, function(_, L) L.keep.R.blade = nil end } },
     chest = { long = 4.9, { 0.4, function(_, L, M) L:play(M.ChestBarrage) end } },
+    forms = { long = 9.4, { 0.4, function(_, L, M) L:play(M.SideKick) end }, { 2.7, function(_, L, M) L:play(M.Push) end }, { 4.8, function(_, L, M) L:play(M.Knee) end }, { 6.9, function(_, L, M) L:play(M.RunningPunch) end } },
     legs = { long = 6.6, { 0.4, function(_, L, M) L:play(M.Knee) end }, { 2.2, function(_, L, M) L:play(M.FrontKick) end }, { 4.3, function(_, L, M) L:play(M.Stomp) end } },
     hold = { long = 5.4, { 0.4, function(_, L, M) L:play(M.Grab) end }, { 1.8, function(_, L, M) L:play(M.BodySlam) end } },
     fists = { long = 2, { 0, function(_, L) L:play({ name = "Fists", long = 2.4, near = { { 0, 1.3, 0, 0, 0.6, 0 }, { 0.3, 1.3, 0, 0, 0.6, 0 }, { 1.8, 1.3, 0, 0, 0.6, 2 }, { 2.4, 1.3, 0, 0, 0.6, 2 } }, far = { { 0, 1.3, 0, 0, 0.6, 0 } } }) end } },

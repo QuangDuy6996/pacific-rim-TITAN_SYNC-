@@ -59,7 +59,7 @@ local FALLS = { MechFall = 1, KaijuFall = 1.25, HeadDown = 0.45, WallHit = 0.8, 
 function Fx:events(list: { any }, actor: any, quiet: boolean?): number
     local shake = 0
     for _, e in list do
-        if e.kind == "step" then
+        if e.kind == "step" or e.kind == "skid" then
             self.at = self.at % #self.spots + 1
             local s = self.spots[self.at]
             local wet = wetAt(e.at)
@@ -75,9 +75,10 @@ function Fx:events(list: { any }, actor: any, quiet: boolean?): number
                     r.t, r.long, r.far, r.at = -k * 0.22, 1.6, 26 * e.force, V(e.at.X, y + 0.05, e.at.Z)
                 end
             else
-                s.dust:Emit(math.floor(16 * e.force * many))
+                s.dust:Emit(math.floor((if e.kind == "skid" then 34 else 16) * e.force * many))
+                if e.kind == "skid" then s.spark:Emit(math.floor(10 * e.force * many)) end
             end
-            s.sound.PlaybackSpeed = (if wet then 0.85 else 0.5) + math.random() * 0.1 - 0.06 * e.force
+            s.sound.PlaybackSpeed = (if wet then 0.85 elseif e.kind == "skid" then 0.36 else 0.5) + math.random() * 0.1 - 0.06 * e.force
             s.sound.Volume = 0.22 + 0.3 * e.force
             if not quiet then s.sound:Play() end
             shake = math.max(shake, e.force)

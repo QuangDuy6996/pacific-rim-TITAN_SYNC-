@@ -339,3 +339,12 @@ QA d153531 + Claude 123aa00. Sửa hướng vung tay và chân LOD, build PASS, 
 - `finale050` trượt ở lần đầu vì buồng lái có 559 phần, giới hạn 520. Đã bớt đèn, dây và vạch đồng hồ trong cảnh phim, không sửa bài kiểm.
 - **Chưa thử trong Studio** (Studio đòi cập nhật). Ảnh khuôn mặt đã xem là ảnh Blender. Chưa đo bộ nhớ mesh của khoang bên cạnh trong máy thật.
 - Bước tiếp: phần 8 và 9, đòn đánh theo tình huống, trượt chân, cản nước.
+
+### 070-P5 • Bước đi nặng, đòn đánh theo tình huống
+- Máy chủ chọn thế đánh theo tình huống thật (`m.form`): quái nằm thì giẫm, áp sát thì chỏ hoặc gối, vừa đỡ thì phản đòn. Sát thương, tầm và thời gian không đổi.
+- Đòn đi đúng tới thân quái đang được vẽ: khoảng hở lúc trúng từ 5 đến 9 stud xuống phần lớn dưới 1 stud. Đỡ trúng lúc và né hoàn hảo có động tác riêng.
+- Trượt chân khi phanh gấp hoặc bị đánh mạnh, đi trong nước chậm và nặng hơn. Sửa ba lỗi cũ: chân giật, hông rơi, cú giẫm đi xuyên thân.
+- Mô phỏng: `blow070` 838, 730, 748, 784 và 217 đạt hết, `heavy070` 240/240, `actor070` 3.162/3.162 trên cả bốn robot, `arena060` 5.273.702/5.273.702, `world_matrix050` đạt.
+- `tools/build.py` thoát mã 1 ở lần chạy đầu vì `arena060` không biết động tác `Parry` nằm trong `MechMoves`. Đã thêm bảng đó vào bài kiểm. Chạy lại riêng `arena060` và hai bài thế giới chưa kịp chạy trên đúng bản sao đó: đạt.
+- **Chưa thử trong Studio.** Bước tới 20 stud chưa xem bằng camera thật.
+- Bước tiếp: phần 12 và 13, hư hại thân máy và trí tuệ của quái.
