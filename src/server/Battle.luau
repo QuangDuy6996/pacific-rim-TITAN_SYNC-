@@ -1917,6 +1917,12 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any, Blocks: any)
                 local ux, uz = if now > 0.01 then m.vx / now else 0, if now > 0.01 then m.vz / now else 0
                 if want > 0.01 then
                     local wx, wz = tx / want, tz / want
+                    -- it walks first; a run needs room and a way that is kept
+                    m.going = if now > 0.5 and ux * wx + uz * wz > 0.5 then (m.going or 0) + dt else 0
+                    local far = dist(m, e)
+                    if m.going < FT.runAfter or far < FT.runFree and wx * (e.x - m.x) + wz * (e.z - m.z) > -0.2 * far then
+                        want = math.min(want, (FT.walk[1] + FT.walk[2] * C.frames[m.frame].speed) * speed / C.frames[m.frame].speed) -- slower still in a flood or behind a guard
+                    end
                     if now < 0.5 then
                         ux, uz = wx, wz
                     else
@@ -1928,7 +1934,7 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any, Blocks: any)
                 now += (want - now) * math.min(1, dt * (if want > now then FT.gather else FT.settle))
                 m.vx, m.vz = ux * now, uz * now
             end
-            move(m, m.vx * dt, m.vz * dt)
+            if not gone then move(m, m.vx * dt, m.vz * dt) end -- in the air only its flight moves it: a dash on top of it went through walls
             m.walk = math.sqrt(m.vx ^ 2 + m.vz ^ 2)
             m.step += m.walk * dt / 6
             local d = dist(m, e)

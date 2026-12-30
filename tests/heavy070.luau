@@ -62,7 +62,7 @@ for _, name in { "Gipsy", "Striker", "Atlas", "Hunter" } do
             check(o.drop < 45, `{at} {tag}: the hips fall, {o.drop}`)
         end
     end
-    local dry, wet = run(name, 6, ramp(8, 1, 9, 1), {}), run(name, 6, ramp(8, 1, 9, 1), { wade = 1 })
+    local dry, wet = run(name, 12, ramp(8, 1, 19, 1), {}), run(name, 12, ramp(8, 1, 19, 1), { wade = 1 })
     check(wet.high < dry.high * 0.8, `{name}: lifts its feet {wet.high} in water, {dry.high} on land`)
     check(wet.steps < dry.steps, `{name}: {wet.steps} steps in water, {dry.steps} on land`)
     check(wet.lean < dry.lean - 0.005, `{name}: leans {wet.lean} against the water, {dry.lean} on land`)

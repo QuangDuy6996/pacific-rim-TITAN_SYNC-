@@ -32,7 +32,7 @@ check(m.walk < 0.5, `it never stops: {m.walk}`)
 hold(120, function() m.dx, m.dz = 0, 1 end)
 hold(6, function() m.dx, m.dz = 0, -1 end) -- straight back: it has to stop first
 check(m.vz > 0, `0.1 s after the stick went back it already runs back at {m.vz}`)
-hold(150, function() m.dx, m.dz = 0, -1 end)
+hold(180, function() m.dx, m.dz = 0, -1 end) -- it stops, walks, then runs
 check(m.vz < -top * 0.9, `it never turned back: {m.vz}`)
 hold(120, function() m.dx, m.dz = 0, 0 end)
 local before = m.yaw

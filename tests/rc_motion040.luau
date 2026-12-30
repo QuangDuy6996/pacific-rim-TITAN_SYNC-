@@ -28,7 +28,7 @@ do
         for _, way in { { "W", 0, 130, 0, -20 }, { "D", -60, 90, 0, 0 }, { "S", 0, 40, 0, 0 }, { "A", 60, 90, 0, 0 } } do
             G.place(way[2], way[3], way[4], way[5])
             G.W.key(way[1], true)
-            G.run(1.8) -- a heavy machine needs about a second and a half to come up to speed: Config tune.fight.gather
+            G.run(2.6) -- a heavy machine walks for most of a second, then runs up to speed: Config tune.fight.gather, runAfter
             local lo, hi, rough = watch(G, 1.4)
             G.W.key(way[1], false)
             G.run(0.6)
@@ -93,7 +93,7 @@ do
         local G = Stage.game({ link = Stage.link({ ping = net.ping, jitter = net.jitter, loss = net.loss, seed = 7 }) })
         G.place(-60, 90, 0, 0)
         G.W.key("D", true)
-        G.run(1.2)
+        G.run(2.6)
         local lo, hi, rough = watch(G, 1.4)
         G.W.key("D", false)
         print(("     mang %s: than may %.0f-%.0f studs/s, rung %.2f px/khung^2"):format(net.name, lo, hi, rough))
@@ -108,7 +108,7 @@ do
         local G = Stage.game({ cinema = true })
         G.place(-60, 90, 0, 0)
         G.W.key("D", true)
-        G.run(1.8, nil, rate)
+        G.run(2.6, nil, rate)
         local lo, hi = watch(G, 1.4, rate)
         G.W.key("D", false)
         assert(lo > 26 and hi < 34, ("%d Hz: body drawn at %.1f to %.1f"):format(rate, lo, hi))
