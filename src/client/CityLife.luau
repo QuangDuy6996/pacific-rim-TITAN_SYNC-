@@ -32,7 +32,7 @@ local function dust(host: Instance): any
     e.SpreadAngle = Vector2.new(80, 80)
     e.Drag, e.Acceleration = 2.2, V(0, 1.4, 0)
     e.Rotation, e.RotSpeed = NumberRange.new(0, 360), NumberRange.new(-14, 14)
-    e.LightEmission, e.LightInfluence = 0, 1
+    e.LightEmission, e.LightInfluence = 0, 0.12 -- the lamps of the fight stand inside the cloud: lit in full it burns white and hides the blow
     e.Size = NumberSequence.new(5, 17)
     e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(0.5, 0.72), NumberSequenceKeypoint.new(1, 1) })
     e.Parent = host
@@ -86,7 +86,8 @@ function L:puff(at: Vector3, color: Color3, many: number, wide: number, great: b
     local c = self.clouds[self.cloud]
     c.part.Size = V(wide, 1, wide)
     c.part.CFrame = F(at)
-    c.dust.Color = ColorSequence.new(color)
+    local hour = game:GetService("Lighting").ClockTime
+    c.dust.Color = ColorSequence.new(if hour < 6.4 or hour > 17.6 then color:Lerp(Color3.new(), 0.55) else color) -- it hardly takes light from outside, so the night has to be in its colour
     c.dust.Size, c.dust.Transparency = if great then GREAT else SMALL, if great then THICK else THIN
     c.dust:Emit(if self.less then math.ceil(many * 0.4) else many)
 end

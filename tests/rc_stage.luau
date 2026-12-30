@@ -191,7 +191,7 @@ function Stage.new(options: any?)
     end
     W.rep = rep
     local services: any = {
-        ReplicatedStorage = rep, RunService = run, UserInputService = uis, Lighting = node("Lighting"), GuiService = {},
+        ReplicatedStorage = rep, RunService = run, UserInputService = uis, Lighting = (function() local l = node("Lighting") l.ClockTime = 14 return l end)(), GuiService = {},
         Players = { LocalPlayer = { WaitForChild = function()
             return node("PlayerGui")
         end } },
