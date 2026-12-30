@@ -163,9 +163,9 @@ local SHANGHAI_SPEC: CityArenaSpec = {
 		},
 		{
 			id = "SH_Drop_MidCross",
-			x = 0, y = 0, z = -44, yaw = 0, openSkyRadius = 34, surface = "Asphalt",
+			x = 0, y = 0, z = -50, yaw = 0, openSkyRadius = 28, surface = "Asphalt",
 			leftFacadeX = -40, rightFacadeX = 40,
-			note = "Mid-city commercial intersection north of elevated overpass (open sky R=34u)",
+			note = "Mid-city commercial intersection north of elevated overpass (open sky R=28u, 0 overhang)",
 		},
 		{
 			id = "SH_Drop_BundWaterfront",
@@ -202,7 +202,7 @@ local SHANGHAI_SPEC: CityArenaSpec = {
 	},
 	overpasses = {
 		-- Iconic Shanghai Yan'an-style Elevated Highway crossing Central Avenue at Z=-14, clear height 38u (> 34.43u Boss!)
-		{ id = "SH_Overpass_MainSpan", cx = 0, cz = -14, sx = 248, sz = 14, deckY = 39.5, clearHeight = 38.0 },
+		{ id = "SH_Overpass_MainSpan", cx = 0, cz = -14, sx = 248, sz = 12, deckY = 39.5, clearHeight = 38.0 },
 	},
 	roadSurfaces = {
 		{ id = "SH_Rd_CentralAve",  cx =    0, cz =  -10, sx =  76, sz = 250, y = 0.0, material = "Asphalt",      corridor = "CentralAve" },

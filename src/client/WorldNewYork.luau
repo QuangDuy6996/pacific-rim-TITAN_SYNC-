@@ -5,6 +5,7 @@
 -- 3 trạng thái thành phố (pre_alert / evacuation / post_battle) & qua đủ 6 kiểm tra không gian (quay 90°/180°, vung tay 24u, camera, đoàn xe, tầm nhìn Boss).
 local Kit = require(script.Parent.WorldKit)
 local Meta = require(script.Parent.WorldMeta)
+local Occlusion = require(script.Parent.CityOcclusion070)
 
 local V, F, A = Kit.V, Kit.F, Kit.A
 local rgb = Kit.rgb
@@ -122,10 +123,34 @@ function WorldNewYork.build(parent: Instance, qaMode: boolean?)
     end
 
     -- -------------------------------------------------------------------------
-    -- 2. B04 & B06 CÁC BLOCK CAO TẦNG ĐA PHONG CÁCH + LỐI SUBWAY, BIỂN BÁO, BỐT KỸ THUẬT
+    -- 2. B04 & B06 CÁC BLOCK CAO TẦNG ĐA PHONG CÁCH TRONG PHỐ MANHATTAN (PILOT_LIFT_CITY.md):
+    --    * Đại lộ trung tâm X=[-38..+38] (rộng 76-80u cho Robot 25.4u + Boss 32u vượt 2 chiều!)
+    --    * Giao lộ so le (WestDrop Z=+42 vs EastDrop Z=+31, WestStag Z=-24 vs EastAlley Z=-18!)
+    --    * Công viên nhỏ Pocket Park bên Tây (-60, +14) thông lối vòng Tây X=-98
+    --    * Hẻm thương mại phía Đông Z=-18 thông lối vòng Đông X=+98
+    --    * Taxi vàng, xe buýt, cứu hỏa, cột đèn & Subway ngay dưới chân robot tại điểm đáp (0, 47)!
     -- -------------------------------------------------------------------------
     local blackoutLamps: { Part } = {}
     local destructibles: { { id: string, kind: string, x: number, y: number, z: number, sx: number, sy: number, sz: number, parts: { Part } } } = {}
+    local streetFolder = Instance.new("Folder")
+    streetFolder.Name = "NewYork_StreetArena"
+    streetFolder.Parent = root
+
+    -- Nhựa đường Đại lộ + 2 Đường vòng Tây/Đông (X=+-98) + Hẻm Đông (Z=-18) + Giao lộ Bắc (Z=-54, -114)
+    Kit.box(streetFolder, V(76, 0.08, 256), F(0, 0.04, -10), asphalt, slate).Reflectance = 0.16
+    Kit.box(streetFolder, V(38, 0.08, 230), F(-98, 0.04, -16), asphalt, slate).Reflectance = 0.14
+    Kit.box(streetFolder, V(38, 0.08, 230), F( 98, 0.04, -16), asphalt, slate).Reflectance = 0.14
+    Kit.box(streetFolder, V(84, 0.08, 44), F(58, 0.04, -24), rgb("232931"), slate)
+    Kit.box(streetFolder, V(250, 0.08, 36), F(0, 0.04, -54), asphalt, slate)
+    Kit.box(streetFolder, V(254, 0.08, 38), F(0, 0.04, -114), asphalt, slate)
+    -- Vạch sang đường giao lộ so le & Bắc
+    for _, xwZ in ipairs({ -2, -38, -72, -98 }) do
+        for xwX = -30, 30, 7.5 do
+            Kit.box(streetFolder, V(3.6, 0.05, 4.8), F(xwX, 0.09, xwZ), white, concrete)
+        end
+    end
+
+    local streetBuildingHandles: { [string]: { id: string, model: Model, collider: Part, parts: { Part }, baseCFrames: { CFrame }, collapsed: boolean, blocksRoadEdge: string, cx: number, cz: number, sx: number, sy: number, sz: number, matClass: string } } = {}
 
     local function buildManhattanBlock(
         id: string,
@@ -137,74 +162,132 @@ function WorldNewYork.build(parent: Instance, qaMode: boolean?)
         wallCol: Color3,
         facingSign: number,
         hasTank: boolean,
-        hasSubway: boolean
+        hasSubway: boolean,
+        blocksRoadEdge: string?
     )
         local m = Instance.new("Model")
-        m.Name = "Manhattan_Building"
-        m.Parent = root
+        m.Name = "Building_" .. id
+        m.Parent = streetFolder
         local bParts: { Part } = {}
-        Kit.box(m, V(w + 8, 0.6, d + 8), F(cx, 0.3, cz), sidewalk, concrete)
-        table.insert(bParts, Kit.box(m, V(w, h, d), F(cx, h * 0.5, cz), wallCol, concrete, nil, nil, true))
-        local setH = h * 0.28
-        table.insert(bParts, Kit.box(m, V(w * 0.74, setH, d * 0.74), F(cx, h + setH * 0.5, cz), rgb("4c5664"), steel))
-        table.insert(bParts, Kit.box(m, V(w * 0.42, setH * 0.6, d * 0.42), F(cx, h + setH + setH * 0.3, cz), darkSteel))
-        if hasTank then
-            -- Tháp nước gỗ đặc trưng mái nhà NYC trên khung chân thép + mái nón
-            local tx, ty, tz = cx + facingSign * 8, h + setH, cz - 6
-            table.insert(bParts, Kit.box(m, V(3.6, 3.0, 3.6), F(tx, ty + 1.5, tz), darkSteel, steel))
-            table.insert(bParts, Kit.box(m, V(4.8, 4.6, 4.6), F(tx, ty + 4.8, tz) * A(0, 0, math.pi / 2), woodTank, Enum.Material.Wood, "Tube"))
-            table.insert(bParts, Kit.box(m, V(5.2, 1.8, 5.2), F(tx, ty + 7.6, tz), darkSteel, steel, "Ball"))
+        local bBase: { CFrame } = {}
+        local function addBP(p: Part): Part
+            table.insert(bParts, p)
+            table.insert(bBase, p.CFrame)
+            return p
         end
-        -- Dàn máy lạnh HVAC & hộp kỹ thuật thang máy trên mái
-        table.insert(bParts, Kit.box(m, V(6.5, 3.0, 5.0), F(cx - facingSign * 8, h + setH + 1.5, cz + 8), rgb("434e5c"), steel))
+        Kit.box(m, V(w + 6, 0.5, d + 6), F(cx, 0.25, cz), sidewalk, concrete)
+        local hull = addBP(Kit.box(m, V(w, h, d), F(cx, h * 0.5, cz), wallCol, concrete, nil, nil, true))
+        hull.Name = id
+        local setH = h * 0.24
+        addBP(Kit.box(m, V(w * 0.74, setH, d * 0.74), F(cx, h + setH * 0.5, cz), rgb("4c5664"), steel))
+        addBP(Kit.box(m, V(w * 0.42, setH * 0.55, d * 0.42), F(cx, h + setH + setH * 0.28, cz), darkSteel))
+        if hasTank then
+            local tx, ty, tz = cx + facingSign * 6, h + setH, cz - 4
+            addBP(Kit.box(m, V(3.2, 3.0, 3.2), F(tx, ty + 1.5, tz), darkSteel, steel))
+            addBP(Kit.box(m, V(4.4, 4.2, 4.2), F(tx, ty + 4.6, tz) * A(0, 0, math.pi / 2), woodTank, Enum.Material.Wood, "Tube"))
+            addBP(Kit.box(m, V(4.8, 1.6, 4.8), F(tx, ty + 7.2, tz), darkSteel, steel, "Ball"))
+        end
+        addBP(Kit.box(m, V(5.5, 2.8, 4.5), F(cx - facingSign * 6, h + setH + 1.4, cz + 5), rgb("434e5c"), steel))
 
         local frontX = cx + facingSign * (w * 0.5 + 0.3)
-        -- Cửa sổ văn phòng ngẫu nhiên nhiều ô (LOẠI BỎ hoàn toàn thanh ngang phát sáng đồng đều!)
         local winSeed = math.abs(math.floor(cx * 3 + cz * 7))
         local createdWins = Kit.addVariedWindows(m, cx, 6.5, cz, w, h - 8, d, "X", facingSign, winSeed, warmWin, glassBright, blackoutLamps)
-        for _, wp in ipairs(createdWins) do
-            table.insert(bParts, wp)
-        end
-        -- Cầu thang thoát hiểm sắt zic-zac đặc trưng New York cho các tòa gạch đỏ!
+        for _, wp in ipairs(createdWins) do addBP(wp) end
+        -- Cầu thang thoát hiểm sắt zic-zac cho các khối gạch đỏ Manhattan!
         if wallCol == brick then
-            local fex = frontX + facingSign * 0.95
-            for fl = 1, math.min(7, math.floor((h - 10) / 8)) do
-                local fy = 9.5 + fl * 7.8
-                table.insert(bParts, Kit.box(m, V(1.8, 0.32, 8.0), F(fex, fy, cz - d * 0.16), darkSteel, steel))
-                table.insert(bParts, Kit.box(m, V(0.22, 1.4, 8.0), F(fex + facingSign * 0.8, fy + 0.8, cz - d * 0.16), darkSteel, steel))
+            local fex = frontX + facingSign * 0.9
+            for fl = 1, math.min(6, math.floor((h - 10) / 8)) do
+                local fy = 9.0 + fl * 7.8
+                addBP(Kit.box(m, V(1.6, 0.30, math.min(7.5, d * 0.45)), F(fex, fy, cz - d * 0.14), darkSteel, steel))
+                addBP(Kit.box(m, V(0.22, 1.3, math.min(7.5, d * 0.45)), F(fex + facingSign * 0.75, fy + 0.75, cz - d * 0.14), darkSteel, steel))
                 local dirS = if fl % 2 == 0 then 1 else -1
-                table.insert(bParts, Kit.box(m, V(0.32, 0.32, 9.8), F(fex + facingSign * 0.35, fy + 3.9, cz - d * 0.16) * A(dirS * 0.72, 0, 0), darkSteel, steel))
+                addBP(Kit.box(m, V(0.30, 0.30, 8.8), F(fex + facingSign * 0.35, fy + 3.8, cz - d * 0.14) * A(dirS * 0.70, 0, 0), darkSteel, steel))
             end
         end
-        -- Mặt tiền trệt: cửa hàng + mái hiên gọn 2.4u + cửa giao hàng + bốt kỹ thuật vỉa hè
-        Kit.box(m, V(0.8, 3.4, d * 0.88), F(frontX, 2.1, cz), darkSteel)
-        Kit.box(m, V(2.4, 0.45, d * 0.62), F(frontX + facingSign * 1.1, 4.0, cz), if facingSign > 0 then rgb("8f2929") else rgb("1e5178"))
-        Kit.box(m, V(0.6, 2.6, 4.8), F(frontX + facingSign * 0.2, 1.5, cz + d * 0.28), warmWin, glow)
-        -- Bốt kỹ thuật & biển báo đường phố (cách vỉa hè 3 studs, không cản robot)
-        Kit.box(m, V(1.6, 2.6, 2.2), F(frontX + facingSign * 3.0, 1.3, cz + d * 0.34), rgb("45505c"), steel)
-        Kit.box(m, V(0.3, 4.6, 0.3), F(frontX + facingSign * 3.8, 2.3, cz + d * 0.42), darkSteel, steel)
-        Kit.box(m, V(0.4, 1.2, 2.8), F(frontX + facingSign * 3.8, 4.4, cz + d * 0.42), subwayGreen, steel)
+        -- Mặt tiền tầng trệt cửa hàng + mái hiên + bảng phố xanh Subway
+        addBP(Kit.box(m, V(0.7, 3.4, d * 0.86), F(frontX, 2.1, cz), darkSteel))
+        addBP(Kit.box(m, V(2.0, 0.42, d * 0.62), F(frontX + facingSign * 0.95, 3.9, cz), if facingSign > 0 then rgb("8f2929") else rgb("1e5178")))
+        addBP(Kit.box(m, V(0.5, 2.5, math.min(6.0, d * 0.38)), F(frontX + facingSign * 0.18, 1.5, cz), warmWin, glow))
 
         if hasSubway then
-            local sx = frontX + facingSign * 4.6
-            local sz = cz - d * 0.36
-            Kit.box(m, V(3.2, 2.2, 6.4), F(sx, 1.1, sz), subwayGreen, steel)
-            Kit.box(m, V(2.4, 1.6, 4.8), F(sx, 0.9, sz), rgb("10151c"))
-            Kit.box(m, V(0.4, 3.2, 0.4), F(sx + facingSign * 1.4, 1.6, sz - 3.0), subwayGreen)
-            Kit.box(m, V(0.95, 0.95, 0.95), F(sx + facingSign * 1.4, 3.4, sz - 3.0), rgb("4eff9a"), glow, "Ball")
+            local sx = frontX + facingSign * 3.0
+            local sz = cz + d * 0.32
+            Kit.box(m, V(2.6, 2.0, 5.4), F(sx, 1.0, sz), subwayGreen, steel)
+            Kit.box(m, V(2.0, 1.5, 4.2), F(sx, 0.85, sz), rgb("10151c"))
+            Kit.box(m, V(0.35, 3.0, 0.35), F(sx + facingSign * 1.1, 1.5, sz - 2.4), subwayGreen)
+            Kit.box(m, V(0.85, 0.85, 0.85), F(sx + facingSign * 1.1, 3.2, sz - 2.4), rgb("4eff9a"), glow, "Ball")
         end
+
+        local matClass = if wallCol == brick then "NYCBrick" elseif wallCol == glass then "GlassCurtain" else "ReinforcedConcrete"
+        streetBuildingHandles[id] = {
+            id = id, model = m, collider = hull, parts = bParts, baseCFrames = bBase,
+            collapsed = false, blocksRoadEdge = blocksRoadEdge or "NY_E_CentralMid",
+            cx = cx, cz = cz, sx = w, sy = h, sz = d, matClass = matClass,
+        }
         table.insert(destructibles, { id = id, kind = "building", x = cx, y = h * 0.5, z = cz, sx = w, sy = h, sz = d, parts = bParts })
     end
 
-    buildManhattanBlock("NY_Block_SW", -106, 142, 56, 78, 42, brick, 1, true, true)
-    buildManhattanBlock("NY_Block_SW2", -156, 146, 36, 98, 48, limestone, 1, false, false)
-    buildManhattanBlock("NY_Block_SE", 106, 142, 56, 92, 42, limestone, -1, true, false)
-    buildManhattanBlock("NY_Block_SE2", 158, 146, 40, 114, 46, glass, -1, false, false)
-    buildManhattanBlock("NY_Block_NW", -110, 16, 62, 102, 56, limestone, 1, true, false)
-    buildManhattanBlock("NY_Block_NE", 110, 16, 62, 118, 56, glass, -1, false, true)
-    buildManhattanBlock("NY_Block_W3", -174, 18, 42, 86, 52, brick, 1, true, false)
-    buildManhattanBlock("NY_Block_E3", 174, 18, 44, 134, 52, rgb("32465c"), -1, false, false)
-    buildManhattanBlock("NY_Block_E4", 162, -78, 46, 106, 54, limestone, -1, true, false)
+    -- 11 khối cao ốc Manhattan so le khớp 1:1 CityArenaContract070.get("NewYork").buildings!
+    buildManhattanBlock("NY_Blk_SouthW",    -62,  136, 44, 72, 32, brick,      1, true,  true,  "NY_E_SouthSW")
+    buildManhattanBlock("NY_Blk_SouthE",     62,  136, 44, 84, 32, limestone, -1, true,  false, "NY_E_SouthSE")
+    buildManhattanBlock("NY_Blk_EastDrop",   58,   31, 36, 80, 34, glass,     -1, false, true,  "NY_E_CentralMid")
+    buildManhattanBlock("NY_Blk_WestDrop",  -58,   42, 36, 64, 18, brick,      1, true,  false, "NY_E_CentralMid")
+    buildManhattanBlock("NY_Blk_WestStag",  -58,  -24, 36, 88, 36, limestone,  1, true,  false, "NY_E_CentralStag")
+    buildManhattanBlock("NY_Blk_EastNorth",  58,  -82, 36, 96, 32, glass,     -1, false, false, "NY_E_CentralNorth")
+    buildManhattanBlock("NY_Blk_WestNorth", -58,  -82, 36, 76, 32, brick,      1, true,  false, "NY_E_CentralNorth")
+    buildManhattanBlock("NY_Blk_LoopW1",   -134,   18, 30, 76, 54, brick,      1, true,  false, "NY_E_WestMid")
+    buildManhattanBlock("NY_Blk_LoopW2",   -134,  -72, 30, 88, 46, limestone,  1, false, false, "NY_E_WestNorth")
+    buildManhattanBlock("NY_Blk_LoopE1",    134,   20, 30, 92, 54, glass,     -1, false, false, "NY_E_EastMid")
+    buildManhattanBlock("NY_Blk_LoopE2",    134,  -72, 30, 100,46, rgb("32465c"), -1, false, false, "NY_E_EastNorth")
+
+    -- CÔNG VIÊN NHỎ MANHATTAN (NY_PocketPark_West tại X=-60, Z=+14 — thoáng lối vòng, có đài phun nước, cây xanh & đèn ấm!)
+    local parkModel = Instance.new("Model")
+    parkModel.Name = "NY_PocketPark_West"
+    parkModel.Parent = streetFolder
+    Kit.box(parkModel, V(38, 0.24, 32), F(-60, 0.12, 14), rgb("5c6266"), concrete)
+    Kit.box(parkModel, V(32, 0.28, 26), F(-60, 0.16, 14), rgb("295432"), Enum.Material.Grass)
+    -- Đường lát đá chữ thập xuyên công viên (cho robot lách vòng mượt qua (-60, 18)!)
+    Kit.box(parkModel, V(38, 0.30, 12), F(-60, 0.18, 16), rgb("7c7870"), concrete)
+    Kit.box(parkModel, V(10, 0.30, 32), F(-60, 0.18, 14), rgb("7c7870"), concrete)
+    -- Đài phun nước tròn phát sáng nhẹ ở góc Tây-Nam công viên + cây xanh & ghế đá dọc viền
+    Kit.box(parkModel, V(0.9, 6.2, 6.2), F(-70, 0.55, 6) * A(0, 0, math.pi / 2), limestone, concrete, "Tube")
+    Kit.box(parkModel, V(0.4, 4.8, 4.8), F(-70, 0.95, 6) * A(0, 0, math.pi / 2), cyan, glow, "Tube")
+    for _, pt in ipairs({ { -74, 24 }, { -46, 25 }, { -74, 3 }, { -46, 4 } }) do
+        Kit.addOrganicTree(parkModel, pt[1], 0.3, pt[2], 9.2, rgb("21572e"), rgb("327542"))
+        table.insert(blackoutLamps, Kit.box(parkModel, V(0.45, 5.2, 0.45), F(pt[1] + 2.5, 2.6, pt[2]), darkSteel, steel))
+        table.insert(blackoutLamps, Kit.box(parkModel, V(0.85, 0.85, 0.85), F(pt[1] + 2.5, 5.4, pt[2]), warmWin, glow, "Ball"))
+    end
+
+    -- TAXI VÀNG, XE BUÝT, TRỤ CỨU HỎA & CỘT ĐÈN NGAY DƯỚI CHÂN ROBOT TẠI ĐIỂM ĐÁP (0, 0, 47)!
+    local nyDropProps = Instance.new("Folder")
+    nyDropProps.Name = "NY_DropZoneProps"
+    nyDropProps.Parent = streetFolder
+    local nyCars = {
+        { x = -29, z = 45, len = 2.4, h = 1.6, d = 5.0, col = yellow, top = yellow },
+        { x =  29, z = 43, len = 2.4, h = 1.6, d = 5.0, col = yellow, top = yellow },
+        { x =  30, z = 31, len = 3.0, h = 3.2, d = 11.2, col = white, top = busBlue },
+        { x = -28, z = 36, len = 2.4, h = 1.5, d = 4.9, col = rgb("1e2c3e"), top = white }, -- NYPD
+        { x = -29, z = -18, len = 2.4, h = 1.6, d = 5.0, col = yellow, top = yellow },
+        { x =  29, z = -22, len = 2.4, h = 1.5, d = 4.9, col = rgb("4e5d6c"), top = rgb("2d3742") },
+    }
+    for ci, dc in ipairs(nyCars) do
+        local cp: { Part } = {}
+        table.insert(cp, Kit.box(nyDropProps, V(dc.len, dc.h, dc.d), F(dc.x, dc.h * 0.5 + 0.1, dc.z), dc.col, steel))
+        table.insert(cp, Kit.box(nyDropProps, V(dc.len * 0.85, dc.h * 0.45, dc.d * 0.55), F(dc.x, dc.h * 1.12, dc.z), dc.top, steel))
+        table.insert(cp, Kit.box(nyDropProps, V(dc.len * 0.72, 0.35, 0.3), F(dc.x, dc.h * 0.55, dc.z - dc.d * 0.5), warmWin, glow))
+        table.insert(destructibles, { id = "NY_DropCar_" .. ci, kind = "vehicle", x = dc.x, y = dc.h * 0.5, z = dc.z, sx = dc.len, sy = dc.h, sz = dc.d, parts = cp })
+    end
+    for _, sl in ipairs({ { -35, 48 }, { 35, 48 }, { -35, 34 }, { 35, 34 }, { -35, -18 }, { 35, -18 }, { -35, -72 }, { 35, -72 } }) do
+        local lp: { Part } = {}
+        local dirIn = if sl[1] < 0 then 1 else -1
+        table.insert(lp, Kit.box(nyDropProps, V(0.5, 9.0, 0.5), F(sl[1], 4.5, sl[2]), darkSteel, steel))
+        table.insert(lp, Kit.box(nyDropProps, V(2.6, 0.35, 0.35), F(sl[1] + dirIn * 1.2, 8.8, sl[2]), darkSteel, steel))
+        table.insert(lp, Kit.box(nyDropProps, V(1.2, 0.4, 0.7), F(sl[1] + dirIn * 2.2, 8.55, sl[2]), warmWin, glow))
+        table.insert(blackoutLamps, lp[3])
+        table.insert(destructibles, { id = string.format("NY_Lamp_%d_%d", sl[1], sl[2]), kind = "lamp", x = sl[1], y = 4.5, z = sl[2], sx = 2.6, sy = 9.0, sz = 0.8, parts = lp })
+    end
+    -- Trụ nước cứu hỏa đỏ NYC ngay góc vỉa hè điểm đáp
+    Kit.box(nyDropProps, V(0.7, 1.3, 0.7), F(-36, 0.8, 42), fireRed, steel, "Tube")
 
     -- -------------------------------------------------------------------------
     -- 3. B07 ĐẦY ĐỦ 4 LOẠI PHƯƠNG TIỆN (TAXI VÀNG, XE BUÝT, CỨU THƯƠNG, CỨU HỎA) + ĐÈN GIAO THÔNG
@@ -356,11 +439,58 @@ function WorldNewYork.build(parent: Instance, qaMode: boolean?)
         WorldNewYork.applyLighting(false, lite, newPhase)
     end
 
+    local occlusion = Occlusion.new({ maxFade = 0.80, fadeSpeed = 8.0, margin = 1.8 })
+    occlusion:bindWorldRoot(streetFolder)
+
+    local function setBuildingState(id: string, damageRatio: number, collapsed: boolean)
+        local bh = streetBuildingHandles[id]
+        if not bh then return end
+        bh.collapsed = collapsed
+        local clamped = math.clamp(damageRatio, 0, 1)
+        if collapsed then
+            bh.collider.CanCollide = false -- ZERO ghost colliders after collapse!
+            for idx, p in ipairs(bh.parts) do
+                local bcf = bh.baseCFrames[idx]
+                local dropY = math.max(0.8, bcf.Position.Y * 0.18)
+                p.CFrame = F(bcf.Position.X, dropY, bcf.Position.Z) * A(0.16, idx * 0.13, 0.14)
+            end
+        else
+            bh.collider.CanCollide = true
+            local tilt = clamped * 0.06
+            for idx, p in ipairs(bh.parts) do
+                p.CFrame = bh.baseCFrames[idx] * A(0, 0, tilt)
+            end
+        end
+    end
+
+    local function attachCombatAdapter(adapter: any): number
+        if not adapter or not adapter.registerBuilding then return 0 end
+        local n = 0
+        for _, bh in pairs(streetBuildingHandles) do
+            adapter:registerBuilding({
+                id = bh.id,
+                origin = V(bh.cx, 0, bh.cz),
+                width = bh.sx,
+                depth = bh.sz,
+                floors = math.max(6, math.floor(bh.sy / 5.0)),
+                floorHeight = 5.0,
+                materialClass = bh.matClass,
+                blocksRoadEdge = bh.blocksRoadEdge,
+            })
+            n += 1
+        end
+        return n
+    end
+
     local function resetForRematch()
         last = -1
         for _, p in ipairs(pins) do p.Parent = root end
         for _, p in ipairs(floods) do p.Transparency = 1 end
         for _, p in ipairs(blackoutLamps) do p.Transparency = 0 end
+        for id in pairs(streetBuildingHandles) do
+            setBuildingState(id, 0, false)
+        end
+        occlusion:reset()
         cart.setPos(-40, 2.0, 90)
         setCityPhase("evacuation", false)
     end
@@ -406,6 +536,10 @@ function WorldNewYork.build(parent: Instance, qaMode: boolean?)
         reset = resetForRematch,
         setCityPhase = setCityPhase,
         destructibles = destructibles,
+        buildings = streetBuildingHandles,
+        setBuildingState = setBuildingState,
+        attachCombatAdapter = attachCombatAdapter,
+        occlusion = occlusion,
     }
 end
 

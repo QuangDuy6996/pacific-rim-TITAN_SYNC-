@@ -5,6 +5,7 @@
 -- Hỗ trợ đủ 3 ánh sáng (overcast_day, sunset, night_rain), phân vùng nguồn điện blackout 6 khu vực & đăng ký công trình phá hủy.
 local Kit = require(script.Parent.WorldKit)
 local Meta = require(script.Parent.WorldMeta)
+local Occlusion = require(script.Parent.CityOcclusion070)
 
 local V, F, A = Kit.V, Kit.F, Kit.A
 local rgb = Kit.rgb
@@ -119,6 +120,133 @@ function WorldShanghai.build(parent: Instance, qaMode: boolean?)
     for i = -6, 6 do
         box(i * 23, 0.02, 0, 0.18, 0.04, 312, dark)
         box(0, 0.02, i * 24, 298, 0.04, 0.16, dark)
+    end
+
+    -- -------------------------------------------------------------------------
+    -- 1B. ĐẤU TRƯỜNG THẬT TRONG PHỐ THƯỢNG HẢI (PILOT_LIFT_CITY.md):
+    --     * Đại lộ thương mại trung tâm X=[-38..+38] (rộng 76-80u cho Robot 25.4u + Boss 32u vượt 2 chiều!)
+    --     * 8 khối cao ốc thương mại đặt THẬT trong bản đồ (mặt tiền X=+-40 sát ngay điểm đáp (0, 47)!)
+    --     * Cầu vượt cao tốc Z=-14 (gầm thoáng 38u > Boss 34.4u, không che điểm đáp thông trời!)
+    --     * Ngõ thương mại Z=-8, Giao lộ giữa Z=-44, Đường ven sông Hoàng Phố Z=-114 & 2 đường vòng X=+-96!
+    --     * Ô tô, taxi, xe buýt & cột đèn sáng sát chân robot tại điểm đáp (X=+-29..+-35, Z=28..50)!
+    -- -------------------------------------------------------------------------
+    local streetFolder = Instance.new("Folder")
+    streetFolder.Name = "Shanghai_StreetArena"
+    streetFolder.Parent = root
+
+    local asphaltWet = rgb("1a2029")
+    local sidewalkCol = rgb("4c545e")
+    local neonPink = rgb("ff3377")
+    local glassDark = rgb("233b52")
+
+    -- Mặt đường nhựa ướt đại lộ trung tâm + 2 đường vòng Tây/Đông + ngõ thương mại + vạch kẻ & vạch sang đường
+    local aveRoad = Kit.box(streetFolder, V(76, 0.10, 250), F(0, 0.05, -10), asphaltWet, Enum.Material.Slate)
+    aveRoad.Reflectance = 0.22
+    Kit.box(streetFolder, V(38, 0.10, 228), F(-96, 0.05, -16), asphaltWet, Enum.Material.Slate).Reflectance = 0.18
+    Kit.box(streetFolder, V(38, 0.10, 228), F( 96, 0.05, -16), asphaltWet, Enum.Material.Slate).Reflectance = 0.18
+    Kit.box(streetFolder, V(232, 0.09, 36), F(0, 0.045, -8), rgb("232a34"), concrete)
+    Kit.box(streetFolder, V(248, 0.10, 40), F(0, 0.05, -44), asphaltWet, Enum.Material.Slate)
+    Kit.box(streetFolder, V(264, 0.10, 38), F(0, 0.05, -118), rgb("2b323b"), concrete)
+    -- Vạch tim đường kép vàng + vạch sang đường giao lộ Nam (Z=54), Ngõ (Z=-8) & Giao lộ Bắc (Z=-44)
+    Kit.box(streetFolder, V(0.55, 0.06, 244), F(-1.1, 0.11, -10), amber, glow)
+    Kit.box(streetFolder, V(0.55, 0.06, 244), F( 1.1, 0.11, -10), amber, glow)
+    for _, xwZ in ipairs({ 56, 6, -24, -62, -98 }) do
+        for xwX = -30, 30, 7.5 do
+            Kit.box(streetFolder, V(3.6, 0.05, 5.2), F(xwX, 0.11, xwZ), white, concrete)
+        end
+    end
+
+    -- Bảng 8 khối nhà cao tầng thương mại trong phố khớp 1:1 với CityArenaContract070.get("Shanghai").buildings
+    local streetBuildingHandles: { [string]: { id: string, model: Model, collider: Part, parts: { Part }, baseCFrames: { CFrame }, collapsed: boolean, blocksRoadEdge: string, cx: number, cz: number, sx: number, sy: number, sz: number } } = {}
+    local shBlocks = {
+        { id = "SH_Blk_CanyonSW", cx = -58, cz =  28, sx = 36, sy = 68, sz = 36, col = glassDark,    face =  1, edge = "SH_E_CentralMid",   neon = cyan },
+        { id = "SH_Blk_CanyonSE", cx =  58, cz =  28, sx = 36, sy = 76, sz = 36, col = rgb("263d54"), face = -1, edge = "SH_E_CentralMid",   neon = amber },
+        { id = "SH_Blk_NorthW",   cx = -58, cz = -82, sx = 36, sy = 84, sz = 34, col = rgb("2d3744"), face =  1, edge = "SH_E_CentralNorth", neon = neonPink },
+        { id = "SH_Blk_NorthE",   cx =  58, cz = -82, sx = 36, sy = 92, sz = 34, col = glassBlue,    face = -1, edge = "SH_E_CentralNorth", neon = cyan },
+        { id = "SH_Blk_OuterSW",  cx = -132, cz =  26, sx = 30, sy = 60, sz = 52, col = rgb("2a3440"), face =  1, edge = "SH_E_WestMid",     neon = amber },
+        { id = "SH_Blk_OuterNW",  cx = -132, cz = -78, sx = 30, sy = 68, sz = 44, col = rgb("243242"), face =  1, edge = "SH_E_WestNorth",   neon = cyan },
+        { id = "SH_Blk_OuterSE",  cx =  132, cz =  26, sx = 30, sy = 72, sz = 52, col = glassDark,     face = -1, edge = "SH_E_EastMid",     neon = neonPink },
+        { id = "SH_Blk_OuterNE",  cx =  132, cz = -78, sx = 30, sy = 80, sz = 44, col = rgb("21384f"), face = -1, edge = "SH_E_EastNorth",   neon = amber },
+    }
+    local coolWinSH = rgb("bfe8ff")
+    for idx, sb in ipairs(shBlocks) do
+        local bm = Instance.new("Model")
+        bm.Name = "Building_" .. sb.id
+        bm.Parent = streetFolder
+        local bParts: { Part } = {}
+        local bBase: { CFrame } = {}
+        local function addBP(p: Part)
+            table.insert(bParts, p)
+            table.insert(bBase, p.CFrame)
+            return p
+        end
+        -- Vỉa hè nâng 0.5u bao quanh chân khối thương mại
+        Kit.box(bm, V(sb.sx + 4, 0.5, sb.sz + 4), F(sb.cx, 0.25, sb.cz), sidewalkCol, concrete)
+        -- Thân tòa nhà có va chạm thật CanCollide=true khớp 1:1 collider bàn giao cho Claude!
+        local hull = addBP(Kit.box(bm, V(sb.sx, sb.sy, sb.sz), F(sb.cx, sb.sy * 0.5, sb.cz), sb.col, steel, nil, nil, true))
+        hull.Name = sb.id
+        -- Khối giật tầng mái + thiết bị HVAC
+        addBP(Kit.box(bm, V(sb.sx * 0.72, 10, sb.sz * 0.72), F(sb.cx, sb.sy + 5, sb.cz), slate, steel))
+        addBP(Kit.box(bm, V(6, 3.2, 5), F(sb.cx - sb.face * 5, sb.sy + 11.5, sb.cz), dark, steel))
+        -- Tầng trệt thương mại kính sáng ấm + biển hiệu neon dọc đặc trưng phố Thượng Hải
+        local fx = sb.cx + sb.face * (sb.sx * 0.5 + 0.35)
+        addBP(regLight("Residential", Kit.box(bm, V(0.5, 3.8, sb.sz * 0.84), F(fx, 2.4, sb.cz), warmWin, glow)))
+        addBP(regLight("FinancialDistrict", Kit.box(bm, V(0.6, 1.2, sb.sz * 0.82), F(fx + sb.face * 0.2, 5.2, sb.cz), sb.neon, glow)))
+        addBP(regLight("FinancialDistrict", Kit.box(bm, V(0.65, 16, 1.6), F(fx + sb.face * 0.55, 22, sb.cz + sb.sz * 0.26), sb.neon, glow)))
+        addBP(regLight("FinancialDistrict", Kit.box(bm, V(0.65, 14, 1.6), F(fx + sb.face * 0.55, 38, sb.cz - sb.sz * 0.24), if sb.neon == cyan then neonPink else cyan, glow)))
+        -- Cửa sổ phân tầng ngẫu nhiên hướng mặt đường chính
+        local wins = Kit.addVariedWindows(bm, sb.cx, 7.5, sb.cz, sb.sx, sb.sy - 10, sb.sz, "X", sb.face, idx * 31 + 7, warmWin, coolWinSH, zoneLights.FinancialDistrict)
+        for _, wp in ipairs(wins) do addBP(wp) end
+
+        streetBuildingHandles[sb.id] = {
+            id = sb.id, model = bm, collider = hull, parts = bParts, baseCFrames = bBase,
+            collapsed = false, blocksRoadEdge = sb.edge, cx = sb.cx, cz = sb.cz, sx = sb.sx, sy = sb.sy, sz = sb.sz,
+        }
+        table.insert(destructibles, { id = sb.id, kind = "building", x = sb.cx, y = sb.sy * 0.5, z = sb.cz, sx = sb.sx, sy = sb.sy, sz = sb.sz, parts = bParts })
+    end
+
+    -- CẦU VƯỢT CAO TỐC THƯỢNG HẢI (Z=-14, mặt cầu Y=39.5, gầm thoáng 38.0u > Boss 34.43u, KHÔNG che điểm đáp (0,47) hay (0,-111)!)
+    local overpassModel = Instance.new("Model")
+    overpassModel.Name = "SH_Overpass_MainSpan"
+    overpassModel.Parent = streetFolder
+    Kit.box(overpassModel, V(248, 3.0, 12), F(0, 39.5, -14), rgb("2f3640"), concrete, nil, nil, true)
+    Kit.box(overpassModel, V(248, 1.6, 0.8), F(0, 41.6, -20.6), pale, concrete)
+    Kit.box(overpassModel, V(248, 1.6, 0.8), F(0, 41.6,  -7.4), pale, concrete)
+    regLight("Bridge", Kit.box(overpassModel, V(244, 0.55, 0.55), F(0, 38.0, -20.8), cyan, glow))
+    regLight("Bridge", Kit.box(overpassModel, V(244, 0.55, 0.55), F(0, 38.0,  -7.2), cyan, glow))
+    for _, px in ipairs({ -115, -42, 42, 115 }) do
+        Kit.box(overpassModel, V(3.6, 38.0, 5.2), F(px, 19.0, -14), rgb("3a414c"), concrete, nil, nil, true)
+        regLight("Bridge", Kit.box(overpassModel, V(1.6, 0.5, 1.4), F(px, 44.5, -14), amber, glow))
+    end
+
+    -- Ô TÔ, XE BUÝT & CỘT ĐÈN NGAY CHÂN ROBOT TẠI ĐIỂM ĐÁP (0, 0, 47) VÀ DỌC ĐẠI LỘ THƯƠNG MẠI!
+    local dropPropsFolder = Instance.new("Folder")
+    dropPropsFolder.Name = "SH_DropZoneProps"
+    dropPropsFolder.Parent = streetFolder
+    local shDropCars = {
+        { x = -29, z = 44, len = 2.3, h = 1.5, d = 4.8, col = rgb("496682"), top = rgb("283847") },
+        { x =  29, z = 49, len = 2.3, h = 1.6, d = 4.9, col = rgb("28a898"), top = rgb("e8f4f2") }, -- Taxi Thượng Hải xanh ngọc
+        { x = -30, z = 34, len = 2.9, h = 3.1, d = 10.6, col = rgb("1e5d94"), top = white },       -- Xe buýt phố
+        { x =  30, z = 38, len = 2.3, h = 1.5, d = 4.8, col = rgb("b84437"), top = rgb("2a323b") },
+        { x = -29, z = -34, len = 2.3, h = 1.5, d = 4.8, col = rgb("5c728a"), top = rgb("263240") },
+        { x =  29, z = -40, len = 2.3, h = 1.6, d = 4.9, col = rgb("28a898"), top = white },
+    }
+    for ci, dc in ipairs(shDropCars) do
+        local cp: { Part } = {}
+        table.insert(cp, Kit.box(dropPropsFolder, V(dc.len, dc.h, dc.d), F(dc.x, dc.h * 0.5 + 0.1, dc.z), dc.col, steel))
+        table.insert(cp, Kit.box(dropPropsFolder, V(dc.len * 0.85, dc.h * 0.45, dc.d * 0.55), F(dc.x, dc.h * 1.12, dc.z), dc.top, steel))
+        table.insert(cp, Kit.box(dropPropsFolder, V(dc.len * 0.72, 0.35, 0.3), F(dc.x, dc.h * 0.55, dc.z - dc.d * 0.5), warmWin, glow))
+        table.insert(destructibles, { id = "SH_DropCar_" .. ci, kind = "vehicle", x = dc.x, y = dc.h * 0.5, z = dc.z, sx = dc.len, sy = dc.h, sz = dc.d, parts = cp })
+    end
+    for _, sl in ipairs({
+        { -35, 47 }, { 35, 47 }, { -35, 28 }, { 35, 28 }, { -35, -34 }, { 35, -34 }, { -35, -76 }, { 35, -76 },
+    }) do
+        local lp: { Part } = {}
+        local dirIn = if sl[1] < 0 then 1 else -1
+        table.insert(lp, Kit.box(dropPropsFolder, V(0.5, 9.2, 0.5), F(sl[1], 4.6, sl[2]), dark, steel))
+        table.insert(lp, Kit.box(dropPropsFolder, V(2.8, 0.35, 0.35), F(sl[1] + dirIn * 1.3, 9.0, sl[2]), dark, steel))
+        table.insert(lp, regLight("EvacuationRoute", Kit.box(dropPropsFolder, V(1.3, 0.4, 0.7), F(sl[1] + dirIn * 2.3, 8.75, sl[2]), warmWin, glow)))
+        table.insert(destructibles, { id = string.format("SH_Lamp_%d_%d", sl[1], sl[2]), kind = "lamp", x = sl[1], y = 4.6, z = sl[2], sx = 2.8, sy = 9.2, sz = 0.8, parts = lp })
     end
 
     -- -------------------------------------------------------------------------
@@ -482,6 +610,49 @@ function WorldShanghai.build(parent: Instance, qaMode: boolean?)
         end
     end
 
+    local occlusion = Occlusion.new({ maxFade = 0.80, fadeSpeed = 8.0, margin = 1.8 })
+    occlusion:bindWorldRoot(streetFolder)
+
+    local function setBuildingState(id: string, damageRatio: number, collapsed: boolean)
+        local bh = streetBuildingHandles[id]
+        if not bh then return end
+        bh.collapsed = collapsed
+        local clamped = math.clamp(damageRatio, 0, 1)
+        if collapsed then
+            bh.collider.CanCollide = false -- ZERO ghost colliders after collapse!
+            for idx, p in ipairs(bh.parts) do
+                local bcf = bh.baseCFrames[idx]
+                local dropY = math.max(0.8, bcf.Position.Y * 0.18)
+                p.CFrame = F(bcf.Position.X, dropY, bcf.Position.Z) * A(0.18, idx * 0.11, -0.14)
+            end
+        else
+            bh.collider.CanCollide = true
+            local tilt = clamped * 0.06
+            for idx, p in ipairs(bh.parts) do
+                p.CFrame = bh.baseCFrames[idx] * A(0, 0, tilt)
+            end
+        end
+    end
+
+    local function attachCombatAdapter(adapter: any): number
+        if not adapter or not adapter.registerBuilding then return 0 end
+        local n = 0
+        for _, bh in pairs(streetBuildingHandles) do
+            adapter:registerBuilding({
+                id = bh.id,
+                origin = V(bh.cx, 0, bh.cz),
+                width = bh.sx,
+                depth = bh.sz,
+                floors = math.max(6, math.floor(bh.sy / 5.0)),
+                floorHeight = 5.0,
+                materialClass = "GlassCurtain",
+                blocksRoadEdge = bh.blocksRoadEdge,
+            })
+            n += 1
+        end
+        return n
+    end
+
     local function resetForRematch()
         last = -1
         for _, p in ipairs(pins) do p.Parent = root end
@@ -492,6 +663,10 @@ function WorldShanghai.build(parent: Instance, qaMode: boolean?)
             setZonePower(z, true)
         end
         for _, p in ipairs(emergencyLamps) do p.Transparency = 0.85 end
+        for id in pairs(streetBuildingHandles) do
+            setBuildingState(id, 0, false)
+        end
+        occlusion:reset()
         doorL.CFrame = F(-36, 20.5, 132.0)
         doorR.CFrame = F(36, 20.5, 132.0)
         cart.setPos(-40, 2.0, 90)
@@ -568,6 +743,10 @@ function WorldShanghai.build(parent: Instance, qaMode: boolean?)
         setZonePower = setZonePower,
         zoneLights = zoneLights,
         destructibles = destructibles,
+        buildings = streetBuildingHandles,
+        setBuildingState = setBuildingState,
+        attachCombatAdapter = attachCombatAdapter,
+        occlusion = occlusion,
         doors = { left = doorL, right = doorR },
     }
 end

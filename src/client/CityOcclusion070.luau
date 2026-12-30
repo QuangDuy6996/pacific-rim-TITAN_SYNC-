@@ -106,8 +106,9 @@ function CityOcclusion070.registerPart(self: Controller, p: BasePart)
 	local sz = p.Size
 	local cf = p.CFrame
 	local pos = cf.Position
-	-- Only tall urban structures/facades (above knee height, ignore flat roads!)
-	if sz.Y < 4.5 and (pos.Y + sz.Y * 0.5) < 8.0 then
+	-- Only large structural walls/hulls/overpasses (skip flat roads and tiny 1-2u window quads for Intel UHD speed!)
+	local horiz = math.max(sz.X, sz.Z)
+	if sz.Y < 4.5 or horiz < 3.2 then
 		return
 	end
 	table.insert(self.entries, {
