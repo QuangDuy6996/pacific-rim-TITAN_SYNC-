@@ -4,7 +4,7 @@ local R = require("../src/server/Reactor")(C)
 local B = require("../src/server/Battle")(C, R, require("../src/server/Enemy"), require("../src/server/Boss"), require("../src/shared/Impact"), require("../src/shared/Blocks"))
 local DT, KEEP = 1 / 30, C.tune.ai.pylon
 local function match(kind)
-    local s = B.new({ { frame = 2, kit = 0 } }, 2, 5)
+    local s = B.new({ { frame = 2, kit = 0 } }, 2, 5, nil, "HaLong") -- open water round the pylons; in Shanghai a house stands beside them
     B.register(s, 1)
     s.nextCrisis, s.serial = 1e9, 2
     local m, e = s.mechs[1], s.enemy

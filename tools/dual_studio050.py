@@ -55,11 +55,10 @@ local function start()
         return
     end
     print("TS_DUAL_READY", n)''')
-for event, end in [('InputBegan', 'UIS.InputChanged'), ('InputEnded', 'UIS.WindowFocusReleased')]:
+for event in ('InputBegan', 'InputEnded'):  # the first of each is the one that knows the keys
     start = 'UIS.' + event + ':Connect('
-    assert play.text.count(start) == 1
     i = play.text.index(start)
-    j = play.text.index('end)\n' + end, i)
+    j = play.text.index('\nend)\n', i) + 1
     name = 'qa' + event
     play.text = play.text[:i] + 'local ' + name + ' = ' + play.text[i + len(start):j] + 'end\n' + start + name + ')\n' + play.text[j + 5:]
 play.text += '''
