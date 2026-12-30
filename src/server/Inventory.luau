@@ -76,20 +76,48 @@ function I.trim(p: any)
         p.floor = math.max(p.floor, list[i][2])
     end
 end
+local function integerIn(n: any, low: number, high: number): boolean
+    return type(n) == "number" and n >= low and n <= high and n % 1 == 0
+end
+
+local function validReward(item: any): boolean
+    return type(item) == "table" and type(item.uid) == "string" and #item.uid > 0 and #item.uid <= 128
+        and integerIn(item.tier, 1, #I.tiers) and integerIn(item.grade, 1, #I.grades)
+        and type(item.trait) == "boolean" and (item.origin == "Earned" or item.origin == "Bound")
+        and integerIn(item.rerolls, 0, 1000000) and integerIn(item.version, 1, 1000000)
+end
+
 function I.apply(p: any, event: any): string
     if p.schemaVersion ~= I.schema then
         return "Sai phiên bản hồ sơ"
     end
+    if type(event) ~= "table" or type(event.id) ~= "string" or #event.id == 0 or #event.id > 160 then
+        return "Mã giao dịch không hợp lệ"
+    end
     if p.receipts[event.id] then
         return "Đã xử lý"
     end
-    local at = event.at or os.time()
+    local at = if event.at == nil then os.time() else event.at
+    if not integerIn(at, 0, 9007199254740991) then
+        return "Thời điểm không hợp lệ"
+    end
     if at <= p.floor then
         return "Yêu cầu quá cũ"
     end
     local k = event.kind
     local msg = ""
     if k == "Result" then
+        -- Reject invalid results before resetting weekly progress or paying anything.
+        if type(event.win) ~= "boolean" or not integerIn(event.week, 0, 1000000)
+            or not integerIn(event.frame, 1, #p.mastery) or not integerIn(event.foe, 0, 3)
+            or not integerIn(event.wave, 0, 1000000) or type(event.route) ~= "string" or #event.route > 64
+            or (event.cap ~= nil and not integerIn(event.cap, 0, 1000000))
+            or not integerIn(event.bonus, 0, 1000000)
+            or (event.partner ~= nil and (type(event.partner) ~= "string" or #event.partner == 0 or #event.partner > 64))
+            or (event.win and #p.items < 80 and not validReward(event.item))
+        then
+            return "Kết quả không hợp lệ"
+        end
         if event.week > p.week then
             p.week = event.week
             p.weekly = 0
