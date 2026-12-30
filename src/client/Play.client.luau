@@ -574,6 +574,9 @@ for _ = 1, 8 do
     table.insert(missiles, W.box(workspace, V(1.3, 1.3, 5), F(0, -20, 0), Color3.fromHex("ffbe4e"), Enum.Material.Neon))
 end
 local flare = W.box(workspace, V(1, 1, 1), F(0, -20, 0), Color3.fromHex("ffc958"), Enum.Material.Neon, "Ball")
+flare.Transparency = 1 -- never seen itself: a blow throws light on both bodies, it is not a ball
+local glare = Instance.new("PointLight")
+glare.Color, glare.Range, glare.Brightness, glare.Parent = Color3.fromRGB(255, 196, 120), 30, 0, flare
 local hitTime = 0
 local lastHit = -1
 local flash = 0
@@ -762,7 +765,7 @@ local function update(dt: number)
             beast = nil
         end
         beam.Transparency = 1
-        flare.Transparency = 1
+        glare.Brightness = 0
         effects(nil, nil, clock, state.lite)
         waterFx(nil, nil, clock, state.lite, false)
         cockpitOverlay(false, cam.CFrame, nil, nil, 0)
@@ -1008,10 +1011,9 @@ local function update(dt: number)
     end
     if clock < flash then
         flare.Position = target - facing * 5
-        flare.Size = Vector3.one * (2 + 10 * (1 - (flash - clock) / 0.24))
-        flare.Transparency = 1 - (flash - clock) / 0.24
+        glare.Brightness = 7 * (flash - clock) / 0.24
     else
-        flare.Transparency = 1
+        glare.Brightness = 0
     end
     local shakeVec = right * sx + V(0, sy, 0)
     local noMotion = state.lite or reduceFx or state.watch
