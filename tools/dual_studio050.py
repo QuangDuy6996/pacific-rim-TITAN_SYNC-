@@ -42,6 +42,9 @@ host.text = 'assert(game:GetService("RunService"):IsStudio() and game.PlaceId ==
             if machine.qaMode ~= machine.mode then
                 machine.qaMode = machine.mode
                 print("TS_DUAL_MODE", match.t, machine.mode, machine.heat, machine.attempt)
+                if machine.qaCut and machine.mode == "Normal" then
+                    task.delay(5, function() game:GetService("StudioTestService"):EndTest("TS_DUAL_DONE") end) -- closes the test's own windows
+                end
             end
         end'''.replace('WHICH', '"' + cut + '"'))
 host.text = put(host.text, '\nlocal function start()', '''
