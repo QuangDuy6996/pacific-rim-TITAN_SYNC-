@@ -499,3 +499,5 @@ Mọi kết quả trong phần này là mô phỏng CLI hoặc ảnh Blender, tr
 - Studio Play thật (MCP): Hạ Long và Thượng Hải vào trận, đấm, ghìm; cả đoạn xuất kích; Bỏ qua ở giây 2, 9 và 20 trả đúng camera và HUD.
 - Còn thấy: ngay sau khi Bỏ qua, thân máy tối vài giây vì engine tính lại ánh sáng sau khi camera nhảy xa. Mặt phi công có lúc không đủ chỗ mesh khi chọn Hạ Long.
 - Tiếp: M7 chạy lại build trọn, M8 đo p50/p95, New York, Dual, tái đấu, M9 báo cáo.
+
+**M7–M9 (30/12/2026)**: build trọn bắt được một lỗi (pylon060 đi vào nhà mới), đã sửa bài thử và chạy lại các bài phía sau, đều đạt. Studio Play thật: Dual cắt trái và cắt phải đạt (máy chủ + 2 client), 10 lần đấu lại không rò, mất tay → chẩn đoán → thay tay đạt, p95 18,4–19,4 ms trên ba bản đồ ở Lite và Cinema. Báo cáo: reports/CLAUDE_INTEGRATION080.md, reports/CODEX_REVIEW080.md. Còn dở: máy đen sau Bỏ qua, phim ném xuống nước, một lượt build liền mạch trên bản cuối. Bước tiếp: 0.9.0 ở TITAN_CLAUDE090.
