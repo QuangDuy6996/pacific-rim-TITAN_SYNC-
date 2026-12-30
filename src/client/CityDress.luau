@@ -69,7 +69,11 @@ local function house(c: any, houses: { any }, id: string, kind: string, x: numbe
             end
         end
     end
-    table.insert(houses, { id = id, kind = kind, x = x, z = z, w = w, h = h, d = d, split = split, lower = lower, upper = upper })
+    local function dress(p: BasePart) -- the front of a piece that is left when a wall breaks
+        c.count[1] += 1
+        Facade.dress(p, kind, c.count[1])
+    end
+    table.insert(houses, { id = id, kind = kind, x = x, z = z, w = w, h = h, d = d, split = split, lower = lower, upper = upper, dress = dress })
 end
 
 local function start(root: Instance, houses: { any }, props: { any }, moving: { any }, lanes: { any }): any

@@ -2,7 +2,7 @@
 local C = require("../src/shared/Config")
 local R = require("../src/server/Reactor")(C)
 local Enemy = require("../src/server/Enemy")
-local B = require("../src/server/Battle")(C, R, Enemy, require("../src/server/Boss"), require("../src/shared/Impact"))
+local B = require("../src/server/Battle")(C, R, Enemy, require("../src/server/Boss"), require("../src/shared/Impact"), require("../src/shared/Blocks"))
 local AI = Enemy(C)
 local A = C.tune.ai
 local DT = 1 / 30

@@ -15,12 +15,15 @@ local React, Kaiju, Answer, WaterFx = require(P.ReactMoves) :: any, require(P.Ka
 local World = require(P.CombatWorld) :: any -- what the fight tells the streets
 local Limb, Hide = require(P.LimbDrop) :: any, require(P.KaijuWounds) :: any
 local Clinch, Pairs = require(P.Clinch) :: any, require(P.ClinchMoves) :: any -- hands on the other body
+local Throw, Clash = require(P.ThrowMoves) :: any, require(P.Clash) :: any -- out of a hold, through the air, into a wall
 local Contact = (require(Titan.Impact) :: any)(require(Titan.Config)) -- the line the server writes for every blow
 Moves = table.clone(Moves)
-for _, more in { require(P.KaijuMoves) :: any, React.moves, Kaiju.moves, Pairs.moves } do
+for _, more in { require(P.KaijuMoves) :: any, React.moves, Kaiju.moves, Pairs.moves, Throw.moves } do
     for k, m in more do Moves[k] = m end
 end
 Moves.KDieHeld = Pairs.late(Moves.KDieSide)
+Kaiju.rise.KHurlSide, Kaiju.rise.KHurlOver = Kaiju.rise.KFallSide, Kaiju.rise.KFallSide -- both end on the flank
+local LET = { Throw = true, Over = true, Ram = true, Shove = true, Topple = true } :: { [string]: boolean } -- how a hold of a machine ends
 local HANDS = { Clamp = "HeldClamp", BiteArm = "HeldArm", TailWrap = "HeldTail", CatchClaw = "CatchClaw", JawLock = "JawLock" } :: { [string]: string }
 local CLAWS = { Clamp = { "KClamp", "KClampThrow" }, BiteArm = { "KBiteHold", "KBiteThrow" }, TailWrap = { "KTailHold", "KTailThrow" } } :: { [string]: { string } }
 local HANGS = { Plasma = true, Blade = true, Rocket = true, DualPilot = true } :: { [string]: boolean } -- these endings keep the foe on its feet until they are over
@@ -271,7 +274,7 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
                 if to then to:struck("Torso", CFrame.Angles(0, loco.yaw, 0).LookVector, 0.9) end
             elseif e.kind == "mark" then
                 s:play(e.name, self.gear:mark(e), 1, if foe then 1.4 else 1)
-                if e.name == "MechFall" or e.name == "KaijuFall" then
+                if (e.name == "MechFall" or e.name == "KaijuFall") and not Clash.fell(self.match, if foe then "E" else "M" .. (self.index or 1), World.now) then -- the server has not told it itself
                     tell(e.name, V(pose.Torso.Position.X, loco.ground(self.x, self.z), pose.Torso.Position.Z), V(0, -1, 0), 1.2, 12)
                 elseif e.name == "WallHit" then
                     tell("WallImpact", pose.Torso.Position, (pose.Torso.Position - V(self.x, pose.Torso.Position.Y, self.z)) + CFrame.Angles(0, loco.yaw, 0).LookVector * -0.2, 1.1, 9)
@@ -373,14 +376,14 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
         if (m.catch or "") ~= lastCatch then
             lastCatch = m.catch or ""
             local n, kind, till = caught(m.catch)
-            if n and not quiet and t < till and kind ~= "Throw" then
+            if n and not quiet and t < till and not LET[kind] then
                 own = { id = "c" .. n, kind = kind, side = "R", till = till }
                 if HANDS[kind] then play(HANDS[kind]) end
             end
         end
         if own then
             local a, e = self.loco.action, self.match and self.match.enemy
-            local other = a and a.move.contact and (not a.move.grab or (a.move.name == "HipThrow" and a.hit)) -- the hands have something else to do
+            local other = a and a.move.contact and (not a.move.grab or a.t > (a.move.letgo or math.huge)) -- the hands have something else to do
             if t > own.till or other or m.hp <= 0 or not e or e.hp <= 0 or (e.stun or 0) <= t or fallen or hold then
                 own = nil
                 letGoMove()
@@ -400,7 +403,11 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
             if fresh then
                 local move, side = Acts.act(name, act, m.chain, m.lost)
                 if act == "Finish" then move, side = Acts.finish(name, m.finish, m.lost) end
-                if act == "Pull" and own and (m.lost or "") == "" then move = "HipThrow" end
+                if act == "Pull" and Throw.robot[m.toss or ""] then -- the server has said with the key how this one ends
+                    local r = CFrame.Angles(0, self.loco.yaw, 0).RightVector
+                    move, side = Throw.robot[m.toss], if (m.tossX or 0) * r.X + (m.tossZ or 0) * r.Z > 0 then "L" else "R"
+                    if own then own.kind, own.till = "Hug", (m.when or t) + 0.8 end
+                end
                 if act == "Gun" and hold and name == "Gipsy" then move = "PointBlank" end
                 local left = (m.when or t) - t
                 if act == "Gun" and name == "Gipsy" and self.loco.gear[side or "R"].caster > 0.6 then
@@ -430,6 +437,21 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
             if a and a.move.name == "PlasmaShot" then play("PlasmaStow", nil, a.side) end
         end
     end
+    -- Through the air: the motion that fits the way it flies, and lands when the server's flight ends.
+    local function flown(e: any): (string, string, number)
+        local look = CFrame.Angles(0, self.loco.yaw, 0)
+        local way = V(e.vx, 0, e.vz)
+        local name, side, lands = Throw[if foe then "foe" else "mech"](way:Dot(look.RightVector), way:Dot(look.LookVector))
+        return name, side, math.clamp((lands or Moves[name].lands) / math.max(0.2, e.air), 0.7, 1.8)
+    end
+    -- A wall met this body, and the server says where. normal: out of the wall.
+    function self.crash(at: Vector3, normal: Vector3, force: number)
+        if not self.ready then return end
+        local f, s = shared()
+        self.loco:struck("Torso", normal, math.min(1.7, 0.6 + 0.8 * force))
+        f:wave(V(at.X, 1, at.Z) + normal * 2, 14 + 9 * math.min(force, 1.5))
+        s:play(if foe then "KaijuFall" else "WallHit", at, math.min(1, 0.6 + 0.3 * force), if foe then 1.2 else 1)
+    end
     local function drawMech(m: any, t: number, dt: number, stamp: number)
         local loco = self.loco
         World.now = t
@@ -446,6 +468,7 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
         local down = m.hp <= 0 or stand == "FALLING" or stand == "GROUNDED"
         local closes = heldBy(t)
         holds(m, t, fresh)
+        local thrown = if down then Clash.last(self.match, "M" .. (self.index or 1), "GrappleThrow", t, 0.5) else nil
         if b then -- one blow: the part that was met goes first, then the motion that fits the way, the strength and the feet
             local way = toward(b)
             local e = self.match and self.match.enemy
@@ -463,9 +486,14 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
                 if not down and m.knee ~= knee and (m.knee or "") ~= "" then name, side = "KneeBroken", m.knee end
                 if (closes or hold) and not down then name = nil end -- it is held: the grip has the body, only the springs answer
                 if kneeling and not down and name ~= "KneeBroken" then name = nil end -- it is as low as it gets: only the springs answer
+                local rate = nil :: number?
+                if thrown and down then
+                    name, side, rate = flown(thrown)
+                    soak = 0.3
+                end
                 if name then
                     lastMove = name
-                    play(name, nil, side)
+                    play(name, nil, side, rate)
                     kneeling = if name == "KneeBroken" then side else nil
                 end
                 if down and name then fallen = { name = name, side = side } end
@@ -473,8 +501,10 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
             end
         end
         if down and not fallen then -- the state came without its blow: somebody joined late, or two blows in one tick
-            fallen = { name = "FallBackward", side = "R" }
-            play("FallBackward", nil, "R", nil, if fresh or stand == "GROUNDED" then Moves.FallBackward.long - 0.42 else nil)
+            local way, side, rate = "FallBackward", "R", nil :: number?
+            if thrown and not fresh then way, side, rate = flown(thrown) end
+            fallen = { name = way, side = side }
+            play(way, nil, side, rate, if fresh or stand == "GROUNDED" and not thrown then Moves[way].long - 0.42 else nil)
         elseif fallen and not down then
             local way, side, from = Answer.rise(fallen.name, fallen.side, { quick = m.quick == true, helped = wreck, armL = (m.lost or "") == "ArmL" or loco.hurt.ArmL > 0.85, armR = (m.lost or "") == "ArmR" or loco.hurt.ArmR > 0.85, leg = m.leg, hp = m.hp / math.max(1, m.max or m.hp) })
             local left = if stand == "RECOVERING" then math.max(0.35, (m.standBy or t) - t) else 0.8
@@ -513,7 +543,7 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
             want = { id = `f{m.start}`, kind = if act.move.name == "PlasmaFinisher" then "Throat" else "ShoulderHold", side = "R" }
         end
         Clinch.mech(clinch, if down then nil else want, dt, loco, self.partner())
-        local pose = loco:step(dt, { x = track.x, z = track.z, yaw = -track.yaw, guard = (m.guard or 0) > t and m.hp > 0 and not fallen, wary = if m.hp > 0 and not fallen and (self.near or 999) < 64 then 1 else 0, high = if dashing then 1.3 else 0, power = if m.mode == "Critical" or (m.od or 0) > t then 1 else 0 })
+        local pose = loco:step(dt, { x = track.x, z = track.z, yaw = -track.yaw, guard = (m.guard or 0) > t and m.hp > 0 and not fallen, wary = if m.hp > 0 and not fallen and (self.near or 999) < 64 then 1 else 0, high = if dashing then 1.3 else Throw.push(loco.action), power = if m.mode == "Critical" or (m.od or 0) > t then 1 else 0 })
         local cell = math.clamp((m.energy or 100) / 100, 0, 1)
         local core = if m.hp <= 0 then 0.12 elseif m.mode == "Critical" or (m.od or 0) > t then 1.35 elseif m.mode == "Lock" then 0.45 else 0.78 + 0.22 * cell
         fights = true
@@ -521,6 +551,7 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
         fights = false
     end
     local snout: number?, offX: number, offZ: number = nil, 0, 0
+    local aloft, rammed, tossed = 0, 0, false
     local function drawFoe(e: any, t: number, dt: number, stamp: number)
         local loco = self.loco
         World.now = t
@@ -601,7 +632,8 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
             local n, by, kind, till = nil :: string?, 0, "", 0
             for i, m in (if self.match then self.match.mechs else {}) :: { any } do
                 local a, b, c = caught(m.catch)
-                if a and b ~= "Throw" and t < c and stunned and m.hp > 0 then n, by, kind, till = `{i}c{a}`, i, b, c end
+                if m.action == "Pull" and LET[m.toss or ""] then c = math.max(c, m.when + 0.05) end -- on its way over
+                if a and not LET[b] and t < c and stunned and m.hp > 0 then n, by, kind, till = `{i}c{a}`, i, b, c end
             end
             if n and not (own and own.id == n) and lastCatch ~= n and not fallen and not hold and not fresh then
                 lastCatch = n
@@ -613,6 +645,26 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
                 letGoMove()
             end
         end
+        do -- off the ground before it flies; or driven back by a shoulder
+            local by = if own and self.match then self.match.mechs[own.i] else nil
+            tossed = by ~= nil and by.action == "Pull" and LET[by.toss or ""] == true -- arms round its body: the claw it was held by is free
+            local k = if by and by.action == "Pull" and (by.toss == "Throw" or by.toss == "Over") then math.clamp((t - by.when + 0.45) / 0.45, 0, 1) else 0
+            if k > 0 then
+                if loco.action and loco.action.move.name == "KHeld" then play("KLifted") end
+                aloft = 0.5 + 5 * k * k
+            else
+                aloft = math.max(0, aloft - 22 * dt)
+            end
+            local driven = Clash.last(self.match, "E", "GrappleRelease", t, 0.4)
+            if driven and driven.n ~= rammed then
+                rammed = driven.n
+                if (driven.state == "RAM" or driven.state == "SHOVE") and not fallen and e.hp > 0 and not fresh then
+                    play("KDriven")
+                    dashing = true
+                end
+            end
+        end
+        local thrown = if fallen then nil else Clash.last(self.match, "E", "GrappleThrow", t, 0.5)
         local feet = stunned and (e.fell or 0) > 0 and (e.fell or 0) <= t + 0.2 and (e.fell or 0) > t - 6 -- its balance was broken: this one is a fall
         if b then
             local way = toward(b)
@@ -626,10 +678,17 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
                 local name, side, soak = Kaiju.pick(b, { last = lastMove, dead = e.hp <= 0, busy = hold ~= nil or wait ~= nil or (loco.action ~= nil and Moves[loco.action.move.name].contact ~= nil and not loco.action.hit) or (e.air or 0) > t })
                 if hold and e.hp > 0 or own and b.class ~= "FALL" and b.kind == "Pin" then name = nil end -- both have their hands full
                 if e.hp <= 0 and b.kind == "Finish" and self.match and self.match.mechs[b.by] and HANGS[self.match.mechs[b.by].finish] then name = "KDieHeld" end
+                local rate = nil :: number?
+                if b.class == "FALL" and thrown and e.hp > 0 then
+                    name, side, rate = flown(thrown)
+                    soak = 0.2
+                elseif b.kind == "Pull" and loco.action and loco.action.move.name == "KDriven" then
+                    name = nil
+                end
                 if name then
                     lastMove = name
                     wait = if e.hp <= 0 or stunned then nil else wait
-                    play(name, nil, side)
+                    play(name, nil, side, rate)
                     if e.hp <= 0 or b.class == "FALL" then fallen = { name = name, side = side } end
                     if stunned then dashing = true end
                 end
@@ -679,8 +738,8 @@ function M.new(foe: boolean, keyId: number, tint: number?, level: number?): any
         local back = if hold and hold.kind == "TailWrap" and not hold.ends then (if hold.side == "L" then 1.9 else -1.9) else 0
         spin += math.clamp(math.clamp((back - twist) * 7, -4, 4) - spin, -14 * dt, 14 * dt)
         twist = if back == 0 and math.abs(twist) < 0.01 and math.abs(spin) < 0.05 then 0 else twist + spin * dt
-        Clinch.foe(clinch, if e.hp > 0 and not fallen then hold or own else nil, dt, self.partner(), loco)
-        local pose = loco:step(dt, { x = atX, z = atZ, yaw = -trail.yaw + twist, fly = (e.air or 0) > t, high = if (e.air or 0) > t then 14 else nil })
+        Clinch.foe(clinch, if e.hp > 0 and not fallen then hold or (if tossed then nil else own) else nil, dt, self.partner(), loco)
+        local pose = loco:step(dt, { x = atX, z = atZ, yaw = -trail.yaw + twist, fly = (e.air or 0) > t, high = if (e.air or 0) > t then 14 elseif aloft > 0 then aloft else nil })
         self.damage.reactor = 1
         fights = true
         self.show(pose, V(atX, if e.state == "Dive" then -18 else 0, atZ), dt, { 1, 1, if e.hp <= 0 then 0 else 1 })

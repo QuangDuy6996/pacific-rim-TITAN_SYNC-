@@ -2,7 +2,7 @@
 local C = require("../src/shared/Config")
 local R = require("../src/server/Reactor")(C)
 local Impact = require("../src/shared/Impact")
-local B = require("../src/server/Battle")(C, R, require("../src/server/Enemy"), require("../src/server/Boss"), Impact)
+local B = require("../src/server/Battle")(C, R, require("../src/server/Enemy"), require("../src/server/Boss"), Impact, require("../src/shared/Blocks"))
 local I = Impact(C)
 local T, DT = C.tune.body, 1 / 30
 local function match(kind, attack, frame)
@@ -159,14 +159,14 @@ do
     run(s, 0.4)
     assert(string.find(m.catch, "CatchClaw") and e.stun > s.t, m.catch)
     run(s, 0.1, function() B.act(s, 1, 1, "Solo", "Pull", 1) end)
-    run(s, 0.5)
+    run(s, T.throwWind)
     assert(string.find(m.catch, "Throw") and e.fell > 0 and e.stun > s.t, m.catch)
     s, m, e = match(2, "Lash")
     e.state, m.x, m.z, e.x, e.z = "Chase", 44, -50, 44, -70
     m.freeTill = 1e9
     B.act(s, 1, 1, "Solo", "Pin", 1) run(s, 0.42)
     assert(string.find(m.catch, "JawLock"), m.catch)
-    B.act(s, 1, 1, "Solo", "Pull", 1) run(s, 0.6)
+    B.act(s, 1, 1, "Solo", "Pull", 1) run(s, T.throwWind + 0.2)
     assert(not s.pins[2], `thrown into the pylon at 62,-55: {e.x} {e.z}`)
     print("PASS catches and throws, the pylon breaks on the foe")
 end

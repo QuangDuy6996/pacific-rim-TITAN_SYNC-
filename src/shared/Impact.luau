@@ -262,6 +262,38 @@ return function(C: any): any
         if not n then return nil end
         return { n = tonumber(n), kind = kind, i = tonumber(i), side = if side == "-" then "" else side, at = tonumber(at), by = tonumber(by), need = tonumber(need), pulls = tonumber(pulls), state = state }
     end
+    -- ---- who lifts whom -------------------------------------------------------------------------------------------------------------------
+    -- 1: just enough to carry the other body off its feet. Both sides are judged by the same things: mass, footing, arms, legs, strength, heat, the way they stand.
+    function I.load(k: number): number -- a foe of many tons is not many times as hard to turn over: it is taken off its feet, not carried
+        return (C.foes[k].mass or 1) ^ T.massPower
+    end
+    function I.lift(m: any, e: any, t: number): number
+        local might = (C.frames[m.frame].mass or 10) / 10
+        local weak = m.arm < 30
+        if (m.lost or "") ~= "" then might *= if weak then 0.35 else T.liftOneArm elseif weak then might *= 0.75 end
+        if (m.knee or "") ~= "" then might *= 0.65 elseif m.leg < 25 then might *= 0.78 end
+        might *= 0.8 + 0.2 * math.min(1, m.energy / 40)
+        if m.mode == "Hot" or m.mode == "Vent" or m.mode == "Lock" then might *= 0.75 end
+        if m.boost > t or m.od > t then might *= 1.15 end
+        if m.stand == "STAGGER" or m.stand == "UNSTABLE" then might *= 0.88 elseif m.stand == "KNEEL" or I.down(m) then might *= 0.4 end
+        local right, ahead = I.turn(m.x - e.x, m.z - e.z, e.yaw)
+        if ahead < -math.abs(right) then might *= 1.15 end -- from behind
+        might *= 1 + 0.2 * math.clamp((m.walk - 12) / 40, 0, 1) -- the run-up goes into it
+        local load = I.load(e.kind)
+        if e.limp > t or I.has(e.lost, "Arm") then load *= 0.88 end
+        if e.poise > 0 and e.poiseMax and e.poise > e.poiseMax * 0.6 then load *= 0.92 end
+        if e.hp < e.max * 0.35 then load *= 0.9 end
+        return might / load
+    end
+    function I.heave(e: any, m: any): number -- the foe's side of it
+        local might = I.load(e.kind) * (if I.has(e.lost, "Arm") then 0.75 else 1) * (if e.phase >= 3 then 1.1 else 1)
+        return might / ((C.frames[m.frame].mass or 10) / 10) * (if I.down(m) or (m.knee or "") ~= "" then 1.15 else 1)
+    end
+    function I.topple(m: any, t: number) -- it goes down with what it could not hold
+        m.sway, m.falls = 0, m.falls + 1
+        set(m, "FALLING", t, T.falling)
+        m.reel = math.max(m.reel, m.standBy)
+    end
     -- What a pilot holds with F, and what the finisher becomes, by what is really there.
     function I.catch(e: any): string
         if e.kind == 1 and e.state == "Wind" and (e.attack == "Gore" or e.attack == "Slam" or e.attack == "Crush") then return "CatchClaw" end

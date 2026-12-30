@@ -1,6 +1,6 @@
 local C = require("../src/shared/Config")
 local I = require("../src/server/Inventory")
-local B = require("../src/server/Battle")(C, require("../src/server/Reactor")(C), require("../src/server/Enemy"), require("../src/server/Boss"), require("../src/shared/Impact"))
+local B = require("../src/server/Battle")(C, require("../src/server/Reactor")(C), require("../src/server/Enemy"), require("../src/server/Boss"), require("../src/shared/Impact"), require("../src/shared/Blocks"))
 local function payout(mode, tier, bonus, route, win)
     local cap = B.cap({mode=mode,tier=tier})
     local p = I.new()

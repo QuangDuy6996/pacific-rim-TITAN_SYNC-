@@ -1,7 +1,7 @@
 -- Weak network model: the pilot sees old frames and presses reach the server late.
 local C = require("../src/shared/Config")
 local R = require("../src/server/Reactor")(C)
-local B = require("../src/server/Battle")(C, R, require("../src/server/Enemy"), require("../src/server/Boss"), require("../src/shared/Impact"))
+local B = require("../src/server/Battle")(C, R, require("../src/server/Enemy"), require("../src/server/Boss"), require("../src/shared/Impact"), require("../src/shared/Blocks"))
 local DT = 1 / 30
 local NET = C.tune.lag.net
 

@@ -4,10 +4,11 @@
 -- confirmed = false: a picture of this client (a foot, a fall, water); others may see it a moment earlier or later, so nothing that counts may hang on it.
 local V = Vector3.new
 local W = {}
-W.version = "0.6.0"
+W.version = "0.7.0"
 W.types = {
     "FootPlant", "FootLift", "HeavyStomp", "PunchImpact", "RocketPunchImpact", "BladeImpact", "PlasmaImpact", "MissileImpact", "BodyCollision", "ShoulderCollision", "TailSweep",
     "GrappleThrow", "MechFall", "KaijuFall", "GroundSlide", "WallImpact", "WaterEntry", "WaterExit", "ReactorBurst", "DetachedPartImpact",
+    "GrappleStart", "GrappleLock", "GrappleRelease", "FacadeBreach", "HeavyLanding", "StructuralImpact", -- 0.7.0, from the server's own lines (Clash)
 }
 W.fields = { "eventId", "timestamp", "sourceId", "targetId", "position", "normal", "velocity", "direction", "massClass", "impactClass", "energyClass", "radius", "material", "attackType", "confirmed" }
 W.impact = { "Light", "Medium", "Heavy", "Colossal" }
@@ -49,6 +50,7 @@ function W.tell(type_: string, d: any): any?
         normal = unit(d.normal, UP), velocity = d.velocity or ZERO, direction = unit(d.direction or d.velocity, V(0, 0, -1)), massClass = d.massClass or "Heavy", impactClass = d.impactClass or "Medium",
         energyClass = d.energyClass or "Kinetic", radius = math.clamp(d.radius or 6, 0.5, 60), material = d.material or "Metal", attackType = d.attackType or type_, confirmed = d.confirmed == true,
         force = math.clamp(d.force or 0.5, 0, 3), name = d.name, stop = d.stop, -- beyond the contract: 0..3 how hard, the model, the end of a sweep
+        buildingId = d.buildingId, zoneId = d.zoneId, -- of the server: which house, which bay of it
     }
     if #W.last >= 64 then table.remove(W.last, 1) end
     table.insert(W.last, e)
@@ -79,7 +81,7 @@ local ENERGY = { PlasmaImpact = "Plasma", MissileImpact = "Explosive", ReactorBu
 function W.kindOf(b: any, by: string?): (string, string)
     local w = b.weapon
     if b.kind == "Burst" then return "ReactorBurst", "Explosive" end
-    if b.kind == "Pull" then return "GrappleThrow", "Kinetic" end
+    if b.kind == "Pull" then return "GrappleStart", "Kinetic" end -- a hook that bites; who really flies, and into what, the server tells by itself
     if w == "Gun" then
         local t = GUN[by or ""] or "PlasmaImpact"
         return t, if by == "Hunter" then "Kinetic" else ENERGY[t] or "Kinetic"
@@ -110,11 +112,12 @@ end
 -- ---- Gemini's world system: WORLD_COMBAT_CONTRACT060.md, 14 fields, 19 names ---------------------------------------------------------------------------
 local NAME = {
     FootPlant = "FootPlant", HeavyStomp = "HeavyStep", PunchImpact = "PunchShockwave", RocketPunchImpact = "PunchShockwave", BladeImpact = "SwordSlash", PlasmaImpact = "PlasmaBlast", MissileImpact = "PlasmaBlast",
-    BodyCollision = "PunchShockwave", ShoulderCollision = "PunchShockwave", TailSweep = "TailSweep", GrappleThrow = "BodyRoll", MechFall = "LandingImpact", KaijuFall = "LandingImpact", GroundSlide = "BodySlide",
+    BodyCollision = "PunchShockwave", ShoulderCollision = "PunchShockwave", TailSweep = "TailSweep", MechFall = "LandingImpact", KaijuFall = "LandingImpact", GroundSlide = "BodySlide",
     WallImpact = "WallSlam", WaterEntry = "WaterEntry", WaterExit = "WaterExit", ReactorBurst = "PlasmaBlast", DetachedPartImpact = "DetachedPartImpact",
-} :: { [string]: string } -- FootLift has no answer there
+    FacadeBreach = "WallSlam", StructuralImpact = "WallSlam", HeavyLanding = "LandingImpact",
+} :: { [string]: string } -- FootLift has no answer there, and neither has a throw that has only begun
 local BODY = { Gipsy = "HeavyMech", Striker = "LightMech", Atlas = "SuperHeavyMech", Hunter = "HeavyMech" } :: { [string]: string }
-local WORK = { FootPlant = 26, HeavyStomp = 60, WaterEntry = 90, WaterExit = 40, MechFall = 210, KaijuFall = 260, GroundSlide = 90, WallImpact = 190, DetachedPartImpact = 120, ReactorBurst = 260 } :: { [string]: number }
+local WORK = { FootPlant = 26, HeavyStomp = 60, WaterEntry = 90, WaterExit = 40, MechFall = 210, KaijuFall = 260, GroundSlide = 90, WallImpact = 190, DetachedPartImpact = 120, ReactorBurst = 260, FacadeBreach = 280, StructuralImpact = 400, HeavyLanding = 200 } :: { [string]: number }
 function W.payload(e: any): any?
     local name = NAME[e.type]
     if not name then return nil end
@@ -128,12 +131,22 @@ function W.payload(e: any): any?
         Timestamp = e.timestamp, EndPosition = e.stop, SurfaceMaterial = if wet then "ShallowWater" else nil,
     }
 end
--- adapter: WorldCombatAdapter060.new(...). From now on the houses belong to it. Returns what ends it.
+-- WorldCombatAdapter070: 15 fields, and only what the server has confirmed may break a house. A throw that begins is told without that word: nothing falls because of it.
+local SEVENTY = { GrappleThrow = true, BodyCollision = true, WallImpact = true, FacadeBreach = true, GroundSlide = true, HeavyLanding = true, StructuralImpact = true, MechFall = true, KaijuFall = true, DetachedPartImpact = true } :: { [string]: boolean }
+function W.payload070(e: any): any?
+    if not SEVENTY[e.type] then return nil end
+    return {
+        eventId = e.eventId, timestamp = e.timestamp, sourceId = e.sourceId, targetId = e.targetId, position = e.position, normal = e.normal, velocity = e.velocity, direction = e.direction,
+        massClass = e.massClass, energyClass = e.energyClass, radius = e.radius, material = e.material, buildingId = e.buildingId, zoneId = e.zoneId, confirmed = e.confirmed and e.type ~= "GrappleThrow",
+    }
+end
+-- adapter: WorldCombatAdapter070.new(...) or 060. From now on the houses belong to it. Returns what ends it.
 function W.attach(adapter: any): () -> ()
     W.owned = true
     local off = W.on(function(e)
-        local p = W.payload(e)
-        if p then adapter:dispatchEvent(p) end
+        local new = if adapter.dispatch then W.payload070(e) else nil
+        local p = if new then nil else W.payload(e)
+        if new then adapter:dispatch(e.type, new) elseif p and adapter.dispatchEvent then adapter:dispatchEvent(p) end
     end)
     return function()
         W.owned = false

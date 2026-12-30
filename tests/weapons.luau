@@ -1,7 +1,7 @@
 -- Signature weapons: Striker twin blades and Bastion missile shield. Pure simulation.
 local C = require("../src/shared/Config")
 local R = require("../src/server/Reactor")(C)
-local B = require("../src/server/Battle")(C, R, require("../src/server/Enemy"), require("../src/server/Boss"), require("../src/shared/Impact"))
+local B = require("../src/server/Battle")(C, R, require("../src/server/Enemy"), require("../src/server/Boss"), require("../src/shared/Impact"), require("../src/shared/Blocks"))
 local DT = 1 / 30
 local function arena(frame, gap)
     local s = B.new({ { frame = frame, kit = 0 } }, 1, 444)

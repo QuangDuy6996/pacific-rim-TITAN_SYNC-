@@ -6,7 +6,7 @@ local C = require("../src/shared/Config")
 local R = require("../src/server/Reactor")(C)
 local Impact = require("../src/shared/Impact")
 local I = Impact(C)
-local B = require("../src/server/Battle")(C, R, require("../src/server/Enemy"), require("../src/server/Boss"), Impact)
+local B = require("../src/server/Battle")(C, R, require("../src/server/Enemy"), require("../src/server/Boss"), Impact, require("../src/shared/Blocks"))
 local Answer, World = Lib.load("MechAnswer"), Lib.load("CombatWorld")
 local React = Lib.load("ReactMoves")
 local Kaiju, Beast = Lib.load("KaijuReact"), Lib.load("KaijuMoves")
@@ -149,7 +149,7 @@ local function play(frame, foe, harm, dual, mode, story, seed)
                     if name then sum.moves[name] = (sum.moves[name] or 0) + 1 end
                     local a = if who == 1 then World.blow(b, V(b.px, b.py, -b.pz), { id = "foe", name = FOES[e.kind], size = if e.kind == 3 then 1.38 else 1 }, { id = "mech1", foe = false })
                         else World.blow(b, V(b.px, b.py, -b.pz), { id = "mech1", name = MECHS[frame] }, { id = "foe", foe = true }, m.lost)
-                    check(a ~= nil and World.payload(a) ~= nil, "the world does not hear of it")
+                    check(a ~= nil and (World.payload(a) ~= nil or a.type == "GrappleStart"), function() return `the world does not hear of {a and a.type}` end) -- hands on a body break no house: the 060 world has no word for them
                     if a then
                         sum.kinds[a.type] = (sum.kinds[a.type] or 0) + 1
                         if who == 2 and m.lost ~= "" and b.kind == (if m.lost == "ArmL" then "Left" else "Right") then check(a.type == "ShoulderCollision" or a.type == "BladeImpact", function() return `a blow with an arm that is gone: {a.type}` end) end

@@ -1,6 +1,6 @@
 --!strict
 -- Deterministic simulation. Coordinates are X,Z in studs, angles use forward = -Z.
-return function(C: any, R: any, Enemy: any, Boss: any, Impact: any)
+return function(C: any, R: any, Enemy: any, Boss: any, Impact: any, Blocks: any)
     local B: any = {}
     local I: any = Impact(C) -- shared/Impact: contacts and balance
     B.impact = I
@@ -8,6 +8,7 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any)
     local X = Boss(C)
     local T = C.tune
     local FT = T.fight
+    local BODY = T.body
     local PUNCH: { [string]: boolean } = { Left = true, Right = true }
     local BUFFERED: { [string]: boolean } =
         { Left = true, Right = true, Pin = true, Pull = true, Gun = true, Finish = true, Dash = true }
@@ -221,6 +222,9 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any)
             stats = {},
             blows = 0,
             cuts = 0,
+            town = Blocks.new(C.map[mode] or "Shanghai"), -- what stands solid, the bodies in flight; stays on the server
+            city = "", -- the houses that are no longer whole: Blocks.read
+            clash = "", -- throws, walls and falls of the last seconds, each with its own number: Blocks.heard
             holds = 0, -- grabs so far
             freed = 0, -- and how many of them the pilots ended
             nextCrisis = 70,
@@ -301,6 +305,10 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any)
                 brace = 0,
                 dodgeAt = 0,
                 feints = 0,
+                toss = "", -- how it will throw what it holds: Throw, Over, Ram, Shove, Topple
+                tossX = 0,
+                tossZ = 0,
+                wrench = 0, -- when what it holds tears itself loose
                 load = 0,
                 lagLeft = 0,
                 lagRight = 0,
@@ -425,6 +433,45 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any)
                 end
             end
         end
+    end
+    -- ---- bodies against walls ---------------------------------------------------------------------------------------------------------------
+    local function wide(a: any): number
+        return if a.frame then BODY.wide else BODY.foeWide[a.kind]
+    end
+    local function name(s: any, a: any): string
+        return if a.frame then "M" .. (table.find(s.mechs, a) or 1) else "E"
+    end
+    local function tell(s: any, kind: string, a: any, by: any?, v: any?)
+        local e = v or {}
+        e.type, e.who, e.by = kind, name(s, a), if by then name(s, by) else name(s, a)
+        e.x, e.z = e.x or a.x, e.z or a.z
+        s.clash = Blocks.tell(s.town, e, s.t)
+    end
+    -- One body meets one wall. vn: its speed square to it. Returns the share of the speed that goes on through, and the work done.
+    local function crash(s: any, a: any, by: any?, hit: any, vx: number, vz: number, more: number): (number, number)
+        local vn = math.max(0, -(vx * hit.nx + vz * hit.nz))
+        local work = (if a.frame then (C.frames[a.frame].mass or 10) / 10 else I.load(a.kind)) * (vn / BODY.throwUnit) ^ 2 * more
+        local result, left, bay = Blocks.strike(hit, work, wide(a))
+        tell(s, if result == "LIGHT" then "BodyCollision" elseif result == "CRACK" then "WallImpact" elseif result == "BREACH" then "FacadeBreach" else "StructuralImpact", a, by, {
+            x = a.x - hit.nx * wide(a), z = a.z - hit.nz * wide(a), nx = hit.nx, nz = hit.nz, vx = vx, vz = vz, work = work, house = hit.block.id, bay = bay, state = tostring(hit.block.state),
+        })
+        s.city = Blocks.text(s.town)
+        return left, if result == "LIGHT" then 0 else work
+    end
+    local function flight(s: any, a: any): any?
+        for _, f in ipairs(s.town.flights) do
+            if f.body == a then return f end
+        end
+        return nil
+    end
+    B.flight = flight
+    -- Whoever walks stays outside of walls.
+    local function solid(s: any, a: any)
+        local x, z = Blocks.clear(s.town, a.x, a.z, wide(a))
+        if x ~= a.x or z ~= a.z then move(a, x - a.x, z - a.z) end
+    end
+    function AI.way(s: any, e: any, a: any): (number, number)
+        return unit(Blocks.way(s.town, e.x, e.z, a.x, a.z, wide(e)))
     end
     local function push(m: any, e: any, n: number)
         local x, z = unit(m.x - e.x, m.z - e.z)
@@ -582,6 +629,139 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any)
         R.check(m, t)
         return if blockable and m.guard > t then "block" else "hit"
     end
+    -- ---- throws -----------------------------------------------------------------------------------------------------------------------------
+    -- Something hard near a body: a pylon that stands or a house. least: how far from the way x, z it may lie, as a cosine.
+    local function aim(s: any, a: any, x: number, z: number, least: number): (number?, number?)
+        local far, wx, wz = Blocks.near(s.town, a.x, a.z, 42)
+        if far and wx * x + wz * z < least then far = nil end
+        local best = far or 38
+        local ux: number?, uz: number? = if far then wx else nil, if far then wz else nil
+        for j, p in ipairs(PYLONS) do
+            local px, pz = p[1] - a.x, p[2] - a.z
+            local d = math.sqrt(px * px + pz * pz)
+            if s.pins[j] and d > 1 and d < best and (px * x + pz * z) / d >= least then best, ux, uz = d, px / d, pz / d end
+        end
+        return ux, uz
+    end
+    -- A body leaves the hands of another. It lands on the line u from the thrower's hip, the further the stronger the thrower; from there the walls decide.
+    local function hurl(s: any, a: any, by: any, from: any, ux: number, uz: number, lift: number, id: number, long: number?)
+        local far = BODY.throwNear + BODY.throwMore * math.min(lift, 1.7)
+        local air = BODY.throwAir * (if lift < BODY.full then 0.85 else 1) * (long or 1) -- over the head takes longer than over the hip
+        local vx, vz = (from.x + ux * far - a.x) / air, (from.z + uz * far - a.z) / air
+        table.insert(s.town.flights, { body = a, by = by, id = id, serial = s.serial, vx = vx, vz = vz, air = s.t + air, till = s.t + 2.5 })
+        if a.frame then
+            a.vx, a.vz = 0, 0
+            if not I.down(a) then I.topple(a, s.t) end
+            a.ready = math.max(a.ready, s.t + air)
+        end
+        tell(s, "GrappleThrow", a, by, { vx = vx, vz = vz, air = air, work = lift })
+    end
+    -- What a wall or a pylon takes from a body that was thrown at it. Never the last point: that one belongs to a pilot.
+    local function bruise(s: any, f: any, n: number)
+        local a = f.body
+        n = math.floor(math.min(n, math.max(0, a.hp - 1)))
+        if n <= 0 then return end
+        a.hp -= n
+        a.hit = s.t
+        if a.frame then a.chest = math.max(0, a.chest - n * 0.58) end
+        local st = s.stats[f.id]
+        if st then st.damage += n end
+    end
+    local function flights(s: any, dt: number)
+        local list, t = s.town.flights, s.t
+        for j = #list, 1, -1 do
+            local f = list[j]
+            local a = f.body
+            if not a.frame and (f.serial ~= s.serial or a.state == "Dive") then -- another foe came, or it went under
+                table.remove(list, j)
+                continue
+            end
+            local r, left = wide(a), dt
+            for _ = 1, 3 do
+                local dx, dz = f.vx * left, f.vz * left
+                local free, hit = Blocks.sweep(s.town, a.x, a.z, dx, dz, r)
+                local ox, oz = a.x, a.z
+                move(a, dx * free, dz * free)
+                if not hit then
+                    if math.abs(a.x - ox - dx) > 0.01 then f.vx = 0 end -- the edge of the quay
+                    if math.abs(a.z - oz - dz) > 0.01 then f.vz = 0 end
+                    break
+                end
+                local on, work = crash(s, a, f.by, hit, f.vx, f.vz, if f.ram then 1.4 else 1)
+                if work > 0 and not f.hurt then
+                    f.hurt = true -- once a throw, however many walls it meets
+                    bruise(s, f, BODY.wallHurt * math.min(1.25, work ^ 0.5))
+                    if not a.frame then
+                        a.stun = math.max(a.stun, t + 1.3)
+                        a.immune = math.max(a.immune, a.stun + 1)
+                        note(s, if on > 0 then "XUYÊN MẶT NHÀ  /  Dồn đòn khi nó còn kẹt" else "ĐẬP VÀO TƯỜNG  /  Dồn đòn")
+                    end
+                end
+                left *= 1 - free
+                if on > 0 then
+                    f.vx *= on
+                    f.vz *= on
+                else -- a solid wall: it drops at its foot and keeps a part of what ran along it
+                    local vn = f.vx * hit.nx + f.vz * hit.nz
+                    f.vx, f.vz = (f.vx - vn * hit.nx) * 0.45 - vn * hit.nx * 0.06, (f.vz - vn * hit.nz) * 0.45 - vn * hit.nz * 0.06
+                end
+                if left < 1e-4 then break end
+            end
+            for i, p in ipairs(PYLONS) do
+                local d = math.sqrt((a.x - p[1]) ^ 2 + (a.z - p[2]) ^ 2)
+                if s.pins[i] and d < (if a.frame then T.ai.pylon else 18) then
+                    if a.frame then -- the pilots' own pylon holds: the machine stops at it
+                        if not f.hurt then
+                            f.hurt = true
+                            bruise(s, f, BODY.wallHurt * 0.6)
+                            tell(s, "WallImpact", a, f.by, { vx = f.vx, vz = f.vz, work = 0.5, house = "Pylon" .. i })
+                        end
+                    else
+                        s.pins[i] = false
+                        bruise(s, f, if f.hurt then 30 else 75)
+                        f.hurt = true
+                        if raiding(s) then convoyEnd(s, "Pin", "") end
+                        stun(a, t, 1.6)
+                        a.stun = math.max(a.stun, t + 1.6)
+                        tell(s, "StructuralImpact", a, f.by, { vx = f.vx, vz = f.vz, work = 1, house = "Pylon" .. i, state = "4" })
+                        note(s, "TRỤ NEO  /  +75")
+                    end
+                    f.vx *= 0.2
+                    f.vz *= 0.2
+                end
+            end
+            local speed = math.sqrt(f.vx * f.vx + f.vz * f.vz)
+            if f.ram then -- shoulder in its belly, feet on the ground, all the way
+                local m = f.ram
+                if t >= f.air or speed < 6 or m.hp <= 0 or I.down(m) then
+                    f.ram, f.air = nil, 0
+                    m.vx, m.vz = 0, 0
+                else
+                    m.vx, m.vz = f.vx, f.vz
+                end
+            elseif t >= f.air then
+                if not f.down then
+                    f.down = true
+                    if not f.low then
+                        f.vx *= BODY.throwKeep
+                        f.vz *= BODY.throwKeep
+                        speed *= BODY.throwKeep
+                        local wet = s.town.map == "HaLong" or ((s.flood or s.branch == "Rail") and math.abs(a.x) > 70)
+                        tell(s, if wet then "WaterEntry" elseif a.frame then "MechFall" else "KaijuFall", a, f.by, { vx = f.vx, vz = f.vz, work = speed / 24 })
+                        if speed > 14 then tell(s, "GroundSlide", a, f.by, { vx = f.vx, vz = f.vz, work = speed / 24 }) end
+                    end
+                end
+                local slow = math.max(0, speed - BODY.throwRub * dt)
+                f.vx, f.vz = if speed > 0 then f.vx * slow / speed else 0, if speed > 0 then f.vz * slow / speed else 0
+                if slow < 2 or t > f.till then
+                    table.remove(list, j)
+                    if f.saves and raiding(s) and toCart(s, a) > CONVOY.radius then convoyEnd(s, "Saved", "ĐOÀN XE AN TOÀN  /  +45 HP • +25 pin") end
+                end
+            end
+        end
+        if #s.town.lines > 0 then s.clash = Blocks.lines(s.town, t) end
+    end
+
     -- ---- holds: the foe keeps what it caught until somebody ends it ------------------------------------------------------------------------
     local function letGo(s: any, state: string)
         local h, e, t = s.grip, s.enemy, s.t
@@ -617,8 +797,26 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any)
             note(s, "LẬT THẾ  •  F quật ngược hoặc E phá giáp")
         elseif state == "THROWN" then
             hurt(s, m, h.loss, false, nil, h.kind, h.side)
-            if m.hp > 0 then push(m, e, T.body.throwFar) end
+            if m.hp > 0 then -- away from it, or at what stands near and is not behind its own back
+                local x, z = unit(m.x - e.x, m.z - e.z)
+                local ux, uz = aim(s, m, x, z, -0.25)
+                hurl(s, m, e, m, ux or x, uz or z, I.heave(e, m), 0)
+            end
         end
+        if state ~= "THROWN" then tell(s, "GrappleRelease", m, e, { state = state }) end
+    end
+    local function seize(s: any, m: any, h: any, loss: number)
+        local e = s.enemy
+        s.holds += 1
+        h.n, h.serial, h.loss = s.holds, s.serial, loss
+        s.grip = h
+        m.pending, m.action, m.echo = false, "", nil
+        m.chain, m.chainKey, m.bufKey, m.bufGuard, m.pinned = 0, "", "", 0, 0
+        m.reel = math.max(m.reel, h.by)
+        e.state, e.untilAt, e.hopUntil, e.unblockable, e.slip = "Hold", h.by, 0, false, false
+        e.grip = I.holdText(h.n, h, "HOLD")
+        tell(s, "GrappleLock", m, e)
+        note(s, I.holdName[h.kind] .. "  /  Đấm trái, phải liên tục để giằng ra • Đỡ đúng lúc để lật thế")
     end
     -- The foe's blow arrives on one machine. Some blows close into a hold; only a part of the damage is paid then.
     local function land(s: any, m: any, i: number, dmg: number, blockable: boolean): string
@@ -630,15 +828,7 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any)
         end
         e.grabs += 1
         if h and m.hp > 0 and not I.down(m) and m.stand ~= "KNEEL" and e.stun <= t and e.hp > 0 then
-            s.holds += 1
-            h.n, h.serial, h.loss = s.holds, s.serial, dmg * (1 - T.body.holdNow)
-            s.grip = h
-            m.pending, m.action, m.echo = false, "", nil
-            m.chain, m.chainKey, m.bufKey, m.bufGuard, m.pinned = 0, "", "", 0, 0
-            m.reel = math.max(m.reel, h.by)
-            e.state, e.untilAt, e.hopUntil, e.unblockable, e.slip = "Hold", h.by, 0, false, false
-            e.grip = I.holdText(h.n, h, "HOLD")
-            note(s, I.holdName[h.kind] .. "  /  Đấm trái, phải liên tục để giằng ra • Đỡ đúng lúc để lật thế")
+            seize(s, m, h, dmg * (1 - T.body.holdNow))
         end
         return result
     end
@@ -786,6 +976,59 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any)
         dealtTo(s, m, "Echo", dealt, bare, false)
         X.phase(s, e, note)
     end
+    -- F again while it is held: where to is the pilot's walk key. Forward drives it on, back goes over the shoulder, aside over the hip; no key: at what stands near.
+    -- Fixed with the key, so that every client sees the body prepare what will really come: m.toss = Throw, Over, Ram, Shove or Topple.
+    local function plan(s: any, m: any)
+        local e, t = s.enemy, s.t
+        local lift = I.lift(m, e, t)
+        local x, z = unit(e.x - m.x, e.z - m.z)
+        local side = if s.blows % 2 == 0 then 1 else -1
+        local ux, uz = -z * side, x * side
+        local asked = m.dx * m.dx + m.dz * m.dz > 0.1
+        if asked then
+            ux, uz = unit(m.dx, m.dz)
+        else
+            local ax, az = aim(s, m, x, z, -2)
+            if ax and az then ux, uz = ax, az end
+        end
+        local ahead = ux * x + uz * z
+        m.toss = if lift < BODY.shove then "Topple" elseif lift < BODY.low then "Shove" elseif ahead > 0.6 then "Ram" elseif ahead < -0.6 then "Over" else "Throw"
+        m.tossX, m.tossZ = ux, uz
+    end
+    local function throw(s: any, m: any, id: number, saves: boolean): string
+        local e, t = s.enemy, s.t
+        local lift, word = I.lift(m, e, t), m.toss
+        local ux, uz = m.tossX, m.tossZ
+        local x, z = unit(e.x - m.x, e.z - m.z)
+        local function down(long: number)
+            e.stun = math.max(e.stun, t + long)
+            e.immune = math.max(e.immune, e.stun + 1)
+            e.fell = t
+        end
+        if word == "Topple" then -- it was too heavy, and took the machine down with it
+            down(1.1)
+            I.topple(m, t)
+            tell(s, "MechFall", m, e, { work = 0.5 })
+            tell(s, "KaijuFall", e, m, { work = 0.4 })
+            note(s, "QUÁ NẶNG  /  Cả hai cùng ngã")
+        elseif word == "Shove" or word == "Ram" then
+            local speed = BODY.ramSpeed * math.clamp(lift, 0.45, 1.25)
+            local weak = word == "Shove"
+            if weak then ux, uz, speed = x, z, 34 * lift + 8 end
+            table.insert(s.town.flights, {
+                body = e, by = m, id = id, serial = s.serial, vx = ux * speed, vz = uz * speed, low = true, saves = saves,
+                ram = if weak then nil else m, air = t + (if weak then 0 else BODY.ramTime), till = t + 2.5,
+            })
+            e.stun = math.max(e.stun, t + (if weak then 0.8 else 1.2))
+            tell(s, "GrappleRelease", e, m, { vx = ux * speed, vz = uz * speed, work = lift, state = if weak then "SHOVE" else "RAM" })
+            note(s, if weak then "KHÔNG ĐỦ SỨC NHẤC  /  Đẩy lùi" else "HÚC ÉP  /  Dồn nó vào tường")
+        else
+            down(BODY.throwDown)
+            hurl(s, e, m, m, ux, uz, math.max(lift, BODY.low), id, if word == "Over" then 1.45 else 1)
+            s.town.flights[#s.town.flights].saves = saves
+        end
+        return word
+    end
     local function strike(s: any, m: any, shot: any?)
         local e, t, k = s.enemy, s.t, if shot then "Gun" else m.action
         local st = s.stats[if shot then shot.by else m.by]
@@ -839,12 +1082,17 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any)
         local thrown = k == "Pull" and not m.countered and m.pinned > t - m.comp and e.stun > t - m.comp
         if k == "Pin" then
             local catch = I.catch(e)
-            local length = (if m.frame == 6 then 2.25 else 1.5) * (if e.kind == 3 then FT.bossPin else 1) * (if maimed then T.body.oneArm else 1)
+            local lift = I.lift(m, e, t)
+            local length = (if m.frame == 6 then 2.25 else 1.5) * (if e.kind == 3 then FT.bossPin else 1)
+                * math.min(if maimed then BODY.oneArm else 1, if e.kind == 3 then 1 else math.clamp(lift / BODY.low, BODY.oneArm, 1)) -- weak hands do not hold it for long
             -- Pin & Execute needs a grapple that actually held, not one shrugged off by immunity.
             if stun(e, t, length) then
                 m.pinned = t + length
                 m.catch = `{s.blows + 1};{catch};{math.floor((t + length) * 100) / 100}`
                 m.haul = t + 0.5
+                m.wrench = if e.kind ~= 3 and lift < BODY.low then t + length else 0
+                tell(s, "GrappleLock", e, m)
+                note(s, if m.wrench > 0 then "TAY YẾU  /  Quật ngay, nó sắp giằng ra" else "ĐÃ GHÌ  /  F quật • tới: húc, lùi: qua vai, ngang: quật hông")
             end
         elseif k == "Pull" and m.countered then
             combo = 3
@@ -875,19 +1123,8 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any)
             local x, z = unit(m.x - e.x, m.z - e.z)
             local haul = math.clamp(d - 19, 0, 23) * (if maimed then T.body.oneArm else 1)
             shift(e, x * haul, z * haul)
-            if thrown then -- out of the hold over the hip, to the side where something hard still stands
-                local side, near = if s.blows % 2 == 0 then 1 else -1, 40
-                for j, p in ipairs(PYLONS) do
-                    local far = dist(m, { x = p[1], z = p[2] })
-                    if s.pins[j] and far < near then
-                        near, side = far, if (p[1] - m.x) * -z + (p[2] - m.z) * x > 0 then 1 else -1
-                    end
-                end
-                shift(e, m.x - z * side * T.body.throwFar + x * 6 - e.x, m.z + x * side * T.body.throwFar + z * 6 - e.z)
-                e.stun = math.max(e.stun, t + T.body.throwDown)
-                e.immune = math.max(e.immune, e.stun + 1)
-                e.fell = t
-                m.catch = `{s.blows + 1};Throw;{math.floor(t * 100) / 100}`
+            if thrown then
+                m.catch = `{s.blows + 1};{throw(s, m, m.by, blocking == true)};{math.floor(t * 100) / 100}`
             end
         end
         local f = C.frames[m.frame]
@@ -967,9 +1204,9 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any)
         end
         -- Flat, outside chassis power and the second cut, so every frame gets the same pylon.
         local pylon = 0
-        if k == "Left" or k == "Right" or k == "Finish" or thrown then
+        if k == "Left" or k == "Right" or k == "Finish" then
             local x, z = unit(e.x - m.x, e.z - m.z)
-            local push = if thrown then 0 else 7 / (C.foes[e.kind].mass or 1) * (if finisher then 2 else 1)
+            local push = 7 / (C.foes[e.kind].mass or 1) * (if finisher then 2 else 1)
             shift(e, x * push, z * push)
             for j, p in ipairs(PYLONS) do
                 if s.pins[j] and (e.x - p[1]) ^ 2 + (e.z - p[2]) ^ 2 < 18 ^ 2 then
@@ -1285,7 +1522,7 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any)
         m.by = id
         m.pending = true
         if k == "Finish" then -- how it ends is what is really there: a wall, water, a foe on its back, one arm
-            local wall = math.abs(e.x) > 126 or math.abs(e.z) > 134
+            local wall = math.abs(e.x) > 126 or math.abs(e.z) > 134 or Blocks.near(s.town, e.x, e.z, wide(e) + 8, true) ~= nil
             for j, p in ipairs(PYLONS) do
                 wall = wall or (s.pins[j] and dist(e, { x = p[1], z = p[2] }) < 18)
             end
@@ -1298,7 +1535,9 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any)
             m.guard = 0
         end
         m.start = t
-        local wind = (if k == "Gun" then 0.23 elseif k == "Pin" then 0.22 else 0.45)
+        local tosses = k == "Pull" and not m.countered and m.pinned > t - lag and e.stun > t - lag
+        if tosses then plan(s, m) else m.toss = "" end
+        local wind = (if k == "Gun" then 0.23 elseif k == "Pin" then 0.22 elseif tosses then BODY.throwWind else 0.45)
             * (if step > 0 then FT.chainWind[step] else 1)
         m.when = t + wind
         m.commit = t + wind * FT.commit
@@ -1306,6 +1545,11 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any)
             + (if k == "Pin" then 0.24 elseif m.frame == 2 then 0.5 else 0.61)
             + (if step == 3 then FT.finisherRecover else 0)
         m.chainAt = m.ready + FT.chain
+        if tosses then -- it is off its feet from here on: the hold lasts until the release
+            m.wrench = 0
+            m.pinned, e.stun = math.max(m.pinned, m.when + 0.1), math.max(e.stun, m.when + 0.1)
+            tell(s, "GrappleStart", e, m, { vx = m.tossX, vz = m.tossZ, state = m.toss })
+        end
         return ""
     end
     B.hurt = hurt
@@ -1356,8 +1600,14 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any)
         end
         if e.attack == "Rush" then
             local fwd = math.clamp(1 - (e.untilAt - t) / 0.38, 0, 1)
-            e.x = e.ax + (e.tx - e.ax) * fwd * 0.78
-            e.z = e.az + (e.tz - e.az) * fwd * 0.78
+            local dx, dz = e.ax + (e.tx - e.ax) * fwd * 0.78 - e.x, e.az + (e.tz - e.az) * fwd * 0.78 - e.z
+            local free, hit = Blocks.sweep(s.town, e.x, e.z, dx, dz, wide(e))
+            e.x += dx * free
+            e.z += dz * free
+            if hit and fwd > 0.05 then -- baited into a house: the charge ends there, whoever stands behind the wall is safe
+                crash(s, e, nil, hit, dx / dt, dz / dt, 0.7)
+                e.tx, e.tz, e.untilAt = e.x, e.z, math.min(e.untilAt, t)
+            end
         end
         X.tick(s, e, note)
         if t < e.untilAt then
@@ -1472,6 +1722,32 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any)
             spawn(s)
         end
     end
+    -- Weak hands: when the time is over it tears itself loose, and if it can, it takes hold of the machine that held it.
+    local function wrench(s: any)
+        local e, t = s.enemy, s.t
+        for i, m in ipairs(s.mechs :: { any }) do
+            if m.wrench > 0 and t >= m.wrench then
+                m.wrench = 0
+                if e.hp > 0 and m.hp > 0 and m.pinned > 0 and e.state ~= "Dive" and not flight(s, e) and dist(m, e) < 44 and not (m.pending and m.when - t < 0.2) then
+                    m.pinned = 0
+                    tell(s, "GrappleRelease", e, m, { state = "BROKEN" })
+                    local h = nil
+                    if not s.grip and not s.drill and s.mode ~= 9 and s.serial > 1 and not raiding(s) and e.stun <= t + 0.05 and I.lift(m, e, t) < BODY.shove * 1.35 then
+                        e.attack = if I.grabs[e.kind].Gore then "Gore" else e.attack
+                        h = I.grab(e, m, i, t)
+                    end
+                    if h then
+                        e.stun = t
+                        seize(s, m, h, C.foes[e.kind].damage * T.foeDamage * C.tiers[s.tier].damage * 0.4)
+                    else
+                        push(m, e, 7)
+                        m.reel = math.max(m.reel, t + 0.35)
+                        note(s, "NÓ GIẰNG RA  /  Lùi lại và đỡ")
+                    end
+                end
+            end
+        end
+    end
     function B.step(s: any, dt: number)
         if s.status ~= "Play" then
             return
@@ -1484,6 +1760,8 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any)
         local nearest: any = nil
         local escort = false
         if s.grip then gripStep(s, dt) end
+        flights(s, dt)
+        wrench(s)
         for _, m in ipairs(s.mechs :: { any }) do -- the last blow goes in close: the machine steps up to the foe while it winds up
             if m.pending and m.action == "Finish" and e.hp > 0 and e.state ~= "Dive" then
                 local x, z = unit(e.x - m.x, e.z - m.z)
@@ -1551,10 +1829,13 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any)
             if m.pending then
                 speed *= 0.61
             end
-            if m.stand == "KNEEL" or I.down(m) or held(s, m) then
+            local gone = flight(s, m)
+            if m.stand == "KNEEL" or I.down(m) or held(s, m) or gone then
                 speed = 0
             end
-            if t > m.dash then
+            local prey = flight(s, e)
+            local ram = prey and prey.ram == m -- it drives its foe on with the shoulder
+            if t > m.dash and not ram then
                 local a = math.min(1, dt * 8)
                 m.vx += (m.dx * speed - m.vx) * a
                 m.vz += (m.dz * speed - m.vz) * a
@@ -1563,11 +1844,12 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any)
             m.walk = math.sqrt(m.vx ^ 2 + m.vz ^ 2)
             m.step += m.walk * dt / 6
             local d = dist(m, e)
-            if d < 16 and e.state ~= "Dive" then
+            if d < 16 and e.state ~= "Dive" and not gone and not (prey and t < prey.air and not ram) then
                 local x, z = unit(m.x - e.x, m.z - e.z)
                 move(m, x * (16 - d), z * (16 - d))
             end
             if not held(s, m) then around(s, m, dt) end
+            if not gone then solid(s, m) end
             local aim = math.atan2(e.x - m.x, m.z - e.z) - m.yaw
             m.yaw += math.clamp(math.atan2(math.sin(aim), math.cos(aim)), -dt * 3.2, dt * 3.2)
             if s.hazard and s.hazard.expire > t and dist(m, s.hazard) < 23 then
@@ -1715,6 +1997,10 @@ return function(C: any, R: any, Enemy: any, Boss: any, Impact: any)
         else
             enemyStep(s, dt)
             if e.state == "Chase" and e.hp > 0 then around(s, e, dt) end
+            if e.state ~= "Dive" and not flight(s, e) then solid(s, e) end
+            for _, m in ipairs(s.mechs :: { any }) do -- a blow of this tick may have pushed one into a wall
+                if not flight(s, m) then solid(s, m) end
+            end
         end
     end
     function B.rail(s: any)

@@ -321,3 +321,12 @@ QA d153531 + Claude 123aa00. Sửa hướng vung tay và chân LOD, build PASS, 
 - Mô phỏng: `hangar060` đạt trên bốn robot, `hangar050` 7927/7927, `mech050 drop` 307/307. `tools/build.py` thoát mã 0 (cùng lần chạy trên).
 - Studio Play: nhiệm vụ 03 từ hangar không F3 đã xem trọn, nhiệm vụ 01 đã xem trước khi thêm ánh sáng bù. Chưa xem bản rút gọn, bỏ qua giữa lúc nhấc, đấu lại, nhiệm vụ 07. Chi tiết: `reports/CLAUDE_070_DEPLOYMENT.md`.
 - Bước tiếp: phần 10 và 11, vật lộn hai chiều và va chạm công trình do máy chủ quyết định.
+
+### 070-P3 • Vật lộn hai chiều và va chạm công trình
+- Robot và Kaiju ôm, nhấc, quật hông, quật qua vai, húc ép vào nhà. Hướng lấy từ phím đi lúc bấm F. Lực tính từ khối lượng, tay, thế trụ, đầu gối, pin, nhiệt. Thiếu lực thì đẩy lùi hoặc cả hai cùng ngã. Kaiju ném robot theo cùng luật bay.
+- Máy chủ quét thể tích giữa hai bước, lấy điểm chạm đầu tiên, tính theo vận tốc pháp tuyến. Tường nứt, vỡ thành hốc, sập khi đủ công. `Pull` không còn tự gây hỏng nhà.
+- Mô phỏng: `clash070` 1.859.068/1.859.068, `throw070` đạt trên bốn robot, `clashcity070` 1.676/1.676 và 1.738/1.738 với adapter thật của Gemini (chỉ đọc), `citylife050` 4.640/4.640, `arena060` 5.273.702/5.273.702. `tools/build.py` thoát mã 0 trên bản chép của đúng mã này.
+- `arena060` trượt ở lần chạy đầu vì đòi mọi đòn đều có tên trong hợp đồng 0.6.0. `GrappleStart` cố ý không có. Đã sửa bài kiểm theo luật mới, ghi rõ trong commit.
+- **Chưa thử trong Studio:** Studio trên máy đang dừng ở màn hình đầu và chưa mở được bản chơi, cần đăng nhập lại. Chưa xem hốc tường, độ cao nhấc, hướng bay, xem lại, tái đấu.
+- Chưa có: đạn và cú đấm chưa bị nhà chặn; Dual hai máy thật; thế giới của Gemini chưa nối (cách nối ở `reports/CLAUDE_070_COMBAT.md`).
+- Bước tiếp: phần 4, khuôn mặt phi công và bảng trạng thái trong buồng lái; quay phần 7, 10, 11 khi Studio mở được.

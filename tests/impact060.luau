@@ -2,7 +2,7 @@
 local C = require("../src/shared/Config")
 local R = require("../src/server/Reactor")(C)
 local Impact = require("../src/shared/Impact")
-local B = require("../src/server/Battle")(C, R, require("../src/server/Enemy"), require("../src/server/Boss"), Impact)
+local B = require("../src/server/Battle")(C, R, require("../src/server/Enemy"), require("../src/server/Boss"), Impact, require("../src/shared/Blocks"))
 local I = Impact(C)
 local T, DT = C.tune.body, 1 / 30
 local function near(a, b, e) return math.abs(a - b) <= (e or 0.06) end

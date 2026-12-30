@@ -93,7 +93,7 @@ mech("JawLock", { -- one hand on the upper jaw, one on the lower: they are bent 
     marks = { { 0.02, "Clamp" }, { 0.35, "Strain" }, { 1.2, "Strain" }, { 1.9, "PistonLoad" } },
 })
 mech("HipThrow", { -- out of the hold: the back goes in under its breast, the legs lift, the arms pull it over the shoulder
-    contact = 0.85, long = 2.4, stance = 1.1, both = true, grab = true,
+    contact = 0.85, long = 2.4, stance = 1.1, both = true, grab = true, letgo = 0.88,
     hip = { { 0, 0.05, 0.05, 0.12, 0 }, { 0.36, -0.75, 0.12, 0.25, 0.06 }, { 0.62, -0.5, 0.05, 0.14, 0.02 }, { 0.85, 0.55, 0.08, 0.05, -0.05, snap = 1.8 }, { 1.1, 0.85, 0.12, 0.12, -0.07 }, { 1.5, 0.55, 0.06, 0.1, -0.03 }, { 2.3, 0, 0, 0, 0 } },
     tilt = { { 0, 0, 0 }, { 0.4, 0.05, 0.08 }, { 0.86, -0.18, -0.08 }, { 1.2, -0.18, -0.04 }, { 2.2, 0, 0 } },
     chest = { { 0, 0, -0.02, 0 }, { 0.4, -0.95, 0.06, 0.16 }, { 0.85, 0.85, -0.3, -0.14, snap = 1.9 }, { 1.1, 1.2, -0.46, -0.16 }, { 1.5, 0.85, -0.28, -0.06 }, { 2.35, 0, 0, 0 } },

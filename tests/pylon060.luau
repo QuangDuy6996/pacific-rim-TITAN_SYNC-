@@ -1,7 +1,7 @@
 -- A mooring pylon that still stands is walked round, by machines and by foes, and nobody is caught behind it. luau tests/pylon060.luau
 local C = require("../src/shared/Config")
 local R = require("../src/server/Reactor")(C)
-local B = require("../src/server/Battle")(C, R, require("../src/server/Enemy"), require("../src/server/Boss"), require("../src/shared/Impact"))
+local B = require("../src/server/Battle")(C, R, require("../src/server/Enemy"), require("../src/server/Boss"), require("../src/shared/Impact"), require("../src/shared/Blocks"))
 local DT, KEEP = 1 / 30, C.tune.ai.pylon
 local function match(kind)
     local s = B.new({ { frame = 2, kit = 0 } }, 2, 5)

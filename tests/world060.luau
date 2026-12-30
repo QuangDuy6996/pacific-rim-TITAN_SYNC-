@@ -38,7 +38,7 @@ local stop = W.on(function(e)
     check(math.abs(e.direction.Magnitude - 1) < 1e-3 and math.abs(e.normal.Magnitude - 1) < 1e-3, function() return `{e.type}: direction {e.direction}, normal {e.normal}` end)
     check(table.find(W.impact, e.impactClass) and table.find(W.impact, e.massClass) and table.find(W.energy, e.energyClass), function() return `{e.type}: {e.impactClass} {e.massClass} {e.energyClass}` end)
     local p = W.payload(e)
-    if e.type == "FootLift" then check(p == nil, "a lifted foot goes to nobody") else
+    if e.type == "FootLift" or string.sub(e.type, 1, 7) == "Grapple" then check(p == nil, `{e.type} goes to nobody`) else -- a throw that begins breaks nothing
         local ok, why = accept(p)
         check(ok, function() return `{e.type} is refused: {why}` end)
     end

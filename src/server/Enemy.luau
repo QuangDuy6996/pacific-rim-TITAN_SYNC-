@@ -42,6 +42,9 @@ return function(C: any)
         table.insert(out, f.spare)
         return out
     end
+    function E.way(_s: any, e: any, a: any): (number, number) -- Battle knows the houses and puts its own here
+        return unit(a.x - e.x, a.z - e.z)
+    end
     function E.init(s: any, e: any)
         e.target = 0
         e.tired = table.create(#s.mechs, 0)
@@ -317,6 +320,7 @@ return function(C: any)
             e.far = 0
         end
         if d > 24 and (d > orbit or t < e.ready) then
+            x, z = E.way(s, e, a) -- round a house, not into it
             walk(x, z, if e.far > A.patience then A.slip else 1)
         elseif d > 24 then
             walk(-z * e.side, x * e.side, A.strafe)

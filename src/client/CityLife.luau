@@ -75,6 +75,7 @@ function L:house(h: any)
     for _, set in { h.lower, h.upper } do
         for _, p in set do h.base[p] = p.CFrame end
     end
+    h.open, h.gone, h.marks = {} :: { [string]: any }, {} :: { any }, 0
     self.houses[h.id] = h
 end
 local SMALL, GREAT = NumberSequence.new(5, 17), NumberSequence.new(18, 46)
@@ -117,7 +118,7 @@ function L:hit(at: Vector3, way: Vector3, power: number, wide: number)
         end
     end
     for _, h in self.houses do
-        if math.abs(at.X - h.x) < h.w / 2 + 3 and math.abs(at.Z - h.z) < h.d / 2 + 3 then self:strike(h, at, flat, 26 * power) end
+        if not h.served and math.abs(at.X - h.x) < h.w / 2 + 3 and math.abs(at.Z - h.z) < h.d / 2 + 3 then self:strike(h, at, flat, 26 * power) end
     end
 end
 function L:shove(p: any, way: Vector3, k: number)
@@ -213,6 +214,155 @@ function L:wound(h: any, at: Vector3, n: Vector3)
     for k = -2, 2 do add(V(w * (0.45 + math.random() * 0.4), 0.18, 1.1 + math.random() * 1.3), F((math.random() - 0.5) * 2, k * 1.2, -0.5) * A(-0.12 - math.random() * 0.22, 0, (math.random() - 0.5) * 0.16), Color3.fromRGB(108, 104, 98), Enum.Material.Concrete) end
     for _ = 1, 4 do add(V(0.1, 0.1, 2 + math.random() * 1.6), F((math.random() - 0.5) * w, (math.random() - 0.5) * tall, -1) * A(math.random() - 0.5, math.random() - 0.5, 0), Color3.fromRGB(86, 58, 40), Enum.Material.CorrodedMetal) end
     for _ = 1, 2 do add(V(0.8 + math.random(), 0.16, 0.2), F((math.random() - 0.5) * w * 0.6, -tall * 0.25 - math.random(), -0.32), Color3.fromRGB(190, 74, 20), Enum.Material.Neon) end
+end
+
+-- ---- houses the server keeps (shared/Blocks) -------------------------------------------------------------------------------------------------------------
+-- Nothing this client sees changes them: what cracks, opens and falls is the server's word, the same for everybody.
+local SIDE = { N = V(0, 0, -1), S = V(0, 0, 1), W = V(-1, 0, 0), E = V(1, 0, 0) } :: { [string]: Vector3 }
+-- states: Blocks.read. known: which houses are the server's. quiet: this is how the city is, not what just happens.
+function L:serve(states: any, known: any, quiet: boolean)
+    for id, h in self.houses do
+        if not known[id] then continue end
+        h.served = true
+        local s = states[id]
+        local to = if s then s.state else 0
+        local fewer = to < h.state
+        for name in h.open do fewer = fewer or not (s and s.bays[name] and s.bays[name].deep) end
+        if fewer then self:mend(h) end -- a replay, or the next match
+        if s and to < 4 then
+            for name, bay in s.bays do
+                local n = SIDE[string.sub(name, 1, 1)]
+                if n and bay.deep then self:open(h, name, n, bay.c, bay.half, bay.deep) end
+            end
+        end
+        if to > h.state then
+            h.state = to
+            if to >= 3 then
+                h.fall = 0
+                if not quiet then
+                    for _, o in SIDE do self:puff(V(h.x + o.X * h.w * 0.52, if to == 3 then h.split else h.split * 0.5, h.z + o.Z * h.d * 0.52), (L.WALLS[h.kind] or L.WALLS.Office).dust, 12, 18, true) end
+                    table.insert(self.heard, { "Step", V(h.x, 8, h.z), 1.2, 0.5 })
+                end
+                self:ruin(h, to)
+                if quiet then h.shown, h.fall = to, 0.985 end
+            end
+        end
+    end
+end
+-- A body met the wall of a house at this place: what everybody sees of it. work: 1 = a full throw of a Razorback.
+function L:met(id: string, at: Vector3, n: Vector3, work: number)
+    local h = self.houses[id]
+    if not h then return end
+    local wall, k = L.WALLS[h.kind] or L.WALLS.Office, math.clamp(work, 0.2, 1.8)
+    h.lean = n
+    self:puff(at + n * 2, wall.dust, math.floor(8 + 14 * k), 6 + 7 * k, k > 0.6)
+    self:throw(at + n, n * 0.9 + V(0, 0.25, 0), wall.bits, math.floor(5 + 13 * k), 1.1 + 0.8 * k)
+    table.insert(self.heard, { "HitMetal", at, 0.7 + 0.3 * k, 0.5 })
+    for _, o in h.open do
+        if math.abs((at - o.at):Dot(o.along)) < o.half + 3 and math.abs((at - o.at):Dot(o.n)) < 6 then return end
+    end
+    if k > 0.24 and h.marks < 4 then
+        h.marks += 1
+        self:wound(h, V(at.X, math.min(at.Y, h.split - 4), at.Z), n)
+    end
+end
+-- A bay that gave way: a hole through storeys as wide as the body that made it. Whatever stands in that room is cut round it: walls, ledges, shops.
+function L:open(h: any, name: string, n: Vector3, c: number, half: number, deep: number)
+    local was = h.open[name]
+    if was and was.half >= half - 0.05 and was.deep >= deep - 0.05 then return end
+    if was then
+        for _, p in was.parts do self:drop(h, p) end
+    end
+    local along = V(math.abs(n.Z), 0, math.abs(n.X))
+    local high = math.min(h.split - 2.5, half * 2.5)
+    local at = V(h.x, 0, h.z) + V(n.X * h.w / 2, 0, n.Z * h.d / 2) + along * c -- the foot of the hole, in the plane of the front
+    local a, b = at - along * half + n * 3, at + along * half - n * deep + V(0, high, 0)
+    local lo, hi = a:Min(b), a:Max(b)
+    for i = #h.lower, 1, -1 do
+        local p = h.lower[i]
+        local cf = h.base[p]
+        if p.Parent == nil or not cf then continue end
+        local s, o = p.Size / 2, cf.Position
+        local low, top = o - s, o + s
+        if math.max(p.Size.X, p.Size.Z) > 12 and cf.XVector.X > 0.999 then
+            if low.X > hi.X - 0.05 or low.Y > hi.Y - 0.05 or low.Z > hi.Z - 0.05 or top.X < lo.X + 0.05 or top.Y < lo.Y + 0.05 or top.Z < lo.Z + 0.05 then continue end
+            local front = p:FindFirstChildOfClass("Texture") ~= nil
+            local function piece(from: Vector3, to: Vector3)
+                local size = to - from
+                if math.min(size.X, size.Y, size.Z) < 0.15 then return end
+                local q = self:add(h, size, F((from + to) / 2), p.Color, p.Material)
+                q.CastShadow = p.CastShadow
+                if front and h.dress then h.dress(q) end
+            end
+            -- what is left of a box without a box: along the front, above, below, behind
+            local x0, x1, z0, z1 = math.max(low.X, lo.X), math.min(top.X, hi.X), math.max(low.Z, lo.Z), math.min(top.Z, hi.Z)
+            piece(low, V(x0, top.Y, top.Z))
+            piece(V(x1, low.Y, low.Z), top)
+            piece(V(x0, low.Y, low.Z), V(x1, top.Y, z0))
+            piece(V(x0, low.Y, z1), V(x1, top.Y, top.Z))
+            piece(V(x0, math.max(low.Y, hi.Y), z0), V(x1, top.Y, z1))
+            piece(V(x0, low.Y, z0), V(x1, math.min(top.Y, lo.Y), z1))
+            self:drop(h, p)
+        elseif o.X > lo.X - 0.5 and o.X < hi.X + 0.5 and o.Y > lo.Y - 0.5 and o.Y < hi.Y + 1 and o.Z > lo.Z - 0.5 and o.Z < hi.Z + 0.5 then
+            self:drop(h, p)
+        end
+    end
+    -- inside: dark walls, torn floors, bent steel, and the heap that came down
+    local wall, r = L.WALLS[h.kind] or L.WALLS.Office, Random.new(math.floor(h.x * 7 + h.z * 3 + c) % 997)
+    local parts = {}
+    local frame = CFrame.lookAt(at, at + n) -- looks out into the street
+    local dark, grey = Color3.fromRGB(38, 36, 34), Color3.fromRGB(104, 100, 94)
+    local function put(size: Vector3, cf: CFrame, color: Color3, m: Enum.Material)
+        table.insert(parts, self:add(h, size, frame * cf, color, m))
+    end
+    put(V(half * 2, high, 0.3), F(0, high / 2, deep - 0.2), dark, Enum.Material.Concrete)
+    for _, s in { -1, 1 } do put(V(0.3, high, deep), F(s * (half - 0.15), high / 2, deep / 2), dark, Enum.Material.Concrete) end
+    put(V(half * 2, 0.3, deep), F(0, high - 0.15, deep / 2), dark, Enum.Material.Concrete)
+    for y = 4.6, high - 2, 4.8 do
+        local back = r:NextNumber(2, 4.6)
+        put(V(half * 2 - 0.6, 0.55, back), F(0, y, deep - back / 2), grey, Enum.Material.Concrete)
+        for _, s in { -1, 1 } do
+            local w, l = r:NextNumber(1, 3), deep * r:NextNumber(0.6, 0.95)
+            put(V(w, 0.55, l), F(s * (half - w / 2), y - r:NextNumber(0, 0.3), l / 2 + 0.3) * A(0, 0, s * r:NextNumber(0, 0.16)), grey, Enum.Material.Concrete)
+            put(V(0.14, 0.14, r:NextNumber(2, 4)), F(s * (half - w - 0.6), y, r:NextNumber(1, deep * 0.6)) * A(r:NextNumber(-0.5, 0.5), r:NextNumber(-0.8, 0.8), 0), Color3.fromRGB(86, 58, 40), Enum.Material.CorrodedMetal)
+        end
+        if r:NextNumber() < 0.6 then put(V(r:NextNumber(1.4, 3), 0.5, 0.12), F(r:NextNumber(-0.6, 0.6) * half, y + 3.6, deep - 0.42), Color3.fromRGB(190, 150, 96), Enum.Material.Neon) end
+    end
+    for i = 1, 16 do -- the edge is torn, not cut
+        local up = i > 10
+        local size = V(r:NextNumber(0.7, 2.2), r:NextNumber(1, 3.4), r:NextNumber(0.8, 1.8))
+        local s = if i % 2 == 0 then 1 else -1
+        put(size, (if up then F(r:NextNumber(-0.95, 0.95) * half, high - size.Y * 0.35, 0.5) else F(s * (half - size.X * 0.3), r:NextNumber(1, high), 0.5)) * A(0, 0, r:NextNumber(-0.5, 0.5)), wall.bits, Enum.Material.Concrete)
+    end
+    for i = 1, 13 do
+        local out = r:NextNumber(-0.7, 1)
+        local big = r:NextNumber(0.5, 1) * (1.1 - math.abs(out) * 0.4)
+        local size = if i % 3 == 0 then V(6 * big, 0.5, 4.4 * big) else V(3.4 * big, 2.4 * big, 3 * big)
+        put(size, F(r:NextNumber(-0.9, 0.9) * half, size.Y * 0.3, if out > 0 then out * deep * 0.9 else out * 12) * A(r:NextNumber(-0.5, 0.5), r:NextNumber(0, 3), r:NextNumber(-0.5, 0.5)), if i % 4 == 0 then dark elseif i % 2 == 0 then grey else wall.bits, Enum.Material.Concrete)
+    end
+    h.open[name] = { at = at, along = along, n = n, half = half, deep = deep, parts = parts }
+end
+-- One more piece of a house, until it is mended. drop: one away, for good if it is such a piece.
+function L:add(h: any, size: Vector3, cf: CFrame, color: Color3, m: Enum.Material): Part
+    local p = part(self.folder, size, color, m)
+    p.CFrame = cf
+    h.base[p] = cf
+    table.insert(h.lower, p)
+    table.insert(h.wounds, p)
+    return p
+end
+function L:drop(h: any, p: any)
+    local i = table.find(h.wounds, p)
+    if not i then
+        table.insert(h.gone, { p, p.Parent })
+        p.Parent = nil
+        return
+    end
+    table.remove(h.wounds, i)
+    h.base[p] = nil
+    local j = table.find(h.lower, p)
+    if j then table.remove(h.lower, j) end
+    p:Destroy()
 end
 
 -- For tests by hand: the house nearest to a place takes a blow on the side that faces it.
@@ -344,7 +494,7 @@ function L:step(dt: number, bodies: { any })
             end
             if speed > 5 then
                 for _, h in self.houses do
-                    if h.state < 4 and math.abs(b.x - h.x) < h.w / 2 + b.r and math.abs(b.z - h.z) < h.d / 2 + b.r then
+                    if h.state < 4 and not h.served and math.abs(b.x - h.x) < h.w / 2 + b.r and math.abs(b.z - h.z) < h.d / 2 + b.r then
                         self:strike(h, V(b.x, 10, b.z), V(vx, 0, vz).Unit, if speed > 26 then 44 else 13)
                     end
                 end
@@ -430,31 +580,35 @@ function L:reset()
             end
         end
     end
-    for _, h in self.houses do
-        for _, p in h.wounds do
-            h.base[p] = nil
-            for _, set in { h.lower, h.upper } do
-                local i = table.find(set, p)
-                if i then table.remove(set, i) end
-            end
-            p:Destroy()
-        end
-        for _, u in h.ruins or {} do
-            h.base[u[1]] = nil
-            local i = table.find(h.lower, u[1])
-            if i then table.remove(h.lower, i) end
-            u[1]:Destroy()
-        end
-        h.ruins = nil
-        table.clear(h.wounds)
-        h.damage, h.state, h.fall, h.shown, h.goneUpper, h.since = 0, 0, 0, nil, nil, -9
-        rest(h.lower, h.base, CFrame.identity)
-        rest(h.upper, h.base, CFrame.identity)
-    end
+    for _, h in self.houses do self:mend(h) end
     for _, b in self.bits do
         b.live = false
         b.part.CFrame = F(0, -120, 0)
     end
+end
+function L:mend(h: any)
+    for _, p in h.wounds do
+        h.base[p] = nil
+        for _, set in { h.lower, h.upper } do
+            local i = table.find(set, p)
+            if i then table.remove(set, i) end
+        end
+        p:Destroy()
+    end
+    for _, u in h.ruins or {} do
+        h.base[u[1]] = nil
+        local i = table.find(h.lower, u[1])
+        if i then table.remove(h.lower, i) end
+        u[1]:Destroy()
+    end
+    h.ruins = nil
+    table.clear(h.wounds)
+    for _, g in h.gone do g[1].Parent = g[2] end
+    table.clear(h.gone)
+    table.clear(h.open)
+    h.damage, h.state, h.fall, h.shown, h.goneUpper, h.since, h.marks = 0, 0, 0, nil, nil, -9, 0
+    rest(h.lower, h.base, CFrame.identity)
+    rest(h.upper, h.base, CFrame.identity)
 end
 function L:Destroy()
     self.folder:Destroy()

@@ -8,7 +8,7 @@ end
 local RS = game:GetService("ReplicatedStorage")
 local C = require(RS.Titan.Config)
 local R = require(script.Parent.Reactor)(C)
-local B = require(script.Parent.Battle)(C, R, require(script.Parent.Enemy), require(script.Parent.Boss), require(RS.Titan.Impact))
+local B = require(script.Parent.Battle)(C, R, require(script.Parent.Enemy), require(script.Parent.Boss), require(RS.Titan.Impact), require(RS.Titan.Blocks))
 local I = require(script.Parent.Inventory)
 local P = require(script.Parent.Profiles)
 local O = require(script.Parent.Operations)
@@ -565,6 +565,29 @@ local function trial()
             if u.index == 1 then B.act(match, 1, u.id, "Solo", (string.match(order, "^%a+")), 1) break end
         end
         return
+    elseif string.find(order, "Toss$") then -- "Throw Toss", "Over Toss", "Ram Toss": in New York, out of the hold and into the glass house; "Foe Toss": the foe takes hold there
+        local m, e, how = match.mechs[1], match.enemy, string.match(order, "^%a+")
+        local at = ({ Throw = { 48, 36, 48, 16 }, Over = { 56, 16, 38, 16 }, Ram = { 42, 16, 60, 16 }, Foe = { 58, 16, 40, 16 } })[how]
+        if not at then return end
+        m.x, m.z, e.x, e.z = at[1], at[2], at[3], at[4]
+        m.yaw, m.vx, m.vz, m.hp, m.energy, m.stand, m.sway, m.reel, m.ready, m.freeTill = math.atan2(e.x - m.x, m.z - e.z), 0, 0, m.max, 100, "STABLE", 0, 0, 0, 0
+        e.state, e.stun, e.immune, e.ready, e.fell, e.hp = "Chase", 0, 0, match.t + 6, -9, e.max
+        match.serial = math.max(2, match.serial)
+        local who = nil
+        for _, u in pairs(users) do if u.index == 1 then who = u.id end end
+        local now = match
+        if how == "Foe" then
+            e.attack, e.state, e.grabs, e.unblockable, e.feintAt = "Gore", "Wind", 0, false, 0
+            e.duration, e.untilAt, e.tx, e.tz, e.radius = 1, match.t + 1, m.x, m.z, C.attacks.Gore.radius
+        elseif who then
+            B.act(match, 1, who, "Solo", "Pin", 1)
+            task.delay(0.7, function()
+                if match ~= now then return end
+                m.dx, m.dz = 1, 0
+                B.act(match, 1, who, "Solo", "Pull", 1)
+            end)
+        end
+        return
     elseif string.find(order, "Grab$") then -- "Gore Grab": the foe closes in and that blow takes hold of the first machine
         local m, e = match.mechs[1], match.enemy
         match.serial, m.freeTill, m.hp, m.guard, m.dash = math.max(2, match.serial), 0, m.max, 0, 0
@@ -743,6 +766,7 @@ local function broadcast()
         scene.stats = nil
         scene.votes = nil
         scene.uid = nil
+        scene.town = nil
     end
     local team = {}
     for _, u in pairs(users) do

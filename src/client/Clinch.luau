@@ -61,15 +61,15 @@ function C.mech(c: any, want: any?, dt: number, mech: any, foe: any?)
     local kind = c.kind
     local function put(k: string, at: Vector3, close: number, less: number?)
         if mech.missing and mech.missing["Arm" .. k] then return end
-        if kind == "TailWrap" then -- the coil slides under the hand: the hand follows it, it does not hop from one piece to the next
+        if kind == "TailWrap" or kind == "Hug" then -- the coil slides under the hand: the hand follows it, it does not hop from one piece to the next
             local was = if before[k] then torso * before[k].at else mech.pose["Hand_" .. k].Position
-            at = was:Lerp(at, 1 - math.exp(-9 * dt))
+            at = was:Lerp(at, 1 - math.exp((if kind == "Hug" then -6 else -9) * dt))
         end
         local rest = mech.rest
         local long = (rest["Forearm_" .. k] - rest["UpperArm_" .. k]).Magnitude + (rest["Hand_" .. k] - rest["Forearm_" .. k]).Magnitude + 1.5
         local far = (at - mech.pose["UpperArm_" .. k].Position).Magnitude - long -- what is out of reach is only reached for
         local much = (less or 1) * (if k == c.side and (kind == "BiteArm" or kind == "Throat") then 1 else math.clamp(1 - far / 4, 0.25, 1))
-        if before[k] and kind == "TailWrap" then much = before[k].w + (much - before[k].w) * (1 - math.exp(-9 * dt)) end
+        if before[k] and (kind == "TailWrap" or kind == "Hug") then much = before[k].w + (much - before[k].w) * (1 - math.exp(-9 * dt)) end
         mech.grips[k] = { at = at, w = w * much, close = close }
         c.last[k] = { at = torso:PointToObjectSpace(at), w = much }
     end
@@ -105,6 +105,21 @@ function C.mech(c: any, want: any?, dt: number, mech: any, foe: any?)
                 if (p - hand).Magnitude < best then best, at = (p - hand).Magnitude, p end
             end
             put(k, at + V(0, 1.1 * size, 0) + torso:VectorToWorldSpace(V(s * 0.9 * tug, 0, -0.9 * tug)), 0.8, math.clamp((8 - best) / 3, 0, 1) * smooth((c.w - 0.4) / 0.6))
+        end
+    elseif kind == "Hug" then -- both arms round it, as far down the body as they reach: hips, breast, or only the root of the neck
+        for _, k in ipairs({ "L", "R" }) do
+            local s, rest = if k == "L" then -1 else 1, mech.rest
+            local root = mech.pose["UpperArm_" .. k].Position
+            local long = (rest["Forearm_" .. k] - rest["UpperArm_" .. k]).Magnitude + (rest["Hand_" .. k] - rest["Forearm_" .. k]).Magnitude + 0.5
+            local at, near = root, math.huge
+            for i = 0, 6 do
+                local body = if i < 3 then between(pose, "Pelvis", "Torso", i / 3) else between(pose, "Torso", "Head", (i - 3) / 3.2)
+                local p = body + pose.Torso:VectorToWorldSpace(V(-s * (if i < 4 then wide(foe, "Torso", "X", 3) * 0.8 else 1.7 * size), -0.7 * size, 0))
+                local far = (p - root).Magnitude
+                if far < near then at, near = p, far end
+                if far <= long then break end
+            end
+            put(k, at, 1)
         end
     elseif kind == "CatchClaw" then
         local claw = pose["Hand_" .. c.side].Position

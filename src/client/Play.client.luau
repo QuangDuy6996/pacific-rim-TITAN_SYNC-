@@ -8,6 +8,7 @@ RS:WaitForChild("Frame")
 local W = require(script.Parent.Port)
 local C = require(RS.Titan.Config)
 local actors = require(script.Parent.MechActor) :: any
+local Clash, CombatWorld = require(script.Parent.Clash) :: any, require(script.Parent.CombatWorld) :: any
 local make = require(script.Parent.Hud)
 local AnimMath = require(script.Parent.AnimMath)
 local Keybinds = require(script.Parent.Keybinds)
@@ -453,6 +454,13 @@ local function ensure(old: any, foe: boolean, keyId: number, tint: number?, leve
     built.tint = tint
     return built
 end
+local clash = Clash.new({ -- what the server says about throws and walls
+    town = function() return if CombatWorld.owned then nil else City.active end, -- somebody else keeps the houses: it hears the same events
+    body = function(who: string) return if who == "E" then beast else team[tonumber(string.sub(who, 2)) or 0] end,
+    tell = CombatWorld.tell,
+    epoch = function() return if latest then latest.epoch or 0 else 0 end,
+})
+local wideTill, wideBy = 0, 0
 local beam = W.box(workspace, V(1, 1, 1), F(0, -20, 0), Color3.fromHex("5fffea"), Enum.Material.Neon)
 local beamColGun = Color3.fromHex("5fffea")
 local beamColBurst = Color3.fromHex("ffb84d")
@@ -724,6 +732,8 @@ local function update(dt: number)
         end
     end
     local me = team[d.index]
+    local jolt = clash.step(s, not state.watch, V(me.x, 0, me.z))
+    if jolt > 0.3 or m.action == "Pull" and (m.toss or "") ~= "" and t < m.when then wideTill = clock + 0.9 end -- a throw needs room in the picture
     local town = City.active
     if town then -- the city gives way to what the server has already decided: where the bodies are and which blows have landed
         town.less = state.lite or reduceFx
@@ -754,6 +764,7 @@ local function update(dt: number)
     if subKey and hud and hud.pushSubtitle then
         hud.pushSubtitle(subKey)
     end
+    impulse = math.max(impulse, jolt)
     if impulse > 0 and not state.watch then
         AnimMath.traumaAdd(trauma, impulse)
     end
@@ -937,7 +948,8 @@ local function update(dt: number)
             combatPos -= back
             combatFocus -= back
         end
-        view(combatPos, combatFocus, camPose.fov, safeDt, camPose.snap, camPose.roll)
+        wideBy += ((if clock < wideTill and not noMotion and camMode ~= "Cockpit" then 8 else 0) - wideBy) * math.min(1, safeDt * 5)
+        view(combatPos, combatFocus, camPose.fov + wideBy, safeDt, camPose.snap, camPose.roll)
         showCockpit3D = camMode == "Cockpit" and not state.watch and not state.lite
     end
     local inHead = headRoom:step(showCockpit3D and me ~= nil, safeDt, cam.CFrame, me, m, d.dual == true, t, reduceFx, m.frame)

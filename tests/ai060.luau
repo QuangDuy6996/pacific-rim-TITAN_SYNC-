@@ -3,7 +3,7 @@ local C = require("../src/shared/Config")
 local R = require("../src/server/Reactor")(C)
 local Impact = require("../src/shared/Impact")
 local Enemy = require("../src/server/Enemy")
-local B = require("../src/server/Battle")(C, R, Enemy, require("../src/server/Boss"), Impact)
+local B = require("../src/server/Battle")(C, R, Enemy, require("../src/server/Boss"), Impact, require("../src/shared/Blocks"))
 local E = Enemy(C)
 local A, DT = C.tune.ai, 1 / 30
 local function match(kind, tier)

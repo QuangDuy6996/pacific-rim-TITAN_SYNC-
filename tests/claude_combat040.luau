@@ -2,7 +2,7 @@
 -- Delay here is simulated: real networks still need a Studio session.
 local C = require("../src/shared/Config")
 local R = require("../src/server/Reactor")(C)
-local B = require("../src/server/Battle")(C, R, require("../src/server/Enemy"), require("../src/server/Boss"), require("../src/shared/Impact"))
+local B = require("../src/server/Battle")(C, R, require("../src/server/Enemy"), require("../src/server/Boss"), require("../src/shared/Impact"), require("../src/shared/Blocks"))
 local DT = 1 / 30
 local function match(frame, seed)
     local s = B.new({ { frame = frame or 1, kit = 0 } }, 2, seed or 5)
