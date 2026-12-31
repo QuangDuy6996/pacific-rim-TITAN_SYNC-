@@ -1,0 +1,2161 @@
+{
+  "source_glb_count": 52,
+  "total_source_tris": 5337045,
+  "total_source_bytes": 1598402080,
+  "records": [
+    {
+      "file": "ny_backstreet_COL.glb",
+      "bytes": 1488,
+      "tris": 12,
+      "verts": 24,
+      "has_uv": false,
+      "has_normal": true,
+      "node_transforms": 0,
+      "bbox_min": [
+        -25.8,
+        0.0,
+        -19.02
+      ],
+      "bbox_max": [
+        25.8,
+        34.0,
+        19.02
+      ],
+      "bbox_size": [
+        51.6,
+        34.0,
+        38.05
+      ],
+      "y_min": 0.0,
+      "y_p01": 0.0,
+      "y_p05": 0.0,
+      "y_p50": 17.0,
+      "float_gap_p05": 0.0,
+      "max_abs_centered": 34.0,
+      "int16_overflow_at_32x": false,
+      "textures": 0,
+      "texture_bytes": 0,
+      "issues": []
+    },
+    {
+      "file": "ny_backstreet_LOD0.glb",
+      "bytes": 28387324,
+      "tris": 19642,
+      "verts": 19833,
+      "has_uv": true,
+      "has_normal": true,
+      "node_transforms": 0,
+      "bbox_min": [
+        -25.8,
+        0.0,
+        -19.02
+      ],
+      "bbox_max": [
+        25.8,
+        34.0,
+        19.02
+      ],
+      "bbox_size": [
+        51.6,
+        34.0,
+        38.05
+      ],
+      "y_min": 0.0,
+      "y_p01": 0.63,
+      "y_p05": 1.16,
+      "y_p50": 16.79,
+      "float_gap_p05": 1.157,
+      "max_abs_centered": 34.0,
+      "int16_overflow_at_32x": false,
+      "textures": 24,
+      "texture_bytes": 27593053,
+      "issues": [
+        "OVERSIZED_TEX(27.6MB)"
+      ]
+    },
+    {
+      "file": "ny_backstreet_LOD1.glb",
+      "bytes": 28346468,
+      "tris": 17536,
+      "verts": 18742,
+      "has_uv": true,
+      "has_normal": true,
+      "node_transforms": 0,
+      "bbox_min": [
+        -25.8,
+        0.0,
+        -19.02
+      ],
+      "bbox_max": [
+        25.8,
+        34.0,
+        19.02
+      ],
+      "bbox_size": [
+        51.6,
+        34.0,
+        38.05
+      ],
+      "y_min": 0.0,
+      "y_p01": 0.63,
+      "y_p05": 1.14,
+      "y_p50": 16.37,
+      "float_gap_p05": 1.142,
+      "max_abs_centered": 34.0,
+      "int16_overflow_at_32x": false,
+      "textures": 24,
+      "texture_bytes": 27593053,
+      "issues": [
+        "OVERSIZED_TEX(27.6MB)"
+      ]
+    },
+    {
+      "file": "ny_backstreet_LOD2.glb",
+      "bytes": 27936000,
+      "tris": 6644,
+      "verts": 7873,
+      "has_uv": true,
+      "has_normal": true,
+      "node_transforms": 0,
+      "bbox_min": [
+        -25.8,
+        0.0,
+        -19.02
+      ],
+      "bbox_max": [
+        25.8,
+        34.0,
+        19.02
+      ],
+      "bbox_size": [
+        51.6,
+        34.0,
+        38.05
+      ],
+      "y_min": 0.0,
+      "y_p01": 0.63,
+      "y_p05": 1.06,
+      "y_p50": 16.7,
+      "float_gap_p05": 1.064,
+      "max_abs_centered": 34.0,
+      "int16_overflow_at_32x": false,
+      "textures": 24,
+      "texture_bytes": 27593053,
+      "issues": [
+        "OVERSIZED_TEX(27.6MB)"
+      ]
+    },
+    {
+      "file": "ny_blvd_COL.glb",
+      "bytes": 1508,
+      "tris": 12,
+      "verts": 24,
+      "has_uv": false,
+      "has_normal": true,
+      "node_transforms": 0,
+      "bbox_min": [
+        -59.25,
+        0.0,
+        -98.08
+      ],
+      "bbox_max": [
+        59.25,
+        48.0,
+        98.08
+      ],
+      "bbox_size": [
+        118.49,
+        48.0,
+        196.17
+      ],
+      "y_min": 0.0,
+      "y_p01": 0.0,
+      "y_p05": 0.0,
+      "y_p50": 24.0,
+      "float_gap_p05": 0.0,
+      "max_abs_centered": 98.08,
+      "int16_overflow_at_32x": false,
+      "textures": 0,
+      "texture_bytes": 0,
+      "issues": []
+    },
+    {
+      "file": "ny_blvd_LOD0.glb",
+      "bytes": 36953616,
+      "tris": 31997,
+      "verts": 45841,
+      "has_uv": true,
+      "has_normal": true,
+      "node_transforms": 0,
+      "bbox_min": [
+        -59.27,
+        0.1,
+        -97.91
+      ],
+      "bbox_max": [
+        59.19,
+        48.04,
+        98.29
+      ],
+      "bbox_size": [
+        118.46,
+        47.94,
+        196.2
+      ],
+      "y_min": 0.1,
+      "y_p01": 8.64,
+      "y_p05": 10.97,
+      "y_p50": 22.58,
+      "float_gap_p05": 10.871,
+      "max_abs_centered": 98.1,
+      "int16_overflow_at_32x": false,
+      "textures": 2,
+      "texture_bytes": 35292077,
+      "issues": [
+        "STRAY_LOW_VERTEX_FLOATING_RISK(y_p05-y_min=10.87u)",
+        "OVERSIZED_TEX(35.3MB)"
+      ]
+    },
+    {
+      "file": "ny_blvd_LOD1.glb",
+      "bytes": 36119672,
+      "tris": 14000,
+      "verts": 23155,
+      "has_uv": true,
+      "has_normal": true,
+      "node_transforms": 0,
+      "bbox_min": [
+        -59.27,
+        0.1,
+        -97.91
+      ],
+      "bbox_max": [
+        59.19,
+        46.32,
+        98.22
+      ],
+      "bbox_size": [
+        118.46,
+        46.22,
+        196.13
+      ],
+      "y_min": 0.1,
+      "y_p01": 8.88,
+      "y_p05": 11.56,
+      "y_p50": 24.24,
+      "float_gap_p05": 11.459,
+      "max_abs_centered": 98.06,
+      "int16_overflow_at_32x": false,
+      "textures": 2,
+      "texture_bytes": 35292077,
+      "issues": [
+        "STRAY_LOW_VERTEX_FLOATING_RISK(y_p05-y_min=11.46u)",
+        "OVERSIZED_TEX(35.3MB)"
+      ]
+    },
+    {
+      "file": "ny_blvd_LOD2.glb",
+      "bytes": 35781528,
+      "tris": 7510,
+      "verts": 13805,
+      "has_uv": true,
+      "has_normal": true,
+      "node_transforms": 0,
+      "bbox_min": [
+        -55.59,
+        1.68,
+        -91.66
+      ],
+      "bbox_max": [
+        59.96,
+        46.18,
+        95.7
+      ],
+      "bbox_size": [
+        115.55,
+        44.5,
+        187.36
+      ],
+      "y_min": 1.68,
+      "y_p01": 10.63,
+      "y_p05": 12.87,
+      "y_p50": 30.81,
+      "float_gap_p05": 11.193,
+      "max_abs_centered": 93.68,
+      "int16_overflow_at_32x": false,
+      "textures": 2,
+      "texture_bytes": 35292077,
+      "issues": [
+        "STRAY_LOW_VERTEX_FLOATING_RISK(y_p05-y_min=11.19u)",
+        "OVERSIZED_TEX(35.3MB)"
+      ]
+    },
+    {
+      "file": "ny_buildings_COL.glb",
+      "bytes": 1488,
+      "tris": 12,
+      "verts": 24,
+      "has_uv": false,
+      "has_normal": true,
+      "node_transforms": 0,
+      "bbox_min": [
+        -112.21,
+        0.0,
+        -239.45
+      ],
+      "bbox_max": [
+        112.21,
+        115.0,
+        239.45
+      ],
+      "bbox_size": [
+        224.42,
+        115.0,
+        478.89
+      ],
+      "y_min": 0.0,
+      "y_p01": 0.0,
+      "y_p05": 0.0,
+      "y_p50": 57.5,
+      "float_gap_p05": 0.0,
+      "max_abs_centered": 239.45,
+      "int16_overflow_at_32x": false,
+      "textures": 0,
+      "texture_bytes": 0,
+      "issues": []
+    },
+    {
+      "file": "ny_buildings_LOD0.glb",
+      "bytes": 42399692,
+      "tris": 5314,
+      "verts": 9545,
+      "has_uv": true,
+      "has_normal": true,
+      "node_transforms": 0,
+      "bbox_min": [
+        84.27,
+        0.02,
+        -239.45
+      ],
+      "bbox_max": [
+        112.21,
+        115.0,
+        239.45
+      ],
+      "bbox_size": [
+        27.94,
+        114.98,
+        478.89
+      ],
+      "y_min": 0.02,
+      "y_p01": 0.17,
+      "y_p05": 39.07,
+      "y_p50": 100.83,
+      "float_gap_p05": 39.048,
+      "max_abs_centered": 239.45,
+      "int16_overflow_at_32x": false,
+      "textures": 12,
+      "texture_bytes": 42045404,
+      "issues": [
+        "STRAY_LOW_VERTEX_FLOATING_RISK(y_p05-y_min=39.05u)",
+        "OVERSIZED_TEX(42.0MB)"
+      ]
+    },
+    {
+      "file": "ny_buildings_LOD1.glb",
+      "bytes": 42375492,
+      "tris": 5212,
+      "verts": 8808,
+      "has_uv": true,
+      "has_normal": true,
+      "node_transforms": 0,
+      "bbox_min": [
+        84.27,
+        0.02,
+        -239.45
+      ],
+      "bbox_max": [
+        112.21,
+        115.0,
+        239.45
+      ],
+      "bbox_size": [
+        27.94,
+        114.98,
+        478.89
+      ],
+      "y_min": 0.02,
+      "y_p01": 0.17,
+      "y_p05": 39.07,
+      "y_p50": 100.83,
+      "float_gap_p05": 39.048,
+      "max_abs_centered": 239.45,
+      "int16_overflow_at_32x": false,
+      "textures": 12,
+      "texture_bytes": 42045404,
+      "issues": [
+        "STRAY_LOW_VERTEX_FLOATING_RISK(y_p05-y_min=39.05u)",
+        "OVERSIZED_TEX(42.0MB)"
+      ]
+    },
+    {
+      "file": "ny_buildings_LOD2.glb",
+      "bytes": 42258148,
+      "tris": 2286,
+      "verts": 5683,
+      "has_uv": true,
+      "has_normal": true,
+      "node_transforms": 0,
+      "bbox_min": [
+        84.27,
+        0.02,
+        -239.45
+      ],
+      "bbox_max": [
+        112.21,
+        115.0,
+        239.45
+      ],
+      "bbox_size": [
+        27.94,
+        114.98,
+        478.89
+      ],
+      "y_min": 0.02,
+      "y_p01": 0.12,
+      "y_p05": 23.86,
+      "y_p50": 100.82,
+      "float_gap_p05": 23.842,
+      "max_abs_centered": 239.45,
+      "int16_overflow_at_32x": false,
+      "textures": 12,
+      "texture_bytes": 42045404,
+      "issues": [
+        "STRAY_LOW_VERTEX_FLOATING_RISK(y_p05-y_min=23.84u)",
+        "OVERSIZED_TEX(42.0MB)"
+      ]
+    },
+    {
+      "file": "ny_city_base_COL.glb",
+      "bytes": 1488,
+      "tris": 12,
+      "verts": 24,
+      "has_uv": false,
+      "has_normal": true,
+      "node_transforms": 0,
+      "bbox_min": [
+        -163.09,
+        0.0,
+        -129.21
+      ],
+      "bbox_max": [
+        163.09,
+        148.0,
+        129.21
+      ],
+      "bbox_size": [
+        326.19,
+        148.0,
+        258.42
+      ],
+      "y_min": 0.0,
+      "y_p01": 0.0,
+      "y_p05": 0.0,
+      "y_p50": 74.0,
+      "float_gap_p05": 0.0,
+      "max_abs_centered": 163.09,
+      "int16_overflow_at_32x": false,
+      "textures": 0,
+      "texture_bytes": 0,
+      "issues": []
+    },
+    {
+      "file": "ny_city_base_LOD0.glb",
+      "bytes": 100364512,
+      "tris": 309757,
+      "verts": 549971,
+      "has_uv": true,
+      "has_normal": true,
+      "node_transforms": 0,
+      "bbox_min": [
+        -163.09,
+        0.0,
+        -129.21
+      ],
+      "bbox_max": [
+        163.09,
+        148.0,
+        129.21
+      ],
+      "bbox_size": [
+        326.19,
+        148.0,
+        258.42
+      ],
+      "y_min": 0.0,
+      "y_p01": 0.0,
+      "y_p05": 0.28,
+      "y_p50": 47.94,
+      "float_gap_p05": 0.277,
+      "max_abs_centered": 163.09,
+      "int16_overflow_at_32x": false,
+      "textures": 71,
+      "texture_bytes": 75598521,
+      "issues": [
+        "OVERSIZED_TEX(75.6MB)"
+      ]
+    },
+    {
+      "file": "ny_city_base_LOD1.glb",
+      "bytes": 97833896,
+      "tris": 289565,
+      "verts": 495123,
+      "has_uv": true,
+      "has_normal": true,
+      "node_transforms": 0,
+      "bbox_min": [
+        -163.09,
+        0.0,
+        -129.21
+      ],
+      "bbox_max": [
+        163.09,
+        148.0,
+        129.21
+      ],
+      "bbox_size": [
+        326.19,
+        148.0,
+        258.42
+      ],
+      "y_min": 0.0,
+      "y_p01": 0.0,
+      "y_p05": 0.29,
+      "y_p50": 47.39,
+      "float_gap_p05": 0.289,
+      "max_abs_centered": 163.09,
+      "int16_overflow_at_32x": false,
+      "textures": 71,
+      "texture_bytes": 75598521,
+      "issues": [
+        "OVERSIZED_TEX(75.6MB)"
+      ]
+    },
+    {
+      "file": "ny_city_base_LOD2.glb",
+      "bytes": 81087564,
+      "tris": 65097,
+      "verts": 122644,
+      "has_uv": true,
+      "has_normal": true,
+      "node_transforms": 0,
+      "bbox_min": [
+        -163.09,
+        0.0,
+        -129.21
+      ],
+      "bbox_max": [
+        163.09,
+        147.89,
+        129.21
+      ],
+      "bbox_size": [
+        326.19,
+        147.89,
+        258.42
+      ],
+      "y_min": 0.0,
+      "y_p01": 0.0,
+      "y_p05": 0.29,
+      "y_p50": 40.14,
+      "float_gap_p05": 0.291,
+      "max_abs_centered": 163.09,
+      "int16_overflow_at_32x": false,
+      "textures": 71,
+      "texture_bytes": 75598521,
+      "issues": [
+        "HEAVY_LOD2(65097_tris>20k_Roblox_MeshPart_cap)",
+        "OVERSIZED_TEX(75.6MB)"
+      ]
+    },
+    {
+      "file": "ny_empire_state_COL.glb",
+      "bytes": 1528,
+      "tris": 12,
+      "verts": 24,
+      "has_uv": false,
+      "has_normal": true,
+      "node_transforms": 0,
+      "bbox_min": [
+        -116.46,
+        0.0,
+        -101.75
+      ],
+      "bbox_max": [
+        116.46,
+        220.0,
+        101.75
+      ],
+      "bbox_size": [
+        232.93,
+        220.0,
+        203.49
+      ],
+      "y_min": 0.0,
+      "y_p01": 0.0,
+      "y_p05": 0.0,
+      "y_p50": 110.0,
+      "float_gap_p05": 0.0,
+      "max_abs_centered": 220.0,
+      "int16_overflow_at_32x": false,
+      "textures": 0,
+      "texture_bytes": 0,
+      "issues": []
+    },
+    {
+      "file": "ny_empire_state_LOD0.glb",
+      "bytes": 81118212,
+      "tris": 428141,
+      "verts": 1280287,
+      "has_uv": true,
+      "has_normal": true,
+      "node_transforms": 0,
+      "bbox_min": [
+        -116.46,
+        -1.07,
+        -101.85
+      ],
+      "bbox_max": [
+        117.84,
+        217.88,
+        106.42
+      ],
+      "bbox_size": [
+        234.29,
+        218.95,
+        208.27
+      ],
+      "y_min": -1.07,
+      "y_p01": 2.72,
+      "y_p05": 3.8,
+      "y_p50": 26.57,
+      "float_gap_p05": 4.867,
+      "max_abs_centered": 218.95,
+      "int16_overflow_at_32x": false,
+      "textures": 1,
+      "texture_bytes": 35009708,
+      "issues": [
+        "STRAY_LOW_VERTEX_FLOATING_RISK(y_p05-y_min=4.87u)",
+        "OVERSIZED_TEX(35.0MB)"
+      ]
+    },
+    {
+      "file": "ny_empire_state_LOD1.glb",
+      "bytes": 80238484,
+      "tris": 419980,
+      "verts": 1255856,
+      "has_uv": true,
+      "has_normal": true,
+      "node_transforms": 0,
+      "bbox_min": [
+        -116.46,
+        -8.97,
+        -101.85
+      ],
+      "bbox_max": [
+        117.84,
+        215.83,
+        106.42
+      ],
+      "bbox_size": [
+        234.29,
+        224.79,
+        208.27
+      ],
+      "y_min": -8.97,
+      "y_p01": 2.66,
+      "y_p05": 3.8,
+      "y_p50": 26.53,
+      "float_gap_p05": 12.764,
+      "max_abs_centered": 224.79,
+      "int16_overflow_at_32x": false,
+      "textures": 1,
+      "texture_bytes": 35009708,
+      "issues": [
+        "STRAY_LOW_VERTEX_FLOATING_RISK(y_p05-y_min=12.76u)",
+        "NONZERO_GROUND_Y(y_min=-8.97u)",
+        "OVERSIZED_TEX(35.0MB)"
+      ]
+    },
+    {
+      "file": "ny_empire_state_LOD2.glb",
+      "bytes": 80175812,
+      "tris": 419400,
+      "verts": 1254115,
+      "has_uv": true,
+      "has_normal": true,
+      "node_transforms": 0,
+      "bbox_min": [
+        -116.46,
+        -8.97,
+        -101.85
+      ],
+      "bbox_max": [
+        117.84,
+        215.83,
+        106.42
+      ],
+      "bbox_size": [
+        234.29,
+        224.79,
+        208.27
+      ],
+      "y_min": -8.97,
+      "y_p01": 2.66,
+      "y_p05": 3.8,
+      "y_p50": 26.53,
+      "float_gap_p05": 12.764,
+      "max_abs_centered": 224.79,
+      "int16_overflow_at_32x": false,
+      "textures": 1,
+      "texture_bytes": 35009708,
+      "issues": [
+        "STRAY_LOW_VERTEX_FLOATING_RISK(y_p05-y_min=12.76u)",
+        "NONZERO_GROUND_Y(y_min=-8.97u)",
+        "HEAVY_LOD2(419400_tris>20k_Roblox_MeshPart_cap)",
+        "OVERSIZED_TEX(35.0MB)"
+      ]
+    },
+    {
+      "file": "ny_manhattan_bridge_COL.glb",
+      "bytes": 1536,
+      "tris": 12,
+      "verts": 24,
+      "has_uv": false,
+      "has_normal": true,
+      "node_transforms": 0,
+      "bbox_min": [
+        -212.85,
+        0.0,
+        -76.66
+      ],
+      "bbox_max": [
+        212.85,
+        68.0,
+        76.66
+      ],
+      "bbox_size": [
+        425.71,
+        68.0,
+        153.32
+      ],
+      "y_min": 0.0,
+      "y_p01": 0.0,
+      "y_p05": 0.0,
+      "y_p50": 34.0,
+      "float_gap_p05": 0.0,
+      "max_abs_centered": 212.85,
+      "int16_overflow_at_32x": false,
+      "textures": 0,
+      "texture_bytes": 0,
+      "issues": []
+    },
+    {
+      "file": "ny_manhattan_bridge_LOD0.glb",
+      "bytes": 78227620,
+      "tris": 354886,
+      "verts": 1063849,
+      "has_uv": true,
+      "has_normal": true,
+      "node_transforms": 0,
+      "bbox_min": [
+        -212.26,
+        0.07,
+        -76.62
+      ],
+      "bbox_max": [
+        212.66,
+        67.64,
+        77.09
+      ],
+      "bbox_size": [
+        424.92,
+        67.57,
+        153.7
+      ],
+      "y_min": 0.07,
+      "y_p01": 10.35,
+      "y_p05": 11.94,
+      "y_p50": 16.32,
+      "float_gap_p05": 11.867,
+      "max_abs_centered": 212.46,
+      "int16_overflow_at_32x": false,
+      "textures": 1,
+      "texture_bytes": 39924202,
+      "issues": [
+        "STRAY_LOW_VERTEX_FLOATING_RISK(y_p05-y_min=11.87u)",
+        "OVERSIZED_TEX(39.9MB)"
+      ]
+    },
+    {
+      "file": "ny_manhattan_bridge_LOD1.glb",
+      "bytes": 77514244,
+      "tris": 348273,
+      "verts": 1044036,
+      "has_uv": true,
+      "has_normal": true,
+      "node_transforms": 0,
+      "bbox_min": [
+        -211.98,
+        0.07,
+        -76.62
+      ],
+      "bbox_max": [
+        212.66,
+        67.64,
+        77.09
+      ],
+      "bbox_size": [
+        424.64,
+        67.57,
+        153.7
+      ],
+      "y_min": 0.07,
+      "y_p01": 10.35,
+      "y_p05": 11.93,
+      "y_p50": 16.32,
+      "float_gap_p05": 11.864,
+      "max_abs_centered": 212.32,
+      "int16_overflow_at_32x": false,
+      "textures": 1,
+      "texture_bytes": 39924202,
+      "issues": [
+        "STRAY_LOW_VERTEX_FLOATING_RISK(y_p05-y_min=11.86u)",
+        "OVERSIZED_TEX(39.9MB)"
+      ]
+    },
+    {
+      "file": "ny_manhattan_bridge_LOD2.glb",
+      "bytes": 77468160,
+      "tris": 347846,
+      "verts": 1042756,
+      "has_uv": true,
+      "has_normal": true,
+      "node_transforms": 0,
+      "bbox_min": [
+        -211.98,
+        0.07,
+        -76.62
+      ],
+      "bbox_max": [
+        212.66,
+        67.9,
+        78.1
+      ],
+      "bbox_size": [
+        424.64,
+        67.83,
+        154.71
+      ],
+      "y_min": 0.07,
+      "y_p01": 10.35,
+      "y_p05": 11.93,
+      "y_p50": 16.32,
+      "float_gap_p05": 11.864,
+      "max_abs_centered": 212.32,
+      "int16_overflow_at_32x": false,
+      "textures": 1,
+      "texture_bytes": 39924202,
+      "issues": [
+        "STRAY_LOW_VERTEX_FLOATING_RISK(y_p05-y_min=11.86u)",
+        "HEAVY_LOD2(347846_tris>20k_Roblox_MeshPart_cap)",
+        "OVERSIZED_TEX(39.9MB)"
+      ]
+    },
+    {
+      "file": "ny_times_square_COL.glb",
+      "bytes": 1528,
+      "tris": 12,
+      "verts": 24,
+      "has_uv": false,
+      "has_normal": true,
+      "node_transforms": 0,
+      "bbox_min": [
+        -113.51,
+        0.0,
+        -188.92
+      ],
+      "bbox_max": [
+        113.51,
+        156.0,
+        188.92
+      ],
+      "bbox_size": [
+        227.01,
+        156.0,
+        377.83
+      ],
+      "y_min": 0.0,
+      "y_p01": 0.0,
+      "y_p05": 0.0,
+      "y_p50": 78.0,
+      "float_gap_p05": 0.0,
+      "max_abs_centered": 188.92,
+      "int16_overflow_at_32x": false,
+      "textures": 0,
+      "texture_bytes": 0,
+      "issues": []
+    },
+    {
+      "file": "ny_times_square_LOD0.glb",
+      "bytes": 77150408,
+      "tris": 400349,
+      "verts": 1197179,
+      "has_uv": true,
+      "has_normal": true,
+      "node_transforms": 0,
+      "bbox_min": [
+        -117.35,
+        -1.05,
+        -188.82
+      ],
+      "bbox_max": [
+        113.48,
+        223.65,
+        189.61
+      ],
+      "bbox_size": [
+        230.83,
+        224.71,
+        378.43
+      ],
+      "y_min": -1.05,
+      "y_p01": 2.95,
+      "y_p05": 4.39,
+      "y_p50": 46.95,
+      "float_gap_p05": 5.445,
+      "max_abs_centered": 224.71,
+      "int16_overflow_at_32x": false,
+      "textures": 1,
+      "texture_bytes": 34034894,
+      "issues": [
+        "STRAY_LOW_VERTEX_FLOATING_RISK(y_p05-y_min=5.45u)",
+        "OVERSIZED_TEX(34.0MB)"
+      ]
+    },
+    {
+      "file": "ny_times_square_LOD1.glb",
+      "bytes": 76229596,
+      "tris": 391820,
+      "verts": 1171602,
+      "has_uv": true,
+      "has_normal": true,
+      "node_transforms": 0,
+      "bbox_min": [
+        -117.35,
+        -1.05,
+        -188.82
+      ],
+      "bbox_max": [
+        113.48,
+        223.65,
+        189.61
+      ],
+      "bbox_size": [
+        230.83,
+        224.71,
+        378.43
+      ],
+      "y_min": -1.05,
+      "y_p01": 2.93,
+      "y_p05": 4.39,
+      "y_p50": 46.79,
+      "float_gap_p05": 5.445,
+      "max_abs_centered": 224.71,
+      "int16_overflow_at_32x": false,
+      "textures": 1,
+      "texture_bytes": 34034894,
+      "issues": [
+        "STRAY_LOW_VERTEX_FLOATING_RISK(y_p05-y_min=5.45u)",
+        "OVERSIZED_TEX(34.0MB)"
+      ]
+    },
+    {
+      "file": "ny_times_square_LOD2.glb",
+      "bytes": 76153704,
+      "tris": 391117,
+      "verts": 1169494,
+      "has_uv": true,
+      "has_normal": true,
+      "node_transforms": 0,
+      "bbox_min": [
+        -117.35,
+        -1.05,
+        -188.82
+      ],
+      "bbox_max": [
+        113.48,
+        223.65,
+        189.61
+      ],
+      "bbox_size": [
+        230.83,
+        224.71,
+        378.43
+      ],
+      "y_min": -1.05,
+      "y_p01": 2.93,
+      "y_p05": 4.39,
+      "y_p50": 46.78,
+      "float_gap_p05": 5.445,
+      "max_abs_centered": 224.71,
+      "int16_overflow_at_32x": false,
+      "textures": 1,
+      "texture_bytes": 34034894,
+      "issues": [
+        "STRAY_LOW_VERTEX_FLOATING_RISK(y_p05-y_min=5.45u)",
+        "HEAVY_LOD2(391117_tris>20k_Roblox_MeshPart_cap)",
+        "OVERSIZED_TEX(34.0MB)"
+      ]
+    },
+    {
+      "file": "sh_apartments_COL.glb",
+      "bytes": 1524,
+      "tris": 12,
+      "verts": 24,
+      "has_uv": false,
+      "has_normal": true,
+      "node_transforms": 0,
+      "bbox_min": [
+        -80.31,
+        0.0,
+        -118.99
+      ],
+      "bbox_max": [
+        80.31,
+        88.0,
+        118.99
+      ],
+      "bbox_size": [
+        160.61,
+        88.0,
+        237.99
+      ],
+      "y_min": 0.0,
+      "y_p01": 0.0,
+      "y_p05": 0.0,
+      "y_p50": 44.0,
+      "float_gap_p05": 0.0,
+      "max_abs_centered": 118.99,
+      "int16_overflow_at_32x": false,
+      "textures": 0,
+      "texture_bytes": 0,
+      "issues": []
+    },
+    {
+      "file": "sh_apartments_LOD0.glb",
+      "bytes": 31899644,
+      "tris": 37892,
+      "verts": 113656,
+      "has_uv": true,
+      "has_normal": true,
+      "node_transforms": 0,
+      "bbox_min": [
+        -80.35,
+        0.27,
+        -119.05
+      ],
+      "bbox_max": [
+        80.21,
+        87.75,
+        118.99
+      ],
+      "bbox_size": [
+        160.56,
+        87.48,
+        238.04
+      ],
+      "y_min": 0.27,
+      "y_p01": 3.19,
+      "y_p05": 3.63,
+      "y_p50": 29.83,
+      "float_gap_p05": 3.362,
+      "max_abs_centered": 119.02,
+      "int16_overflow_at_32x": false,
+      "textures": 1,
+      "texture_bytes": 26442215,
+      "issues": [
+        "OVERSIZED_TEX(26.4MB)"
+      ]
+    },
+    {
+      "file": "sh_apartments_LOD1.glb",
+      "bytes": 28927524,
+      "tris": 17998,
+      "verts": 53988,
+      "has_uv": true,
+      "has_normal": true,
+      "node_transforms": 0,
+      "bbox_min": [
+        -80.35,
+        0.27,
+        -119.05
+      ],
+      "bbox_max": [
+        80.17,
+        87.74,
+        118.99
+      ],
+      "bbox_size": [
+        160.52,
+        87.47,
+        238.04
+      ],
+      "y_min": 0.27,
+      "y_p01": 3.24,
+      "y_p05": 3.66,
+      "y_p50": 32.84,
+      "float_gap_p05": 3.39,
+      "max_abs_centered": 119.02,
+      "int16_overflow_at_32x": false,
+      "textures": 1,
+      "texture_bytes": 26442215,
+      "issues": [
+        "OVERSIZED_TEX(26.4MB)"
+      ]
+    },
+    {
+      "file": "sh_apartments_LOD2.glb",
+      "bytes": 27409920,
+      "tris": 6999,
+      "verts": 20997,
+      "has_uv": true,
+      "has_normal": true,
+      "node_transforms": 0,
+      "bbox_min": [
+        -80.21,
+        0.9,
+        -118.79
+      ],
+      "bbox_max": [
+        79.98,
+        87.74,
+        118.83
+      ],
+      "bbox_size": [
+        160.19,
+        86.83,
+        237.62
+      ],
+      "y_min": 0.9,
+      "y_p01": 3.15,
+      "y_p05": 3.91,
+      "y_p50": 52.09,
+      "float_gap_p05": 3.012,
+      "max_abs_centered": 118.81,
+      "int16_overflow_at_32x": false,
+      "textures": 1,
+      "texture_bytes": 26442215,
+      "issues": [
+        "OVERSIZED_TEX(26.4MB)"
+      ]
+    },
+    {
+      "file": "sh_crosswalk_signals_COL.glb",
+      "bytes": 1504,
+      "tris": 12,
+      "verts": 24,
+      "has_uv": false,
+      "has_normal": true,
+      "node_transforms": 0,
+      "bbox_min": [
+        -7.14,
+        0.0,
+        -1.6
+      ],
+      "bbox_max": [
+        7.14,
+        11.5,
+        1.6
+      ],
+      "bbox_size": [
+        14.27,
+        11.5,
+        3.21
+      ],
+      "y_min": 0.0,
+      "y_p01": 0.0,
+      "y_p05": 0.0,
+      "y_p50": 5.75,
+      "float_gap_p05": 0.0,
+      "max_abs_centered": 11.5,
+      "int16_overflow_at_32x": false,
+      "textures": 0,
+      "texture_bytes": 0,
+      "issues": []
+    },
+    {
+      "file": "sh_crosswalk_signals_LOD0.glb",
+      "bytes": 478356,
+      "tris": 10992,
+      "verts": 11907,
+      "has_uv": true,
+      "has_normal": true,
+      "node_transforms": 0,
+      "bbox_min": [
+        -7.14,
+        0.0,
+        -1.61
+      ],
+      "bbox_max": [
+        7.14,
+        11.5,
+        1.6
+      ],
+      "bbox_size": [
+        14.27,
+        11.5,
+        3.21
+      ],
+      "y_min": 0.0,
+      "y_p01": 0.07,
+      "y_p05": 3.15,
+      "y_p50": 5.92,
+      "float_gap_p05": 3.153,
+      "max_abs_centered": 11.5,
+      "int16_overflow_at_32x": false,
+      "textures": 0,
+      "texture_bytes": 0,
+      "issues": []
+    },
+    {
+      "file": "sh_crosswalk_signals_LOD1.glb",
+      "bytes": 286900,
+      "tris": 5543,
+      "verts": 7166,
+      "has_uv": true,
+      "has_normal": true,
+      "node_transforms": 0,
+      "bbox_min": [
+        -7.12,
+        0.06,
+        -1.66
+      ],
+      "bbox_max": [
+        6.75,
+        11.57,
+        1.61
+      ],
+      "bbox_size": [
+        13.87,
+        11.52,
+        3.27
+      ],
+      "y_min": 0.06,
+      "y_p01": 3.11,
+      "y_p05": 3.2,
+      "y_p50": 5.44,
+      "float_gap_p05": 3.139,
+      "max_abs_centered": 11.52,
+      "int16_overflow_at_32x": false,
+      "textures": 0,
+      "texture_bytes": 0,
+      "issues": []
+    },
+    {
+      "file": "sh_crosswalk_signals_LOD2.glb",
+      "bytes": 271476,
+      "tris": 5296,
+      "verts": 6777,
+      "has_uv": true,
+      "has_normal": true,
+      "node_transforms": 0,
+      "bbox_min": [
+        -7.12,
+        0.12,
+        -1.66
+      ],
+      "bbox_max": [
+        6.75,
+        11.57,
+        1.33
+      ],
+      "bbox_size": [
+        13.87,
+        11.45,
+        2.99
+      ],
+      "y_min": 0.12,
+      "y_p01": 3.14,
+      "y_p05": 3.2,
+      "y_p50": 5.4,
+      "float_gap_p05": 3.075,
+      "max_abs_centered": 11.45,
+      "int16_overflow_at_32x": false,
+      "textures": 0,
+      "texture_bytes": 0,
+      "issues": []
+    },
+    {
+      "file": "sh_decimated_COL.glb",
+      "bytes": 1520,
+      "tris": 12,
+      "verts": 24,
+      "has_uv": false,
+      "has_normal": true,
+      "node_transforms": 0,
+      "bbox_min": [
+        -47.07,
+        0.0,
+        -59.99
+      ],
+      "bbox_max": [
+        47.07,
+        58.0,
+        59.99
+      ],
+      "bbox_size": [
+        94.14,
+        58.0,
+        119.97
+      ],
+      "y_min": 0.0,
+      "y_p01": 0.0,
+      "y_p05": 0.0,
+      "y_p50": 29.0,
+      "float_gap_p05": 0.0,
+      "max_abs_centered": 59.99,
+      "int16_overflow_at_32x": false,
+      "textures": 0,
+      "texture_bytes": 0,
+      "issues": []
+    },
+    {
+      "file": "sh_decimated_LOD0.glb",
+      "bytes": 4347800,
+      "tris": 37530,
+      "verts": 63839,
+      "has_uv": true,
+      "has_normal": true,
+      "node_transforms": 0,
+      "bbox_min": [
+        -47.07,
+        0.0,
+        -59.99
+      ],
+      "bbox_max": [
+        47.07,
+        58.0,
+        59.99
+      ],
+      "bbox_size": [
+        94.14,
+        58.0,
+        119.97
+      ],
+      "y_min": 0.0,
+      "y_p01": 11.82,
+      "y_p05": 15.96,
+      "y_p50": 25.47,
+      "float_gap_p05": 15.959,
+      "max_abs_centered": 59.99,
+      "int16_overflow_at_32x": false,
+      "textures": 60,
+      "texture_bytes": 2003948,
+      "issues": [
+        "STRAY_LOW_VERTEX_FLOATING_RISK(y_p05-y_min=15.96u)"
+      ]
+    },
+    {
+      "file": "sh_decimated_LOD1.glb",
+      "bytes": 3273228,
+      "tris": 17738,
+      "verts": 33974,
+      "has_uv": true,
+      "has_normal": true,
+      "node_transforms": 0,
+      "bbox_min": [
+        -47.07,
+        0.0,
+        -59.99
+      ],
+      "bbox_max": [
+        47.07,
+        56.28,
+        59.99
+      ],
+      "bbox_size": [
+        94.14,
+        56.28,
+        119.97
+      ],
+      "y_min": 0.0,
+      "y_p01": 11.14,
+      "y_p05": 15.99,
+      "y_p50": 27.12,
+      "float_gap_p05": 15.989,
+      "max_abs_centered": 59.99,
+      "int16_overflow_at_32x": false,
+      "textures": 60,
+      "texture_bytes": 2003948,
+      "issues": [
+        "STRAY_LOW_VERTEX_FLOATING_RISK(y_p05-y_min=15.99u)"
+      ]
+    },
+    {
+      "file": "sh_decimated_LOD2.glb",
+      "bytes": 2264288,
+      "tris": 8322,
+      "verts": 15531,
+      "has_uv": true,
+      "has_normal": true,
+      "node_transforms": 0,
+      "bbox_min": [
+        -47.8,
+        7.14,
+        -63.34
+      ],
+      "bbox_max": [
+        45.08,
+        87.82,
+        59.08
+      ],
+      "bbox_size": [
+        92.87,
+        80.68,
+        122.42
+      ],
+      "y_min": 7.14,
+      "y_p01": 14.97,
+      "y_p05": 16.36,
+      "y_p50": 27.24,
+      "float_gap_p05": 9.225,
+      "max_abs_centered": 80.68,
+      "int16_overflow_at_32x": false,
+      "textures": 47,
+      "texture_bytes": 1663586,
+      "issues": [
+        "STRAY_LOW_VERTEX_FLOATING_RISK(y_p05-y_min=9.22u)",
+        "NONZERO_GROUND_Y(y_min=7.14u)"
+      ]
+    },
+    {
+      "file": "sh_fire_signals_COL.glb",
+      "bytes": 1496,
+      "tris": 12,
+      "verts": 24,
+      "has_uv": false,
+      "has_normal": true,
+      "node_transforms": 0,
+      "bbox_min": [
+        -7.25,
+        0.0,
+        -1.14
+      ],
+      "bbox_max": [
+        7.25,
+        11.5,
+        1.14
+      ],
+      "bbox_size": [
+        14.51,
+        11.5,
+        2.28
+      ],
+      "y_min": 0.0,
+      "y_p01": 0.0,
+      "y_p05": 0.0,
+      "y_p50": 5.75,
+      "float_gap_p05": 0.0,
+      "max_abs_centered": 11.5,
+      "int16_overflow_at_32x": false,
+      "textures": 0,
+      "texture_bytes": 0,
+      "issues": []
+    },
+    {
+      "file": "sh_fire_signals_LOD0.glb",
+      "bytes": 412068,
+      "tris": 9996,
+      "verts": 10124,
+      "has_uv": true,
+      "has_normal": true,
+      "node_transforms": 0,
+      "bbox_min": [
+        -7.26,
+        0.0,
+        -1.14
+      ],
+      "bbox_max": [
+        7.25,
+        11.5,
+        1.14
+      ],
+      "bbox_size": [
+        14.51,
+        11.5,
+        2.28
+      ],
+      "y_min": 0.0,
+      "y_p01": 0.05,
+      "y_p05": 5.21,
+      "y_p50": 7.27,
+      "float_gap_p05": 5.209,
+      "max_abs_centered": 11.5,
+      "int16_overflow_at_32x": false,
+      "textures": 0,
+      "texture_bytes": 0,
+      "issues": [
+        "STRAY_LOW_VERTEX_FLOATING_RISK(y_p05-y_min=5.21u)"
+      ]
+    },
+    {
+      "file": "sh_fire_signals_LOD1.glb",
+      "bytes": 230064,
+      "tris": 4947,
+      "verts": 5483,
+      "has_uv": true,
+      "has_normal": true,
+      "node_transforms": 0,
+      "bbox_min": [
+        -7.26,
+        0.0,
+        -1.14
+      ],
+      "bbox_max": [
+        7.25,
+        11.5,
+        1.14
+      ],
+      "bbox_size": [
+        14.51,
+        11.5,
+        2.28
+      ],
+      "y_min": 0.0,
+      "y_p01": 0.05,
+      "y_p05": 5.33,
+      "y_p50": 7.32,
+      "float_gap_p05": 5.328,
+      "max_abs_centered": 11.5,
+      "int16_overflow_at_32x": false,
+      "textures": 0,
+      "texture_bytes": 0,
+      "issues": [
+        "STRAY_LOW_VERTEX_FLOATING_RISK(y_p05-y_min=5.33u)"
+      ]
+    },
+    {
+      "file": "sh_fire_signals_LOD2.glb",
+      "bytes": 167712,
+      "tris": 3242,
+      "verts": 3970,
+      "has_uv": true,
+      "has_normal": true,
+      "node_transforms": 0,
+      "bbox_min": [
+        -7.83,
+        0.31,
+        -0.72
+      ],
+      "bbox_max": [
+        6.87,
+        11.56,
+        1.14
+      ],
+      "bbox_size": [
+        14.69,
+        11.24,
+        1.86
+      ],
+      "y_min": 0.31,
+      "y_p01": 5.32,
+      "y_p05": 5.4,
+      "y_p50": 7.36,
+      "float_gap_p05": 5.084,
+      "max_abs_centered": 11.24,
+      "int16_overflow_at_32x": false,
+      "textures": 0,
+      "texture_bytes": 0,
+      "issues": [
+        "STRAY_LOW_VERTEX_FLOATING_RISK(y_p05-y_min=5.08u)"
+      ]
+    },
+    {
+      "file": "sh_holy_trinity_COL.glb",
+      "bytes": 1524,
+      "tris": 12,
+      "verts": 24,
+      "has_uv": false,
+      "has_normal": true,
+      "node_transforms": 0,
+      "bbox_min": [
+        -57.42,
+        0.0,
+        -44.03
+      ],
+      "bbox_max": [
+        57.42,
+        44.0,
+        44.03
+      ],
+      "bbox_size": [
+        114.85,
+        44.0,
+        88.07
+      ],
+      "y_min": 0.0,
+      "y_p01": 0.0,
+      "y_p05": 0.0,
+      "y_p50": 22.0,
+      "float_gap_p05": 0.0,
+      "max_abs_centered": 57.42,
+      "int16_overflow_at_32x": false,
+      "textures": 0,
+      "texture_bytes": 0,
+      "issues": []
+    },
+    {
+      "file": "sh_holy_trinity_LOD0.glb",
+      "bytes": 30581176,
+      "tris": 34000,
+      "verts": 101986,
+      "has_uv": true,
+      "has_normal": true,
+      "node_transforms": 0,
+      "bbox_min": [
+        -57.35,
+        0.04,
+        -44.13
+      ],
+      "bbox_max": [
+        57.47,
+        43.87,
+        44.04
+      ],
+      "bbox_size": [
+        114.82,
+        43.83,
+        88.17
+      ],
+      "y_min": 0.04,
+      "y_p01": 4.12,
+      "y_p05": 4.73,
+      "y_p50": 11.71,
+      "float_gap_p05": 4.695,
+      "max_abs_centered": 57.41,
+      "int16_overflow_at_32x": false,
+      "textures": 1,
+      "texture_bytes": 25683999,
+      "issues": [
+        "STRAY_LOW_VERTEX_FLOATING_RISK(y_p05-y_min=4.70u)",
+        "OVERSIZED_TEX(25.7MB)"
+      ]
+    },
+    {
+      "file": "sh_holy_trinity_LOD1.glb",
+      "bytes": 27755520,
+      "tris": 15000,
+      "verts": 44994,
+      "has_uv": true,
+      "has_normal": true,
+      "node_transforms": 0,
+      "bbox_min": [
+        -57.34,
+        0.04,
+        -44.13
+      ],
+      "bbox_max": [
+        57.47,
+        43.99,
+        44.06
+      ],
+      "bbox_size": [
+        114.82,
+        43.95,
+        88.19
+      ],
+      "y_min": 0.04,
+      "y_p01": 4.15,
+      "y_p05": 4.89,
+      "y_p50": 11.67,
+      "float_gap_p05": 4.853,
+      "max_abs_centered": 57.41,
+      "int16_overflow_at_32x": false,
+      "textures": 1,
+      "texture_bytes": 25683999,
+      "issues": [
+        "STRAY_LOW_VERTEX_FLOATING_RISK(y_p05-y_min=4.85u)",
+        "OVERSIZED_TEX(25.7MB)"
+      ]
+    },
+    {
+      "file": "sh_holy_trinity_LOD2.glb",
+      "bytes": 26513776,
+      "tris": 6000,
+      "verts": 18000,
+      "has_uv": true,
+      "has_normal": true,
+      "node_transforms": 0,
+      "bbox_min": [
+        -57.33,
+        0.04,
+        -44.13
+      ],
+      "bbox_max": [
+        57.45,
+        44.63,
+        44.06
+      ],
+      "bbox_size": [
+        114.77,
+        44.59,
+        88.19
+      ],
+      "y_min": 0.04,
+      "y_p01": 4.17,
+      "y_p05": 4.83,
+      "y_p50": 11.32,
+      "float_gap_p05": 4.793,
+      "max_abs_centered": 57.39,
+      "int16_overflow_at_32x": false,
+      "textures": 1,
+      "texture_bytes": 25683999,
+      "issues": [
+        "STRAY_LOW_VERTEX_FLOATING_RISK(y_p05-y_min=4.79u)",
+        "OVERSIZED_TEX(25.7MB)"
+      ]
+    },
+    {
+      "file": "sh_sandboxie_COL.glb",
+      "bytes": 1508,
+      "tris": 12,
+      "verts": 24,
+      "has_uv": false,
+      "has_normal": true,
+      "node_transforms": 0,
+      "bbox_min": [
+        -684.88,
+        -0.0,
+        -710.21
+      ],
+      "bbox_max": [
+        684.88,
+        248.0,
+        710.21
+      ],
+      "bbox_size": [
+        1369.76,
+        248.0,
+        1420.43
+      ],
+      "y_min": -0.0,
+      "y_p01": -0.0,
+      "y_p05": -0.0,
+      "y_p50": 124.0,
+      "float_gap_p05": 0.0,
+      "max_abs_centered": 710.21,
+      "int16_overflow_at_32x": false,
+      "textures": 0,
+      "texture_bytes": 0,
+      "issues": []
+    },
+    {
+      "file": "sh_sandboxie_LOD0.glb",
+      "bytes": 51591648,
+      "tris": 397884,
+      "verts": 625997,
+      "has_uv": true,
+      "has_normal": true,
+      "node_transforms": 0,
+      "bbox_min": [
+        -684.88,
+        -0.0,
+        -710.21
+      ],
+      "bbox_max": [
+        684.88,
+        248.0,
+        710.21
+      ],
+      "bbox_size": [
+        1369.76,
+        248.0,
+        1420.43
+      ],
+      "y_min": -0.0,
+      "y_p01": 7.58,
+      "y_p05": 8.35,
+      "y_p50": 13.14,
+      "float_gap_p05": 8.351,
+      "max_abs_centered": 710.21,
+      "int16_overflow_at_32x": false,
+      "textures": 0,
+      "texture_bytes": 0,
+      "issues": [
+        "STRAY_LOW_VERTEX_FLOATING_RISK(y_p05-y_min=8.35u)"
+      ]
+    },
+    {
+      "file": "sh_sandboxie_LOD1.glb",
+      "bytes": 51564756,
+      "tris": 397302,
+      "verts": 625691,
+      "has_uv": true,
+      "has_normal": true,
+      "node_transforms": 0,
+      "bbox_min": [
+        -684.88,
+        -0.0,
+        -710.21
+      ],
+      "bbox_max": [
+        684.88,
+        248.0,
+        710.21
+      ],
+      "bbox_size": [
+        1369.76,
+        248.0,
+        1420.43
+      ],
+      "y_min": -0.0,
+      "y_p01": 7.58,
+      "y_p05": 8.35,
+      "y_p50": 13.14,
+      "float_gap_p05": 8.351,
+      "max_abs_centered": 710.21,
+      "int16_overflow_at_32x": false,
+      "textures": 0,
+      "texture_bytes": 0,
+      "issues": [
+        "STRAY_LOW_VERTEX_FLOATING_RISK(y_p05-y_min=8.35u)"
+      ]
+    },
+    {
+      "file": "sh_sandboxie_LOD2.glb",
+      "bytes": 6286432,
+      "tris": 43836,
+      "verts": 79244,
+      "has_uv": true,
+      "has_normal": true,
+      "node_transforms": 0,
+      "bbox_min": [
+        -684.88,
+        -0.0,
+        -710.21
+      ],
+      "bbox_max": [
+        684.88,
+        248.0,
+        710.21
+      ],
+      "bbox_size": [
+        1369.76,
+        248.0,
+        1420.43
+      ],
+      "y_min": -0.0,
+      "y_p01": 7.52,
+      "y_p05": 8.32,
+      "y_p50": 15.49,
+      "float_gap_p05": 8.32,
+      "max_abs_centered": 710.21,
+      "int16_overflow_at_32x": false,
+      "textures": 0,
+      "texture_bytes": 0,
+      "issues": [
+        "STRAY_LOW_VERTEX_FLOATING_RISK(y_p05-y_min=8.32u)",
+        "HEAVY_LOD2(43836_tris>20k_Roblox_MeshPart_cap)"
+      ]
+    }
+  ],
+  "codex_bins": [
+    {
+      "bin": "ny_backstreet.bin",
+      "bytes": 34168,
+      "verts": 1800,
+      "tris": 3294,
+      "min": [
+        -25.81,
+        0.0,
+        -19.03
+      ],
+      "max": [
+        25.81,
+        34.0,
+        19.03
+      ],
+      "size": [
+        51.62,
+        34.0,
+        38.06
+      ],
+      "y_p05": 0.97
+    },
+    {
+      "bin": "ny_blvd.bin",
+      "bytes": 38294,
+      "verts": 1589,
+      "tris": 4263,
+      "min": [
+        -57.78,
+        0.0,
+        -93.69
+      ],
+      "max": [
+        57.78,
+        44.47,
+        93.69
+      ],
+      "size": [
+        115.56,
+        44.47,
+        187.38
+      ],
+      "y_p05": 11.07
+    },
+    {
+      "bin": "ny_buildings.bin",
+      "bytes": 19000,
+      "verts": 972,
+      "tris": 1870,
+      "min": [
+        -13.97,
+        0.0,
+        -239.44
+      ],
+      "max": [
+        13.97,
+        114.97,
+        239.44
+      ],
+      "size": [
+        27.94,
+        114.97,
+        478.88
+      ],
+      "y_p05": 0.22
+    },
+    {
+      "bin": "ny_city_base.bin",
+      "bytes": 50948,
+      "verts": 3428,
+      "tris": 3920,
+      "min": [
+        -163.03,
+        0.22,
+        -129.12
+      ],
+      "max": [
+        163.0,
+        147.19,
+        129.22
+      ],
+      "size": [
+        326.03,
+        146.97,
+        258.34
+      ],
+      "y_p05": 0.25
+    },
+    {
+      "bin": "ny_empire_state.bin",
+      "bytes": 26440,
+      "verts": 900,
+      "tris": 3206,
+      "min": [
+        -112.16,
+        7.03,
+        -99.41
+      ],
+      "max": [
+        111.0,
+        168.53,
+        98.22
+      ],
+      "size": [
+        223.16,
+        161.5,
+        197.62
+      ],
+      "y_p05": 13.06
+    },
+    {
+      "bin": "ny_manhattan_bridge.bin",
+      "bytes": 34560,
+      "verts": 1423,
+      "tris": 3862,
+      "min": [
+        -210.41,
+        0.16,
+        -73.12
+      ],
+      "max": [
+        209.75,
+        66.75,
+        76.91
+      ],
+      "size": [
+        420.16,
+        66.59,
+        150.03
+      ],
+      "y_p05": 10.47
+    },
+    {
+      "bin": "ny_times_square.bin",
+      "bytes": 28542,
+      "verts": 934,
+      "tris": 3511,
+      "min": [
+        -110.88,
+        3.91,
+        -189.03
+      ],
+      "max": [
+        114.34,
+        224.72,
+        189.09
+      ],
+      "size": [
+        225.22,
+        220.81,
+        378.12
+      ],
+      "y_p05": 5.25
+    },
+    {
+      "bin": "sh_apartments.bin",
+      "bytes": 40104,
+      "verts": 1849,
+      "tris": 4218,
+      "min": [
+        -80.09,
+        0.0,
+        -118.81
+      ],
+      "max": [
+        80.09,
+        86.84,
+        118.34
+      ],
+      "size": [
+        160.19,
+        86.84,
+        237.16
+      ],
+      "y_p05": 2.69
+    },
+    {
+      "bin": "sh_crosswalk_signals.bin",
+      "bytes": 9956,
+      "verts": 422,
+      "tris": 1096,
+      "min": [
+        -6.94,
+        0.0,
+        -1.5
+      ],
+      "max": [
+        6.91,
+        11.44,
+        1.5
+      ],
+      "size": [
+        13.84,
+        11.44,
+        3.0
+      ],
+      "y_p05": 5.03
+    },
+    {
+      "bin": "sh_decimated.bin",
+      "bytes": 47050,
+      "verts": 3048,
+      "tris": 3777,
+      "min": [
+        -46.44,
+        0.0,
+        -61.22
+      ],
+      "max": [
+        46.44,
+        80.69,
+        61.22
+      ],
+      "size": [
+        92.88,
+        80.69,
+        122.44
+      ],
+      "y_p05": 8.91
+    },
+    {
+      "bin": "sh_fire_signals.bin",
+      "bytes": 11206,
+      "verts": 501,
+      "tris": 1199,
+      "min": [
+        -7.34,
+        0.0,
+        -0.91
+      ],
+      "max": [
+        7.34,
+        11.25,
+        0.94
+      ],
+      "size": [
+        14.69,
+        11.25,
+        1.84
+      ],
+      "y_p05": 5.06
+    },
+    {
+      "bin": "sh_holy_trinity.bin",
+      "bytes": 33826,
+      "verts": 1608,
+      "tris": 3493,
+      "min": [
+        -57.38,
+        0.0,
+        -44.09
+      ],
+      "max": [
+        57.38,
+        44.59,
+        44.09
+      ],
+      "size": [
+        114.75,
+        44.59,
+        88.19
+      ],
+      "y_p05": 4.78
+    },
+    {
+      "bin": "sh_sandboxie.bin",
+      "bytes": 39264,
+      "verts": 2929,
+      "tris": 2638,
+      "min": [
+        -684.88,
+        0.0,
+        -710.22
+      ],
+      "max": [
+        684.88,
+        245.34,
+        710.22
+      ],
+      "size": [
+        1369.75,
+        245.34,
+        1420.44
+      ],
+      "y_p05": 8.28
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+# BÁO CÁO HỆ THỐNG ĐẠI DƯƠNG THẾ HỆ MỚI 0.9.0 (`GEMINI_OCEAN090`)
+
+- **Modules:** [`src/client/HaLongDynamicWater080.luau`](../src/client/HaLongDynamicWater080.luau) · [`src/client/HaLongWaterCalibration080.luau`](../src/client/HaLongWaterCalibration080.luau) · [`src/client/HaLongOcean080.luau`](../src/client/HaLongOcean080.luau) · [`src/shared/WorldHeightQuery080.luau`](../src/shared/WorldHeightQuery080.luau).
+- **Hiệu chuẩn mực nước chuẩn bounding box (45–55%):** Mực nước Hạ Long `SEA = 13.02u` so với Titan `27.0u` (`49.3%` ngập ngang hông) và Kaiju thật `26.3u` (`50.6%`), phân vùng nông ven đảo (`10–20%`) → đầu gối (`25–40%`) → chiến đấu chính (`45–55%`) → rãnh sâu Kaiju (`>65%`).
+- **Kiến trúc Hybrid Water tối ưu cho Roblox (KHÔNG dùng hàng nghìn Part động, KHÔNG dùng shader không hỗ trợ):**
+  - Tách biệt sóng nền Terrain Water / Gerstner với lưới biến dạng cục bộ quanh nhân vật (`8×8` Cinema / `5×5` Lite @ 30 Hz, toán vô hướng, dirty visibility flags, **141 part pooled cố định**, **`0 runtime Instance.new`**, không z-fighting).
+  - **Loại bỏ 100% `smoke_main.dds`:** Khắc phục triệt để lỗi "khói trắng thay sóng" của `BodyWater.luau:8`.
+  - **Khắc phục chân chìm liên tục:** Dùng vận tốc tiết diện ống chân/hông chiếm nước + xung áp suất bước chân đáy biển truyền lên mặt nước (`submergedFootPulses = 5`).
+  - **Đủ 10 lớp chuyển động & phản ứng:** Gợn sóng khi đứng yên, sóng mũi + hõm/xoáy sau + bọt đứt đoạn giữ quán tính sau đổi hướng, màng nước & giọt rơi theo trọng lực khi nhấc tay/chân, sóng chữ V Kelvin khi chạy, vành nước vương miện + giọt rơi + phản xạ vách đá + tàu/phao lắc trễ khi đấm/ngã/trực thăng thả (`RotorDownwash` → `WaterEntry` → `HeavyLanding` → `MechRecovery`), **0 splash khi đấm trên không (`22/22` bị chặn)**, tắt sóng sạch về `0` khi dừng, màn đục cận mặt nước che chân sâu (`Y = SEA - 3.6u`) & **giữ đỉnh sóng + vệt kéo ở chế độ Lite**.
+- **Số liệu kiểm chứng (`[CLI_SIMULATION]`, `halong_realism_g1_g5` 6/6 PASS):** Lite `p95 = 1.090 ms`, Cinema `p95 = 2.954 ms`, `10×` rematch `leaked = 0`.

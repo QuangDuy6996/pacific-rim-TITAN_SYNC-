@@ -1,0 +1,25 @@
+{
+  "allocTotal": 28953,
+  "destroyTotal": 28950,
+  "hardware": "Intel Core i5-12450H / Intel UHD Graphics / 16GB RAM",
+  "leakedInstances": 0,
+  "profiles": {
+    "BALANCED": {
+      "p50MsCLI": 0.308,
+      "p95MsCLI": 0.954,
+      "runtimeInstancesCreated": 0
+    },
+    "CINEMA": {
+      "p50MsCLI": 0.292,
+      "p95MsCLI": 1.044,
+      "runtimeInstancesCreated": 0
+    },
+    "LITE": {
+      "p50MsCLI": 0.332,
+      "p95MsCLI": 0.923,
+      "runtimeInstancesCreated": 0
+    }
+  },
+  "studioPlayStatus": "BLOCKED_NO_ROBLOX_MCP_AND_EXTERNAL_STUDIO_PID_34084",
+  "tag": "CLI_SIMULATION_LUNE_NOT_ROBLOX_STUDIO_FPS"
+}

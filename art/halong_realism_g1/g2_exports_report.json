@@ -1,0 +1,51 @@
+{
+  "exports": [
+    {
+      "asset": "HL_FishingBoat_Curved",
+      "lod0_tris": 248,
+      "lod1_tris": 94,
+      "lod2_tris": 39,
+      "col_tris": 12,
+      "roundtrip_ok": true,
+      "roundtrip_msg": "verified_v419_p248"
+    },
+    {
+      "asset": "HL_NavBuoy_Weathered",
+      "lod0_tris": 408,
+      "lod1_tris": 194,
+      "lod2_tris": 88,
+      "col_tris": 12,
+      "roundtrip_ok": true,
+      "roundtrip_msg": "verified_v480_p408"
+    },
+    {
+      "asset": "HL_HarborPylon_Weathered",
+      "lod0_tris": 344,
+      "lod1_tris": 160,
+      "lod2_tris": 68,
+      "col_tris": 12,
+      "roundtrip_ok": true,
+      "roundtrip_msg": "verified_v464_p344"
+    },
+    {
+      "asset": "HL_CuaVan_HouseCluster",
+      "lod0_tris": 90,
+      "lod1_tris": 30,
+      "lod2_tris": 10,
+      "col_tris": 12,
+      "roundtrip_ok": true,
+      "roundtrip_msg": "verified_v182_p90"
+    },
+    {
+      "asset": "HL_WoodenSampan",
+      "lod0_tris": 24,
+      "lod1_tris": 10,
+      "lod2_tris": 6,
+      "col_tris": 12,
+      "roundtrip_ok": true,
+      "roundtrip_msg": "verified_v25_p24"
+    }
+  ],
+  "board": "art/halong_realism_g1/renders/G2_G4_HaLong_3Angles_Board.png",
+  "mp4": "art/halong_realism_g1/renders/G4_HaLong_Water_Dynamics_BlenderPreview.mp4"
+}

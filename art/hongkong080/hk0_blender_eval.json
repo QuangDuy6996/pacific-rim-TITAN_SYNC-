@@ -1,0 +1,335 @@
+{
+  "board": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_WORLD080\\art\\hongkong080\\renders\\HK0_9Packs_3Angles_AuditBoard.png",
+  "packages": [
+    {
+      "slug": "hk01_hong_kong",
+      "zip_name": "hong-kong.zip",
+      "license_status": "UNKNOWN_NO_LICENSE_FILE_INTERNAL_EVAL_ONLY",
+      "import_ok": true,
+      "import_error": null,
+      "mesh_file": "source/HK.fbx",
+      "mesh_objects": 1,
+      "verts": 559485,
+      "tris": 1130032,
+      "uv_meshes": 1,
+      "materials": 2,
+      "textures_linked": 0,
+      "textures_missing": 1,
+      "textures_packed": 0,
+      "bbox_size": [
+        196.93,
+        88.84,
+        310.79
+      ],
+      "dae_to_glb_ok": null,
+      "dae_to_glb_verify": null,
+      "extra_fbx_variants": [],
+      "renders": {
+        "top": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_WORLD080\\art\\hongkong080\\renders\\raw_hk0\\hk01_hong_kong_top.png",
+        "eye": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_WORLD080\\art\\hongkong080\\renders\\raw_hk0\\hk01_hong_kong_eye.png",
+        "shoulder": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_WORLD080\\art\\hongkong080\\renders\\raw_hk0\\hk01_hong_kong_shoulder.png"
+      }
+    },
+    {
+      "slug": "hk02_kowloon_city_plaza",
+      "zip_name": "kowloon-city-plaza-11-nw-15b-15-hong-kong.zip",
+      "license_status": "UNKNOWN_NO_LICENSE_FILE_INTERNAL_EVAL_ONLY",
+      "import_ok": true,
+      "import_error": null,
+      "mesh_file": "source/Kowloon-City-Plaza-11-NW-15B-15_nested/Kowloon-City-Plaza-11-NW-15B-15/Tile_+249_+141.obj",
+      "mesh_objects": 1,
+      "verts": 361647,
+      "tris": 633855,
+      "uv_meshes": 1,
+      "materials": 6,
+      "textures_linked": 5,
+      "textures_missing": 0,
+      "textures_packed": 0,
+      "bbox_size": [
+        150.65,
+        98.99,
+        151.36
+      ],
+      "dae_to_glb_ok": null,
+      "dae_to_glb_verify": null,
+      "extra_fbx_variants": [],
+      "renders": {
+        "top": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_WORLD080\\art\\hongkong080\\renders\\raw_hk0\\hk02_kowloon_city_plaza_top.png",
+        "eye": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_WORLD080\\art\\hongkong080\\renders\\raw_hk0\\hk02_kowloon_city_plaza_eye.png",
+        "shoulder": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_WORLD080\\art\\hongkong080\\renders\\raw_hk0\\hk02_kowloon_city_plaza_shoulder.png"
+      }
+    },
+    {
+      "slug": "hk03_hong_kong_2",
+      "zip_name": "hong-kong (2).zip",
+      "license_status": "UNKNOWN_NO_LICENSE_FILE_INTERNAL_EVAL_ONLY",
+      "import_ok": true,
+      "import_error": null,
+      "mesh_file": "source/Hong_Kong_nested/Hong_Kong.fbx",
+      "mesh_objects": 8,
+      "verts": 882460,
+      "tris": 903793,
+      "uv_meshes": 8,
+      "materials": 8,
+      "textures_linked": 6,
+      "textures_missing": 0,
+      "textures_packed": 0,
+      "bbox_size": [
+        15641.36,
+        8624.79,
+        612.15
+      ],
+      "dae_to_glb_ok": null,
+      "dae_to_glb_verify": null,
+      "extra_fbx_variants": [],
+      "renders": {
+        "top": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_WORLD080\\art\\hongkong080\\renders\\raw_hk0\\hk03_hong_kong_2_top.png",
+        "eye": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_WORLD080\\art\\hongkong080\\renders\\raw_hk0\\hk03_hong_kong_2_eye.png",
+        "shoulder": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_WORLD080\\art\\hongkong080\\renders\\raw_hk0\\hk03_hong_kong_2_shoulder.png"
+      }
+    },
+    {
+      "slug": "hk04_central_western_cmp",
+      "zip_name": "hong-kong-central-and-western-cmp.zip",
+      "license_status": "UNKNOWN_NO_LICENSE_FILE_INTERNAL_EVAL_ONLY",
+      "import_ok": true,
+      "import_error": "Blender built-in FBX rejected ASCII FBX; parsed cleanly via custom ASCII FBX importer",
+      "mesh_file": "source/cadmapper-hong-kong-central-and-western-hk.fbx",
+      "mesh_objects": 802,
+      "verts": 50364,
+      "tris": 30372,
+      "uv_meshes": 0,
+      "materials": 1,
+      "textures_linked": 0,
+      "textures_missing": 0,
+      "textures_packed": 0,
+      "bbox_size": [
+        982.04,
+        211.0,
+        1011.09
+      ],
+      "dae_to_glb_ok": null,
+      "dae_to_glb_verify": null,
+      "extra_fbx_variants": [],
+      "renders": {
+        "top": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_WORLD080\\art\\hongkong080\\renders\\raw_hk0\\hk04_central_western_cmp_top.png",
+        "eye": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_WORLD080\\art\\hongkong080\\renders\\raw_hk0\\hk04_central_western_cmp_eye.png",
+        "shoulder": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_WORLD080\\art\\hongkong080\\renders\\raw_hk0\\hk04_central_western_cmp_shoulder.png"
+      }
+    },
+    {
+      "slug": "hk05_transformers_hk",
+      "zip_name": "transformers-forged-to-fight-hong-kong.zip",
+      "license_status": "RESTRICTED_COMMERCIAL_IP_REFERENCE_ONLY",
+      "import_ok": true,
+      "import_error": null,
+      "mesh_file": "source/hongkong_nested/hongkong/hongkong_merged.fbx",
+      "mesh_objects": 39,
+      "verts": 307579,
+      "tris": 192524,
+      "uv_meshes": 39,
+      "materials": 37,
+      "textures_linked": 2,
+      "textures_missing": 35,
+      "textures_packed": 0,
+      "bbox_size": [
+        20.86,
+        16.96,
+        5.72
+      ],
+      "dae_to_glb_ok": null,
+      "dae_to_glb_verify": null,
+      "extra_fbx_variants": [
+        {
+          "rel": "source/hongkong_nested/hongkong/hongkong_timeofday_0_baked.fbx",
+          "meshes": 1,
+          "tris": 312,
+          "lights": 2
+        },
+        {
+          "rel": "source/hongkong_nested/hongkong/hongkong_timeofday_0_deferred.fbx",
+          "meshes": 4,
+          "tris": 12804,
+          "lights": 2
+        },
+        {
+          "rel": "source/hongkong_nested/hongkong/hongkong_timeofday_0_forward.fbx",
+          "meshes": 1,
+          "tris": 312,
+          "lights": 2
+        },
+        {
+          "rel": "source/hongkong_nested/hongkong/hongkong_timeofday_1_baked.fbx",
+          "meshes": 1,
+          "tris": 648,
+          "lights": 2
+        },
+        {
+          "rel": "source/hongkong_nested/hongkong/hongkong_timeofday_1_deferred.fbx",
+          "meshes": 4,
+          "tris": 13140,
+          "lights": 2
+        },
+        {
+          "rel": "source/hongkong_nested/hongkong/hongkong_timeofday_1_forward.fbx",
+          "meshes": 1,
+          "tris": 648,
+          "lights": 2
+        },
+        {
+          "rel": "source/hongkong_nested/hongkong/hongkong_timeofday_2_baked.fbx",
+          "meshes": 1,
+          "tris": 648,
+          "lights": 2
+        },
+        {
+          "rel": "source/hongkong_nested/hongkong/hongkong_timeofday_2_deferred.fbx",
+          "meshes": 4,
+          "tris": 13140,
+          "lights": 2
+        },
+        {
+          "rel": "source/hongkong_nested/hongkong/hongkong_timeofday_2_forward.fbx",
+          "meshes": 1,
+          "tris": 648,
+          "lights": 2
+        }
+      ],
+      "renders": {
+        "top": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_WORLD080\\art\\hongkong080\\renders\\raw_hk0\\hk05_transformers_hk_top.png",
+        "eye": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_WORLD080\\art\\hongkong080\\renders\\raw_hk0\\hk05_transformers_hk_eye.png",
+        "shoulder": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_WORLD080\\art\\hongkong080\\renders\\raw_hk0\\hk05_transformers_hk_shoulder.png"
+      }
+    },
+    {
+      "slug": "hk06_monster_building",
+      "zip_name": "hong-kong-monster-building.zip",
+      "license_status": "UNKNOWN_NO_LICENSE_FILE_INTERNAL_EVAL_ONLY",
+      "import_ok": true,
+      "import_error": "Blender 5.3 removed built-in Collada; imported via XML Collada 1.4.1 parser & converted to real GLB",
+      "mesh_file": "source/Slum_nested/model.dae",
+      "mesh_objects": 507,
+      "verts": 26647,
+      "tris": 22010,
+      "uv_meshes": 1,
+      "materials": 2,
+      "textures_linked": 1,
+      "textures_missing": 0,
+      "textures_packed": 0,
+      "bbox_size": [
+        8.19,
+        11.55,
+        0.2
+      ],
+      "dae_to_glb_ok": true,
+      "dae_to_glb_verify": {
+        "glb_path": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\_HK080_STAGING\\_converted_glb\\hk06_monster_building_converted.glb",
+        "bytes": 3631896,
+        "roundtrip_meshes": 1,
+        "roundtrip_tris": 22010,
+        "roundtrip_uv_meshes": 1,
+        "roundtrip_materials": 2
+      },
+      "extra_fbx_variants": [],
+      "renders": {
+        "top": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_WORLD080\\art\\hongkong080\\renders\\raw_hk0\\hk06_monster_building_top.png",
+        "eye": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_WORLD080\\art\\hongkong080\\renders\\raw_hk0\\hk06_monster_building_eye.png",
+        "shoulder": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_WORLD080\\art\\hongkong080\\renders\\raw_hk0\\hk06_monster_building_shoulder.png"
+      }
+    },
+    {
+      "slug": "hk07_night_street_scene",
+      "zip_name": "hong-kong-night-street-scene-free-game-ready.zip",
+      "license_status": "UNKNOWN_NO_LICENSE_FILE_INTERNAL_EVAL_ONLY",
+      "import_ok": true,
+      "import_error": "Blender 5.3 removed built-in Collada; imported via XML Collada 1.4.1 parser & converted to real GLB",
+      "mesh_file": "source/HongKong1_nested/model.dae",
+      "mesh_objects": 4462,
+      "verts": 450183,
+      "tris": 569356,
+      "uv_meshes": 1,
+      "materials": 167,
+      "textures_linked": 148,
+      "textures_missing": 0,
+      "textures_packed": 0,
+      "bbox_size": [
+        118.84,
+        97.03,
+        64.96
+      ],
+      "dae_to_glb_ok": true,
+      "dae_to_glb_verify": {
+        "glb_path": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\_HK080_STAGING\\_converted_glb\\hk07_night_street_scene_converted.glb",
+        "bytes": 91852280,
+        "roundtrip_meshes": 1,
+        "roundtrip_tris": 569356,
+        "roundtrip_uv_meshes": 1,
+        "roundtrip_materials": 167
+      },
+      "extra_fbx_variants": [],
+      "renders": {
+        "top": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_WORLD080\\art\\hongkong080\\renders\\raw_hk0\\hk07_night_street_scene_top.png",
+        "eye": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_WORLD080\\art\\hongkong080\\renders\\raw_hk0\\hk07_night_street_scene_eye.png",
+        "shoulder": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_WORLD080\\art\\hongkong080\\renders\\raw_hk0\\hk07_night_street_scene_shoulder.png"
+      }
+    },
+    {
+      "slug": "hk08_hong_kong_1",
+      "zip_name": "hong-kong (1).zip",
+      "license_status": "UNKNOWN_NO_LICENSE_FILE_INTERNAL_EVAL_ONLY",
+      "import_ok": true,
+      "import_error": null,
+      "mesh_file": "source/untitled_nested/untitled.obj",
+      "mesh_objects": 6,
+      "verts": 819891,
+      "tris": 966676,
+      "uv_meshes": 1,
+      "materials": 3,
+      "textures_linked": 0,
+      "textures_missing": 1,
+      "textures_packed": 0,
+      "bbox_size": [
+        16219.26,
+        9981.02,
+        823.04
+      ],
+      "dae_to_glb_ok": null,
+      "dae_to_glb_verify": null,
+      "extra_fbx_variants": [],
+      "renders": {
+        "top": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_WORLD080\\art\\hongkong080\\renders\\raw_hk0\\hk08_hong_kong_1_top.png",
+        "eye": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_WORLD080\\art\\hongkong080\\renders\\raw_hk0\\hk08_hong_kong_1_eye.png",
+        "shoulder": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_WORLD080\\art\\hongkong080\\renders\\raw_hk0\\hk08_hong_kong_1_shoulder.png"
+      }
+    },
+    {
+      "slug": "hk09_evening",
+      "zip_name": "evening.zip",
+      "license_status": "UNKNOWN_NO_LICENSE_FILE_INTERNAL_EVAL_ONLY",
+      "import_ok": true,
+      "import_error": null,
+      "mesh_file": "source/HONG KONG_nested/HONG KONG.fbx",
+      "mesh_objects": 1,
+      "verts": 566771,
+      "tris": 1132668,
+      "uv_meshes": 1,
+      "materials": 2,
+      "textures_linked": 1,
+      "textures_missing": 0,
+      "textures_packed": 0,
+      "bbox_size": [
+        92.13,
+        183.47,
+        234.81
+      ],
+      "dae_to_glb_ok": null,
+      "dae_to_glb_verify": null,
+      "extra_fbx_variants": [],
+      "renders": {
+        "top": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_WORLD080\\art\\hongkong080\\renders\\raw_hk0\\hk09_evening_top.png",
+        "eye": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_WORLD080\\art\\hongkong080\\renders\\raw_hk0\\hk09_evening_eye.png",
+        "shoulder": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_WORLD080\\art\\hongkong080\\renders\\raw_hk0\\hk09_evening_shoulder.png"
+      }
+    }
+  ]
+}

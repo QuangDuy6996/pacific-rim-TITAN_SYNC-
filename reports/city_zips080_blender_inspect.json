@@ -1,0 +1,790 @@
+{
+  "models_inspected": 16,
+  "board": "art/city_zips080/renders/Z2_All15_RawSource_InspectionBoard.png",
+  "models": [
+    {
+      "slug": "ny_times_square",
+      "tag": "ny_times_square",
+      "city": "NewYork",
+      "model_path": "staging_city_zips080/ny_times_square/source/Sketchfab_2021_11_29_18_51_40.blend",
+      "ext": ".blend",
+      "bytes": 88865554,
+      "load_ok": true,
+      "error": null,
+      "object_count": 1,
+      "mesh_count": 1,
+      "verts": 839235,
+      "tris": 1367756,
+      "bounds_size": [
+        17.03,
+        28.34,
+        11.7
+      ],
+      "bounds_min": [
+        -8.68,
+        -13.87,
+        -0.22
+      ],
+      "bounds_max": [
+        8.34,
+        14.47,
+        11.48
+      ],
+      "uv_meshes": 1,
+      "uv_max_u": 1.0,
+      "uv_max_v": 0.97,
+      "material_count": 3,
+      "images_total": 2,
+      "images_packed": 1,
+      "images_external_ok": 0,
+      "images_missing": 1,
+      "sample_object_names": [
+        "TimesSquare1"
+      ],
+      "is_photogrammetry_like": true,
+      "thumbnail": "art/city_zips080/renders/raw_thumbnails/01_ny_times_square.png",
+      "relink_info": {
+        "auto_relinked_external": 0,
+        "missing_mtl_tex_candidate": null
+      }
+    },
+    {
+      "slug": "ny_city_base",
+      "tag": "ny_city_base",
+      "city": "NewYork",
+      "model_path": "staging_city_zips080/ny_city_base/source/procedural_city_6.glb",
+      "ext": ".glb",
+      "bytes": 94045028,
+      "load_ok": true,
+      "error": null,
+      "object_count": 85,
+      "mesh_count": 79,
+      "verts": 512358,
+      "tris": 309757,
+      "bounds_size": [
+        247.68,
+        196.22,
+        112.38
+      ],
+      "bounds_min": [
+        -185.52,
+        -128.67,
+        -0.17
+      ],
+      "bounds_max": [
+        62.16,
+        67.55,
+        112.21
+      ],
+      "uv_meshes": 79,
+      "uv_max_u": 71.6,
+      "uv_max_v": 85.31,
+      "material_count": 48,
+      "images_total": 71,
+      "images_packed": 71,
+      "images_external_ok": 0,
+      "images_missing": 0,
+      "sample_object_names": [
+        "Object_10",
+        "Object_11",
+        "Object_12",
+        "Object_13",
+        "Object_14",
+        "Object_15",
+        "Object_16",
+        "Object_17",
+        "Object_18",
+        "Object_19",
+        "Object_20",
+        "Object_21"
+      ],
+      "is_photogrammetry_like": false,
+      "thumbnail": "art/city_zips080/renders/raw_thumbnails/02_ny_city_base.png",
+      "relink_info": {
+        "auto_relinked_external": 0,
+        "missing_mtl_tex_candidate": null
+      }
+    },
+    {
+      "slug": "ny_backstreet",
+      "tag": "ny_backstreet",
+      "city": "NewYork",
+      "model_path": "staging_city_zips080/ny_backstreet/source/Backstreet.fbx",
+      "ext": ".fbx",
+      "bytes": 665788,
+      "load_ok": true,
+      "error": null,
+      "object_count": 49,
+      "mesh_count": 49,
+      "verts": 10169,
+      "tris": 19642,
+      "bounds_size": [
+        147.99,
+        109.11,
+        97.51
+      ],
+      "bounds_min": [
+        -75.57,
+        -49.15,
+        -2.82
+      ],
+      "bounds_max": [
+        72.42,
+        59.97,
+        94.68
+      ],
+      "uv_meshes": 48,
+      "uv_max_u": 6.52,
+      "uv_max_v": 3.21,
+      "material_count": 33,
+      "images_total": 25,
+      "images_packed": 0,
+      "images_external_ok": 3,
+      "images_missing": 22,
+      "sample_object_names": [
+        "Cube.003",
+        "Cube.006",
+        "Cube.007",
+        "Cube.008",
+        "Cube.009",
+        "Cube.010",
+        "Cube.012",
+        "Cube.013",
+        "Cube.014",
+        "Cube.016",
+        "Cube.020",
+        "Cube.024"
+      ],
+      "is_photogrammetry_like": false,
+      "thumbnail": "art/city_zips080/renders/raw_thumbnails/03_ny_backstreet.png",
+      "relink_info": {
+        "auto_relinked_external": 3,
+        "missing_mtl_tex_candidate": null
+      }
+    },
+    {
+      "slug": "ny_buildings",
+      "tag": "ny_buildings",
+      "city": "NewYork",
+      "model_path": "staging_city_zips080/ny_buildings/source/New_york_buildings.blend",
+      "ext": ".blend",
+      "bytes": 60575728,
+      "load_ok": true,
+      "error": null,
+      "object_count": 21,
+      "mesh_count": 19,
+      "verts": 2806,
+      "tris": 5438,
+      "bounds_size": [
+        10.34,
+        22.06,
+        5.3
+      ],
+      "bounds_min": [
+        -9.95,
+        -12.86,
+        -0.01
+      ],
+      "bounds_max": [
+        0.39,
+        9.2,
+        5.29
+      ],
+      "uv_meshes": 19,
+      "uv_max_u": 1.02,
+      "uv_max_v": 1.0,
+      "material_count": 23,
+      "images_total": 15,
+      "images_packed": 15,
+      "images_external_ok": 0,
+      "images_missing": 0,
+      "sample_object_names": [
+        "b1",
+        "b2",
+        "b3",
+        "b4",
+        "b5",
+        "b6",
+        "christler",
+        "emp_state._final",
+        "flatiron",
+        "g1",
+        "g2",
+        "g3"
+      ],
+      "is_photogrammetry_like": false,
+      "thumbnail": "art/city_zips080/renders/raw_thumbnails/04_ny_buildings.png",
+      "relink_info": {
+        "auto_relinked_external": 0,
+        "missing_mtl_tex_candidate": null
+      }
+    },
+    {
+      "slug": "ny_manhattan_bridge",
+      "tag": "ny_manhattan_bridge",
+      "city": "NewYork",
+      "model_path": "staging_city_zips080/ny_manhattan_bridge/source/Sketchfab_2021_12_16_18_15_27.blend",
+      "ext": ".blend",
+      "bytes": 96836439,
+      "load_ok": true,
+      "error": null,
+      "object_count": 1,
+      "mesh_count": 1,
+      "verts": 899822,
+      "tris": 1404978,
+      "bounds_size": [
+        48.36,
+        17.42,
+        7.72
+      ],
+      "bounds_min": [
+        -24.31,
+        0.04,
+        -1.35
+      ],
+      "bounds_max": [
+        24.05,
+        17.45,
+        6.37
+      ],
+      "uv_meshes": 1,
+      "uv_max_u": 1.0,
+      "uv_max_v": 0.96,
+      "material_count": 2,
+      "images_total": 2,
+      "images_packed": 1,
+      "images_external_ok": 0,
+      "images_missing": 1,
+      "sample_object_names": [
+        "ManhattanBridge.002"
+      ],
+      "is_photogrammetry_like": true,
+      "thumbnail": "art/city_zips080/renders/raw_thumbnails/05_ny_manhattan_bridge.png",
+      "relink_info": {
+        "auto_relinked_external": 0,
+        "missing_mtl_tex_candidate": null
+      }
+    },
+    {
+      "slug": "ny_blvd",
+      "tag": "ny_blvd",
+      "city": "NewYork",
+      "model_path": "staging_city_zips080/ny_blvd/source/ny1_unpacked/ny1.fbx",
+      "ext": ".fbx",
+      "bytes": 26254720,
+      "load_ok": true,
+      "error": null,
+      "object_count": 1,
+      "mesh_count": 1,
+      "verts": 372981,
+      "tris": 747899,
+      "bounds_size": [
+        14.4,
+        23.85,
+        5.83
+      ],
+      "bounds_min": [
+        -9.46,
+        -9.39,
+        -6.96
+      ],
+      "bounds_max": [
+        4.94,
+        14.45,
+        -1.12
+      ],
+      "uv_meshes": 1,
+      "uv_max_u": 1.0,
+      "uv_max_v": 1.0,
+      "material_count": 2,
+      "images_total": 2,
+      "images_packed": 0,
+      "images_external_ok": 2,
+      "images_missing": 0,
+      "sample_object_names": [
+        "meshNode"
+      ],
+      "is_photogrammetry_like": true,
+      "thumbnail": "art/city_zips080/renders/raw_thumbnails/06_ny_blvd.png",
+      "relink_info": {
+        "auto_relinked_external": 0,
+        "missing_mtl_tex_candidate": null
+      }
+    },
+    {
+      "slug": "ny_manhattan_base",
+      "tag": "ny_manhattan_base",
+      "city": "NewYork",
+      "model_path": "staging_city_zips080/ny_manhattan_base/source/ny_clean_up2_unpacked/ny_clean_up2.obj",
+      "ext": ".obj",
+      "bytes": 39123071,
+      "load_ok": true,
+      "error": null,
+      "object_count": 1,
+      "mesh_count": 1,
+      "verts": 147023,
+      "tris": 336580,
+      "bounds_size": [
+        8.07,
+        11.93,
+        2.29
+      ],
+      "bounds_min": [
+        -3.9,
+        -5.92,
+        -1.66
+      ],
+      "bounds_max": [
+        4.17,
+        6.0,
+        0.63
+      ],
+      "uv_meshes": 1,
+      "uv_max_u": 0.99,
+      "uv_max_v": 1.0,
+      "material_count": 1,
+      "images_total": 0,
+      "images_packed": 0,
+      "images_external_ok": 0,
+      "images_missing": 0,
+      "sample_object_names": [
+        "BuildingMesh-00360"
+      ],
+      "is_photogrammetry_like": true,
+      "thumbnail": "art/city_zips080/renders/raw_thumbnails/07_ny_manhattan_base.png",
+      "relink_info": {
+        "auto_relinked_external": 0,
+        "missing_mtl_tex_candidate": null
+      }
+    },
+    {
+      "slug": "ny_empire_state",
+      "tag": "ny_empire_state",
+      "city": "NewYork",
+      "model_path": "staging_city_zips080/ny_empire_state/source/Sketchfab_2021_11_27_19_03_42.blend",
+      "ext": ".blend",
+      "bytes": 91852464,
+      "load_ok": true,
+      "error": null,
+      "object_count": 2,
+      "mesh_count": 2,
+      "verts": 873263,
+      "tris": 1453318,
+      "bounds_size": [
+        12.03,
+        10.51,
+        11.36
+      ],
+      "bounds_min": [
+        -6.06,
+        -5.12,
+        -0.22
+      ],
+      "bounds_max": [
+        5.98,
+        5.4,
+        11.15
+      ],
+      "uv_meshes": 2,
+      "uv_max_u": 1.0,
+      "uv_max_v": 1.0,
+      "material_count": 7,
+      "images_total": 5,
+      "images_packed": 4,
+      "images_external_ok": 0,
+      "images_missing": 1,
+      "sample_object_names": [
+        "batmanCharMAIN",
+        "EmpireStateBuilding.002"
+      ],
+      "is_photogrammetry_like": true,
+      "thumbnail": "art/city_zips080/renders/raw_thumbnails/08_ny_empire_state.png",
+      "relink_info": {
+        "auto_relinked_external": 0,
+        "missing_mtl_tex_candidate": null
+      }
+    },
+    {
+      "slug": "sh_apartments",
+      "tag": "sh_apartments",
+      "city": "Shanghai",
+      "model_path": "staging_city_zips080/sh_apartments/source/project27a_unpacked/project27.obj",
+      "ext": ".obj",
+      "bytes": 45038244,
+      "load_ok": true,
+      "error": null,
+      "object_count": 1,
+      "mesh_count": 1,
+      "verts": 197071,
+      "tris": 394240,
+      "bounds_size": [
+        199.24,
+        109.16,
+        295.23
+      ],
+      "bounds_min": [
+        -118.51,
+        -105.84,
+        -157.34
+      ],
+      "bounds_max": [
+        80.73,
+        3.32,
+        137.89
+      ],
+      "uv_meshes": 1,
+      "uv_max_u": 1.0,
+      "uv_max_v": 0.95,
+      "material_count": 1,
+      "images_total": 1,
+      "images_packed": 0,
+      "images_external_ok": 1,
+      "images_missing": 0,
+      "sample_object_names": [
+        "project27"
+      ],
+      "is_photogrammetry_like": true,
+      "thumbnail": "art/city_zips080/renders/raw_thumbnails/09_sh_apartments.png",
+      "relink_info": {
+        "auto_relinked_external": 0,
+        "missing_mtl_tex_candidate": null
+      }
+    },
+    {
+      "slug": "sh_holy_trinity",
+      "tag": "sh_holy_trinity",
+      "city": "Shanghai",
+      "model_path": "staging_city_zips080/sh_holy_trinity/source/project37b_unpacked/project37.obj",
+      "ext": ".obj",
+      "bytes": 57690138,
+      "load_ok": true,
+      "error": null,
+      "object_count": 1,
+      "mesh_count": 1,
+      "verts": 249774,
+      "tris": 500000,
+      "bounds_size": [
+        1951.14,
+        747.5,
+        1496.13
+      ],
+      "bounds_min": [
+        -1061.0,
+        -853.78,
+        -853.26
+      ],
+      "bounds_max": [
+        890.14,
+        -106.28,
+        642.87
+      ],
+      "uv_meshes": 1,
+      "uv_max_u": 1.0,
+      "uv_max_v": 0.91,
+      "material_count": 1,
+      "images_total": 0,
+      "images_packed": 0,
+      "images_external_ok": 0,
+      "images_missing": 0,
+      "sample_object_names": [
+        "project37"
+      ],
+      "is_photogrammetry_like": true,
+      "thumbnail": "art/city_zips080/renders/raw_thumbnails/10_sh_holy_trinity.png",
+      "relink_info": {
+        "auto_relinked_external": 0,
+        "missing_mtl_tex_candidate": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_WORLD080\\staging_city_zips080\\sh_holy_trinity\\source\\project37b_unpacked\\project37_u1_v1.png"
+      }
+    },
+    {
+      "slug": "sh_decimated",
+      "tag": "sh_decimated__Shanghai_blend",
+      "city": "Shanghai",
+      "model_path": "staging_city_zips080/sh_decimated/source/Shanghai_unpacked/Shanghai.blend",
+      "ext": ".blend",
+      "bytes": 17783968,
+      "load_ok": true,
+      "error": null,
+      "object_count": 5,
+      "mesh_count": 2,
+      "verts": 84098,
+      "tris": 119332,
+      "bounds_size": [
+        51.71,
+        50.0,
+        22.49
+      ],
+      "bounds_min": [
+        -28.34,
+        -24.89,
+        -6.19
+      ],
+      "bounds_max": [
+        23.37,
+        25.11,
+        16.31
+      ],
+      "uv_meshes": 2,
+      "uv_max_u": 451.01,
+      "uv_max_v": 205.0,
+      "material_count": 73,
+      "images_total": 82,
+      "images_packed": 2,
+      "images_external_ok": 0,
+      "images_missing": 80,
+      "sample_object_names": [
+        "Plane",
+        "shanghai city scene"
+      ],
+      "is_photogrammetry_like": true,
+      "thumbnail": "art/city_zips080/renders/raw_thumbnails/11_sh_decimated__Shanghai_blend.png",
+      "relink_info": {
+        "auto_relinked_external": 0,
+        "missing_mtl_tex_candidate": null
+      }
+    },
+    {
+      "slug": "sh_decimated",
+      "tag": "sh_decimated__Shanghai_glb",
+      "city": "Shanghai",
+      "model_path": "staging_city_zips080/sh_decimated/source/Shanghai_unpacked/Shanghai.glb",
+      "ext": ".glb",
+      "bytes": 8145656,
+      "load_ok": true,
+      "error": null,
+      "object_count": 1,
+      "mesh_count": 1,
+      "verts": 167346,
+      "tris": 119330,
+      "bounds_size": [
+        36.51,
+        46.53,
+        22.49
+      ],
+      "bounds_min": [
+        -13.14,
+        -24.44,
+        -6.19
+      ],
+      "bounds_max": [
+        23.37,
+        22.09,
+        16.31
+      ],
+      "uv_meshes": 1,
+      "uv_max_u": 584.11,
+      "uv_max_v": 352.78,
+      "material_count": 72,
+      "images_total": 60,
+      "images_packed": 60,
+      "images_external_ok": 0,
+      "images_missing": 0,
+      "sample_object_names": [
+        "shanghai city scene"
+      ],
+      "is_photogrammetry_like": true,
+      "thumbnail": "art/city_zips080/renders/raw_thumbnails/12_sh_decimated__Shanghai_glb.png",
+      "relink_info": {
+        "auto_relinked_external": 0,
+        "missing_mtl_tex_candidate": null
+      }
+    },
+    {
+      "slug": "sh_fire_signals",
+      "tag": "sh_fire_signals",
+      "city": "Shanghai",
+      "model_path": "staging_city_zips080/sh_fire_signals/source/Vintage Shanghai Fire station traffic signals 1.fbx",
+      "ext": ".fbx",
+      "bytes": 756044,
+      "load_ok": true,
+      "error": null,
+      "object_count": 2,
+      "mesh_count": 2,
+      "verts": 17444,
+      "tris": 33616,
+      "bounds_size": [
+        14.14,
+        2.22,
+        11.21
+      ],
+      "bounds_min": [
+        -23.57,
+        -2.18,
+        -0.03
+      ],
+      "bounds_max": [
+        -9.43,
+        0.04,
+        11.19
+      ],
+      "uv_meshes": 2,
+      "uv_max_u": 1.0,
+      "uv_max_v": 1.0,
+      "material_count": 26,
+      "images_total": 0,
+      "images_packed": 0,
+      "images_external_ok": 0,
+      "images_missing": 0,
+      "sample_object_names": [
+        "shanghai signal horizontal 2.002",
+        "shanghai signal horizontal 2.003"
+      ],
+      "is_photogrammetry_like": false,
+      "thumbnail": "art/city_zips080/renders/raw_thumbnails/13_sh_fire_signals.png",
+      "relink_info": {
+        "auto_relinked_external": 0,
+        "missing_mtl_tex_candidate": null
+      }
+    },
+    {
+      "slug": "sh_circuit_2018",
+      "tag": "sh_circuit_2018",
+      "city": "Shanghai",
+      "model_path": "staging_city_zips080/sh_circuit_2018/source/shanghai_compressed.glb",
+      "ext": ".glb",
+      "bytes": 92809048,
+      "load_ok": true,
+      "error": null,
+      "object_count": 1,
+      "mesh_count": 1,
+      "verts": 2185137,
+      "tris": 1366382,
+      "bounds_size": [
+        3386.66,
+        3507.58,
+        210.71
+      ],
+      "bounds_min": [
+        -1497.85,
+        -1605.83,
+        -64.79
+      ],
+      "bounds_max": [
+        1888.81,
+        1901.75,
+        145.91
+      ],
+      "uv_meshes": 1,
+      "uv_max_u": 495.0,
+      "uv_max_v": 271.34,
+      "material_count": 161,
+      "images_total": 145,
+      "images_packed": 145,
+      "images_external_ok": 0,
+      "images_missing": 0,
+      "sample_object_names": [
+        "frd_shanghai"
+      ],
+      "is_photogrammetry_like": true,
+      "thumbnail": "art/city_zips080/renders/raw_thumbnails/14_sh_circuit_2018.png",
+      "relink_info": {
+        "auto_relinked_external": 0,
+        "missing_mtl_tex_candidate": null
+      }
+    },
+    {
+      "slug": "sh_crosswalk_signals",
+      "tag": "sh_crosswalk_signals",
+      "city": "Shanghai",
+      "model_path": "staging_city_zips080/sh_crosswalk_signals/source/Vintage Shanghai Crosswalk signals.fbx",
+      "ext": ".fbx",
+      "bytes": 1118140,
+      "load_ok": true,
+      "error": null,
+      "object_count": 2,
+      "mesh_count": 2,
+      "verts": 26163,
+      "tris": 50682,
+      "bounds_size": [
+        13.92,
+        3.12,
+        11.21
+      ],
+      "bounds_min": [
+        -41.01,
+        -2.67,
+        -0.03
+      ],
+      "bounds_max": [
+        -27.1,
+        0.45,
+        11.19
+      ],
+      "uv_meshes": 2,
+      "uv_max_u": 1.0,
+      "uv_max_v": 1.0,
+      "material_count": 27,
+      "images_total": 0,
+      "images_packed": 0,
+      "images_external_ok": 0,
+      "images_missing": 0,
+      "sample_object_names": [
+        "shanghai signal horizontal 2.004",
+        "shanghai signal horizontal 2.010"
+      ],
+      "is_photogrammetry_like": false,
+      "thumbnail": "art/city_zips080/renders/raw_thumbnails/15_sh_crosswalk_signals.png",
+      "relink_info": {
+        "auto_relinked_external": 0,
+        "missing_mtl_tex_candidate": null
+      }
+    },
+    {
+      "slug": "sh_sandboxie",
+      "tag": "sh_sandboxie",
+      "city": "Shanghai",
+      "model_path": "staging_city_zips080/sh_sandboxie/source/ShanghaiModel.fbx",
+      "ext": ".fbx",
+      "bytes": 25582560,
+      "load_ok": true,
+      "error": null,
+      "object_count": 16,
+      "mesh_count": 16,
+      "verts": 371583,
+      "tris": 418534,
+      "bounds_size": [
+        3761.01,
+        3900.12,
+        680.94
+      ],
+      "bounds_min": [
+        -3661.67,
+        -186.65,
+        -22.93
+      ],
+      "bounds_max": [
+        99.34,
+        3713.47,
+        658.01
+      ],
+      "uv_meshes": 14,
+      "uv_max_u": 349425.69,
+      "uv_max_v": 76226.02,
+      "material_count": 9,
+      "images_total": 0,
+      "images_packed": 0,
+      "images_external_ok": 0,
+      "images_missing": 0,
+      "sample_object_names": [
+        "01-shanghaizhongxindasha",
+        "02-huanqiujinrongzhongxin",
+        "03-jinmaodasha",
+        "04-dongfangmingzhu",
+        "Object001",
+        "Object002",
+        "Shanghai-01",
+        "Shanghai-02",
+        "Shanghai-03",
+        "Shanghai-04",
+        "Shanghai-05",
+        "Shanghai-06"
+      ],
+      "is_photogrammetry_like": false,
+      "thumbnail": "art/city_zips080/renders/raw_thumbnails/16_sh_sandboxie.png",
+      "relink_info": {
+        "auto_relinked_external": 0,
+        "missing_mtl_tex_candidate": null
+      }
+    }
+  ]
+}

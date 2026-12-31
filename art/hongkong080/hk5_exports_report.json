@@ -1,0 +1,103 @@
+{
+  "blend": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_WORLD080\\art\\hongkong080\\HongKong080_CinematicMaster.blend",
+  "board_4frames": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_WORLD080\\art\\hongkong080\\renders\\HK2_4HeroFrames_Board.png",
+  "strip_3presets": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_WORLD080\\art\\hongkong080\\renders\\HK3_3LightingPresets_Strip.png",
+  "exports": [
+    {
+      "asset": "HK_StarFerry_DoubleDeck",
+      "lod0_tris": 416,
+      "lod1_tris": 186,
+      "lod2_tris": 68,
+      "col_tris": 12,
+      "lod0_bytes": 4026640,
+      "roundtrip_ok": true,
+      "roundtrip_tris": 416,
+      "roundtrip_uv_meshes": 1,
+      "roundtrip_materials": 4
+    },
+    {
+      "asset": "HK_CentralPier7_Pavilion",
+      "lod0_tris": 384,
+      "lod1_tris": 172,
+      "lod2_tris": 62,
+      "col_tris": 12,
+      "lod0_bytes": 4022524,
+      "roundtrip_ok": true,
+      "roundtrip_tris": 384,
+      "roundtrip_uv_meshes": 1,
+      "roundtrip_materials": 3
+    },
+    {
+      "asset": "HK_GlassFootbridge_38u",
+      "lod0_tris": 240,
+      "lod1_tris": 100,
+      "lod2_tris": 24,
+      "col_tris": 12,
+      "lod0_bytes": 5953040,
+      "roundtrip_ok": true,
+      "roundtrip_tris": 240,
+      "roundtrip_uv_meshes": 1,
+      "roundtrip_materials": 4
+    },
+    {
+      "asset": "HK_ShopfrontPodium_SignCluster",
+      "lod0_tris": 388,
+      "lod1_tris": 168,
+      "lod2_tris": 56,
+      "col_tris": 12,
+      "lod0_bytes": 9982344,
+      "roundtrip_ok": true,
+      "roundtrip_tris": 388,
+      "roundtrip_uv_meshes": 1,
+      "roundtrip_materials": 8
+    },
+    {
+      "asset": "HK_MonsterCourtyard_Block",
+      "lod0_tris": 940,
+      "lod1_tris": 374,
+      "lod2_tris": 148,
+      "col_tris": 12,
+      "lod0_bytes": 12500732,
+      "roundtrip_ok": true,
+      "roundtrip_tris": 940,
+      "roundtrip_uv_meshes": 1,
+      "roundtrip_materials": 11
+    },
+    {
+      "asset": "HK_DoubleDeckerBus_Red",
+      "lod0_tris": 368,
+      "lod1_tris": 156,
+      "lod2_tris": 62,
+      "col_tris": 12,
+      "lod0_bytes": 27644,
+      "roundtrip_ok": true,
+      "roundtrip_tris": 368,
+      "roundtrip_uv_meshes": 1,
+      "roundtrip_materials": 6
+    },
+    {
+      "asset": "HK_UrbanTaxi_RedSilver",
+      "lod0_tris": 300,
+      "lod1_tris": 128,
+      "lod2_tris": 54,
+      "col_tris": 12,
+      "lod0_bytes": 23500,
+      "roundtrip_ok": true,
+      "roundtrip_tris": 300,
+      "roundtrip_uv_meshes": 1,
+      "roundtrip_materials": 6
+    },
+    {
+      "asset": "HK_FacetTower_Landmark",
+      "lod0_tris": 204,
+      "lod1_tris": 90,
+      "lod2_tris": 36,
+      "col_tris": 12,
+      "lod0_bytes": 3642356,
+      "roundtrip_ok": true,
+      "roundtrip_tris": 204,
+      "roundtrip_uv_meshes": 1,
+      "roundtrip_materials": 3
+    }
+  ]
+}

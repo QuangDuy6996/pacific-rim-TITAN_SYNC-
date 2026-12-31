@@ -1,0 +1,1325 @@
+{
+  "version": "0.9.0",
+  "p0_root_cause_fixes": {
+    "mesh_budget_fix": "Merged 7 NY districts into 2 FixedSize EditableMesh super-chunks and 6 SH districts into 1 super-chunk (<=2 live slots/map vs previous 7 slots that exceeded Roblox's ~5 remaining client EditableMesh budget causing ny_empire_state, ny_blvd & sh_crosswalk_signals to fail).",
+    "floating_fix": "Replaced naive y_min subtraction + post-cluster drift with robust dense ground-plane snapping (p04/p06), shallow -0.6u foundation clamping, and verified world Y placement.",
+    "int16_overflow_fix": "Replaced fixed 32x int16 quantization (overflowing at +-1023.96u) with adaptive float32 min+scale uint16 quantization (W090 binary format)."
+  },
+  "slots_per_map": {
+    "NewYork": 2,
+    "Shanghai": 1,
+    "HongKong": 1,
+    "HaLong": 1
+  },
+  "chunks": [
+    {
+      "chunk_id": "NY_Chunk_A",
+      "map": "NewYork",
+      "binary": {
+        "file": "art/world090/local_preview/NY_Chunk_A.w090bin",
+        "bytes": 139774,
+        "verts": 9293,
+        "tris": 10899,
+        "world_min": [
+          -112.39,
+          -0.6,
+          -419.43
+        ],
+        "world_max": [
+          404.45,
+          149.73,
+          188.68
+        ],
+        "quant_precision_u": [
+          0.0079,
+          0.0023,
+          0.0093
+        ]
+      },
+      "items": [
+        {
+          "id": "ny_times_square",
+          "map": "NewYork",
+          "source_glb": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_WORLD080\\art\\city_zips080\\exports\\newyork\\ny_times_square\\ny_times_square_LOD2.glb",
+          "source_tris": 391117,
+          "packed_tris": 2304,
+          "placement": {
+            "x": 0,
+            "y": 0,
+            "z": -235,
+            "yaw": 0,
+            "scale": 1.0
+          },
+          "grounding": {
+            "y_min_raw": 3.16,
+            "y_ground_snapped": 3.16,
+            "floating_fix_delta_u": 0.0,
+            "world_y_min": 0.0,
+            "world_y_p05": 1.22,
+            "world_y_max": 149.73
+          },
+          "optimized_glb": {
+            "path": "art/world090/optimized_glbs/ny_times_square_W090_OPT.glb",
+            "bytes": 38348,
+            "tris": 2304
+          },
+          "license": "UNKNOWN_INTERNAL_QA_ONLY",
+          "stages": {
+            "source_glb": true,
+            "optimized_glb": true,
+            "roblox_import_ready": true,
+            "roblox_uploaded": false,
+            "runtime_meshpart": false,
+            "local_editablemesh_preview": true,
+            "fallback_present": true
+          }
+        },
+        {
+          "id": "ny_blvd",
+          "map": "NewYork",
+          "source_glb": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_WORLD080\\art\\city_zips080\\exports\\newyork\\ny_blvd\\ny_blvd_LOD2.glb",
+          "source_tris": 7510,
+          "packed_tris": 3187,
+          "placement": {
+            "x": 85,
+            "y": 0,
+            "z": 95,
+            "yaw": 0,
+            "scale": 1.0
+          },
+          "grounding": {
+            "y_min_raw": 1.68,
+            "y_ground_snapped": 12.04,
+            "floating_fix_delta_u": 10.36,
+            "world_y_min": -0.6,
+            "world_y_p05": 0.34,
+            "world_y_max": 34.1
+          },
+          "optimized_glb": {
+            "path": "art/world090/optimized_glbs/ny_blvd_W090_OPT.glb",
+            "bytes": 64700,
+            "tris": 3187
+          },
+          "license": "UNKNOWN_INTERNAL_QA_ONLY",
+          "stages": {
+            "source_glb": true,
+            "optimized_glb": true,
+            "roblox_import_ready": true,
+            "roblox_uploaded": false,
+            "runtime_meshpart": false,
+            "local_editablemesh_preview": true,
+            "fallback_present": true
+          }
+        },
+        {
+          "id": "ny_backstreet",
+          "map": "NewYork",
+          "source_glb": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_WORLD080\\art\\city_zips080\\exports\\newyork\\ny_backstreet\\ny_backstreet_LOD2.glb",
+          "source_tris": 6644,
+          "packed_tris": 3122,
+          "placement": {
+            "x": -62,
+            "y": 0,
+            "z": -18,
+            "yaw": 90,
+            "scale": 1.0
+          },
+          "grounding": {
+            "y_min_raw": 0.0,
+            "y_ground_snapped": 0.0,
+            "floating_fix_delta_u": 0.0,
+            "world_y_min": 0.0,
+            "world_y_p05": 0.92,
+            "world_y_max": 34.0
+          },
+          "optimized_glb": {
+            "path": "art/world090/optimized_glbs/ny_backstreet_W090_OPT.glb",
+            "bytes": 81832,
+            "tris": 3122
+          },
+          "license": "UNKNOWN_INTERNAL_QA_ONLY",
+          "stages": {
+            "source_glb": true,
+            "optimized_glb": true,
+            "roblox_import_ready": true,
+            "roblox_uploaded": false,
+            "runtime_meshpart": false,
+            "local_editablemesh_preview": true,
+            "fallback_present": true
+          }
+        },
+        {
+          "id": "ny_buildings",
+          "map": "NewYork",
+          "source_glb": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_WORLD080\\art\\city_zips080\\exports\\newyork\\ny_buildings\\ny_buildings_LOD2.glb",
+          "source_tris": 2286,
+          "packed_tris": 2286,
+          "placement": {
+            "x": 165,
+            "y": 0,
+            "z": 30,
+            "yaw": 90,
+            "scale": 1.0
+          },
+          "grounding": {
+            "y_min_raw": 0.02,
+            "y_ground_snapped": 24.33,
+            "floating_fix_delta_u": 24.31,
+            "world_y_min": -0.6,
+            "world_y_p05": -0.46,
+            "world_y_max": 90.67
+          },
+          "optimized_glb": {
+            "path": "art/world090/optimized_glbs/ny_buildings_W090_OPT.glb",
+            "bytes": 219412,
+            "tris": 2286
+          },
+          "license": "UNKNOWN_INTERNAL_QA_ONLY",
+          "stages": {
+            "source_glb": true,
+            "optimized_glb": true,
+            "roblox_import_ready": true,
+            "roblox_uploaded": false,
+            "runtime_meshpart": false,
+            "local_editablemesh_preview": true,
+            "fallback_present": true
+          }
+        }
+      ]
+    },
+    {
+      "chunk_id": "NY_Chunk_B",
+      "map": "NewYork",
+      "binary": {
+        "file": "art/world090/local_preview/NY_Chunk_B.w090bin",
+        "bytes": 92006,
+        "verts": 4816,
+        "tris": 8907,
+        "world_min": [
+          -413.01,
+          -0.6,
+          -310.82
+        ],
+        "world_max": [
+          472.65,
+          160.05,
+          335.43
+        ],
+        "quant_precision_u": [
+          0.0135,
+          0.0025,
+          0.0099
+        ]
+      },
+      "items": [
+        {
+          "id": "ny_empire_state",
+          "map": "NewYork",
+          "source_glb": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_WORLD080\\art\\city_zips080\\exports\\newyork\\ny_empire_state\\ny_empire_state_LOD2.glb",
+          "source_tris": 419400,
+          "packed_tris": 3013,
+          "placement": {
+            "x": 185,
+            "y": 0,
+            "z": -210,
+            "yaw": 0,
+            "scale": 1.0
+          },
+          "grounding": {
+            "y_min_raw": -1.94,
+            "y_ground_snapped": 4.29,
+            "floating_fix_delta_u": 6.23,
+            "world_y_min": -0.6,
+            "world_y_p05": 0.18,
+            "world_y_max": 160.05
+          },
+          "optimized_glb": {
+            "path": "art/world090/optimized_glbs/ny_empire_state_W090_OPT.glb",
+            "bytes": 50512,
+            "tris": 3013
+          },
+          "license": "UNKNOWN_INTERNAL_QA_ONLY",
+          "stages": {
+            "source_glb": true,
+            "optimized_glb": true,
+            "roblox_import_ready": true,
+            "roblox_uploaded": false,
+            "runtime_meshpart": false,
+            "local_editablemesh_preview": true,
+            "fallback_present": true
+          }
+        },
+        {
+          "id": "ny_manhattan_bridge",
+          "map": "NewYork",
+          "source_glb": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_WORLD080\\art\\city_zips080\\exports\\newyork\\ny_manhattan_bridge\\ny_manhattan_bridge_LOD2.glb",
+          "source_tris": 347846,
+          "packed_tris": 2563,
+          "placement": {
+            "x": 260,
+            "y": 0,
+            "z": 210,
+            "yaw": 15,
+            "scale": 1.0
+          },
+          "grounding": {
+            "y_min_raw": 0.6,
+            "y_ground_snapped": 0.6,
+            "floating_fix_delta_u": 0.0,
+            "world_y_min": 0.0,
+            "world_y_p05": 10.98,
+            "world_y_max": 66.43
+          },
+          "optimized_glb": {
+            "path": "art/world090/optimized_glbs/ny_manhattan_bridge_W090_OPT.glb",
+            "bytes": 49496,
+            "tris": 2563
+          },
+          "license": "UNKNOWN_INTERNAL_QA_ONLY",
+          "stages": {
+            "source_glb": true,
+            "optimized_glb": true,
+            "roblox_import_ready": true,
+            "roblox_uploaded": false,
+            "runtime_meshpart": false,
+            "local_editablemesh_preview": true,
+            "fallback_present": true
+          }
+        },
+        {
+          "id": "ny_city_base",
+          "map": "NewYork",
+          "source_glb": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_WORLD080\\art\\city_zips080\\exports\\newyork\\ny_city_base\\ny_city_base_LOD2.glb",
+          "source_tris": 65097,
+          "packed_tris": 3331,
+          "placement": {
+            "x": -250,
+            "y": 0,
+            "z": 40,
+            "yaw": 0,
+            "scale": 1.0
+          },
+          "grounding": {
+            "y_min_raw": 0.22,
+            "y_ground_snapped": 0.22,
+            "floating_fix_delta_u": 0.0,
+            "world_y_min": 0.0,
+            "world_y_p05": 0.14,
+            "world_y_max": 147.67
+          },
+          "optimized_glb": {
+            "path": "art/world090/optimized_glbs/ny_city_base_W090_OPT.glb",
+            "bytes": 130116,
+            "tris": 3331
+          },
+          "license": "UNKNOWN_INTERNAL_QA_ONLY",
+          "stages": {
+            "source_glb": true,
+            "optimized_glb": true,
+            "roblox_import_ready": true,
+            "roblox_uploaded": false,
+            "runtime_meshpart": false,
+            "local_editablemesh_preview": true,
+            "fallback_present": true
+          }
+        }
+      ]
+    },
+    {
+      "chunk_id": "SH_Chunk_A",
+      "map": "Shanghai",
+      "binary": {
+        "file": "art/world090/local_preview/SH_Chunk_A.w090bin",
+        "bytes": 150748,
+        "verts": 8819,
+        "tris": 13360,
+        "world_min": [
+          -179.68,
+          -0.6,
+          -357.82
+        ],
+        "world_max": [
+          510.98,
+          84.25,
+          174.28
+        ],
+        "quant_precision_u": [
+          0.0105,
+          0.0013,
+          0.0081
+        ]
+      },
+      "items": [
+        {
+          "id": "sh_apartments",
+          "map": "Shanghai",
+          "source_glb": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_WORLD080\\art\\city_zips080\\exports\\shanghai\\sh_apartments\\sh_apartments_LOD2.glb",
+          "source_tris": 6999,
+          "packed_tris": 3130,
+          "placement": {
+            "x": 0,
+            "y": 0,
+            "z": -160,
+            "yaw": 0,
+            "scale": 1.0
+          },
+          "grounding": {
+            "y_min_raw": 0.9,
+            "y_ground_snapped": 3.37,
+            "floating_fix_delta_u": 2.46,
+            "world_y_min": -0.6,
+            "world_y_p05": 0.09,
+            "world_y_max": 84.25
+          },
+          "optimized_glb": {
+            "path": "art/world090/optimized_glbs/sh_apartments_W090_OPT.glb",
+            "bytes": 71688,
+            "tris": 3130
+          },
+          "license": "UNKNOWN_INTERNAL_QA_ONLY",
+          "stages": {
+            "source_glb": true,
+            "optimized_glb": true,
+            "roblox_import_ready": true,
+            "roblox_uploaded": false,
+            "runtime_meshpart": false,
+            "local_editablemesh_preview": true,
+            "fallback_present": true
+          }
+        },
+        {
+          "id": "sh_holy_trinity",
+          "map": "Shanghai",
+          "source_glb": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_WORLD080\\art\\city_zips080\\exports\\shanghai\\sh_holy_trinity\\sh_holy_trinity_LOD2.glb",
+          "source_tris": 6000,
+          "packed_tris": 2653,
+          "placement": {
+            "x": -100,
+            "y": 0,
+            "z": -28,
+            "yaw": 0,
+            "scale": 1.0
+          },
+          "grounding": {
+            "y_min_raw": 0.04,
+            "y_ground_snapped": 4.4,
+            "floating_fix_delta_u": 4.36,
+            "world_y_min": -0.6,
+            "world_y_p05": 0.09,
+            "world_y_max": 40.22
+          },
+          "optimized_glb": {
+            "path": "art/world090/optimized_glbs/sh_holy_trinity_W090_OPT.glb",
+            "bytes": 59688,
+            "tris": 2653
+          },
+          "license": "UNKNOWN_INTERNAL_QA_ONLY",
+          "stages": {
+            "source_glb": true,
+            "optimized_glb": true,
+            "roblox_import_ready": true,
+            "roblox_uploaded": false,
+            "runtime_meshpart": false,
+            "local_editablemesh_preview": true,
+            "fallback_present": true
+          }
+        },
+        {
+          "id": "sh_decimated",
+          "map": "Shanghai",
+          "source_glb": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_WORLD080\\art\\city_zips080\\exports\\shanghai\\sh_decimated\\sh_decimated_LOD2.glb",
+          "source_tris": 8322,
+          "packed_tris": 2779,
+          "placement": {
+            "x": -130,
+            "y": 0,
+            "z": 110,
+            "yaw": 15,
+            "scale": 1.0
+          },
+          "grounding": {
+            "y_min_raw": 7.14,
+            "y_ground_snapped": 16.17,
+            "floating_fix_delta_u": 9.03,
+            "world_y_min": -0.6,
+            "world_y_p05": -0.2,
+            "world_y_max": 71.65
+          },
+          "optimized_glb": {
+            "path": "art/world090/optimized_glbs/sh_decimated_W090_OPT.glb",
+            "bytes": 106948,
+            "tris": 2779
+          },
+          "license": "UNKNOWN_INTERNAL_QA_ONLY",
+          "stages": {
+            "source_glb": true,
+            "optimized_glb": true,
+            "roblox_import_ready": true,
+            "roblox_uploaded": false,
+            "runtime_meshpart": false,
+            "local_editablemesh_preview": true,
+            "fallback_present": true
+          }
+        },
+        {
+          "id": "sh_sandboxie",
+          "map": "Shanghai",
+          "source_glb": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_WORLD080\\art\\city_zips080\\exports\\shanghai\\sh_sandboxie\\sh_sandboxie_LOD2.glb",
+          "source_tris": 43836,
+          "packed_tris": 2503,
+          "placement": {
+            "x": 290,
+            "y": 0,
+            "z": -180,
+            "yaw": -25,
+            "scale": 0.26
+          },
+          "grounding": {
+            "y_min_raw": 0.92,
+            "y_ground_snapped": 7.29,
+            "floating_fix_delta_u": 6.37,
+            "world_y_min": -0.16,
+            "world_y_p05": 0.03,
+            "world_y_max": 62.59
+          },
+          "optimized_glb": {
+            "path": "art/world090/optimized_glbs/sh_sandboxie_W090_OPT.glb",
+            "bytes": 116240,
+            "tris": 2503
+          },
+          "license": "UNKNOWN_INTERNAL_QA_ONLY",
+          "stages": {
+            "source_glb": true,
+            "optimized_glb": true,
+            "roblox_import_ready": true,
+            "roblox_uploaded": false,
+            "runtime_meshpart": false,
+            "local_editablemesh_preview": true,
+            "fallback_present": true
+          }
+        },
+        {
+          "id": "sh_fire_signals",
+          "map": "Shanghai",
+          "source_glb": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_WORLD080\\art\\city_zips080\\exports\\shanghai\\sh_fire_signals\\sh_fire_signals_LOD2.glb",
+          "source_tris": 3242,
+          "packed_tris": 1036,
+          "placement": {
+            "x": -22,
+            "y": 0,
+            "z": 22,
+            "yaw": 0,
+            "scale": 0.55
+          },
+          "grounding": {
+            "y_min_raw": 0.31,
+            "y_ground_snapped": 5.29,
+            "floating_fix_delta_u": 4.98,
+            "world_y_min": -0.33,
+            "world_y_p05": 0.02,
+            "world_y_max": 3.44
+          },
+          "optimized_glb": {
+            "path": "art/world090/optimized_glbs/sh_fire_signals_W090_OPT.glb",
+            "bytes": 22476,
+            "tris": 1036
+          },
+          "license": "UNKNOWN_INTERNAL_QA_ONLY",
+          "stages": {
+            "source_glb": true,
+            "optimized_glb": true,
+            "roblox_import_ready": true,
+            "roblox_uploaded": false,
+            "runtime_meshpart": false,
+            "local_editablemesh_preview": true,
+            "fallback_present": true
+          }
+        },
+        {
+          "id": "sh_crosswalk_signals",
+          "map": "Shanghai",
+          "source_glb": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_WORLD080\\art\\city_zips080\\exports\\shanghai\\sh_crosswalk_signals\\sh_crosswalk_signals_LOD2.glb",
+          "source_tris": 5296,
+          "packed_tris": 1259,
+          "placement": {
+            "x": 22,
+            "y": 0,
+            "z": 24,
+            "yaw": 180,
+            "scale": 0.55
+          },
+          "grounding": {
+            "y_min_raw": 0.12,
+            "y_ground_snapped": 3.27,
+            "floating_fix_delta_u": 3.15,
+            "world_y_min": -0.33,
+            "world_y_p05": 0.05,
+            "world_y_max": 4.57
+          },
+          "optimized_glb": {
+            "path": "art/world090/optimized_glbs/sh_crosswalk_signals_W090_OPT.glb",
+            "bytes": 27252,
+            "tris": 1259
+          },
+          "license": "UNKNOWN_INTERNAL_QA_ONLY",
+          "stages": {
+            "source_glb": true,
+            "optimized_glb": true,
+            "roblox_import_ready": true,
+            "roblox_uploaded": false,
+            "runtime_meshpart": false,
+            "local_editablemesh_preview": true,
+            "fallback_present": true
+          }
+        }
+      ]
+    },
+    {
+      "chunk_id": "HK_Chunk_A",
+      "map": "HongKong",
+      "binary": {
+        "file": "art/world090/local_preview/HK_Chunk_A.w090bin",
+        "bytes": 64756,
+        "verts": 5660,
+        "tris": 3240,
+        "world_min": [
+          -83.0,
+          -0.35,
+          -112.35
+        ],
+        "world_max": [
+          148.5,
+          148.0,
+          45.0
+        ],
+        "quant_precision_u": [
+          0.0035,
+          0.0023,
+          0.0024
+        ]
+      },
+      "items": [
+        {
+          "id": "HK_StarFerry_DoubleDeck",
+          "map": "HongKong",
+          "source_glb": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_WORLD090\\art\\hongkong080\\exports\\HK_StarFerry_DoubleDeck_LOD0.glb",
+          "source_tris": 416,
+          "packed_tris": 416,
+          "placement": {
+            "x": -22,
+            "y": -0.35,
+            "z": -108,
+            "yaw": 0,
+            "scale": 1.0
+          },
+          "grounding": {
+            "y_min_raw": -1.2,
+            "y_ground_snapped": -1.2,
+            "floating_fix_delta_u": 0.0,
+            "world_y_min": -0.35,
+            "world_y_p05": -0.15,
+            "world_y_max": 2.7
+          },
+          "optimized_glb": null,
+          "license": "ORIGINAL_TITAN_SYNC + CC0_1_0",
+          "stages": {
+            "source_glb": true,
+            "optimized_glb": false,
+            "roblox_import_ready": false,
+            "roblox_uploaded": false,
+            "runtime_meshpart": false,
+            "local_editablemesh_preview": true,
+            "fallback_present": true
+          }
+        },
+        {
+          "id": "HK_CentralPier7_Pavilion",
+          "map": "HongKong",
+          "source_glb": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_WORLD090\\art\\hongkong080\\exports\\HK_CentralPier7_Pavilion_LOD0.glb",
+          "source_tris": 384,
+          "packed_tris": 384,
+          "placement": {
+            "x": -54,
+            "y": 0.0,
+            "z": -71,
+            "yaw": 0,
+            "scale": 1.0
+          },
+          "grounding": {
+            "y_min_raw": 0.0,
+            "y_ground_snapped": 0.0,
+            "floating_fix_delta_u": 0.0,
+            "world_y_min": 0.0,
+            "world_y_p05": 0.12,
+            "world_y_max": 21.7
+          },
+          "optimized_glb": null,
+          "license": "ORIGINAL_TITAN_SYNC + CC0_1_0",
+          "stages": {
+            "source_glb": true,
+            "optimized_glb": false,
+            "roblox_import_ready": false,
+            "roblox_uploaded": false,
+            "runtime_meshpart": false,
+            "local_editablemesh_preview": true,
+            "fallback_present": true
+          }
+        },
+        {
+          "id": "HK_GlassFootbridge_38u",
+          "map": "HongKong",
+          "source_glb": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_WORLD090\\art\\hongkong080\\exports\\HK_GlassFootbridge_38u_LOD0.glb",
+          "source_tris": 240,
+          "packed_tris": 240,
+          "placement": {
+            "x": 0,
+            "y": 39.2,
+            "z": 8,
+            "yaw": 0,
+            "scale": 1.0
+          },
+          "grounding": {
+            "y_min_raw": 38.6,
+            "y_ground_snapped": 38.6,
+            "floating_fix_delta_u": 0.0,
+            "world_y_min": 39.2,
+            "world_y_p05": 39.3,
+            "world_y_max": 45.22
+          },
+          "optimized_glb": null,
+          "license": "ORIGINAL_TITAN_SYNC + CC0_1_0",
+          "stages": {
+            "source_glb": true,
+            "optimized_glb": false,
+            "roblox_import_ready": false,
+            "roblox_uploaded": false,
+            "runtime_meshpart": false,
+            "local_editablemesh_preview": true,
+            "fallback_present": true
+          }
+        },
+        {
+          "id": "HK_ShopfrontPodium_SignCluster",
+          "map": "HongKong",
+          "source_glb": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_WORLD090\\art\\hongkong080\\exports\\HK_ShopfrontPodium_SignCluster_LOD0.glb",
+          "source_tris": 388,
+          "packed_tris": 388,
+          "placement": {
+            "x": -58,
+            "y": 0.0,
+            "z": -20,
+            "yaw": 0,
+            "scale": 1.0
+          },
+          "grounding": {
+            "y_min_raw": 0.0,
+            "y_ground_snapped": 0.0,
+            "floating_fix_delta_u": 0.0,
+            "world_y_min": 0.0,
+            "world_y_p05": 0.18,
+            "world_y_max": 126.0
+          },
+          "optimized_glb": null,
+          "license": "ORIGINAL_TITAN_SYNC + CC0_1_0",
+          "stages": {
+            "source_glb": true,
+            "optimized_glb": false,
+            "roblox_import_ready": false,
+            "roblox_uploaded": false,
+            "runtime_meshpart": false,
+            "local_editablemesh_preview": true,
+            "fallback_present": true
+          }
+        },
+        {
+          "id": "HK_MonsterCourtyard_Block",
+          "map": "HongKong",
+          "source_glb": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_WORLD090\\art\\hongkong080\\exports\\HK_MonsterCourtyard_Block_LOD0.glb",
+          "source_tris": 940,
+          "packed_tris": 940,
+          "placement": {
+            "x": 126,
+            "y": 0.0,
+            "z": 12,
+            "yaw": 0,
+            "scale": 1.0
+          },
+          "grounding": {
+            "y_min_raw": 0.0,
+            "y_ground_snapped": 0.0,
+            "floating_fix_delta_u": 0.0,
+            "world_y_min": 0.0,
+            "world_y_p05": 0.0,
+            "world_y_max": 84.0
+          },
+          "optimized_glb": null,
+          "license": "ORIGINAL_TITAN_SYNC + CC0_1_0",
+          "stages": {
+            "source_glb": true,
+            "optimized_glb": false,
+            "roblox_import_ready": false,
+            "roblox_uploaded": false,
+            "runtime_meshpart": false,
+            "local_editablemesh_preview": true,
+            "fallback_present": true
+          }
+        },
+        {
+          "id": "HK_DoubleDeckerBus_Red",
+          "map": "HongKong",
+          "source_glb": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_WORLD090\\art\\hongkong080\\exports\\HK_DoubleDeckerBus_Red_LOD0.glb",
+          "source_tris": 368,
+          "packed_tris": 368,
+          "placement": {
+            "x": -18,
+            "y": 0.1,
+            "z": -18,
+            "yaw": 0,
+            "scale": 1.0
+          },
+          "grounding": {
+            "y_min_raw": 0.0,
+            "y_ground_snapped": 0.0,
+            "floating_fix_delta_u": 0.0,
+            "world_y_min": 0.1,
+            "world_y_p05": 0.17,
+            "world_y_max": 4.75
+          },
+          "optimized_glb": null,
+          "license": "ORIGINAL_TITAN_SYNC + CC0_1_0",
+          "stages": {
+            "source_glb": true,
+            "optimized_glb": false,
+            "roblox_import_ready": false,
+            "roblox_uploaded": false,
+            "runtime_meshpart": false,
+            "local_editablemesh_preview": true,
+            "fallback_present": true
+          }
+        },
+        {
+          "id": "HK_UrbanTaxi_RedSilver",
+          "map": "HongKong",
+          "source_glb": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_WORLD090\\art\\hongkong080\\exports\\HK_UrbanTaxi_RedSilver_LOD0.glb",
+          "source_tris": 300,
+          "packed_tris": 300,
+          "placement": {
+            "x": 10,
+            "y": 0.1,
+            "z": 14,
+            "yaw": 0,
+            "scale": 1.0
+          },
+          "grounding": {
+            "y_min_raw": 0.02,
+            "y_ground_snapped": 0.02,
+            "floating_fix_delta_u": 0.0,
+            "world_y_min": 0.1,
+            "world_y_p05": 0.1,
+            "world_y_max": 2.24
+          },
+          "optimized_glb": null,
+          "license": "ORIGINAL_TITAN_SYNC + CC0_1_0",
+          "stages": {
+            "source_glb": true,
+            "optimized_glb": false,
+            "roblox_import_ready": false,
+            "roblox_uploaded": false,
+            "runtime_meshpart": false,
+            "local_editablemesh_preview": true,
+            "fallback_present": true
+          }
+        },
+        {
+          "id": "HK_FacetTower_Landmark",
+          "map": "HongKong",
+          "source_glb": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_WORLD090\\art\\hongkong080\\exports\\HK_FacetTower_Landmark_LOD0.glb",
+          "source_tris": 204,
+          "packed_tris": 204,
+          "placement": {
+            "x": 58,
+            "y": 0.0,
+            "z": -20,
+            "yaw": 0,
+            "scale": 1.0
+          },
+          "grounding": {
+            "y_min_raw": 0.0,
+            "y_ground_snapped": 0.0,
+            "floating_fix_delta_u": 0.0,
+            "world_y_min": 0.0,
+            "world_y_p05": 0.0,
+            "world_y_max": 148.0
+          },
+          "optimized_glb": null,
+          "license": "ORIGINAL_TITAN_SYNC + CC0_1_0",
+          "stages": {
+            "source_glb": true,
+            "optimized_glb": false,
+            "roblox_import_ready": false,
+            "roblox_uploaded": false,
+            "runtime_meshpart": false,
+            "local_editablemesh_preview": true,
+            "fallback_present": true
+          }
+        }
+      ]
+    },
+    {
+      "chunk_id": "HL_Chunk_A",
+      "map": "HaLong",
+      "binary": {
+        "file": "art/world090/local_preview/HL_Chunk_A.w090bin",
+        "bytes": 90436,
+        "verts": 4709,
+        "tris": 8788,
+        "world_min": [
+          -194.41,
+          -0.6,
+          -191.84
+        ],
+        "world_max": [
+          183.83,
+          89.0,
+          78.16
+        ],
+        "quant_precision_u": [
+          0.0058,
+          0.0014,
+          0.0041
+        ]
+      },
+      "items": [
+        {
+          "id": "HL_FishingBoat_Curved",
+          "map": "HaLong",
+          "source_glb": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_WORLD090\\art\\halong_realism_g1\\exports\\HL_FishingBoat_Curved_LOD0.glb",
+          "source_tris": 248,
+          "packed_tris": 248,
+          "placement": {
+            "x": -26,
+            "y": 12.6,
+            "z": -18,
+            "yaw": 18,
+            "scale": 1.0
+          },
+          "grounding": {
+            "y_min_raw": -1.48,
+            "y_ground_snapped": -1.48,
+            "floating_fix_delta_u": 0.0,
+            "world_y_min": 12.6,
+            "world_y_p05": 13.3,
+            "world_y_max": 22.7
+          },
+          "optimized_glb": null,
+          "license": "ORIGINAL_TITAN_SYNC + CC0_1_0",
+          "stages": {
+            "source_glb": true,
+            "optimized_glb": false,
+            "roblox_import_ready": false,
+            "roblox_uploaded": false,
+            "runtime_meshpart": false,
+            "local_editablemesh_preview": true,
+            "fallback_present": true
+          }
+        },
+        {
+          "id": "HL_NavBuoy_Weathered",
+          "map": "HaLong",
+          "source_glb": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_WORLD090\\art\\halong_realism_g1\\exports\\HL_NavBuoy_Weathered_LOD0.glb",
+          "source_tris": 408,
+          "packed_tris": 408,
+          "placement": {
+            "x": 24,
+            "y": 12.0,
+            "z": -32,
+            "yaw": 0,
+            "scale": 1.0
+          },
+          "grounding": {
+            "y_min_raw": -10.45,
+            "y_ground_snapped": -10.45,
+            "floating_fix_delta_u": 0.0,
+            "world_y_min": 12.0,
+            "world_y_p05": 12.0,
+            "world_y_max": 27.75
+          },
+          "optimized_glb": null,
+          "license": "ORIGINAL_TITAN_SYNC + CC0_1_0",
+          "stages": {
+            "source_glb": true,
+            "optimized_glb": false,
+            "roblox_import_ready": false,
+            "roblox_uploaded": false,
+            "runtime_meshpart": false,
+            "local_editablemesh_preview": true,
+            "fallback_present": true
+          }
+        },
+        {
+          "id": "HL_HarborPylon_Weathered",
+          "map": "HaLong",
+          "source_glb": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_WORLD090\\art\\halong_realism_g1\\exports\\HL_HarborPylon_Weathered_LOD0.glb",
+          "source_tris": 344,
+          "packed_tris": 344,
+          "placement": {
+            "x": -62,
+            "y": 0.0,
+            "z": -55,
+            "yaw": 0,
+            "scale": 1.0
+          },
+          "grounding": {
+            "y_min_raw": -9.0,
+            "y_ground_snapped": -9.0,
+            "floating_fix_delta_u": 0.0,
+            "world_y_min": 0.0,
+            "world_y_p05": 0.0,
+            "world_y_max": 16.65
+          },
+          "optimized_glb": null,
+          "license": "ORIGINAL_TITAN_SYNC + CC0_1_0",
+          "stages": {
+            "source_glb": true,
+            "optimized_glb": false,
+            "roblox_import_ready": false,
+            "roblox_uploaded": false,
+            "runtime_meshpart": false,
+            "local_editablemesh_preview": true,
+            "fallback_present": true
+          }
+        },
+        {
+          "id": "HL_CuaVan_HouseCluster",
+          "map": "HaLong",
+          "source_glb": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_WORLD090\\art\\halong_realism_g1\\exports\\HL_CuaVan_HouseCluster_LOD0.glb",
+          "source_tris": 90,
+          "packed_tris": 90,
+          "placement": {
+            "x": 86,
+            "y": 12.7,
+            "z": 18,
+            "yaw": -25,
+            "scale": 1.0
+          },
+          "grounding": {
+            "y_min_raw": -1.6,
+            "y_ground_snapped": -1.6,
+            "floating_fix_delta_u": 0.0,
+            "world_y_min": 12.7,
+            "world_y_p05": 12.7,
+            "world_y_max": 19.75
+          },
+          "optimized_glb": null,
+          "license": "ORIGINAL_TITAN_SYNC + CC0_1_0",
+          "stages": {
+            "source_glb": true,
+            "optimized_glb": false,
+            "roblox_import_ready": false,
+            "roblox_uploaded": false,
+            "runtime_meshpart": false,
+            "local_editablemesh_preview": true,
+            "fallback_present": true
+          }
+        },
+        {
+          "id": "HL_WoodenSampan",
+          "map": "HaLong",
+          "source_glb": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_WORLD090\\art\\halong_realism_g1\\exports\\HL_WoodenSampan_LOD0.glb",
+          "source_tris": 24,
+          "packed_tris": 24,
+          "placement": {
+            "x": 72,
+            "y": 12.7,
+            "z": 24,
+            "yaw": 40,
+            "scale": 1.0
+          },
+          "grounding": {
+            "y_min_raw": -0.52,
+            "y_ground_snapped": -0.52,
+            "floating_fix_delta_u": 0.0,
+            "world_y_min": 12.7,
+            "world_y_p05": 12.77,
+            "world_y_max": 14.27
+          },
+          "optimized_glb": null,
+          "license": "ORIGINAL_TITAN_SYNC + CC0_1_0",
+          "stages": {
+            "source_glb": true,
+            "optimized_glb": false,
+            "roblox_import_ready": false,
+            "roblox_uploaded": false,
+            "runtime_meshpart": false,
+            "local_editablemesh_preview": true,
+            "fallback_present": true
+          }
+        },
+        {
+          "id": "HL_Karst_01_LuonSeaArch",
+          "map": "HaLong",
+          "source_glb": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_WORLD090\\art\\halong_overhaul\\exports\\glb\\HL_Karst_01_LuonSeaArch_LOD2.glb",
+          "source_tris": 2583,
+          "packed_tris": 992,
+          "placement": {
+            "x": -112,
+            "y": 0.0,
+            "z": -52,
+            "yaw": 24,
+            "scale": 1.0
+          },
+          "grounding": {
+            "y_min_raw": -10.0,
+            "y_ground_snapped": -10.0,
+            "floating_fix_delta_u": 0.0,
+            "world_y_min": 0.0,
+            "world_y_p05": 0.0,
+            "world_y_max": 65.08
+          },
+          "optimized_glb": null,
+          "license": "ORIGINAL_TITAN_SYNC + CC0_1_0",
+          "stages": {
+            "source_glb": true,
+            "optimized_glb": false,
+            "roblox_import_ready": false,
+            "roblox_uploaded": false,
+            "runtime_meshpart": false,
+            "local_editablemesh_preview": true,
+            "fallback_present": true
+          }
+        },
+        {
+          "id": "HL_Karst_02_SungSotSeaCave",
+          "map": "HaLong",
+          "source_glb": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_WORLD090\\art\\halong_overhaul\\exports\\glb\\HL_Karst_02_SungSotSeaCave_LOD2.glb",
+          "source_tris": 2717,
+          "packed_tris": 941,
+          "placement": {
+            "x": 114,
+            "y": 0.0,
+            "z": -48,
+            "yaw": 342,
+            "scale": 1.0
+          },
+          "grounding": {
+            "y_min_raw": -10.0,
+            "y_ground_snapped": -10.0,
+            "floating_fix_delta_u": 0.0,
+            "world_y_min": 0.0,
+            "world_y_p05": 0.0,
+            "world_y_max": 76.31
+          },
+          "optimized_glb": null,
+          "license": "ORIGINAL_TITAN_SYNC + CC0_1_0",
+          "stages": {
+            "source_glb": true,
+            "optimized_glb": false,
+            "roblox_import_ready": false,
+            "roblox_uploaded": false,
+            "runtime_meshpart": false,
+            "local_editablemesh_preview": true,
+            "fallback_present": true
+          }
+        },
+        {
+          "id": "HL_Karst_03_HonTrongMai",
+          "map": "HaLong",
+          "source_glb": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_WORLD090\\art\\halong_overhaul\\exports\\glb\\HL_Karst_03_HonTrongMai_LOD2.glb",
+          "source_tris": 2119,
+          "packed_tris": 1004,
+          "placement": {
+            "x": -128,
+            "y": 0.0,
+            "z": 66,
+            "yaw": 336,
+            "scale": 1.0
+          },
+          "grounding": {
+            "y_min_raw": -10.0,
+            "y_ground_snapped": -10.0,
+            "floating_fix_delta_u": 0.0,
+            "world_y_min": 0.0,
+            "world_y_p05": 0.0,
+            "world_y_max": 47.87
+          },
+          "optimized_glb": null,
+          "license": "ORIGINAL_TITAN_SYNC + CC0_1_0",
+          "stages": {
+            "source_glb": true,
+            "optimized_glb": false,
+            "roblox_import_ready": false,
+            "roblox_uploaded": false,
+            "runtime_meshpart": false,
+            "local_editablemesh_preview": true,
+            "fallback_present": true
+          }
+        },
+        {
+          "id": "HL_Karst_04_CathedralSpire",
+          "map": "HaLong",
+          "source_glb": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_WORLD090\\art\\halong_overhaul\\exports\\glb\\HL_Karst_04_CathedralSpire_LOD2.glb",
+          "source_tris": 2406,
+          "packed_tris": 877,
+          "placement": {
+            "x": 126,
+            "y": 0.0,
+            "z": 62,
+            "yaw": 18,
+            "scale": 1.0
+          },
+          "grounding": {
+            "y_min_raw": -10.0,
+            "y_ground_snapped": -10.0,
+            "floating_fix_delta_u": 0.0,
+            "world_y_min": 0.0,
+            "world_y_p05": 0.0,
+            "world_y_max": 89.0
+          },
+          "optimized_glb": null,
+          "license": "ORIGINAL_TITAN_SYNC + CC0_1_0",
+          "stages": {
+            "source_glb": true,
+            "optimized_glb": false,
+            "roblox_import_ready": false,
+            "roblox_uploaded": false,
+            "runtime_meshpart": false,
+            "local_editablemesh_preview": true,
+            "fallback_present": true
+          }
+        },
+        {
+          "id": "HL_Karst_05_TwinDomeCitadel",
+          "map": "HaLong",
+          "source_glb": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_WORLD090\\art\\halong_overhaul\\exports\\glb\\HL_Karst_05_TwinDomeCitadel_LOD2.glb",
+          "source_tris": 2600,
+          "packed_tris": 883,
+          "placement": {
+            "x": -165,
+            "y": 0.0,
+            "z": -135,
+            "yaw": 225,
+            "scale": 1.0
+          },
+          "grounding": {
+            "y_min_raw": -10.0,
+            "y_ground_snapped": -10.0,
+            "floating_fix_delta_u": 0.0,
+            "world_y_min": 0.0,
+            "world_y_p05": 0.0,
+            "world_y_max": 79.47
+          },
+          "optimized_glb": null,
+          "license": "ORIGINAL_TITAN_SYNC + CC0_1_0",
+          "stages": {
+            "source_glb": true,
+            "optimized_glb": false,
+            "roblox_import_ready": false,
+            "roblox_uploaded": false,
+            "runtime_meshpart": false,
+            "local_editablemesh_preview": true,
+            "fallback_present": true
+          }
+        },
+        {
+          "id": "HL_Karst_06_MushroomOverhang",
+          "map": "HaLong",
+          "source_glb": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_WORLD090\\art\\halong_overhaul\\exports\\glb\\HL_Karst_06_MushroomOverhang_LOD2.glb",
+          "source_tris": 1225,
+          "packed_tris": 933,
+          "placement": {
+            "x": 168,
+            "y": 0.0,
+            "z": -140,
+            "yaw": 144,
+            "scale": 1.0
+          },
+          "grounding": {
+            "y_min_raw": -10.0,
+            "y_ground_snapped": -2.97,
+            "floating_fix_delta_u": 7.03,
+            "world_y_min": -0.6,
+            "world_y_p05": 0.46,
+            "world_y_max": 44.84
+          },
+          "optimized_glb": null,
+          "license": "ORIGINAL_TITAN_SYNC + CC0_1_0",
+          "stages": {
+            "source_glb": true,
+            "optimized_glb": false,
+            "roblox_import_ready": false,
+            "roblox_uploaded": false,
+            "runtime_meshpart": false,
+            "local_editablemesh_preview": true,
+            "fallback_present": true
+          }
+        },
+        {
+          "id": "HL_Karst_07_LagoonBowl",
+          "map": "HaLong",
+          "source_glb": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_WORLD090\\art\\halong_overhaul\\exports\\glb\\HL_Karst_07_LagoonBowl_LOD2.glb",
+          "source_tris": 3901,
+          "packed_tris": 989,
+          "placement": {
+            "x": 54,
+            "y": 0.0,
+            "z": -155,
+            "yaw": 162,
+            "scale": 1.0
+          },
+          "grounding": {
+            "y_min_raw": -10.0,
+            "y_ground_snapped": -10.0,
+            "floating_fix_delta_u": 0.0,
+            "world_y_min": 0.0,
+            "world_y_p05": 0.0,
+            "world_y_max": 65.83
+          },
+          "optimized_glb": null,
+          "license": "ORIGINAL_TITAN_SYNC + CC0_1_0",
+          "stages": {
+            "source_glb": true,
+            "optimized_glb": false,
+            "roblox_import_ready": false,
+            "roblox_uploaded": false,
+            "runtime_meshpart": false,
+            "local_editablemesh_preview": true,
+            "fallback_present": true
+          }
+        },
+        {
+          "id": "HL_Karst_08_SteppedTerrace",
+          "map": "HaLong",
+          "source_glb": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_WORLD090\\art\\halong_overhaul\\exports\\glb\\HL_Karst_08_SteppedTerrace_LOD2.glb",
+          "source_tris": 3815,
+          "packed_tris": 1055,
+          "placement": {
+            "x": -65,
+            "y": 0.0,
+            "z": -172,
+            "yaw": 165,
+            "scale": 1.0
+          },
+          "grounding": {
+            "y_min_raw": -10.0,
+            "y_ground_snapped": -10.0,
+            "floating_fix_delta_u": 0.0,
+            "world_y_min": 0.0,
+            "world_y_p05": 0.0,
+            "world_y_max": 79.01
+          },
+          "optimized_glb": null,
+          "license": "ORIGINAL_TITAN_SYNC + CC0_1_0",
+          "stages": {
+            "source_glb": true,
+            "optimized_glb": false,
+            "roblox_import_ready": false,
+            "roblox_uploaded": false,
+            "runtime_meshpart": false,
+            "local_editablemesh_preview": true,
+            "fallback_present": true
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,2012 @@
+{
+  "packs_expected": 15,
+  "packs_found": 15,
+  "all_crc_ok": true,
+  "total_extracted_files": 297,
+  "staging_dir": "C:/Users/QUANG DUY/Documents/TITAN_SYNC/TITAN_WORLD080/staging_city_zips080",
+  "packs": [
+    {
+      "slug": "ny_times_square",
+      "city": "NewYork",
+      "zip_name": "times-square-new-york-city-ny-usa.zip",
+      "source_path": "C:\\Users\\QUANG DUY\\Downloads\\times-square-new-york-city-ny-usa.zip",
+      "role": "Hero Pilot #1: Times Square intersection, signage, street scale",
+      "exists": true,
+      "zip_bytes": 122900746,
+      "zip_sha256": "f6d9ef54fb310ac783681641019d6bbe4e4e83bb7bffaf8157178412766451f2",
+      "extraction": {
+        "zip_path": "C:\\Users\\QUANG DUY\\Downloads\\times-square-new-york-city-ny-usa.zip",
+        "crc_ok": true,
+        "crc_bad_member": null,
+        "blocked_entries": [],
+        "symlinks_skipped": [],
+        "script_files_flagged": [],
+        "extracted_count": 2,
+        "nested_zips": []
+      },
+      "models": [
+        {
+          "path": "staging_city_zips080/ny_times_square/source/Sketchfab_2021_11_29_18_51_40.blend",
+          "ext": ".blend",
+          "bytes": 88865554,
+          "sha256": "305b058c5f9b4f6e"
+        }
+      ],
+      "textures": [
+        {
+          "path": "staging_city_zips080/ny_times_square/textures/a-TimesSquare.jpeg",
+          "ext": ".jpeg",
+          "bytes": 34034880
+        }
+      ],
+      "mtls": [],
+      "license_docs": [],
+      "license_status": "UNKNOWN_INTERNAL_QA_ONLY",
+      "duplicate_files_across_packs": [],
+      "total_unpacked_bytes": 122900434
+    },
+    {
+      "slug": "ny_city_base",
+      "city": "NewYork",
+      "zip_name": "new-york-city.zip",
+      "source_path": "C:\\Users\\QUANG DUY\\Downloads\\new-york-city.zip",
+      "role": "City backdrop candidate A (compare vs Manhattan)",
+      "exists": true,
+      "zip_bytes": 178434891,
+      "zip_sha256": "d171a5a50030c8c23ac0be972534326fe0f3fad66c0f2a4573abb1eb0a0e3b3c",
+      "extraction": {
+        "zip_path": "C:\\Users\\QUANG DUY\\Downloads\\new-york-city.zip",
+        "crc_ok": true,
+        "crc_bad_member": null,
+        "blocked_entries": [],
+        "symlinks_skipped": [],
+        "script_files_flagged": [],
+        "extracted_count": 72,
+        "nested_zips": []
+      },
+      "models": [
+        {
+          "path": "staging_city_zips080/ny_city_base/source/procedural_city_6.glb",
+          "ext": ".glb",
+          "bytes": 94045028,
+          "sha256": "d68c39995baf8a25"
+        }
+      ],
+      "textures": [
+        {
+          "path": "staging_city_zips080/ny_city_base/textures/gltf_embedded_0.jpeg",
+          "ext": ".jpeg",
+          "bytes": 1919602
+        },
+        {
+          "path": "staging_city_zips080/ny_city_base/textures/gltf_embedded_10.jpeg",
+          "ext": ".jpeg",
+          "bytes": 1642137
+        },
+        {
+          "path": "staging_city_zips080/ny_city_base/textures/gltf_embedded_11@channels=G.png",
+          "ext": ".png",
+          "bytes": 756475
+        },
+        {
+          "path": "staging_city_zips080/ny_city_base/textures/gltf_embedded_12.jpeg",
+          "ext": ".jpeg",
+          "bytes": 2509336
+        },
+        {
+          "path": "staging_city_zips080/ny_city_base/textures/gltf_embedded_13.png",
+          "ext": ".png",
+          "bytes": 74910
+        },
+        {
+          "path": "staging_city_zips080/ny_city_base/textures/gltf_embedded_14.png",
+          "ext": ".png",
+          "bytes": 550926
+        },
+        {
+          "path": "staging_city_zips080/ny_city_base/textures/gltf_embedded_15.png",
+          "ext": ".png",
+          "bytes": 1137192
+        },
+        {
+          "path": "staging_city_zips080/ny_city_base/textures/gltf_embedded_16.png",
+          "ext": ".png",
+          "bytes": 1117947
+        },
+        {
+          "path": "staging_city_zips080/ny_city_base/textures/gltf_embedded_17.png",
+          "ext": ".png",
+          "bytes": 104860
+        },
+        {
+          "path": "staging_city_zips080/ny_city_base/textures/gltf_embedded_18.jpeg",
+          "ext": ".jpeg",
+          "bytes": 122070
+        },
+        {
+          "path": "staging_city_zips080/ny_city_base/textures/gltf_embedded_19@channels=B.png",
+          "ext": ".png",
+          "bytes": 259399
+        },
+        {
+          "path": "staging_city_zips080/ny_city_base/textures/gltf_embedded_19@channels=G.png",
+          "ext": ".png",
+          "bytes": 311837
+        },
+        {
+          "path": "staging_city_zips080/ny_city_base/textures/gltf_embedded_1@channels=G.png",
+          "ext": ".png",
+          "bytes": 1445186
+        },
+        {
+          "path": "staging_city_zips080/ny_city_base/textures/gltf_embedded_2.jpeg",
+          "ext": ".jpeg",
+          "bytes": 726916
+        },
+        {
+          "path": "staging_city_zips080/ny_city_base/textures/gltf_embedded_20.jpeg",
+          "ext": ".jpeg",
+          "bytes": 337147
+        },
+        {
+          "path": "staging_city_zips080/ny_city_base/textures/gltf_embedded_21.jpeg",
+          "ext": ".jpeg",
+          "bytes": 803140
+        },
+        {
+          "path": "staging_city_zips080/ny_city_base/textures/gltf_embedded_22@channels=B.png",
+          "ext": ".png",
+          "bytes": 466719
+        },
+        {
+          "path": "staging_city_zips080/ny_city_base/textures/gltf_embedded_22@channels=G.png",
+          "ext": ".png",
+          "bytes": 417540
+        },
+        {
+          "path": "staging_city_zips080/ny_city_base/textures/gltf_embedded_23.jpeg",
+          "ext": ".jpeg",
+          "bytes": 974495
+        },
+        {
+          "path": "staging_city_zips080/ny_city_base/textures/gltf_embedded_24.png",
+          "ext": ".png",
+          "bytes": 41041
+        },
+        {
+          "path": "staging_city_zips080/ny_city_base/textures/gltf_embedded_25.jpeg",
+          "ext": ".jpeg",
+          "bytes": 4236148
+        },
+        {
+          "path": "staging_city_zips080/ny_city_base/textures/gltf_embedded_26@channels=G.png",
+          "ext": ".png",
+          "bytes": 2461196
+        },
+        {
+          "path": "staging_city_zips080/ny_city_base/textures/gltf_embedded_27.jpeg",
+          "ext": ".jpeg",
+          "bytes": 4677724
+        },
+        {
+          "path": "staging_city_zips080/ny_city_base/textures/gltf_embedded_28.jpeg",
+          "ext": ".jpeg",
+          "bytes": 4104988
+        },
+        {
+          "path": "staging_city_zips080/ny_city_base/textures/gltf_embedded_29@channels=G.png",
+          "ext": ".png",
+          "bytes": 2652958
+        },
+        {
+          "path": "staging_city_zips080/ny_city_base/textures/gltf_embedded_30.jpeg",
+          "ext": ".jpeg",
+          "bytes": 9188505
+        },
+        {
+          "path": "staging_city_zips080/ny_city_base/textures/gltf_embedded_31.jpeg",
+          "ext": ".jpeg",
+          "bytes": 570498
+        },
+        {
+          "path": "staging_city_zips080/ny_city_base/textures/gltf_embedded_32.jpeg",
+          "ext": ".jpeg",
+          "bytes": 1184905
+        },
+        {
+          "path": "staging_city_zips080/ny_city_base/textures/gltf_embedded_33.jpeg",
+          "ext": ".jpeg",
+          "bytes": 1079098
+        },
+        {
+          "path": "staging_city_zips080/ny_city_base/textures/gltf_embedded_34.jpeg",
+          "ext": ".jpeg",
+          "bytes": 2065962
+        },
+        {
+          "path": "staging_city_zips080/ny_city_base/textures/gltf_embedded_35.jpeg",
+          "ext": ".jpeg",
+          "bytes": 772335
+        },
+        {
+          "path": "staging_city_zips080/ny_city_base/textures/gltf_embedded_36.jpeg",
+          "ext": ".jpeg",
+          "bytes": 1824791
+        },
+        {
+          "path": "staging_city_zips080/ny_city_base/textures/gltf_embedded_38.jpeg",
+          "ext": ".jpeg",
+          "bytes": 67436
+        },
+        {
+          "path": "staging_city_zips080/ny_city_base/textures/gltf_embedded_4.jpeg",
+          "ext": ".jpeg",
+          "bytes": 167742
+        },
+        {
+          "path": "staging_city_zips080/ny_city_base/textures/gltf_embedded_40.jpeg",
+          "ext": ".jpeg",
+          "bytes": 1846582
+        },
+        {
+          "path": "staging_city_zips080/ny_city_base/textures/gltf_embedded_41@channels=G.png",
+          "ext": ".png",
+          "bytes": 293348
+        },
+        {
+          "path": "staging_city_zips080/ny_city_base/textures/gltf_embedded_42.jpeg",
+          "ext": ".jpeg",
+          "bytes": 297330
+        },
+        {
+          "path": "staging_city_zips080/ny_city_base/textures/gltf_embedded_43@channels=G.png",
+          "ext": ".png",
+          "bytes": 290711
+        },
+        {
+          "path": "staging_city_zips080/ny_city_base/textures/gltf_embedded_44@channels=G.png",
+          "ext": ".png",
+          "bytes": 499023
+        },
+        {
+          "path": "staging_city_zips080/ny_city_base/textures/gltf_embedded_45.jpeg",
+          "ext": ".jpeg",
+          "bytes": 1847950
+        },
+        {
+          "path": "staging_city_zips080/ny_city_base/textures/gltf_embedded_46.jpeg",
+          "ext": ".jpeg",
+          "bytes": 2285297
+        },
+        {
+          "path": "staging_city_zips080/ny_city_base/textures/gltf_embedded_47@channels=G.png",
+          "ext": ".png",
+          "bytes": 1300704
+        },
+        {
+          "path": "staging_city_zips080/ny_city_base/textures/gltf_embedded_48.jpeg",
+          "ext": ".jpeg",
+          "bytes": 195492
+        },
+        {
+          "path": "staging_city_zips080/ny_city_base/textures/gltf_embedded_49.jpeg",
+          "ext": ".jpeg",
+          "bytes": 664439
+        },
+        {
+          "path": "staging_city_zips080/ny_city_base/textures/gltf_embedded_5.jpeg",
+          "ext": ".jpeg",
+          "bytes": 129067
+        },
+        {
+          "path": "staging_city_zips080/ny_city_base/textures/gltf_embedded_50.jpeg",
+          "ext": ".jpeg",
+          "bytes": 929868
+        },
+        {
+          "path": "staging_city_zips080/ny_city_base/textures/gltf_embedded_51.jpeg",
+          "ext": ".jpeg",
+          "bytes": 91709
+        },
+        {
+          "path": "staging_city_zips080/ny_city_base/textures/gltf_embedded_52.jpeg",
+          "ext": ".jpeg",
+          "bytes": 141331
+        },
+        {
+          "path": "staging_city_zips080/ny_city_base/textures/gltf_embedded_53.jpeg",
+          "ext": ".jpeg",
+          "bytes": 1392093
+        },
+        {
+          "path": "staging_city_zips080/ny_city_base/textures/gltf_embedded_54@channels=B.png",
+          "ext": ".png",
+          "bytes": 1076619
+        },
+        {
+          "path": "staging_city_zips080/ny_city_base/textures/gltf_embedded_54@channels=G.png",
+          "ext": ".png",
+          "bytes": 1326908
+        },
+        {
+          "path": "staging_city_zips080/ny_city_base/textures/gltf_embedded_55.jpeg",
+          "ext": ".jpeg",
+          "bytes": 711617
+        },
+        {
+          "path": "staging_city_zips080/ny_city_base/textures/gltf_embedded_56.jpeg",
+          "ext": ".jpeg",
+          "bytes": 741129
+        },
+        {
+          "path": "staging_city_zips080/ny_city_base/textures/gltf_embedded_57.jpeg",
+          "ext": ".jpeg",
+          "bytes": 271037
+        },
+        {
+          "path": "staging_city_zips080/ny_city_base/textures/gltf_embedded_58.png",
+          "ext": ".png",
+          "bytes": 264282
+        },
+        {
+          "path": "staging_city_zips080/ny_city_base/textures/gltf_embedded_59.jpeg",
+          "ext": ".jpeg",
+          "bytes": 304073
+        },
+        {
+          "path": "staging_city_zips080/ny_city_base/textures/gltf_embedded_60.jpeg",
+          "ext": ".jpeg",
+          "bytes": 91342
+        },
+        {
+          "path": "staging_city_zips080/ny_city_base/textures/gltf_embedded_61.jpeg",
+          "ext": ".jpeg",
+          "bytes": 1530539
+        },
+        {
+          "path": "staging_city_zips080/ny_city_base/textures/gltf_embedded_62@channels=G.png",
+          "ext": ".png",
+          "bytes": 1059488
+        },
+        {
+          "path": "staging_city_zips080/ny_city_base/textures/gltf_embedded_63.jpeg",
+          "ext": ".jpeg",
+          "bytes": 1741295
+        },
+        {
+          "path": "staging_city_zips080/ny_city_base/textures/gltf_embedded_64.jpeg",
+          "ext": ".jpeg",
+          "bytes": 51728
+        },
+        {
+          "path": "staging_city_zips080/ny_city_base/textures/gltf_embedded_65.jpeg",
+          "ext": ".jpeg",
+          "bytes": 179198
+        },
+        {
+          "path": "staging_city_zips080/ny_city_base/textures/gltf_embedded_66.png",
+          "ext": ".png",
+          "bytes": 89895
+        },
+        {
+          "path": "staging_city_zips080/ny_city_base/textures/gltf_embedded_67.png",
+          "ext": ".png",
+          "bytes": 5128081
+        },
+        {
+          "path": "staging_city_zips080/ny_city_base/textures/gltf_embedded_68@channels=B.png",
+          "ext": ".png",
+          "bytes": 1783312
+        },
+        {
+          "path": "staging_city_zips080/ny_city_base/textures/gltf_embedded_68@channels=G.png",
+          "ext": ".png",
+          "bytes": 2072662
+        },
+        {
+          "path": "staging_city_zips080/ny_city_base/textures/gltf_embedded_69.jpeg",
+          "ext": ".jpeg",
+          "bytes": 1485133
+        },
+        {
+          "path": "staging_city_zips080/ny_city_base/textures/gltf_embedded_6@channels=G.png",
+          "ext": ".png",
+          "bytes": 216840
+        },
+        {
+          "path": "staging_city_zips080/ny_city_base/textures/gltf_embedded_7.jpeg",
+          "ext": ".jpeg",
+          "bytes": 138792
+        },
+        {
+          "path": "staging_city_zips080/ny_city_base/textures/gltf_embedded_8@channels=G.png",
+          "ext": ".png",
+          "bytes": 85581
+        },
+        {
+          "path": "staging_city_zips080/ny_city_base/textures/gltf_embedded_9.jpeg",
+          "ext": ".jpeg",
+          "bytes": 1052053
+        }
+      ],
+      "mtls": [],
+      "license_docs": [],
+      "license_status": "UNKNOWN_INTERNAL_QA_ONLY",
+      "duplicate_files_across_packs": [],
+      "total_unpacked_bytes": 178424737
+    },
+    {
+      "slug": "ny_backstreet",
+      "city": "NewYork",
+      "zip_name": "new-york-backstreet.zip",
+      "source_path": "C:\\Users\\QUANG DUY\\Downloads\\new-york-backstreet.zip",
+      "role": "Alleyway, close street facade, fire escape",
+      "exists": true,
+      "zip_bytes": 28834480,
+      "zip_sha256": "c842cf04438fc5ea55c19fb79cbd1cd6e5ac1124729134af593633a1a4e30944",
+      "extraction": {
+        "zip_path": "C:\\Users\\QUANG DUY\\Downloads\\new-york-backstreet.zip",
+        "crc_ok": true,
+        "crc_bad_member": null,
+        "blocked_entries": [],
+        "symlinks_skipped": [],
+        "script_files_flagged": [],
+        "extracted_count": 26,
+        "nested_zips": []
+      },
+      "models": [
+        {
+          "path": "staging_city_zips080/ny_backstreet/source/Backstreet.fbx",
+          "ext": ".fbx",
+          "bytes": 665788,
+          "sha256": "789e649d3abfe391"
+        }
+      ],
+      "textures": [
+        {
+          "path": "staging_city_zips080/ny_backstreet/textures/arrow-direction-one-way-536.jpeg",
+          "ext": ".jpeg",
+          "bytes": 941869
+        },
+        {
+          "path": "staging_city_zips080/ny_backstreet/textures/TexturesCom_AsphaltDamaged0057_1_seamless_.jpeg",
+          "ext": ".jpeg",
+          "bytes": 1209297
+        },
+        {
+          "path": "staging_city_zips080/ny_backstreet/textures/TexturesCom_BrickFacade0002_1_seamless_S.jpeg",
+          "ext": ".jpeg",
+          "bytes": 942151
+        },
+        {
+          "path": "staging_city_zips080/ny_backstreet/textures/TexturesCom_BrickFacade0039_1_seamless_S.jpeg",
+          "ext": ".jpeg",
+          "bytes": 1315889
+        },
+        {
+          "path": "staging_city_zips080/ny_backstreet/textures/TexturesCom_BrickRound0103_1_seamless_S.jpeg",
+          "ext": ".jpeg",
+          "bytes": 1647455
+        },
+        {
+          "path": "staging_city_zips080/ny_backstreet/textures/TexturesCom_BricksSmallOld0040_1_seamless_.jpeg",
+          "ext": ".jpeg",
+          "bytes": 1440221
+        },
+        {
+          "path": "staging_city_zips080/ny_backstreet/textures/TexturesCom_ConcreteBare0398_7_seamless_S.png",
+          "ext": ".png",
+          "bytes": 506829
+        },
+        {
+          "path": "staging_city_zips080/ny_backstreet/textures/TexturesCom_ConcreteDirty0272_1_seamless_S.jpeg",
+          "ext": ".jpeg",
+          "bytes": 1083795
+        },
+        {
+          "path": "staging_city_zips080/ny_backstreet/textures/TexturesCom_ConcreteLeaking0356_2_seamless.jpeg",
+          "ext": ".jpeg",
+          "bytes": 571085
+        },
+        {
+          "path": "staging_city_zips080/ny_backstreet/textures/TexturesCom_DoorMetalGraffiti0025_S.jpeg",
+          "ext": ".jpeg",
+          "bytes": 1006847
+        },
+        {
+          "path": "staging_city_zips080/ny_backstreet/textures/TexturesCom_DoorsRollup0144_S.jpeg",
+          "ext": ".jpeg",
+          "bytes": 1138356
+        },
+        {
+          "path": "staging_city_zips080/ny_backstreet/textures/TexturesCom_DoorsWoodSingleOld0171_S.jpeg",
+          "ext": ".jpeg",
+          "bytes": 914862
+        },
+        {
+          "path": "staging_city_zips080/ny_backstreet/textures/TexturesCom_FuseBox0018_S.jpeg",
+          "ext": ".jpeg",
+          "bytes": 674189
+        },
+        {
+          "path": "staging_city_zips080/ny_backstreet/textures/TexturesCom_GarbageContainers0066_1_S.jpeg",
+          "ext": ".jpeg",
+          "bytes": 385118
+        },
+        {
+          "path": "staging_city_zips080/ny_backstreet/textures/TexturesCom_MetalBare0207_2_seamless_S.jpeg",
+          "ext": ".jpeg",
+          "bytes": 881026
+        },
+        {
+          "path": "staging_city_zips080/ny_backstreet/textures/TexturesCom_MetalPainted0043_2_S.jpeg",
+          "ext": ".jpeg",
+          "bytes": 611781
+        },
+        {
+          "path": "staging_city_zips080/ny_backstreet/textures/TexturesCom_MetalRusted0055_4_seamless_S.jpeg",
+          "ext": ".jpeg",
+          "bytes": 904096
+        },
+        {
+          "path": "staging_city_zips080/ny_backstreet/textures/TexturesCom_MetalRusted0081_1_seamless_S.jpeg",
+          "ext": ".jpeg",
+          "bytes": 1217486
+        },
+        {
+          "path": "staging_city_zips080/ny_backstreet/textures/TexturesCom_MetalVarious0006_1_S.jpeg",
+          "ext": ".jpeg",
+          "bytes": 1079086
+        },
+        {
+          "path": "staging_city_zips080/ny_backstreet/textures/TexturesCom_RustMixed0053_1_S.jpeg",
+          "ext": ".jpeg",
+          "bytes": 904853
+        },
+        {
+          "path": "staging_city_zips080/ny_backstreet/textures/TexturesCom_Sewer0002_1_masked_S.png",
+          "ext": ".png",
+          "bytes": 1203529
+        },
+        {
+          "path": "staging_city_zips080/ny_backstreet/textures/TexturesCom_WindowsIndustrial0349_1_S.jpeg",
+          "ext": ".jpeg",
+          "bytes": 762778
+        },
+        {
+          "path": "staging_city_zips080/ny_backstreet/textures/TexturesCom_WindowsIndustrial0387_1_M.jpeg",
+          "ext": ".jpeg",
+          "bytes": 2485314
+        },
+        {
+          "path": "staging_city_zips080/ny_backstreet/textures/TexturesCom_WoodRough0050_1_seamless_S.jpeg",
+          "ext": ".jpeg",
+          "bytes": 1270607
+        },
+        {
+          "path": "staging_city_zips080/ny_backstreet/textures/TexturesCom_WoodRough0133_1_S_reworked.png",
+          "ext": ".png",
+          "bytes": 3065619
+        }
+      ],
+      "mtls": [],
+      "license_docs": [],
+      "license_status": "UNKNOWN_INTERNAL_QA_ONLY",
+      "duplicate_files_across_packs": [],
+      "total_unpacked_bytes": 28829926
+    },
+    {
+      "slug": "ny_buildings",
+      "city": "NewYork",
+      "zip_name": "new-york-buildings.zip",
+      "source_path": "C:\\Users\\QUANG DUY\\Downloads\\new-york-buildings.zip",
+      "role": "Modular NY buildings replacing placeholders",
+      "exists": true,
+      "zip_bytes": 109119116,
+      "zip_sha256": "1942eaa5b26ce4cfc7165ad733782cd81341b6e574e60c9f306960d6b7a67e75",
+      "extraction": {
+        "zip_path": "C:\\Users\\QUANG DUY\\Downloads\\new-york-buildings.zip",
+        "crc_ok": true,
+        "crc_bad_member": null,
+        "blocked_entries": [],
+        "symlinks_skipped": [],
+        "script_files_flagged": [],
+        "extracted_count": 16,
+        "nested_zips": []
+      },
+      "models": [
+        {
+          "path": "staging_city_zips080/ny_buildings/source/New_york_buildings.blend",
+          "ext": ".blend",
+          "bytes": 60575728,
+          "sha256": "b36501b338a76165"
+        }
+      ],
+      "textures": [
+        {
+          "path": "staging_city_zips080/ny_buildings/textures/1.png",
+          "ext": ".png",
+          "bytes": 9266440
+        },
+        {
+          "path": "staging_city_zips080/ny_buildings/textures/3.png",
+          "ext": ".png",
+          "bytes": 10929867
+        },
+        {
+          "path": "staging_city_zips080/ny_buildings/textures/4.png",
+          "ext": ".png",
+          "bytes": 2427812
+        },
+        {
+          "path": "staging_city_zips080/ny_buildings/textures/5.png",
+          "ext": ".png",
+          "bytes": 2600625
+        },
+        {
+          "path": "staging_city_zips080/ny_buildings/textures/chrysler_texture.png",
+          "ext": ".png",
+          "bytes": 980062
+        },
+        {
+          "path": "staging_city_zips080/ny_buildings/textures/common.png",
+          "ext": ".png",
+          "bytes": 546099
+        },
+        {
+          "path": "staging_city_zips080/ny_buildings/textures/common_buildings.png",
+          "ext": ".png",
+          "bytes": 3215386
+        },
+        {
+          "path": "staging_city_zips080/ny_buildings/textures/empire_texture.png",
+          "ext": ".png",
+          "bytes": 618148
+        },
+        {
+          "path": "staging_city_zips080/ny_buildings/textures/faltiron.png",
+          "ext": ".png",
+          "bytes": 966127
+        },
+        {
+          "path": "staging_city_zips080/ny_buildings/textures/glass.png",
+          "ext": ".png",
+          "bytes": 4280920
+        },
+        {
+          "path": "staging_city_zips080/ny_buildings/textures/metlife.png",
+          "ext": ".png",
+          "bytes": 1316824
+        },
+        {
+          "path": "staging_city_zips080/ny_buildings/textures/new_york_times.png",
+          "ext": ".png",
+          "bytes": 3458382
+        },
+        {
+          "path": "staging_city_zips080/ny_buildings/textures/tower-one.png",
+          "ext": ".png",
+          "bytes": 3060291
+        },
+        {
+          "path": "staging_city_zips080/ny_buildings/textures/triangle.png",
+          "ext": ".png",
+          "bytes": 4049780
+        },
+        {
+          "path": "staging_city_zips080/ny_buildings/textures/wool_worth_2.png",
+          "ext": ".png",
+          "bytes": 824697
+        }
+      ],
+      "mtls": [],
+      "license_docs": [],
+      "license_status": "UNKNOWN_INTERNAL_QA_ONLY",
+      "duplicate_files_across_packs": [],
+      "total_unpacked_bytes": 109117188
+    },
+    {
+      "slug": "ny_manhattan_bridge",
+      "city": "NewYork",
+      "zip_name": "manhattan-bridge-brooklyn-new-york-ny-usa.zip",
+      "source_path": "C:\\Users\\QUANG DUY\\Downloads\\manhattan-bridge-brooklyn-new-york-ny-usa.zip",
+      "role": "Manhattan Bridge span & waterfront",
+      "exists": true,
+      "zip_bytes": 136760947,
+      "zip_sha256": "476bde266d3a55f1d965a1dad679955c05dde0d1f161577c1b9acf21ef48394c",
+      "extraction": {
+        "zip_path": "C:\\Users\\QUANG DUY\\Downloads\\manhattan-bridge-brooklyn-new-york-ny-usa.zip",
+        "crc_ok": true,
+        "crc_bad_member": null,
+        "blocked_entries": [],
+        "symlinks_skipped": [],
+        "script_files_flagged": [],
+        "extracted_count": 2,
+        "nested_zips": []
+      },
+      "models": [
+        {
+          "path": "staging_city_zips080/ny_manhattan_bridge/source/Sketchfab_2021_12_16_18_15_27.blend",
+          "ext": ".blend",
+          "bytes": 96836439,
+          "sha256": "c22b2ebc9a0ae03b"
+        }
+      ],
+      "textures": [
+        {
+          "path": "staging_city_zips080/ny_manhattan_bridge/textures/a-ManhattanBridge.jpeg",
+          "ext": ".jpeg",
+          "bytes": 39924188
+        }
+      ],
+      "mtls": [],
+      "license_docs": [],
+      "license_status": "UNKNOWN_INTERNAL_QA_ONLY",
+      "duplicate_files_across_packs": [],
+      "total_unpacked_bytes": 136760627
+    },
+    {
+      "slug": "ny_blvd",
+      "city": "NewYork",
+      "zip_name": "new-york-blvd.zip",
+      "source_path": "C:\\Users\\QUANG DUY\\Downloads\\new-york-blvd.zip",
+      "role": "Boulevard + 2 UDIM image tiles",
+      "exists": true,
+      "zip_bytes": 114484813,
+      "zip_sha256": "ef88709cb6f839dd855a43fa06e02c77440a5ccb016fceceaef486a1fc204107",
+      "extraction": {
+        "zip_path": "C:\\Users\\QUANG DUY\\Downloads\\new-york-blvd.zip",
+        "crc_ok": true,
+        "crc_bad_member": null,
+        "blocked_entries": [],
+        "symlinks_skipped": [],
+        "script_files_flagged": [],
+        "extracted_count": 3,
+        "nested_zips": [
+          {
+            "zip_path": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_WORLD080\\staging_city_zips080\\ny_blvd\\source\\ny1.zip",
+            "crc_ok": true,
+            "crc_bad_member": null,
+            "blocked_entries": [],
+            "symlinks_skipped": [],
+            "script_files_flagged": [],
+            "extracted_count": 3,
+            "nested_zips": []
+          }
+        ]
+      },
+      "models": [
+        {
+          "path": "staging_city_zips080/ny_blvd/source/ny1_unpacked/ny1.fbx",
+          "ext": ".fbx",
+          "bytes": 26254720,
+          "sha256": "be017a38f56e7cb7"
+        }
+      ],
+      "textures": [
+        {
+          "path": "staging_city_zips080/ny_blvd/source/ny1_unpacked/ny1_u1_v1.jpg",
+          "ext": ".jpg",
+          "bytes": 19738564
+        },
+        {
+          "path": "staging_city_zips080/ny_blvd/source/ny1_unpacked/ny1_u2_v1.jpg",
+          "ext": ".jpg",
+          "bytes": 15553513
+        },
+        {
+          "path": "staging_city_zips080/ny_blvd/textures/ny1_u1_v1.jpeg",
+          "ext": ".jpeg",
+          "bytes": 31822047
+        },
+        {
+          "path": "staging_city_zips080/ny_blvd/textures/ny1_u2_v1.jpeg",
+          "ext": ".jpeg",
+          "bytes": 23638023
+        }
+      ],
+      "mtls": [],
+      "license_docs": [],
+      "license_status": "UNKNOWN_INTERNAL_QA_ONLY",
+      "duplicate_files_across_packs": [],
+      "total_unpacked_bytes": 117006867
+    },
+    {
+      "slug": "ny_manhattan_base",
+      "city": "NewYork",
+      "zip_name": "new-york-city-manhattan.zip",
+      "source_path": "C:\\Users\\QUANG DUY\\Downloads\\new-york-city-manhattan.zip",
+      "role": "City backdrop candidate B (OBJ without MTL)",
+      "exists": true,
+      "zip_bytes": 61173113,
+      "zip_sha256": "0649e38d2985743accca81e59e3a60535d193661ce949c06f758f1565184dbb1",
+      "extraction": {
+        "zip_path": "C:\\Users\\QUANG DUY\\Downloads\\new-york-city-manhattan.zip",
+        "crc_ok": true,
+        "crc_bad_member": null,
+        "blocked_entries": [],
+        "symlinks_skipped": [],
+        "script_files_flagged": [],
+        "extracted_count": 2,
+        "nested_zips": [
+          {
+            "zip_path": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_WORLD080\\staging_city_zips080\\ny_manhattan_base\\source\\ny_clean_up2.zip",
+            "crc_ok": true,
+            "crc_bad_member": null,
+            "blocked_entries": [],
+            "symlinks_skipped": [],
+            "script_files_flagged": [],
+            "extracted_count": 1,
+            "nested_zips": []
+          }
+        ]
+      },
+      "models": [
+        {
+          "path": "staging_city_zips080/ny_manhattan_base/source/ny_clean_up2_unpacked/ny_clean_up2.obj",
+          "ext": ".obj",
+          "bytes": 39123071,
+          "sha256": "8a9d9ffe697908e8"
+        }
+      ],
+      "textures": [
+        {
+          "path": "staging_city_zips080/ny_manhattan_base/textures/tex.jpg",
+          "ext": ".jpg",
+          "bytes": 22049644
+        }
+      ],
+      "mtls": [],
+      "license_docs": [],
+      "license_status": "UNKNOWN_INTERNAL_QA_ONLY",
+      "duplicate_files_across_packs": [],
+      "total_unpacked_bytes": 61172715
+    },
+    {
+      "slug": "ny_empire_state",
+      "city": "NewYork",
+      "zip_name": "empire-state-building-new-york-city-ny-usa.zip",
+      "source_path": "C:\\Users\\QUANG DUY\\Downloads\\empire-state-building-new-york-city-ny-usa.zip",
+      "role": "Empire State Building skyline landmark",
+      "exists": true,
+      "zip_bytes": 126994515,
+      "zip_sha256": "0275288b578a40cfb012d002d06f849b766cc0debed4c93a322029723c29d0ed",
+      "extraction": {
+        "zip_path": "C:\\Users\\QUANG DUY\\Downloads\\empire-state-building-new-york-city-ny-usa.zip",
+        "crc_ok": true,
+        "crc_bad_member": null,
+        "blocked_entries": [],
+        "symlinks_skipped": [],
+        "script_files_flagged": [],
+        "extracted_count": 5,
+        "nested_zips": []
+      },
+      "models": [
+        {
+          "path": "staging_city_zips080/ny_empire_state/source/Sketchfab_2021_11_27_19_03_42.blend",
+          "ext": ".blend",
+          "bytes": 91852464,
+          "sha256": "937fc9bc8eb93f45"
+        }
+      ],
+      "textures": [
+        {
+          "path": "staging_city_zips080/ny_empire_state/textures/a-EmpireStateBuilding.jpeg",
+          "ext": ".jpeg",
+          "bytes": 35009694
+        },
+        {
+          "path": "staging_city_zips080/ny_empire_state/textures/black.jpeg",
+          "ext": ".jpeg",
+          "bytes": 691
+        },
+        {
+          "path": "staging_city_zips080/ny_empire_state/textures/lego-batman-with-medium-stone-gray-suit-and-black-mask-minif.jpeg",
+          "ext": ".jpeg",
+          "bytes": 92830
+        },
+        {
+          "path": "staging_city_zips080/ny_empire_state/textures/smileAlpha.png",
+          "ext": ".png",
+          "bytes": 38048
+        }
+      ],
+      "mtls": [],
+      "license_docs": [],
+      "license_status": "UNKNOWN_INTERNAL_QA_ONLY",
+      "duplicate_files_across_packs": [],
+      "total_unpacked_bytes": 126993727
+    },
+    {
+      "slug": "sh_apartments",
+      "city": "Shanghai",
+      "zip_name": "apartment-buildings-in-central-shanghai.zip",
+      "source_path": "C:\\Users\\QUANG DUY\\Downloads\\apartment-buildings-in-central-shanghai.zip",
+      "role": "Hero Pilot #2: Central Shanghai apartments (OBJ+MTL+PNG)",
+      "exists": true,
+      "zip_bytes": 65014654,
+      "zip_sha256": "8e887b3ca8a7db8cd9aca98c8163a3e52273cae74c580a8dfabadcaf992f7034",
+      "extraction": {
+        "zip_path": "C:\\Users\\QUANG DUY\\Downloads\\apartment-buildings-in-central-shanghai.zip",
+        "crc_ok": true,
+        "crc_bad_member": null,
+        "blocked_entries": [],
+        "symlinks_skipped": [],
+        "script_files_flagged": [],
+        "extracted_count": 2,
+        "nested_zips": [
+          {
+            "zip_path": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_WORLD080\\staging_city_zips080\\sh_apartments\\source\\project27a.zip",
+            "crc_ok": true,
+            "crc_bad_member": null,
+            "blocked_entries": [],
+            "symlinks_skipped": [],
+            "script_files_flagged": [],
+            "extracted_count": 4,
+            "nested_zips": []
+          }
+        ]
+      },
+      "models": [
+        {
+          "path": "staging_city_zips080/sh_apartments/source/project27a_unpacked/project27.obj",
+          "ext": ".obj",
+          "bytes": 45038244,
+          "sha256": "6c04ff2713cbf09b"
+        }
+      ],
+      "textures": [
+        {
+          "path": "staging_city_zips080/sh_apartments/source/project27a_unpacked/project27_u1_v1.png",
+          "ext": ".png",
+          "bytes": 26442215
+        },
+        {
+          "path": "staging_city_zips080/sh_apartments/textures/project27_u1_v1.png",
+          "ext": ".png",
+          "bytes": 25034331
+        }
+      ],
+      "mtls": [
+        {
+          "path": "staging_city_zips080/sh_apartments/source/project27a_unpacked/project27.mtl",
+          "bytes": 199,
+          "refs": [
+            "map_Kd project27_u1_v1.png"
+          ]
+        }
+      ],
+      "license_docs": [],
+      "license_status": "UNKNOWN_INTERNAL_QA_ONLY",
+      "duplicate_files_across_packs": [],
+      "total_unpacked_bytes": 96516814
+    },
+    {
+      "slug": "sh_holy_trinity",
+      "city": "Shanghai",
+      "zip_name": "holy-trinity-church-shanghai.zip",
+      "source_path": "C:\\Users\\QUANG DUY\\Downloads\\holy-trinity-church-shanghai.zip",
+      "role": "Holy Trinity Church (OBJ+PNG, missing MTL)",
+      "exists": true,
+      "zip_bytes": 68378793,
+      "zip_sha256": "2a52ef4997bdcea91f8054ab36ae9268b0c83f33612a2d5ef162fc115d00d41d",
+      "extraction": {
+        "zip_path": "C:\\Users\\QUANG DUY\\Downloads\\holy-trinity-church-shanghai.zip",
+        "crc_ok": true,
+        "crc_bad_member": null,
+        "blocked_entries": [],
+        "symlinks_skipped": [],
+        "script_files_flagged": [],
+        "extracted_count": 2,
+        "nested_zips": [
+          {
+            "zip_path": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_WORLD080\\staging_city_zips080\\sh_holy_trinity\\source\\project37b.zip",
+            "crc_ok": true,
+            "crc_bad_member": null,
+            "blocked_entries": [],
+            "symlinks_skipped": [],
+            "script_files_flagged": [],
+            "extracted_count": 2,
+            "nested_zips": []
+          }
+        ]
+      },
+      "models": [
+        {
+          "path": "staging_city_zips080/sh_holy_trinity/source/project37b_unpacked/project37.obj",
+          "ext": ".obj",
+          "bytes": 57690138,
+          "sha256": "e9098d0714ec8884"
+        }
+      ],
+      "textures": [
+        {
+          "path": "staging_city_zips080/sh_holy_trinity/source/project37b_unpacked/project37_u1_v1.png",
+          "ext": ".png",
+          "bytes": 25683999
+        },
+        {
+          "path": "staging_city_zips080/sh_holy_trinity/textures/project37_u1_v1.png",
+          "ext": ".png",
+          "bytes": 25421650
+        }
+      ],
+      "mtls": [],
+      "license_docs": [],
+      "license_status": "UNKNOWN_INTERNAL_QA_ONLY",
+      "duplicate_files_across_packs": [],
+      "total_unpacked_bytes": 108795787
+    },
+    {
+      "slug": "sh_decimated",
+      "city": "Shanghai",
+      "zip_name": "shanghai-decimated.zip",
+      "source_path": "C:\\Users\\QUANG DUY\\Downloads\\shanghai-decimated.zip",
+      "role": "Shanghai backdrop candidate A (BLEND vs GLB + 60 JPEGs)",
+      "exists": true,
+      "zip_bytes": 34243801,
+      "zip_sha256": "36205497cc604a131bb14e9ddd9d3b5c6df9586ae45ab8125fcf342295d8847c",
+      "extraction": {
+        "zip_path": "C:\\Users\\QUANG DUY\\Downloads\\shanghai-decimated.zip",
+        "crc_ok": true,
+        "crc_bad_member": null,
+        "blocked_entries": [],
+        "symlinks_skipped": [],
+        "script_files_flagged": [],
+        "extracted_count": 61,
+        "nested_zips": [
+          {
+            "zip_path": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\TITAN_WORLD080\\staging_city_zips080\\sh_decimated\\source\\Shanghai.zip",
+            "crc_ok": true,
+            "crc_bad_member": null,
+            "blocked_entries": [],
+            "symlinks_skipped": [],
+            "script_files_flagged": [],
+            "extracted_count": 2,
+            "nested_zips": []
+          }
+        ]
+      },
+      "models": [
+        {
+          "path": "staging_city_zips080/sh_decimated/source/Shanghai_unpacked/Shanghai.blend",
+          "ext": ".blend",
+          "bytes": 17783968,
+          "sha256": "16e97391bd1f7517"
+        },
+        {
+          "path": "staging_city_zips080/sh_decimated/source/Shanghai_unpacked/Shanghai.glb",
+          "ext": ".glb",
+          "bytes": 8145656,
+          "sha256": "8e662d8014140c6f"
+        }
+      ],
+      "textures": [
+        {
+          "path": "staging_city_zips080/sh_decimated/textures/Asphalt_16.jpeg",
+          "ext": ".jpeg",
+          "bytes": 12978
+        },
+        {
+          "path": "staging_city_zips080/sh_decimated/textures/BookStore_Props_Diffuse_32.jpeg",
+          "ext": ".jpeg",
+          "bytes": 165953
+        },
+        {
+          "path": "staging_city_zips080/sh_decimated/textures/ConcreteDirty0323_1_S_5.jpeg",
+          "ext": ".jpeg",
+          "bytes": 202919
+        },
+        {
+          "path": "staging_city_zips080/sh_decimated/textures/corrugatedRoof_Seamless_2sided_red_17.jpeg",
+          "ext": ".jpeg",
+          "bytes": 854521
+        },
+        {
+          "path": "staging_city_zips080/sh_decimated/textures/Decall_Pole_Diffuse_6.jpeg",
+          "ext": ".jpeg",
+          "bytes": 7488
+        },
+        {
+          "path": "staging_city_zips080/sh_decimated/textures/Floor_02_House_ID10_Water_Diffuse_14.jpeg",
+          "ext": ".jpeg",
+          "bytes": 222642
+        },
+        {
+          "path": "staging_city_zips080/sh_decimated/textures/Floor_02_House_ID11_Soil_Diffuse_15.jpeg",
+          "ext": ".jpeg",
+          "bytes": 282865
+        },
+        {
+          "path": "staging_city_zips080/sh_decimated/textures/Floor_02_House_ID1_Diffuse_12.jpeg",
+          "ext": ".jpeg",
+          "bytes": 202919
+        },
+        {
+          "path": "staging_city_zips080/sh_decimated/textures/Floor_02_House_ID2_Diffuse_2.jpeg",
+          "ext": ".jpeg",
+          "bytes": 7488
+        },
+        {
+          "path": "staging_city_zips080/sh_decimated/textures/Floor_02_House_ID3_Diffuse_9.jpeg",
+          "ext": ".jpeg",
+          "bytes": 75132
+        },
+        {
+          "path": "staging_city_zips080/sh_decimated/textures/Floor_02_House_ID4_FallOff Map_Diffuse_0.jpeg",
+          "ext": ".jpeg",
+          "bytes": 1052
+        },
+        {
+          "path": "staging_city_zips080/sh_decimated/textures/Floor_02_House_ID5_SquareFloor_Diffuse_11.jpeg",
+          "ext": ".jpeg",
+          "bytes": 131543
+        },
+        {
+          "path": "staging_city_zips080/sh_decimated/textures/Floor_02_House_ID6_Trim_Diffuse_10.jpeg",
+          "ext": ".jpeg",
+          "bytes": 76304
+        },
+        {
+          "path": "staging_city_zips080/sh_decimated/textures/Floor_02_House_ID7_SideWall_Diffuse_8.jpeg",
+          "ext": ".jpeg",
+          "bytes": 54941
+        },
+        {
+          "path": "staging_city_zips080/sh_decimated/textures/Floor_02_House_ID8_LongTiles_Diffuse_13.jpeg",
+          "ext": ".jpeg",
+          "bytes": 52083
+        },
+        {
+          "path": "staging_city_zips080/sh_decimated/textures/FlowerBeds0006_1_S_44.jpeg",
+          "ext": ".jpeg",
+          "bytes": 318887
+        },
+        {
+          "path": "staging_city_zips080/sh_decimated/textures/House_4_Hotel_ID1_railingDiffuse_26.jpeg",
+          "ext": ".jpeg",
+          "bytes": 35142
+        },
+        {
+          "path": "staging_city_zips080/sh_decimated/textures/House_4_Hotel_ID2_Windows_Diffuse_25.jpeg",
+          "ext": ".jpeg",
+          "bytes": 311658
+        },
+        {
+          "path": "staging_city_zips080/sh_decimated/textures/House_4_Hotel_ID3_Plaster_Diffuse_28.jpeg",
+          "ext": ".jpeg",
+          "bytes": 14444
+        },
+        {
+          "path": "staging_city_zips080/sh_decimated/textures/House_4_Hotel_ID4_decorative_Rails_Diffuse_27.jpeg",
+          "ext": ".jpeg",
+          "bytes": 232292
+        },
+        {
+          "path": "staging_city_zips080/sh_decimated/textures/House_4_Hotel_ID5_Diffuse_24.jpeg",
+          "ext": ".jpeg",
+          "bytes": 284997
+        },
+        {
+          "path": "staging_city_zips080/sh_decimated/textures/House_4_Hotel_ID6_asian plaster_23.jpeg",
+          "ext": ".jpeg",
+          "bytes": 4324
+        },
+        {
+          "path": "staging_city_zips080/sh_decimated/textures/House_4_Hotel_ID7_Roof_29.jpeg",
+          "ext": ".jpeg",
+          "bytes": 297003
+        },
+        {
+          "path": "staging_city_zips080/sh_decimated/textures/ID10_Diffuse_1.jpeg",
+          "ext": ".jpeg",
+          "bytes": 266375
+        },
+        {
+          "path": "staging_city_zips080/sh_decimated/textures/ID2_Diffuse_55.jpeg",
+          "ext": ".jpeg",
+          "bytes": 231969
+        },
+        {
+          "path": "staging_city_zips080/sh_decimated/textures/ID3_Diffuse_54.jpeg",
+          "ext": ".jpeg",
+          "bytes": 158748
+        },
+        {
+          "path": "staging_city_zips080/sh_decimated/textures/ID4_Diffuse_56.jpeg",
+          "ext": ".jpeg",
+          "bytes": 167443
+        },
+        {
+          "path": "staging_city_zips080/sh_decimated/textures/ID5_Diffuse_58.jpeg",
+          "ext": ".jpeg",
+          "bytes": 191436
+        },
+        {
+          "path": "staging_city_zips080/sh_decimated/textures/ID6_Diffuse_57.jpeg",
+          "ext": ".jpeg",
+          "bytes": 172003
+        },
+        {
+          "path": "staging_city_zips080/sh_decimated/textures/ID7_Diffuse_59.jpeg",
+          "ext": ".jpeg",
+          "bytes": 297003
+        },
+        {
+          "path": "staging_city_zips080/sh_decimated/textures/Map__4_Checker_48.jpeg",
+          "ext": ".jpeg",
+          "bytes": 3546
+        },
+        {
+          "path": "staging_city_zips080/sh_decimated/textures/PlywoodNew0073_1_Seamless_31.jpeg",
+          "ext": ".jpeg",
+          "bytes": 189096
+        },
+        {
+          "path": "staging_city_zips080/sh_decimated/textures/prop_01_Diffuse_33.jpeg",
+          "ext": ".jpeg",
+          "bytes": 14106
+        },
+        {
+          "path": "staging_city_zips080/sh_decimated/textures/Prop_09_Bridge_ID1_Trim_42.jpeg",
+          "ext": ".jpeg",
+          "bytes": 27961
+        },
+        {
+          "path": "staging_city_zips080/sh_decimated/textures/Prop_09_Bridge_ID2_bricks_41.jpeg",
+          "ext": ".jpeg",
+          "bytes": 43772
+        },
+        {
+          "path": "staging_city_zips080/sh_decimated/textures/Prop_09_Bridge_ID5_Floor_40.jpeg",
+          "ext": ".jpeg",
+          "bytes": 110537
+        },
+        {
+          "path": "staging_city_zips080/sh_decimated/textures/Prop_11_Market Chiar_46.jpeg",
+          "ext": ".jpeg",
+          "bytes": 1724
+        },
+        {
+          "path": "staging_city_zips080/sh_decimated/textures/Prop_11_Market_BillBoard_45.jpeg",
+          "ext": ".jpeg",
+          "bytes": 21141
+        },
+        {
+          "path": "staging_city_zips080/sh_decimated/textures/Prop_12_Restaurant_Tables_Diffuse_47.jpeg",
+          "ext": ".jpeg",
+          "bytes": 81500
+        },
+        {
+          "path": "staging_city_zips080/sh_decimated/textures/Prop_13_Restaurant_Lamp_01t_Diffuse_49.jpeg",
+          "ext": ".jpeg",
+          "bytes": 19738
+        },
+        {
+          "path": "staging_city_zips080/sh_decimated/textures/Prop_14_Bonsai_Props_Texture_50.jpeg",
+          "ext": ".jpeg",
+          "bytes": 114871
+        },
+        {
+          "path": "staging_city_zips080/sh_decimated/textures/Prop_14_Bonsai_three_texture_51.jpeg",
+          "ext": ".jpeg",
+          "bytes": 86067
+        },
+        {
+          "path": "staging_city_zips080/sh_decimated/textures/Prop_15_Fire_Pole_Diffuse_52.jpeg",
+          "ext": ".jpeg",
+          "bytes": 55685
+        },
+        {
+          "path": "staging_city_zips080/sh_decimated/textures/Prop_17_RooftopChair_53.jpeg",
+          "ext": ".jpeg",
+          "bytes": 35072
+        },
+        {
+          "path": "staging_city_zips080/sh_decimated/textures/Prop_Bench_texture_34.jpeg",
+          "ext": ".jpeg",
+          "bytes": 26754
+        },
+        {
+          "path": "staging_city_zips080/sh_decimated/textures/Prop_Bin_Texture_35.jpeg",
+          "ext": ".jpeg",
+          "bytes": 48224
+        },
+        {
+          "path": "staging_city_zips080/sh_decimated/textures/Prop_Boat_Diffuse_38.jpeg",
+          "ext": ".jpeg",
+          "bytes": 255103
+        },
+        {
+          "path": "staging_city_zips080/sh_decimated/textures/Prop_Decorative_Pole_Diffuse_36.jpeg",
+          "ext": ".jpeg",
+          "bytes": 305541
+        },
+        {
+          "path": "staging_city_zips080/sh_decimated/textures/Prop_Garbage_bind_Diffuse_39.jpeg",
+          "ext": ".jpeg",
+          "bytes": 29549
+        },
+        {
+          "path": "staging_city_zips080/sh_decimated/textures/Prop_Light pole.Diffuse2_43.jpeg",
+          "ext": ".jpeg",
+          "bytes": 44946
+        },
+        {
+          "path": "staging_city_zips080/sh_decimated/textures/Prop_Toilet_Sign_Diffuse_37.jpeg",
+          "ext": ".jpeg",
+          "bytes": 30265
+        },
+        {
+          "path": "staging_city_zips080/sh_decimated/textures/Signs stairs_7.jpeg",
+          "ext": ".jpeg",
+          "bytes": 26185
+        },
+        {
+          "path": "staging_city_zips080/sh_decimated/textures/Stairs_4.jpeg",
+          "ext": ".jpeg",
+          "bytes": 75132
+        },
+        {
+          "path": "staging_city_zips080/sh_decimated/textures/tile_old_3.jpeg",
+          "ext": ".jpeg",
+          "bytes": 37702
+        },
+        {
+          "path": "staging_city_zips080/sh_decimated/textures/Trim Texture_18.jpeg",
+          "ext": ".jpeg",
+          "bytes": 253504
+        },
+        {
+          "path": "staging_city_zips080/sh_decimated/textures/Trim_Decal_30.jpeg",
+          "ext": ".jpeg",
+          "bytes": 57112
+        },
+        {
+          "path": "staging_city_zips080/sh_decimated/textures/wheaterboard_seamless_19.jpeg",
+          "ext": ".jpeg",
+          "bytes": 52376
+        },
+        {
+          "path": "staging_city_zips080/sh_decimated/textures/wooden_planks_Seamless_21.jpeg",
+          "ext": ".jpeg",
+          "bytes": 278128
+        },
+        {
+          "path": "staging_city_zips080/sh_decimated/textures/Wooden_Poles_Seamless_Vertical_Cropped_20.jpeg",
+          "ext": ".jpeg",
+          "bytes": 59506
+        },
+        {
+          "path": "staging_city_zips080/sh_decimated/textures/WoodRough0088_1_S_22.jpeg",
+          "ext": ".jpeg",
+          "bytes": 585056
+        }
+      ],
+      "mtls": [],
+      "license_docs": [],
+      "license_status": "UNKNOWN_INTERNAL_QA_ONLY",
+      "duplicate_files_across_packs": [
+        {
+          "file": "staging_city_zips080/sh_decimated/textures/Floor_02_House_ID1_Diffuse_12.jpeg",
+          "matches": "sh_decimated:staging_city_zips080/sh_decimated/textures/ConcreteDirty0323_1_S_5.jpeg"
+        },
+        {
+          "file": "staging_city_zips080/sh_decimated/textures/Floor_02_House_ID2_Diffuse_2.jpeg",
+          "matches": "sh_decimated:staging_city_zips080/sh_decimated/textures/Decall_Pole_Diffuse_6.jpeg"
+        },
+        {
+          "file": "staging_city_zips080/sh_decimated/textures/ID7_Diffuse_59.jpeg",
+          "matches": "sh_decimated:staging_city_zips080/sh_decimated/textures/House_4_Hotel_ID7_Roof_29.jpeg"
+        },
+        {
+          "file": "staging_city_zips080/sh_decimated/textures/Stairs_4.jpeg",
+          "matches": "sh_decimated:staging_city_zips080/sh_decimated/textures/Floor_02_House_ID3_Diffuse_9.jpeg"
+        }
+      ],
+      "total_unpacked_bytes": 34234075
+    },
+    {
+      "slug": "sh_fire_signals",
+      "city": "Shanghai",
+      "zip_name": "vintage-shanghai-fire-station-traffic-signals.zip",
+      "source_path": "C:\\Users\\QUANG DUY\\Downloads\\vintage-shanghai-fire-station-traffic-signals.zip",
+      "role": "Vintage Shanghai fire station traffic signals (FBX)",
+      "exists": true,
+      "zip_bytes": 756258,
+      "zip_sha256": "eccc6d0473bdcf441d3617f07f29eabb1cfae4aa9b5ba69006e1877c434772a7",
+      "extraction": {
+        "zip_path": "C:\\Users\\QUANG DUY\\Downloads\\vintage-shanghai-fire-station-traffic-signals.zip",
+        "crc_ok": true,
+        "crc_bad_member": null,
+        "blocked_entries": [],
+        "symlinks_skipped": [],
+        "script_files_flagged": [],
+        "extracted_count": 1,
+        "nested_zips": []
+      },
+      "models": [
+        {
+          "path": "staging_city_zips080/sh_fire_signals/source/Vintage Shanghai Fire station traffic signals 1.fbx",
+          "ext": ".fbx",
+          "bytes": 756044,
+          "sha256": "f4eb0373a2c4b54d"
+        }
+      ],
+      "textures": [],
+      "mtls": [],
+      "license_docs": [],
+      "license_status": "UNKNOWN_INTERNAL_QA_ONLY",
+      "duplicate_files_across_packs": [],
+      "total_unpacked_bytes": 756044
+    },
+    {
+      "slug": "sh_circuit_2018",
+      "city": "Shanghai",
+      "zip_name": "shanghai-international-circuit-2018-layout.zip",
+      "source_path": "C:\\Users\\QUANG DUY\\Downloads\\shanghai-international-circuit-2018-layout.zip",
+      "role": "Road/barrier props ONLY (do NOT place racetrack downtown!)",
+      "exists": true,
+      "zip_bytes": 105849006,
+      "zip_sha256": "dfe2640aac32d469d36caf076295bbeb4bcdfdb1d903364c559fe121283d33ec",
+      "extraction": {
+        "zip_path": "C:\\Users\\QUANG DUY\\Downloads\\shanghai-international-circuit-2018-layout.zip",
+        "crc_ok": true,
+        "crc_bad_member": null,
+        "blocked_entries": [],
+        "symlinks_skipped": [],
+        "script_files_flagged": [],
+        "extracted_count": 95,
+        "nested_zips": []
+      },
+      "models": [
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/source/shanghai_compressed.glb",
+          "ext": ".glb",
+          "bytes": 92809048,
+          "sha256": "e0eca9ca4e821f45"
+        }
+      ],
+      "textures": [
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/advert_side_a_d_56.png",
+          "ext": ".png",
+          "bytes": 111794
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/allianz_board_a_143.png",
+          "ext": ".png",
+          "bytes": 4689
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/armco_grey_main_a_01_d_38.png",
+          "ext": ".png",
+          "bytes": 99043
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/asphalt-new.png",
+          "ext": ".png",
+          "bytes": 2988813
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/Blocchi _dist_121.png",
+          "ext": ".png",
+          "bytes": 68883
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/conc_bollard_filler_a_01_d_39.png",
+          "ext": ".png",
+          "bytes": 115981
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/distance_assets_outfield_d_79.png",
+          "ext": ".png",
+          "bytes": 54837
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/distance_assets_paddock_d_80.png",
+          "ext": ".png",
+          "bytes": 35339
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/Emirates_better_11.png",
+          "ext": ".png",
+          "bytes": 11398
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/f1_board_a_120.png",
+          "ext": ".png",
+          "bytes": 3833
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/f1_board_b_16.png",
+          "ext": ".png",
+          "bytes": 5400
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/fence_barbed_b_01_d_134.png",
+          "ext": ".png",
+          "bytes": 13828
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/fly_emirates_terrain_a_89.png",
+          "ext": ".png",
+          "bytes": 9886
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/grass-detailrealistic.png",
+          "ext": ".png",
+          "bytes": 5541911
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/groove01_24.png",
+          "ext": ".png",
+          "bytes": 548
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/Gru_mobole_27.png",
+          "ext": ".png",
+          "bytes": 94538
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/Heine_no_14.png",
+          "ext": ".png",
+          "bytes": 6606
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/jumbotron_b_01_d_82.png",
+          "ext": ".png",
+          "bytes": 55936
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/lg_board_a_51.png",
+          "ext": ".png",
+          "bytes": 4060
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/marquee_truck_a_02_d_74.png",
+          "ext": ".png",
+          "bytes": 72178
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/Meshesbldgobjconcrete11_diff_61.png",
+          "ext": ".png",
+          "bytes": 3726
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/Meshesgrassfldgrass0541_diff_24.png",
+          "ext": ".png",
+          "bytes": 89396
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/New_line_PIT_126.png",
+          "ext": ".png",
+          "bytes": 2670
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/nuove barriere_19.png",
+          "ext": ".png",
+          "bytes": 21435
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/PAT_asf_out_123.png",
+          "ext": ".png",
+          "bytes": 146897
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/PAT_Einak_basso_15.png",
+          "ext": ".png",
+          "bytes": 7846
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/PAT_gril_113.png",
+          "ext": ".png",
+          "bytes": 77496
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/PAT_rug_blu_112.png",
+          "ext": ".png",
+          "bytes": 186171
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/PAT_special_111.png",
+          "ext": ".png",
+          "bytes": 42501
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/Petronas_sign_cina_17.png",
+          "ext": ".png",
+          "bytes": 10303
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/Pirelli_pan_12.png",
+          "ext": ".png",
+          "bytes": 1148
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/rolex_board_a_6.png",
+          "ext": ".png",
+          "bytes": 3950
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/rolex_board_b_13.png",
+          "ext": ".png",
+          "bytes": 6871
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/rolex_clock_hd_21.png",
+          "ext": ".png",
+          "bytes": 69464
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/rolex_terrain_a_142.png",
+          "ext": ".png",
+          "bytes": 3747
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/sha_aqueduct_a_01_d_92.png",
+          "ext": ".png",
+          "bytes": 33616
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/sha_banner_greyframe_a_d_57.png",
+          "ext": ".png",
+          "bytes": 39778
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/sha_banner_onastick_a_d_78.png",
+          "ext": ".png",
+          "bytes": 94339
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/sha_banner_startfinish_a_d_59.png",
+          "ext": ".png",
+          "bytes": 76702
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/sha_barrier_armcostubyellow_a_d_47.png",
+          "ext": ".png",
+          "bytes": 78878
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/sha_barrier_barbfence_a_01_d_28.png",
+          "ext": ".png",
+          "bytes": 13647
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/sha_barrier_barbfence_a_02_d_42.png",
+          "ext": ".png",
+          "bytes": 16528
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/sha_barrier_pitwall_a_d_45.png",
+          "ext": ".png",
+          "bytes": 44138
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/sha_brick_a_01_d_93.png",
+          "ext": ".png",
+          "bytes": 48866
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/sha_building_commsplex_a_d_30.png",
+          "ext": ".png",
+          "bytes": 41802
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/sha_building_commstower_a_d_31.png",
+          "ext": ".png",
+          "bytes": 54026
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/sha_building_curvedroof_a_d_54.png",
+          "ext": ".png",
+          "bytes": 21075
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/sha_building_glasstower_a_02_d_4.png",
+          "ext": ".png",
+          "bytes": 14061
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/sha_building_glasstunnel_a_d_32.png",
+          "ext": ".png",
+          "bytes": 42547
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/sha_building_kartcenter_a_d_33.png",
+          "ext": ".png",
+          "bytes": 40932
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/sha_building_pitgarages_a_01_d_114.png",
+          "ext": ".png",
+          "bytes": 1624
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/sha_building_pitgarages_a_02_d_46.png",
+          "ext": ".png",
+          "bytes": 71934
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/sha_building_publicwc_a_d_88.png",
+          "ext": ".png",
+          "bytes": 33830
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/sha_building_skybridge_a_d_34.png",
+          "ext": ".png",
+          "bytes": 17681
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/sha_cloaca_a_01_d_94.png",
+          "ext": ".png",
+          "bytes": 21032
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/sha_colour_seating_a_01_d_132.png",
+          "ext": ".png",
+          "bytes": 9577
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/sha_grandstand_expo_a_d_9.png",
+          "ext": ".png",
+          "bytes": 54519
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/sha_grandstand_group_a_d_35.png",
+          "ext": ".png",
+          "bytes": 35812
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/sha_grandstand_main_a_d_44.png",
+          "ext": ".png",
+          "bytes": 33061
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/sha_grandstand_underbrolly_01_d_43.png",
+          "ext": ".png",
+          "bytes": 47319
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/sha_grandstand_underbrolly_02_d_133.png",
+          "ext": ".png",
+          "bytes": 23336
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/sha_hut_marshalls_a_d_63.png",
+          "ext": ".png",
+          "bytes": 105349
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/sha_hut_pitlanetower_a_d_77.png",
+          "ext": ".png",
+          "bytes": 53349
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/sha_hut_shabby_a_d_55.png",
+          "ext": ".png",
+          "bytes": 72434
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/sha_infrastructure_arcwall_a_d_116.png",
+          "ext": ".png",
+          "bytes": 81807
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/sha_infrastructure_brollyroof_a_d_37.png",
+          "ext": ".png",
+          "bytes": 50859
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/sha_landscape_01_131.png",
+          "ext": ".png",
+          "bytes": 10952
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/sha_pole_bafflelight_a_d_64.png",
+          "ext": ".png",
+          "bytes": 22535
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/sha_pole_ranking_a_d_81.png",
+          "ext": ".png",
+          "bytes": 80248
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/sha_rug_a_01_d_98.png",
+          "ext": ".png",
+          "bytes": 204992
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/sha_rumble_a_01_d_99.png",
+          "ext": ".png",
+          "bytes": 69780
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/sha_sand_a_01_d_139.png",
+          "ext": ".png",
+          "bytes": 164311
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/sha_sand_a_02_d_140.png",
+          "ext": ".png",
+          "bytes": 67784
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/sha_tent_hospitality_a_d_36.png",
+          "ext": ".png",
+          "bytes": 33138
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/sha_transition_a_01_d_106.png",
+          "ext": ".png",
+          "bytes": 100315
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/sha_wall_a_01_d_107.png",
+          "ext": ".png",
+          "bytes": 75292
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/sha_wall_a_02_d_108.png",
+          "ext": ".png",
+          "bytes": 38360
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/sha_wall_a_03_d_109.png",
+          "ext": ".png",
+          "bytes": 42138
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/sha_water_a_01_d_110.png",
+          "ext": ".png",
+          "bytes": 8466
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/sha_whiteline_a_01_d_135.png",
+          "ext": ".png",
+          "bytes": 20332
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/skid_marks_a_01_d_22.png",
+          "ext": ".png",
+          "bytes": 12540
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/sponsor_backboard_01_52.png",
+          "ext": ".png",
+          "bytes": 24783
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/sponsor_backboard_02_48.png",
+          "ext": ".png",
+          "bytes": 110239
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/sponsor_backframe_01_d_53.png",
+          "ext": ".png",
+          "bytes": 42128
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/sponsorx_cats_varbv_d_41.png",
+          "ext": ".png",
+          "bytes": 33151
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/sponsorx_cats_varca_d_40.png",
+          "ext": ".png",
+          "bytes": 28923
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/telo_1000_7.png",
+          "ext": ".png",
+          "bytes": 15725
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/tree04a_127.png",
+          "ext": ".png",
+          "bytes": 101973
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/tree04b_129.png",
+          "ext": ".png",
+          "bytes": 98640
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/tree06a_128.png",
+          "ext": ".png",
+          "bytes": 119571
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/treeline02_136.png",
+          "ext": ".png",
+          "bytes": 18643
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/tyres_add1_23.png",
+          "ext": ".png",
+          "bytes": 48526
+        },
+        {
+          "path": "staging_city_zips080/sh_circuit_2018/textures/van_safety_b_d_73.png",
+          "ext": ".png",
+          "bytes": 81227
+        }
+      ],
+      "mtls": [],
+      "license_docs": [],
+      "license_status": "UNKNOWN_INTERNAL_QA_ONLY",
+      "duplicate_files_across_packs": [],
+      "total_unpacked_bytes": 105831340
+    },
+    {
+      "slug": "sh_crosswalk_signals",
+      "city": "Shanghai",
+      "zip_name": "vintage-shanghai-crosswalk-signals.zip",
+      "source_path": "C:\\Users\\QUANG DUY\\Downloads\\vintage-shanghai-crosswalk-signals.zip",
+      "role": "Vintage Shanghai crosswalk signals (FBX)",
+      "exists": true,
+      "zip_bytes": 1118328,
+      "zip_sha256": "1353e23d8ad95fd558641d538b0e6d27727149318f007ee25faf1d130cd19b5c",
+      "extraction": {
+        "zip_path": "C:\\Users\\QUANG DUY\\Downloads\\vintage-shanghai-crosswalk-signals.zip",
+        "crc_ok": true,
+        "crc_bad_member": null,
+        "blocked_entries": [],
+        "symlinks_skipped": [],
+        "script_files_flagged": [],
+        "extracted_count": 1,
+        "nested_zips": []
+      },
+      "models": [
+        {
+          "path": "staging_city_zips080/sh_crosswalk_signals/source/Vintage Shanghai Crosswalk signals.fbx",
+          "ext": ".fbx",
+          "bytes": 1118140,
+          "sha256": "09a8ca8b59387073"
+        }
+      ],
+      "textures": [],
+      "mtls": [],
+      "license_docs": [],
+      "license_status": "UNKNOWN_INTERNAL_QA_ONLY",
+      "duplicate_files_across_packs": [],
+      "total_unpacked_bytes": 1118140
+    },
+    {
+      "slug": "sh_sandboxie",
+      "city": "Shanghai",
+      "zip_name": "city-shanghai-sandboxie.zip",
+      "source_path": "C:\\Users\\QUANG DUY\\Downloads\\city-shanghai-sandboxie.zip",
+      "role": "Shanghai backdrop candidate B (compare style vs decimated)",
+      "exists": true,
+      "zip_bytes": 25582706,
+      "zip_sha256": "21c1b87dbcad3a3bb23d6e47471903b5203657c6724c9470577251cf61206707",
+      "extraction": {
+        "zip_path": "C:\\Users\\QUANG DUY\\Downloads\\city-shanghai-sandboxie.zip",
+        "crc_ok": true,
+        "crc_bad_member": null,
+        "blocked_entries": [],
+        "symlinks_skipped": [],
+        "script_files_flagged": [],
+        "extracted_count": 1,
+        "nested_zips": []
+      },
+      "models": [
+        {
+          "path": "staging_city_zips080/sh_sandboxie/source/ShanghaiModel.fbx",
+          "ext": ".fbx",
+          "bytes": 25582560,
+          "sha256": "ba59a922f0b82b9b"
+        }
+      ],
+      "textures": [],
+      "mtls": [],
+      "license_docs": [],
+      "license_status": "UNKNOWN_INTERNAL_QA_ONLY",
+      "duplicate_files_across_packs": [],
+      "total_unpacked_bytes": 25582560
+    }
+  ]
+}

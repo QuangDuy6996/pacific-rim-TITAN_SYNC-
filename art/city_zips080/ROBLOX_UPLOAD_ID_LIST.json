@@ -1,0 +1,376 @@
+{
+  "policy": "BLOCKED_NO_CLOUD_UPLOAD_BY_AGENT",
+  "total_upload_entries": 37,
+  "entries": [
+    {
+      "asset_id": "ny_times_square",
+      "city": "NewYork",
+      "lod0": "art/city_zips080/exports/newyork/ny_times_square/ny_times_square_LOD0.glb",
+      "lod1": "art/city_zips080/exports/newyork/ny_times_square/ny_times_square_LOD1.glb",
+      "lod2": "art/city_zips080/exports/newyork/ny_times_square/ny_times_square_LOD2.glb",
+      "col": "art/city_zips080/exports/newyork/ny_times_square/ny_times_square_COL.glb",
+      "robloxMeshId": "PENDING_STUDIO_UPLOAD",
+      "license": "UNKNOWN_INTERNAL_QA_ONLY"
+    },
+    {
+      "asset_id": "ny_city_base",
+      "city": "NewYork",
+      "lod0": "art/city_zips080/exports/newyork/ny_city_base/ny_city_base_LOD0.glb",
+      "lod1": "art/city_zips080/exports/newyork/ny_city_base/ny_city_base_LOD1.glb",
+      "lod2": "art/city_zips080/exports/newyork/ny_city_base/ny_city_base_LOD2.glb",
+      "col": "art/city_zips080/exports/newyork/ny_city_base/ny_city_base_COL.glb",
+      "robloxMeshId": "PENDING_STUDIO_UPLOAD",
+      "license": "UNKNOWN_INTERNAL_QA_ONLY"
+    },
+    {
+      "asset_id": "ny_backstreet",
+      "city": "NewYork",
+      "lod0": "art/city_zips080/exports/newyork/ny_backstreet/ny_backstreet_LOD0.glb",
+      "lod1": "art/city_zips080/exports/newyork/ny_backstreet/ny_backstreet_LOD1.glb",
+      "lod2": "art/city_zips080/exports/newyork/ny_backstreet/ny_backstreet_LOD2.glb",
+      "col": "art/city_zips080/exports/newyork/ny_backstreet/ny_backstreet_COL.glb",
+      "robloxMeshId": "PENDING_STUDIO_UPLOAD",
+      "license": "UNKNOWN_INTERNAL_QA_ONLY"
+    },
+    {
+      "asset_id": "ny_buildings",
+      "city": "NewYork",
+      "lod0": "art/city_zips080/exports/newyork/ny_buildings/ny_buildings_LOD0.glb",
+      "lod1": "art/city_zips080/exports/newyork/ny_buildings/ny_buildings_LOD1.glb",
+      "lod2": "art/city_zips080/exports/newyork/ny_buildings/ny_buildings_LOD2.glb",
+      "col": "art/city_zips080/exports/newyork/ny_buildings/ny_buildings_COL.glb",
+      "robloxMeshId": "PENDING_STUDIO_UPLOAD",
+      "license": "UNKNOWN_INTERNAL_QA_ONLY"
+    },
+    {
+      "asset_id": "ny_manhattan_bridge",
+      "city": "NewYork",
+      "lod0": "art/city_zips080/exports/newyork/ny_manhattan_bridge/ny_manhattan_bridge_LOD0.glb",
+      "lod1": "art/city_zips080/exports/newyork/ny_manhattan_bridge/ny_manhattan_bridge_LOD1.glb",
+      "lod2": "art/city_zips080/exports/newyork/ny_manhattan_bridge/ny_manhattan_bridge_LOD2.glb",
+      "col": "art/city_zips080/exports/newyork/ny_manhattan_bridge/ny_manhattan_bridge_COL.glb",
+      "robloxMeshId": "PENDING_STUDIO_UPLOAD",
+      "license": "UNKNOWN_INTERNAL_QA_ONLY"
+    },
+    {
+      "asset_id": "ny_blvd",
+      "city": "NewYork",
+      "lod0": "art/city_zips080/exports/newyork/ny_blvd/ny_blvd_LOD0.glb",
+      "lod1": "art/city_zips080/exports/newyork/ny_blvd/ny_blvd_LOD1.glb",
+      "lod2": "art/city_zips080/exports/newyork/ny_blvd/ny_blvd_LOD2.glb",
+      "col": "art/city_zips080/exports/newyork/ny_blvd/ny_blvd_COL.glb",
+      "robloxMeshId": "PENDING_STUDIO_UPLOAD",
+      "license": "UNKNOWN_INTERNAL_QA_ONLY"
+    },
+    {
+      "asset_id": "ny_empire_state",
+      "city": "NewYork",
+      "lod0": "art/city_zips080/exports/newyork/ny_empire_state/ny_empire_state_LOD0.glb",
+      "lod1": "art/city_zips080/exports/newyork/ny_empire_state/ny_empire_state_LOD1.glb",
+      "lod2": "art/city_zips080/exports/newyork/ny_empire_state/ny_empire_state_LOD2.glb",
+      "col": "art/city_zips080/exports/newyork/ny_empire_state/ny_empire_state_COL.glb",
+      "robloxMeshId": "PENDING_STUDIO_UPLOAD",
+      "license": "UNKNOWN_INTERNAL_QA_ONLY"
+    },
+    {
+      "asset_id": "sh_apartments",
+      "city": "Shanghai",
+      "lod0": "art/city_zips080/exports/shanghai/sh_apartments/sh_apartments_LOD0.glb",
+      "lod1": "art/city_zips080/exports/shanghai/sh_apartments/sh_apartments_LOD1.glb",
+      "lod2": "art/city_zips080/exports/shanghai/sh_apartments/sh_apartments_LOD2.glb",
+      "col": "art/city_zips080/exports/shanghai/sh_apartments/sh_apartments_COL.glb",
+      "robloxMeshId": "PENDING_STUDIO_UPLOAD",
+      "license": "UNKNOWN_INTERNAL_QA_ONLY"
+    },
+    {
+      "asset_id": "sh_holy_trinity",
+      "city": "Shanghai",
+      "lod0": "art/city_zips080/exports/shanghai/sh_holy_trinity/sh_holy_trinity_LOD0.glb",
+      "lod1": "art/city_zips080/exports/shanghai/sh_holy_trinity/sh_holy_trinity_LOD1.glb",
+      "lod2": "art/city_zips080/exports/shanghai/sh_holy_trinity/sh_holy_trinity_LOD2.glb",
+      "col": "art/city_zips080/exports/shanghai/sh_holy_trinity/sh_holy_trinity_COL.glb",
+      "robloxMeshId": "PENDING_STUDIO_UPLOAD",
+      "license": "UNKNOWN_INTERNAL_QA_ONLY"
+    },
+    {
+      "asset_id": "sh_decimated",
+      "city": "Shanghai",
+      "lod0": "art/city_zips080/exports/shanghai/sh_decimated/sh_decimated_LOD0.glb",
+      "lod1": "art/city_zips080/exports/shanghai/sh_decimated/sh_decimated_LOD1.glb",
+      "lod2": "art/city_zips080/exports/shanghai/sh_decimated/sh_decimated_LOD2.glb",
+      "col": "art/city_zips080/exports/shanghai/sh_decimated/sh_decimated_COL.glb",
+      "robloxMeshId": "PENDING_STUDIO_UPLOAD",
+      "license": "UNKNOWN_INTERNAL_QA_ONLY"
+    },
+    {
+      "asset_id": "sh_fire_signals",
+      "city": "Shanghai",
+      "lod0": "art/city_zips080/exports/shanghai/sh_fire_signals/sh_fire_signals_LOD0.glb",
+      "lod1": "art/city_zips080/exports/shanghai/sh_fire_signals/sh_fire_signals_LOD1.glb",
+      "lod2": "art/city_zips080/exports/shanghai/sh_fire_signals/sh_fire_signals_LOD2.glb",
+      "col": "art/city_zips080/exports/shanghai/sh_fire_signals/sh_fire_signals_COL.glb",
+      "robloxMeshId": "PENDING_STUDIO_UPLOAD",
+      "license": "UNKNOWN_INTERNAL_QA_ONLY"
+    },
+    {
+      "asset_id": "sh_crosswalk_signals",
+      "city": "Shanghai",
+      "lod0": "art/city_zips080/exports/shanghai/sh_crosswalk_signals/sh_crosswalk_signals_LOD0.glb",
+      "lod1": "art/city_zips080/exports/shanghai/sh_crosswalk_signals/sh_crosswalk_signals_LOD1.glb",
+      "lod2": "art/city_zips080/exports/shanghai/sh_crosswalk_signals/sh_crosswalk_signals_LOD2.glb",
+      "col": "art/city_zips080/exports/shanghai/sh_crosswalk_signals/sh_crosswalk_signals_COL.glb",
+      "robloxMeshId": "PENDING_STUDIO_UPLOAD",
+      "license": "UNKNOWN_INTERNAL_QA_ONLY"
+    },
+    {
+      "asset_id": "sh_sandboxie",
+      "city": "Shanghai",
+      "lod0": "art/city_zips080/exports/shanghai/sh_sandboxie/sh_sandboxie_LOD0.glb",
+      "lod1": "art/city_zips080/exports/shanghai/sh_sandboxie/sh_sandboxie_LOD1.glb",
+      "lod2": "art/city_zips080/exports/shanghai/sh_sandboxie/sh_sandboxie_LOD2.glb",
+      "col": "art/city_zips080/exports/shanghai/sh_sandboxie/sh_sandboxie_COL.glb",
+      "robloxMeshId": "PENDING_STUDIO_UPLOAD",
+      "license": "UNKNOWN_INTERNAL_QA_ONLY"
+    },
+    {
+      "asset_id": "HL24_01",
+      "city": "HaLong",
+      "lod0": "art/world080_overhaul/exports/halong24/HL24_01_LOD0.glb",
+      "lod1": "art/world080_overhaul/exports/halong24/HL24_01_LOD1.glb",
+      "lod2": "art/world080_overhaul/exports/halong24/HL24_01_LOD2.glb",
+      "col": "art/world080_overhaul/exports/halong24/HL24_01_COL.glb",
+      "robloxMeshId": "PENDING_STUDIO_UPLOAD",
+      "license": "ORIGINAL_TITAN_SYNC"
+    },
+    {
+      "asset_id": "HL24_02",
+      "city": "HaLong",
+      "lod0": "art/world080_overhaul/exports/halong24/HL24_02_LOD0.glb",
+      "lod1": "art/world080_overhaul/exports/halong24/HL24_02_LOD1.glb",
+      "lod2": "art/world080_overhaul/exports/halong24/HL24_02_LOD2.glb",
+      "col": "art/world080_overhaul/exports/halong24/HL24_02_COL.glb",
+      "robloxMeshId": "PENDING_STUDIO_UPLOAD",
+      "license": "ORIGINAL_TITAN_SYNC"
+    },
+    {
+      "asset_id": "HL24_03",
+      "city": "HaLong",
+      "lod0": "art/world080_overhaul/exports/halong24/HL24_03_LOD0.glb",
+      "lod1": "art/world080_overhaul/exports/halong24/HL24_03_LOD1.glb",
+      "lod2": "art/world080_overhaul/exports/halong24/HL24_03_LOD2.glb",
+      "col": "art/world080_overhaul/exports/halong24/HL24_03_COL.glb",
+      "robloxMeshId": "PENDING_STUDIO_UPLOAD",
+      "license": "ORIGINAL_TITAN_SYNC"
+    },
+    {
+      "asset_id": "HL24_04",
+      "city": "HaLong",
+      "lod0": "art/world080_overhaul/exports/halong24/HL24_04_LOD0.glb",
+      "lod1": "art/world080_overhaul/exports/halong24/HL24_04_LOD1.glb",
+      "lod2": "art/world080_overhaul/exports/halong24/HL24_04_LOD2.glb",
+      "col": "art/world080_overhaul/exports/halong24/HL24_04_COL.glb",
+      "robloxMeshId": "PENDING_STUDIO_UPLOAD",
+      "license": "ORIGINAL_TITAN_SYNC"
+    },
+    {
+      "asset_id": "HL24_05",
+      "city": "HaLong",
+      "lod0": "art/world080_overhaul/exports/halong24/HL24_05_LOD0.glb",
+      "lod1": "art/world080_overhaul/exports/halong24/HL24_05_LOD1.glb",
+      "lod2": "art/world080_overhaul/exports/halong24/HL24_05_LOD2.glb",
+      "col": "art/world080_overhaul/exports/halong24/HL24_05_COL.glb",
+      "robloxMeshId": "PENDING_STUDIO_UPLOAD",
+      "license": "ORIGINAL_TITAN_SYNC"
+    },
+    {
+      "asset_id": "HL24_06",
+      "city": "HaLong",
+      "lod0": "art/world080_overhaul/exports/halong24/HL24_06_LOD0.glb",
+      "lod1": "art/world080_overhaul/exports/halong24/HL24_06_LOD1.glb",
+      "lod2": "art/world080_overhaul/exports/halong24/HL24_06_LOD2.glb",
+      "col": "art/world080_overhaul/exports/halong24/HL24_06_COL.glb",
+      "robloxMeshId": "PENDING_STUDIO_UPLOAD",
+      "license": "ORIGINAL_TITAN_SYNC"
+    },
+    {
+      "asset_id": "HL24_07",
+      "city": "HaLong",
+      "lod0": "art/world080_overhaul/exports/halong24/HL24_07_LOD0.glb",
+      "lod1": "art/world080_overhaul/exports/halong24/HL24_07_LOD1.glb",
+      "lod2": "art/world080_overhaul/exports/halong24/HL24_07_LOD2.glb",
+      "col": "art/world080_overhaul/exports/halong24/HL24_07_COL.glb",
+      "robloxMeshId": "PENDING_STUDIO_UPLOAD",
+      "license": "ORIGINAL_TITAN_SYNC"
+    },
+    {
+      "asset_id": "HL24_08",
+      "city": "HaLong",
+      "lod0": "art/world080_overhaul/exports/halong24/HL24_08_LOD0.glb",
+      "lod1": "art/world080_overhaul/exports/halong24/HL24_08_LOD1.glb",
+      "lod2": "art/world080_overhaul/exports/halong24/HL24_08_LOD2.glb",
+      "col": "art/world080_overhaul/exports/halong24/HL24_08_COL.glb",
+      "robloxMeshId": "PENDING_STUDIO_UPLOAD",
+      "license": "ORIGINAL_TITAN_SYNC"
+    },
+    {
+      "asset_id": "HL24_09",
+      "city": "HaLong",
+      "lod0": "art/world080_overhaul/exports/halong24/HL24_09_LOD0.glb",
+      "lod1": "art/world080_overhaul/exports/halong24/HL24_09_LOD1.glb",
+      "lod2": "art/world080_overhaul/exports/halong24/HL24_09_LOD2.glb",
+      "col": "art/world080_overhaul/exports/halong24/HL24_09_COL.glb",
+      "robloxMeshId": "PENDING_STUDIO_UPLOAD",
+      "license": "ORIGINAL_TITAN_SYNC"
+    },
+    {
+      "asset_id": "HL24_10",
+      "city": "HaLong",
+      "lod0": "art/world080_overhaul/exports/halong24/HL24_10_LOD0.glb",
+      "lod1": "art/world080_overhaul/exports/halong24/HL24_10_LOD1.glb",
+      "lod2": "art/world080_overhaul/exports/halong24/HL24_10_LOD2.glb",
+      "col": "art/world080_overhaul/exports/halong24/HL24_10_COL.glb",
+      "robloxMeshId": "PENDING_STUDIO_UPLOAD",
+      "license": "ORIGINAL_TITAN_SYNC"
+    },
+    {
+      "asset_id": "HL24_11",
+      "city": "HaLong",
+      "lod0": "art/world080_overhaul/exports/halong24/HL24_11_LOD0.glb",
+      "lod1": "art/world080_overhaul/exports/halong24/HL24_11_LOD1.glb",
+      "lod2": "art/world080_overhaul/exports/halong24/HL24_11_LOD2.glb",
+      "col": "art/world080_overhaul/exports/halong24/HL24_11_COL.glb",
+      "robloxMeshId": "PENDING_STUDIO_UPLOAD",
+      "license": "ORIGINAL_TITAN_SYNC"
+    },
+    {
+      "asset_id": "HL24_12",
+      "city": "HaLong",
+      "lod0": "art/world080_overhaul/exports/halong24/HL24_12_LOD0.glb",
+      "lod1": "art/world080_overhaul/exports/halong24/HL24_12_LOD1.glb",
+      "lod2": "art/world080_overhaul/exports/halong24/HL24_12_LOD2.glb",
+      "col": "art/world080_overhaul/exports/halong24/HL24_12_COL.glb",
+      "robloxMeshId": "PENDING_STUDIO_UPLOAD",
+      "license": "ORIGINAL_TITAN_SYNC"
+    },
+    {
+      "asset_id": "HL24_13",
+      "city": "HaLong",
+      "lod0": "art/world080_overhaul/exports/halong24/HL24_13_LOD0.glb",
+      "lod1": "art/world080_overhaul/exports/halong24/HL24_13_LOD1.glb",
+      "lod2": "art/world080_overhaul/exports/halong24/HL24_13_LOD2.glb",
+      "col": "art/world080_overhaul/exports/halong24/HL24_13_COL.glb",
+      "robloxMeshId": "PENDING_STUDIO_UPLOAD",
+      "license": "ORIGINAL_TITAN_SYNC"
+    },
+    {
+      "asset_id": "HL24_14",
+      "city": "HaLong",
+      "lod0": "art/world080_overhaul/exports/halong24/HL24_14_LOD0.glb",
+      "lod1": "art/world080_overhaul/exports/halong24/HL24_14_LOD1.glb",
+      "lod2": "art/world080_overhaul/exports/halong24/HL24_14_LOD2.glb",
+      "col": "art/world080_overhaul/exports/halong24/HL24_14_COL.glb",
+      "robloxMeshId": "PENDING_STUDIO_UPLOAD",
+      "license": "ORIGINAL_TITAN_SYNC"
+    },
+    {
+      "asset_id": "HL24_15",
+      "city": "HaLong",
+      "lod0": "art/world080_overhaul/exports/halong24/HL24_15_LOD0.glb",
+      "lod1": "art/world080_overhaul/exports/halong24/HL24_15_LOD1.glb",
+      "lod2": "art/world080_overhaul/exports/halong24/HL24_15_LOD2.glb",
+      "col": "art/world080_overhaul/exports/halong24/HL24_15_COL.glb",
+      "robloxMeshId": "PENDING_STUDIO_UPLOAD",
+      "license": "ORIGINAL_TITAN_SYNC"
+    },
+    {
+      "asset_id": "HL24_16",
+      "city": "HaLong",
+      "lod0": "art/world080_overhaul/exports/halong24/HL24_16_LOD0.glb",
+      "lod1": "art/world080_overhaul/exports/halong24/HL24_16_LOD1.glb",
+      "lod2": "art/world080_overhaul/exports/halong24/HL24_16_LOD2.glb",
+      "col": "art/world080_overhaul/exports/halong24/HL24_16_COL.glb",
+      "robloxMeshId": "PENDING_STUDIO_UPLOAD",
+      "license": "ORIGINAL_TITAN_SYNC"
+    },
+    {
+      "asset_id": "HL24_17",
+      "city": "HaLong",
+      "lod0": "art/world080_overhaul/exports/halong24/HL24_17_LOD0.glb",
+      "lod1": "art/world080_overhaul/exports/halong24/HL24_17_LOD1.glb",
+      "lod2": "art/world080_overhaul/exports/halong24/HL24_17_LOD2.glb",
+      "col": "art/world080_overhaul/exports/halong24/HL24_17_COL.glb",
+      "robloxMeshId": "PENDING_STUDIO_UPLOAD",
+      "license": "ORIGINAL_TITAN_SYNC"
+    },
+    {
+      "asset_id": "HL24_18",
+      "city": "HaLong",
+      "lod0": "art/world080_overhaul/exports/halong24/HL24_18_LOD0.glb",
+      "lod1": "art/world080_overhaul/exports/halong24/HL24_18_LOD1.glb",
+      "lod2": "art/world080_overhaul/exports/halong24/HL24_18_LOD2.glb",
+      "col": "art/world080_overhaul/exports/halong24/HL24_18_COL.glb",
+      "robloxMeshId": "PENDING_STUDIO_UPLOAD",
+      "license": "ORIGINAL_TITAN_SYNC"
+    },
+    {
+      "asset_id": "HL24_19",
+      "city": "HaLong",
+      "lod0": "art/world080_overhaul/exports/halong24/HL24_19_LOD0.glb",
+      "lod1": "art/world080_overhaul/exports/halong24/HL24_19_LOD1.glb",
+      "lod2": "art/world080_overhaul/exports/halong24/HL24_19_LOD2.glb",
+      "col": "art/world080_overhaul/exports/halong24/HL24_19_COL.glb",
+      "robloxMeshId": "PENDING_STUDIO_UPLOAD",
+      "license": "ORIGINAL_TITAN_SYNC"
+    },
+    {
+      "asset_id": "HL24_20",
+      "city": "HaLong",
+      "lod0": "art/world080_overhaul/exports/halong24/HL24_20_LOD0.glb",
+      "lod1": "art/world080_overhaul/exports/halong24/HL24_20_LOD1.glb",
+      "lod2": "art/world080_overhaul/exports/halong24/HL24_20_LOD2.glb",
+      "col": "art/world080_overhaul/exports/halong24/HL24_20_COL.glb",
+      "robloxMeshId": "PENDING_STUDIO_UPLOAD",
+      "license": "ORIGINAL_TITAN_SYNC"
+    },
+    {
+      "asset_id": "HL24_21",
+      "city": "HaLong",
+      "lod0": "art/world080_overhaul/exports/halong24/HL24_21_LOD0.glb",
+      "lod1": "art/world080_overhaul/exports/halong24/HL24_21_LOD1.glb",
+      "lod2": "art/world080_overhaul/exports/halong24/HL24_21_LOD2.glb",
+      "col": "art/world080_overhaul/exports/halong24/HL24_21_COL.glb",
+      "robloxMeshId": "PENDING_STUDIO_UPLOAD",
+      "license": "ORIGINAL_TITAN_SYNC"
+    },
+    {
+      "asset_id": "HL24_22",
+      "city": "HaLong",
+      "lod0": "art/world080_overhaul/exports/halong24/HL24_22_LOD0.glb",
+      "lod1": "art/world080_overhaul/exports/halong24/HL24_22_LOD1.glb",
+      "lod2": "art/world080_overhaul/exports/halong24/HL24_22_LOD2.glb",
+      "col": "art/world080_overhaul/exports/halong24/HL24_22_COL.glb",
+      "robloxMeshId": "PENDING_STUDIO_UPLOAD",
+      "license": "ORIGINAL_TITAN_SYNC"
+    },
+    {
+      "asset_id": "HL24_23",
+      "city": "HaLong",
+      "lod0": "art/world080_overhaul/exports/halong24/HL24_23_LOD0.glb",
+      "lod1": "art/world080_overhaul/exports/halong24/HL24_23_LOD1.glb",
+      "lod2": "art/world080_overhaul/exports/halong24/HL24_23_LOD2.glb",
+      "col": "art/world080_overhaul/exports/halong24/HL24_23_COL.glb",
+      "robloxMeshId": "PENDING_STUDIO_UPLOAD",
+      "license": "ORIGINAL_TITAN_SYNC"
+    },
+    {
+      "asset_id": "HL24_24",
+      "city": "HaLong",
+      "lod0": "art/world080_overhaul/exports/halong24/HL24_24_LOD0.glb",
+      "lod1": "art/world080_overhaul/exports/halong24/HL24_24_LOD1.glb",
+      "lod2": "art/world080_overhaul/exports/halong24/HL24_24_LOD2.glb",
+      "col": "art/world080_overhaul/exports/halong24/HL24_24_COL.glb",
+      "robloxMeshId": "PENDING_STUDIO_UPLOAD",
+      "license": "ORIGINAL_TITAN_SYNC"
+    }
+  ]
+}

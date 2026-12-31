@@ -17,3 +17,14 @@ __pycache__/
 *.pyc
 staging_city_zips080/
 art/world080_overhaul/renders/tiles_m21/
+art/city_zips080/exports/
+art/city_zips080/*.blend
+art/city_zips080/renders/raw_thumbnails/
+art/city_zips080/renders/before_after/
+art/city_zips080/renders/city_6shots/
+art/halong_realism_g1/external_cc0/
+art/halong_realism_g1/renders/G2_G4_0*.png
+art/hongkong080/external_cc0/
+art/hongkong080/renders/raw_hk0/
+art/hongkong080/renders/raw_frames/
+art/world090/optimized_glbs/

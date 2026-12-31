@@ -1,0 +1,20 @@
+{
+  "Cinema": {
+    "p50MsCLI": 1.202,
+    "p95MsCLI": 2.652,
+    "partCount": 686,
+    "runtimeInstancesCreated": 0
+  },
+  "Lite": {
+    "p50MsCLI": 0.45,
+    "p95MsCLI": 1.446,
+    "partCount": 686,
+    "runtimeInstancesCreated": 0
+  },
+  "allocTotal": 18274,
+  "destroyTotal": 18272,
+  "hardware": "Intel Core i5-12450H / Intel UHD Graphics / 16GB RAM",
+  "leakedInstances": 0,
+  "studioPlayStatus": "BLOCKED_NO_ROBLOX_MCP_AND_EXTERNAL_STUDIO_PID_34084",
+  "tag": "CLI_SIMULATION_LUNE_NOT_ROBLOX_STUDIO_FPS"
+}

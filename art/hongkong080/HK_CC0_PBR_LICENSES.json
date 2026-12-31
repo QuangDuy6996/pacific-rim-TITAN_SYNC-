@@ -1,0 +1,198 @@
+{
+  "policy": "CC0_1_0_ONLY",
+  "assets_downloaded": 5,
+  "errors": [],
+  "assets": [
+    {
+      "source": "Poly Haven",
+      "asset_id": "asphalt_02",
+      "name": "Asphalt 02",
+      "slot": "wet_asphalt",
+      "page_url": "https://polyhaven.com/a/asphalt_02",
+      "authors": [
+        "Rob Tuytel"
+      ],
+      "license": "CC0 1.0 Universal (Public Domain)",
+      "attribution": "Asphalt 02 by Rob Tuytel (CC0, polyhaven.com)",
+      "files": {
+        "Diffuse": {
+          "path": "art/hongkong080/external_cc0/wet_asphalt/asphalt_02_Diffuse.jpg",
+          "bytes": 731707,
+          "sha256": "1aa5ce99f58a625c",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_02/asphalt_02_diff_1k.jpg"
+        },
+        "nor_gl": {
+          "path": "art/hongkong080/external_cc0/wet_asphalt/asphalt_02_nor_gl.jpg",
+          "bytes": 1240122,
+          "sha256": "42a1c381b53204e8",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_02/asphalt_02_nor_gl_1k.jpg"
+        },
+        "Rough": {
+          "path": "art/hongkong080/external_cc0/wet_asphalt/asphalt_02_Rough.jpg",
+          "bytes": 544032,
+          "sha256": "70ba3edc65525eb4",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_02/asphalt_02_rough_1k.jpg"
+        },
+        "AO": {
+          "path": "art/hongkong080/external_cc0/wet_asphalt/asphalt_02_AO.jpg",
+          "bytes": 533336,
+          "sha256": "c7397b4187c53203",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_02/asphalt_02_ao_1k.jpg"
+        }
+      }
+    },
+    {
+      "source": "Poly Haven",
+      "asset_id": "corrugated_iron",
+      "name": "Corrugated Iron",
+      "slot": "shop_shutter_metal",
+      "page_url": "https://polyhaven.com/a/corrugated_iron",
+      "authors": [
+        "Jenelle van Heerden",
+        "Dimitrios Savva"
+      ],
+      "license": "CC0 1.0 Universal (Public Domain)",
+      "attribution": "Corrugated Iron by Jenelle van Heerden, Dimitrios Savva (CC0, polyhaven.com)",
+      "files": {
+        "Diffuse": {
+          "path": "art/hongkong080/external_cc0/shop_shutter_metal/corrugated_iron_Diffuse.jpg",
+          "bytes": 719557,
+          "sha256": "7f3649dd0d056a55",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/corrugated_iron/corrugated_iron_diff_1k.jpg"
+        },
+        "nor_gl": {
+          "path": "art/hongkong080/external_cc0/shop_shutter_metal/corrugated_iron_nor_gl.jpg",
+          "bytes": 755185,
+          "sha256": "e98b839ae681ba92",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/corrugated_iron/corrugated_iron_nor_gl_1k.jpg"
+        },
+        "Rough": {
+          "path": "art/hongkong080/external_cc0/shop_shutter_metal/corrugated_iron_Rough.jpg",
+          "bytes": 455677,
+          "sha256": "1addcfc0210fc101",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/corrugated_iron/corrugated_iron_rough_1k.jpg"
+        },
+        "AO": {
+          "path": "art/hongkong080/external_cc0/shop_shutter_metal/corrugated_iron_AO.jpg",
+          "bytes": 226032,
+          "sha256": "bbdbe1a1151a2868",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/corrugated_iron/corrugated_iron_ao_1k.jpg"
+        }
+      }
+    },
+    {
+      "source": "Poly Haven",
+      "asset_id": "grey_tiles",
+      "name": "Grey Tiles",
+      "slot": "hk_facade_tiles",
+      "page_url": "https://polyhaven.com/a/grey_tiles",
+      "authors": [
+        "Amal Kumar"
+      ],
+      "license": "CC0 1.0 Universal (Public Domain)",
+      "attribution": "Grey Tiles by Amal Kumar (CC0, polyhaven.com)",
+      "files": {
+        "Diffuse": {
+          "path": "art/hongkong080/external_cc0/hk_facade_tiles/grey_tiles_Diffuse.jpg",
+          "bytes": 504333,
+          "sha256": "17369bca024842b4",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grey_tiles/grey_tiles_diff_1k.jpg"
+        },
+        "nor_gl": {
+          "path": "art/hongkong080/external_cc0/hk_facade_tiles/grey_tiles_nor_gl.jpg",
+          "bytes": 320481,
+          "sha256": "3937ee2e30904351",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grey_tiles/grey_tiles_nor_gl_1k.jpg"
+        },
+        "Rough": {
+          "path": "art/hongkong080/external_cc0/hk_facade_tiles/grey_tiles_Rough.jpg",
+          "bytes": 454705,
+          "sha256": "7e17128872ccfd33",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grey_tiles/grey_tiles_rough_1k.jpg"
+        },
+        "AO": {
+          "path": "art/hongkong080/external_cc0/hk_facade_tiles/grey_tiles_AO.jpg",
+          "bytes": 88608,
+          "sha256": "f99fd816af6a0f71",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grey_tiles/grey_tiles_ao_1k.jpg"
+        }
+      }
+    },
+    {
+      "source": "Poly Haven",
+      "asset_id": "plastered_wall",
+      "name": "Plastered Wall",
+      "slot": "hk_tenement_plaster",
+      "page_url": "https://polyhaven.com/a/plastered_wall",
+      "authors": [
+        "Amal Kumar"
+      ],
+      "license": "CC0 1.0 Universal (Public Domain)",
+      "attribution": "Plastered Wall by Amal Kumar (CC0, polyhaven.com)",
+      "files": {
+        "Diffuse": {
+          "path": "art/hongkong080/external_cc0/hk_tenement_plaster/plastered_wall_Diffuse.jpg",
+          "bytes": 617080,
+          "sha256": "73312ebb6eabc8e0",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/plastered_wall/plastered_wall_diff_1k.jpg"
+        },
+        "nor_gl": {
+          "path": "art/hongkong080/external_cc0/hk_tenement_plaster/plastered_wall_nor_gl.jpg",
+          "bytes": 1072153,
+          "sha256": "504e1f7baf4b6871",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/plastered_wall/plastered_wall_nor_gl_1k.jpg"
+        },
+        "Rough": {
+          "path": "art/hongkong080/external_cc0/hk_tenement_plaster/plastered_wall_Rough.jpg",
+          "bytes": 387134,
+          "sha256": "844aaa32fda11302",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/plastered_wall/plastered_wall_rough_1k.jpg"
+        },
+        "AO": {
+          "path": "art/hongkong080/external_cc0/hk_tenement_plaster/plastered_wall_AO.jpg",
+          "bytes": 714133,
+          "sha256": "4de5314eb6d3a22c",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/plastered_wall/plastered_wall_ao_1k.jpg"
+        }
+      }
+    },
+    {
+      "source": "Poly Haven",
+      "asset_id": "concrete_floor_02",
+      "name": "Concrete Floor 02",
+      "slot": "pier_concrete_wet",
+      "page_url": "https://polyhaven.com/a/concrete_floor_02",
+      "authors": [
+        "Rob Tuytel"
+      ],
+      "license": "CC0 1.0 Universal (Public Domain)",
+      "attribution": "Concrete Floor 02 by Rob Tuytel (CC0, polyhaven.com)",
+      "files": {
+        "Diffuse": {
+          "path": "art/hongkong080/external_cc0/pier_concrete_wet/concrete_floor_02_Diffuse.jpg",
+          "bytes": 776097,
+          "sha256": "6db84a6d87dc5050",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_floor_02/concrete_floor_02_diff_1k.jpg"
+        },
+        "nor_gl": {
+          "path": "art/hongkong080/external_cc0/pier_concrete_wet/concrete_floor_02_nor_gl.jpg",
+          "bytes": 192757,
+          "sha256": "fcda391b57a816d6",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_floor_02/concrete_floor_02_nor_gl_1k.jpg"
+        },
+        "Rough": {
+          "path": "art/hongkong080/external_cc0/pier_concrete_wet/concrete_floor_02_Rough.jpg",
+          "bytes": 318550,
+          "sha256": "c7f026a611b78599",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_floor_02/concrete_floor_02_rough_1k.jpg"
+        },
+        "AO": {
+          "path": "art/hongkong080/external_cc0/pier_concrete_wet/concrete_floor_02_AO.jpg",
+          "bytes": 376977,
+          "sha256": "93bcfcebe7adcca5",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_floor_02/concrete_floor_02_ao_1k.jpg"
+        }
+      }
+    }
+  ]
+}

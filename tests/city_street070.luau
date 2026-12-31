@@ -98,7 +98,6 @@ local paths: { [string]: string } = {
 	CityOcclusion070        = "src/client/CityOcclusion070.luau",
 	WorldKit                = "src/client/WorldKit.luau",
 	WorldMeta               = "src/client/WorldMeta.luau",
-	ShanghaiModularCatalog080 = "src/client/ShanghaiModularCatalog080.luau",
 	WorldShanghai           = "src/client/WorldShanghai.luau",
 	WorldNewYork            = "src/client/WorldNewYork.luau",
 	CitySimulation          = "src/client/CitySimulation.luau",

@@ -1,0 +1,670 @@
+{
+  "packs_total": 15,
+  "packs_processed_ok": 13,
+  "packs_excluded_intentional": 2,
+  "packs_failed": 0,
+  "before_after_board": "art/city_zips080/renders/Z2_BeforeAfter_Comparison_Board.png",
+  "packs": [
+    {
+      "slug": "ny_times_square",
+      "city": "NewYork",
+      "pilot": true,
+      "role": "Hero Pilot #1 \u2014 Times Square Intersection & Skyscrapers",
+      "source_model": "staging_city_zips080/ny_times_square/source/Sketchfab_2021_11_29_18_51_40.blend",
+      "status": "PROCESSED_OK",
+      "tris_before": 1367756,
+      "tris_lod0": 400700,
+      "tris_lod1": 391821,
+      "tris_lod2": 391117,
+      "scale_applied": 13.332,
+      "bounds_after": [
+        227.01,
+        377.83,
+        156.0
+      ],
+      "relinked_textures": 0,
+      "deleted_objects": [],
+      "files": {
+        "LOD0": {
+          "path": "art/city_zips080/exports/newyork/ny_times_square/ny_times_square_LOD0.glb",
+          "bytes": 77150408,
+          "tris": 400700
+        },
+        "LOD1": {
+          "path": "art/city_zips080/exports/newyork/ny_times_square/ny_times_square_LOD1.glb",
+          "bytes": 76229596,
+          "tris": 391821
+        },
+        "LOD2": {
+          "path": "art/city_zips080/exports/newyork/ny_times_square/ny_times_square_LOD2.glb",
+          "bytes": 76153704,
+          "tris": 391117
+        },
+        "COL": {
+          "path": "art/city_zips080/exports/newyork/ny_times_square/ny_times_square_COL.glb",
+          "bytes": 1528,
+          "tris": 12
+        }
+      },
+      "roundtrip_ok": true,
+      "roundtrip_msg": "verified_v1197179_p400349",
+      "before_img": "art/city_zips080/renders/before_after/ny_times_square_01_BEFORE.png",
+      "after_img": "art/city_zips080/renders/before_after/ny_times_square_02_AFTER_LOD0.png",
+      "roblox_upload_status": "IMPORT_READY_AWAITING_UPLOAD"
+    },
+    {
+      "slug": "sh_apartments",
+      "city": "Shanghai",
+      "pilot": true,
+      "role": "Hero Pilot #2 \u2014 Central Shanghai Residential Towers (OBJ+MTL+PNG upright)",
+      "source_model": "staging_city_zips080/sh_apartments/source/project27a_unpacked/project27.obj",
+      "status": "PROCESSED_OK",
+      "tris_before": 394240,
+      "tris_lod0": 37999,
+      "tris_lod1": 17999,
+      "tris_lod2": 6999,
+      "scale_applied": 0.8061,
+      "bounds_after": [
+        160.61,
+        237.99,
+        88.0
+      ],
+      "relinked_textures": 0,
+      "deleted_objects": [],
+      "files": {
+        "LOD0": {
+          "path": "art/city_zips080/exports/shanghai/sh_apartments/sh_apartments_LOD0.glb",
+          "bytes": 31899644,
+          "tris": 37999
+        },
+        "LOD1": {
+          "path": "art/city_zips080/exports/shanghai/sh_apartments/sh_apartments_LOD1.glb",
+          "bytes": 28927524,
+          "tris": 17999
+        },
+        "LOD2": {
+          "path": "art/city_zips080/exports/shanghai/sh_apartments/sh_apartments_LOD2.glb",
+          "bytes": 27409920,
+          "tris": 6999
+        },
+        "COL": {
+          "path": "art/city_zips080/exports/shanghai/sh_apartments/sh_apartments_COL.glb",
+          "bytes": 1524,
+          "tris": 12
+        }
+      },
+      "roundtrip_ok": true,
+      "roundtrip_msg": "verified_v113656_p37892",
+      "before_img": "art/city_zips080/renders/before_after/sh_apartments_01_BEFORE.png",
+      "after_img": "art/city_zips080/renders/before_after/sh_apartments_02_AFTER_LOD0.png",
+      "roblox_upload_status": "IMPORT_READY_AWAITING_UPLOAD"
+    },
+    {
+      "slug": "ny_city_base",
+      "city": "NewYork",
+      "pilot": false,
+      "role": "Single Unified New York City Base (79 intact modular meshes ~3.9k tris each, 71 packed textures)",
+      "source_model": "staging_city_zips080/ny_city_base/source/procedural_city_6.glb",
+      "status": "PROCESSED_OK",
+      "tris_before": 309757,
+      "tris_lod0": 309757,
+      "tris_lod1": 289565,
+      "tris_lod2": 65125,
+      "scale_applied": 1.317,
+      "bounds_after": [
+        326.19,
+        258.42,
+        148.0
+      ],
+      "relinked_textures": 0,
+      "deleted_objects": [],
+      "files": {
+        "LOD0": {
+          "path": "art/city_zips080/exports/newyork/ny_city_base/ny_city_base_LOD0.glb",
+          "bytes": 100364512,
+          "tris": 309757
+        },
+        "LOD1": {
+          "path": "art/city_zips080/exports/newyork/ny_city_base/ny_city_base_LOD1.glb",
+          "bytes": 97833896,
+          "tris": 289565
+        },
+        "LOD2": {
+          "path": "art/city_zips080/exports/newyork/ny_city_base/ny_city_base_LOD2.glb",
+          "bytes": 81087564,
+          "tris": 65125
+        },
+        "COL": {
+          "path": "art/city_zips080/exports/newyork/ny_city_base/ny_city_base_COL.glb",
+          "bytes": 1488,
+          "tris": 12
+        }
+      },
+      "roundtrip_ok": true,
+      "roundtrip_msg": "verified_v549971_p309757",
+      "before_img": "art/city_zips080/renders/before_after/ny_city_base_01_BEFORE.png",
+      "after_img": "art/city_zips080/renders/before_after/ny_city_base_02_AFTER_LOD0.png",
+      "roblox_upload_status": "IMPORT_READY_AWAITING_UPLOAD"
+    },
+    {
+      "slug": "ny_buildings",
+      "city": "NewYork",
+      "pilot": false,
+      "role": "19 Modular Iconic NY Skyscrapers (Chrysler, Flatiron, Midtown blocks)",
+      "source_model": "staging_city_zips080/ny_buildings/source/New_york_buildings.blend",
+      "status": "PROCESSED_OK",
+      "tris_before": 5438,
+      "tris_lod0": 5438,
+      "tris_lod1": 5336,
+      "tris_lod2": 2410,
+      "scale_applied": 21.7093,
+      "bounds_after": [
+        224.42,
+        478.89,
+        115.0
+      ],
+      "relinked_textures": 0,
+      "deleted_objects": [],
+      "files": {
+        "LOD0": {
+          "path": "art/city_zips080/exports/newyork/ny_buildings/ny_buildings_LOD0.glb",
+          "bytes": 42399692,
+          "tris": 5438
+        },
+        "LOD1": {
+          "path": "art/city_zips080/exports/newyork/ny_buildings/ny_buildings_LOD1.glb",
+          "bytes": 42375492,
+          "tris": 5336
+        },
+        "LOD2": {
+          "path": "art/city_zips080/exports/newyork/ny_buildings/ny_buildings_LOD2.glb",
+          "bytes": 42258148,
+          "tris": 2410
+        },
+        "COL": {
+          "path": "art/city_zips080/exports/newyork/ny_buildings/ny_buildings_COL.glb",
+          "bytes": 1488,
+          "tris": 12
+        }
+      },
+      "roundtrip_ok": true,
+      "roundtrip_msg": "verified_v9545_p5314",
+      "before_img": "art/city_zips080/renders/before_after/ny_buildings_01_BEFORE.png",
+      "after_img": "art/city_zips080/renders/before_after/ny_buildings_02_AFTER_LOD0.png",
+      "roblox_upload_status": "IMPORT_READY_AWAITING_UPLOAD"
+    },
+    {
+      "slug": "ny_backstreet",
+      "city": "NewYork",
+      "pilot": false,
+      "role": "Manhattan Brick Backstreet Alley & Fire Escape (25/25 textures relinked)",
+      "source_model": "staging_city_zips080/ny_backstreet/source/Backstreet.fbx",
+      "status": "PROCESSED_OK",
+      "tris_before": 19642,
+      "tris_lod0": 19642,
+      "tris_lod1": 17536,
+      "tris_lod2": 6644,
+      "scale_applied": 0.3487,
+      "bounds_after": [
+        51.6,
+        38.05,
+        34.0
+      ],
+      "relinked_textures": 25,
+      "deleted_objects": [],
+      "files": {
+        "LOD0": {
+          "path": "art/city_zips080/exports/newyork/ny_backstreet/ny_backstreet_LOD0.glb",
+          "bytes": 28387324,
+          "tris": 19642
+        },
+        "LOD1": {
+          "path": "art/city_zips080/exports/newyork/ny_backstreet/ny_backstreet_LOD1.glb",
+          "bytes": 28346468,
+          "tris": 17536
+        },
+        "LOD2": {
+          "path": "art/city_zips080/exports/newyork/ny_backstreet/ny_backstreet_LOD2.glb",
+          "bytes": 27936000,
+          "tris": 6644
+        },
+        "COL": {
+          "path": "art/city_zips080/exports/newyork/ny_backstreet/ny_backstreet_COL.glb",
+          "bytes": 1488,
+          "tris": 12
+        }
+      },
+      "roundtrip_ok": true,
+      "roundtrip_msg": "verified_v19833_p19642",
+      "before_img": "art/city_zips080/renders/before_after/ny_backstreet_01_BEFORE.png",
+      "after_img": "art/city_zips080/renders/before_after/ny_backstreet_02_AFTER_LOD0.png",
+      "roblox_upload_status": "IMPORT_READY_AWAITING_UPLOAD"
+    },
+    {
+      "slug": "ny_manhattan_bridge",
+      "city": "NewYork",
+      "pilot": false,
+      "role": "Manhattan Bridge Span & East River Waterfront",
+      "source_model": "staging_city_zips080/ny_manhattan_bridge/source/Sketchfab_2021_12_16_18_15_27.blend",
+      "status": "PROCESSED_OK",
+      "tris_before": 1404978,
+      "tris_lod0": 356242,
+      "tris_lod1": 348282,
+      "tris_lod2": 347846,
+      "scale_applied": 8.8029,
+      "bounds_after": [
+        425.71,
+        153.32,
+        68.0
+      ],
+      "relinked_textures": 0,
+      "deleted_objects": [],
+      "files": {
+        "LOD0": {
+          "path": "art/city_zips080/exports/newyork/ny_manhattan_bridge/ny_manhattan_bridge_LOD0.glb",
+          "bytes": 78227620,
+          "tris": 356242
+        },
+        "LOD1": {
+          "path": "art/city_zips080/exports/newyork/ny_manhattan_bridge/ny_manhattan_bridge_LOD1.glb",
+          "bytes": 77514244,
+          "tris": 348282
+        },
+        "LOD2": {
+          "path": "art/city_zips080/exports/newyork/ny_manhattan_bridge/ny_manhattan_bridge_LOD2.glb",
+          "bytes": 77468160,
+          "tris": 347846
+        },
+        "COL": {
+          "path": "art/city_zips080/exports/newyork/ny_manhattan_bridge/ny_manhattan_bridge_COL.glb",
+          "bytes": 1536,
+          "tris": 12
+        }
+      },
+      "roundtrip_ok": true,
+      "roundtrip_msg": "verified_v1063849_p354886",
+      "before_img": "art/city_zips080/renders/before_after/ny_manhattan_bridge_01_BEFORE.png",
+      "after_img": "art/city_zips080/renders/before_after/ny_manhattan_bridge_02_AFTER_LOD0.png",
+      "roblox_upload_status": "IMPORT_READY_AWAITING_UPLOAD"
+    },
+    {
+      "slug": "ny_empire_state",
+      "city": "NewYork",
+      "pilot": false,
+      "role": "Empire State Building Landmark (copyrighted batmanCharMAIN removed)",
+      "source_model": "staging_city_zips080/ny_empire_state/source/Sketchfab_2021_11_27_19_03_42.blend",
+      "status": "PROCESSED_OK",
+      "tris_before": 1339988,
+      "tris_lod0": 428534,
+      "tris_lod1": 419984,
+      "tris_lod2": 419400,
+      "scale_applied": 19.3597,
+      "bounds_after": [
+        232.93,
+        203.49,
+        220.0
+      ],
+      "relinked_textures": 0,
+      "deleted_objects": [
+        "batmanCharMAIN"
+      ],
+      "files": {
+        "LOD0": {
+          "path": "art/city_zips080/exports/newyork/ny_empire_state/ny_empire_state_LOD0.glb",
+          "bytes": 81118212,
+          "tris": 428534
+        },
+        "LOD1": {
+          "path": "art/city_zips080/exports/newyork/ny_empire_state/ny_empire_state_LOD1.glb",
+          "bytes": 80238484,
+          "tris": 419984
+        },
+        "LOD2": {
+          "path": "art/city_zips080/exports/newyork/ny_empire_state/ny_empire_state_LOD2.glb",
+          "bytes": 80175812,
+          "tris": 419400
+        },
+        "COL": {
+          "path": "art/city_zips080/exports/newyork/ny_empire_state/ny_empire_state_COL.glb",
+          "bytes": 1528,
+          "tris": 12
+        }
+      },
+      "roundtrip_ok": true,
+      "roundtrip_msg": "verified_v1280287_p428141",
+      "before_img": "art/city_zips080/renders/before_after/ny_empire_state_01_BEFORE.png",
+      "after_img": "art/city_zips080/renders/before_after/ny_empire_state_02_AFTER_LOD0.png",
+      "roblox_upload_status": "IMPORT_READY_AWAITING_UPLOAD"
+    },
+    {
+      "slug": "ny_blvd",
+      "city": "NewYork",
+      "pilot": false,
+      "role": "Manhattan Boulevard Street Section (2 UDIM tiles preserved)",
+      "source_model": "staging_city_zips080/ny_blvd/source/ny1_unpacked/ny1.fbx",
+      "status": "PROCESSED_OK",
+      "tris_before": 747899,
+      "tris_lod0": 31999,
+      "tris_lod1": 14000,
+      "tris_lod2": 7510,
+      "scale_applied": 8.2263,
+      "bounds_after": [
+        118.49,
+        196.17,
+        48.0
+      ],
+      "relinked_textures": 0,
+      "deleted_objects": [],
+      "files": {
+        "LOD0": {
+          "path": "art/city_zips080/exports/newyork/ny_blvd/ny_blvd_LOD0.glb",
+          "bytes": 36953616,
+          "tris": 31999
+        },
+        "LOD1": {
+          "path": "art/city_zips080/exports/newyork/ny_blvd/ny_blvd_LOD1.glb",
+          "bytes": 36119672,
+          "tris": 14000
+        },
+        "LOD2": {
+          "path": "art/city_zips080/exports/newyork/ny_blvd/ny_blvd_LOD2.glb",
+          "bytes": 35781528,
+          "tris": 7510
+        },
+        "COL": {
+          "path": "art/city_zips080/exports/newyork/ny_blvd/ny_blvd_COL.glb",
+          "bytes": 1508,
+          "tris": 12
+        }
+      },
+      "roundtrip_ok": true,
+      "roundtrip_msg": "verified_v45841_p31997",
+      "before_img": null,
+      "after_img": null,
+      "roblox_upload_status": "IMPORT_READY_AWAITING_UPLOAD"
+    },
+    {
+      "slug": "sh_holy_trinity",
+      "city": "Shanghai",
+      "pilot": false,
+      "role": "Holy Trinity Cathedral Shanghai (upright + verified single u1_v1 UV linked)",
+      "source_model": "staging_city_zips080/sh_holy_trinity/source/project37b_unpacked/project37.obj",
+      "status": "PROCESSED_OK",
+      "tris_before": 500000,
+      "tris_lod0": 34000,
+      "tris_lod1": 15000,
+      "tris_lod2": 6000,
+      "scale_applied": 0.0589,
+      "bounds_after": [
+        114.85,
+        88.07,
+        44.0
+      ],
+      "relinked_textures": 1,
+      "deleted_objects": [],
+      "files": {
+        "LOD0": {
+          "path": "art/city_zips080/exports/shanghai/sh_holy_trinity/sh_holy_trinity_LOD0.glb",
+          "bytes": 30581176,
+          "tris": 34000
+        },
+        "LOD1": {
+          "path": "art/city_zips080/exports/shanghai/sh_holy_trinity/sh_holy_trinity_LOD1.glb",
+          "bytes": 27755520,
+          "tris": 15000
+        },
+        "LOD2": {
+          "path": "art/city_zips080/exports/shanghai/sh_holy_trinity/sh_holy_trinity_LOD2.glb",
+          "bytes": 26513776,
+          "tris": 6000
+        },
+        "COL": {
+          "path": "art/city_zips080/exports/shanghai/sh_holy_trinity/sh_holy_trinity_COL.glb",
+          "bytes": 1524,
+          "tris": 12
+        }
+      },
+      "roundtrip_ok": true,
+      "roundtrip_msg": "verified_v101986_p34000",
+      "before_img": "art/city_zips080/renders/before_after/sh_holy_trinity_01_BEFORE.png",
+      "after_img": "art/city_zips080/renders/before_after/sh_holy_trinity_02_AFTER_LOD0.png",
+      "roblox_upload_status": "IMPORT_READY_AWAITING_UPLOAD"
+    },
+    {
+      "slug": "sh_decimated",
+      "city": "Shanghai",
+      "pilot": false,
+      "role": "Shanghai Old City / Yu Garden Classical Block (Shanghai.glb 60/60 packed tex; Shanghai.blend rejected)",
+      "source_model": "staging_city_zips080/sh_decimated/source/Shanghai_unpacked/Shanghai.glb",
+      "status": "PROCESSED_OK",
+      "tris_before": 119330,
+      "tris_lod0": 38000,
+      "tris_lod1": 18000,
+      "tris_lod2": 8410,
+      "scale_applied": 2.5784,
+      "bounds_after": [
+        94.14,
+        119.97,
+        58.0
+      ],
+      "relinked_textures": 0,
+      "deleted_objects": [],
+      "files": {
+        "LOD0": {
+          "path": "art/city_zips080/exports/shanghai/sh_decimated/sh_decimated_LOD0.glb",
+          "bytes": 4347800,
+          "tris": 38000
+        },
+        "LOD1": {
+          "path": "art/city_zips080/exports/shanghai/sh_decimated/sh_decimated_LOD1.glb",
+          "bytes": 3273228,
+          "tris": 18000
+        },
+        "LOD2": {
+          "path": "art/city_zips080/exports/shanghai/sh_decimated/sh_decimated_LOD2.glb",
+          "bytes": 2264288,
+          "tris": 8410
+        },
+        "COL": {
+          "path": "art/city_zips080/exports/shanghai/sh_decimated/sh_decimated_COL.glb",
+          "bytes": 1520,
+          "tris": 12
+        }
+      },
+      "roundtrip_ok": true,
+      "roundtrip_msg": "verified_v63839_p37530",
+      "before_img": "art/city_zips080/renders/before_after/sh_decimated_01_BEFORE.png",
+      "after_img": "art/city_zips080/renders/before_after/sh_decimated_02_AFTER_LOD0.png",
+      "roblox_upload_status": "IMPORT_READY_AWAITING_UPLOAD"
+    },
+    {
+      "slug": "sh_sandboxie",
+      "city": "Shanghai",
+      "pilot": false,
+      "role": "Single Unified Shanghai Macro Skyline & Huangpu River (real Lujiazui landmarks + PBR materials)",
+      "source_model": "staging_city_zips080/sh_sandboxie/source/ShanghaiModel.fbx",
+      "status": "PROCESSED_OK",
+      "tris_before": 418534,
+      "tris_lod0": 397884,
+      "tris_lod1": 397302,
+      "tris_lod2": 47301,
+      "scale_applied": 0.3642,
+      "bounds_after": [
+        1369.76,
+        1420.43,
+        248.0
+      ],
+      "relinked_textures": 0,
+      "deleted_objects": [],
+      "files": {
+        "LOD0": {
+          "path": "art/city_zips080/exports/shanghai/sh_sandboxie/sh_sandboxie_LOD0.glb",
+          "bytes": 51591648,
+          "tris": 397884
+        },
+        "LOD1": {
+          "path": "art/city_zips080/exports/shanghai/sh_sandboxie/sh_sandboxie_LOD1.glb",
+          "bytes": 51564756,
+          "tris": 397302
+        },
+        "LOD2": {
+          "path": "art/city_zips080/exports/shanghai/sh_sandboxie/sh_sandboxie_LOD2.glb",
+          "bytes": 6286432,
+          "tris": 47301
+        },
+        "COL": {
+          "path": "art/city_zips080/exports/shanghai/sh_sandboxie/sh_sandboxie_COL.glb",
+          "bytes": 1508,
+          "tris": 12
+        }
+      },
+      "roundtrip_ok": true,
+      "roundtrip_msg": "verified_v625997_p397884",
+      "before_img": "art/city_zips080/renders/before_after/sh_sandboxie_01_BEFORE.png",
+      "after_img": "art/city_zips080/renders/before_after/sh_sandboxie_02_AFTER_LOD0.png",
+      "roblox_upload_status": "IMPORT_READY_AWAITING_UPLOAD"
+    },
+    {
+      "slug": "sh_fire_signals",
+      "city": "Shanghai",
+      "pilot": false,
+      "role": "Vintage Shanghai Fire Station Traffic Signals (interactive UtilityPole props)",
+      "source_model": "staging_city_zips080/sh_fire_signals/source/Vintage Shanghai Fire station traffic signals 1.fbx",
+      "status": "PROCESSED_OK",
+      "tris_before": 33616,
+      "tris_lod0": 9996,
+      "tris_lod1": 4998,
+      "tris_lod2": 3255,
+      "scale_applied": 1.0257,
+      "bounds_after": [
+        14.51,
+        2.28,
+        11.5
+      ],
+      "relinked_textures": 0,
+      "deleted_objects": [],
+      "files": {
+        "LOD0": {
+          "path": "art/city_zips080/exports/shanghai/sh_fire_signals/sh_fire_signals_LOD0.glb",
+          "bytes": 412068,
+          "tris": 9996
+        },
+        "LOD1": {
+          "path": "art/city_zips080/exports/shanghai/sh_fire_signals/sh_fire_signals_LOD1.glb",
+          "bytes": 230064,
+          "tris": 4998
+        },
+        "LOD2": {
+          "path": "art/city_zips080/exports/shanghai/sh_fire_signals/sh_fire_signals_LOD2.glb",
+          "bytes": 167712,
+          "tris": 3255
+        },
+        "COL": {
+          "path": "art/city_zips080/exports/shanghai/sh_fire_signals/sh_fire_signals_COL.glb",
+          "bytes": 1496,
+          "tris": 12
+        }
+      },
+      "roundtrip_ok": true,
+      "roundtrip_msg": "verified_v10124_p9996",
+      "before_img": null,
+      "after_img": null,
+      "roblox_upload_status": "IMPORT_READY_AWAITING_UPLOAD"
+    },
+    {
+      "slug": "sh_crosswalk_signals",
+      "city": "Shanghai",
+      "pilot": false,
+      "role": "Vintage Shanghai Crosswalk Signals (interactive StreetLamp/Sign props)",
+      "source_model": "staging_city_zips080/sh_crosswalk_signals/source/Vintage Shanghai Crosswalk signals.fbx",
+      "status": "PROCESSED_OK",
+      "tris_before": 50682,
+      "tris_lod0": 10996,
+      "tris_lod1": 5625,
+      "tris_lod2": 5298,
+      "scale_applied": 1.0257,
+      "bounds_after": [
+        14.27,
+        3.21,
+        11.5
+      ],
+      "relinked_textures": 0,
+      "deleted_objects": [],
+      "files": {
+        "LOD0": {
+          "path": "art/city_zips080/exports/shanghai/sh_crosswalk_signals/sh_crosswalk_signals_LOD0.glb",
+          "bytes": 478356,
+          "tris": 10996
+        },
+        "LOD1": {
+          "path": "art/city_zips080/exports/shanghai/sh_crosswalk_signals/sh_crosswalk_signals_LOD1.glb",
+          "bytes": 286900,
+          "tris": 5625
+        },
+        "LOD2": {
+          "path": "art/city_zips080/exports/shanghai/sh_crosswalk_signals/sh_crosswalk_signals_LOD2.glb",
+          "bytes": 271476,
+          "tris": 5298
+        },
+        "COL": {
+          "path": "art/city_zips080/exports/shanghai/sh_crosswalk_signals/sh_crosswalk_signals_COL.glb",
+          "bytes": 1504,
+          "tris": 12
+        }
+      },
+      "roundtrip_ok": true,
+      "roundtrip_msg": "verified_v11907_p10992",
+      "before_img": null,
+      "after_img": null,
+      "roblox_upload_status": "IMPORT_READY_AWAITING_UPLOAD"
+    },
+    {
+      "slug": "ny_manhattan_base",
+      "city": "NewYork",
+      "pilot": false,
+      "role": "EXCLUDED \u2014 Replaced by ny_city_base (untextured OBJ missing MTL; single unified NY base rule)",
+      "source_model": "staging_city_zips080/ny_manhattan_base/source/ny_clean_up2_unpacked/ny_clean_up2.obj",
+      "status": "REPLACED_SINGLE_BASE",
+      "tris_before": 336580,
+      "tris_lod0": 0,
+      "tris_lod1": 0,
+      "tris_lod2": 0,
+      "scale_applied": 0.0,
+      "bounds_after": [
+        0,
+        0,
+        0
+      ],
+      "relinked_textures": 0,
+      "deleted_objects": [],
+      "files": {},
+      "roundtrip_ok": true,
+      "roundtrip_msg": "intentionally_excluded_single_city_base",
+      "roblox_upload_status": "EXCLUDED_NO_OVERLAP"
+    },
+    {
+      "slug": "sh_circuit_2018",
+      "city": "Shanghai",
+      "pilot": false,
+      "role": "EXCLUDED \u2014 Single merged 1.366M-tri F1 racetrack (frd_shanghai); excluded so racetrack never enters downtown Shanghai",
+      "source_model": "staging_city_zips080/sh_circuit_2018/source/shanghai_compressed.glb",
+      "status": "EXCLUDED_RACETRACK_DOWNTOWN",
+      "tris_before": 1366382,
+      "tris_lod0": 0,
+      "tris_lod1": 0,
+      "tris_lod2": 0,
+      "scale_applied": 0.0,
+      "bounds_after": [
+        0,
+        0,
+        0
+      ],
+      "relinked_textures": 0,
+      "deleted_objects": [],
+      "files": {},
+      "roundtrip_ok": true,
+      "roundtrip_msg": "intentionally_excluded_racetrack_downtown",
+      "roblox_upload_status": "EXCLUDED_RACETRACK"
+    }
+  ]
+}

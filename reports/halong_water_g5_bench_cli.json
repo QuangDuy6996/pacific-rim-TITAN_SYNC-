@@ -1,0 +1,29 @@
+{
+  "afterDynamicCinema": {
+    "contactsPerSec": 35.85,
+    "effectsPerSec": 105.55,
+    "module": "HaLongDynamicWater080 (Cinema)",
+    "p95MsCLI": 2.954,
+    "poolParts": 141,
+    "runtimeInstancesCreated": 0
+  },
+  "afterDynamicLite": {
+    "contactsPerSec": 7.57,
+    "effectsPerSec": 19.69,
+    "module": "HaLongDynamicWater080 (Lite)",
+    "p95MsCLI": 1.09,
+    "poolParts": 141,
+    "runtimeInstancesCreated": 0,
+    "submergedFootPulses": 5
+  },
+  "beforeLegacy": {
+    "displacements": 13,
+    "module": "WaterDisplacement (Lite)",
+    "p95MsCLI": 0.033,
+    "poolParts": 20
+  },
+  "bulkMoveCalls": 550,
+  "hardware": "Intel Core i5-12450H / Intel UHD Graphics / 16GB RAM",
+  "studioPlayFpsStatus": "NOT_VERIFIED_EXTERNAL_STUDIO_PID_34084",
+  "tag": "CLI_SIMULATION_NOT_STUDIO_FPS"
+}

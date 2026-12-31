@@ -1,0 +1,734 @@
+{
+  "staging_root": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\_HK080_STAGING",
+  "total_packages": 9,
+  "cross_package_duplicate_textures": 0,
+  "cross_package_duplicate_meshes": 0,
+  "cross_package_duplicate_textures_sample": {},
+  "cross_package_duplicate_meshes_sample": {},
+  "packages": [
+    {
+      "slug": "hk01_hong_kong",
+      "zip_name": "hong-kong.zip",
+      "exists": true,
+      "zip_bytes": 60905394,
+      "zip_sha256": "c8eb849fef84147881a3941187f9f7214360183484ba71e207d865f78b64f156",
+      "staging_dir": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\_HK080_STAGING\\hk01_hong_kong",
+      "extract": {
+        "zip_file": "C:\\Users\\QUANG DUY\\Downloads\\hong-kong.zip",
+        "depth": 0,
+        "crc_ok": true,
+        "crc_bad_member": null,
+        "traversal_blocked": [],
+        "symlinks_blocked": [],
+        "size_limit_exceeded": false,
+        "file_limit_exceeded": false,
+        "extracted_count": 3,
+        "total_uncompressed_bytes": 60905052,
+        "nested_zips": [],
+        "scripts_flagged": [],
+        "ext_counts": {
+          ".fbx": 1,
+          ".jpg": 2
+        }
+      },
+      "license_status": "UNKNOWN_NO_LICENSE_FILE_INTERNAL_EVAL_ONLY",
+      "usage_policy": "INTERNAL_QA_AND_REFERENCE_ONLY_NO_COMMIT_NO_DISTRIBUTE",
+      "mesh_count": 1,
+      "unique_mesh_hashes": 1,
+      "duplicate_mesh_files": 0,
+      "meshes": [
+        {
+          "rel": "source/HK.fbx",
+          "ext": ".fbx",
+          "bytes": 49613024,
+          "sha256": "24d689deca160f59"
+        }
+      ],
+      "textures_count": 2,
+      "unique_texture_hashes": 2,
+      "duplicate_texture_files": 0,
+      "duplicate_texture_groups_sample": [],
+      "mtls": [],
+      "mtl_tex_refs_count": 0,
+      "mtl_missing_refs": [],
+      "license_files": [],
+      "license_hints": [],
+      "dae_info": []
+    },
+    {
+      "slug": "hk02_kowloon_city_plaza",
+      "zip_name": "kowloon-city-plaza-11-nw-15b-15-hong-kong.zip",
+      "exists": true,
+      "zip_bytes": 123302889,
+      "zip_sha256": "c2ac4f9839405171e60d117f3f4e52588f63e365c131e2567daaccd50050a92f",
+      "staging_dir": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\_HK080_STAGING\\hk02_kowloon_city_plaza",
+      "extract": {
+        "zip_file": "C:\\Users\\QUANG DUY\\Downloads\\kowloon-city-plaza-11-nw-15b-15-hong-kong.zip",
+        "depth": 0,
+        "crc_ok": true,
+        "crc_bad_member": null,
+        "traversal_blocked": [],
+        "symlinks_blocked": [],
+        "size_limit_exceeded": false,
+        "file_limit_exceeded": false,
+        "extracted_count": 6,
+        "total_uncompressed_bytes": 123302027,
+        "nested_zips": [
+          {
+            "zip_file": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\_HK080_STAGING\\hk02_kowloon_city_plaza\\source\\Kowloon-City-Plaza-11-NW-15B-15.zip",
+            "depth": 1,
+            "crc_ok": true,
+            "crc_bad_member": null,
+            "traversal_blocked": [],
+            "symlinks_blocked": [],
+            "size_limit_exceeded": false,
+            "file_limit_exceeded": false,
+            "extracted_count": 7,
+            "total_uncompressed_bytes": 108835142,
+            "nested_zips": [],
+            "scripts_flagged": [],
+            "ext_counts": {
+              ".mtl": 1,
+              ".obj": 1,
+              ".jpg": 5
+            }
+          }
+        ],
+        "scripts_flagged": [],
+        "ext_counts": {
+          ".zip": 1,
+          ".jpeg": 5
+        }
+      },
+      "license_status": "UNKNOWN_NO_LICENSE_FILE_INTERNAL_EVAL_ONLY",
+      "usage_policy": "INTERNAL_QA_AND_REFERENCE_ONLY_NO_COMMIT_NO_DISTRIBUTE",
+      "mesh_count": 1,
+      "unique_mesh_hashes": 1,
+      "duplicate_mesh_files": 0,
+      "meshes": [
+        {
+          "rel": "source/Kowloon-City-Plaza-11-NW-15B-15_nested/Kowloon-City-Plaza-11-NW-15B-15/Tile_+249_+141.obj",
+          "ext": ".obj",
+          "bytes": 52531606,
+          "sha256": "b1ca644215b54747"
+        }
+      ],
+      "textures_count": 10,
+      "unique_texture_hashes": 5,
+      "duplicate_texture_files": 5,
+      "duplicate_texture_groups_sample": [
+        [
+          "source/Kowloon-City-Plaza-11-NW-15B-15_nested/Kowloon-City-Plaza-11-NW-15B-15/Tile_+249_+141_0.jpg",
+          "textures/Tile_+249_+141_0.jpeg"
+        ],
+        [
+          "source/Kowloon-City-Plaza-11-NW-15B-15_nested/Kowloon-City-Plaza-11-NW-15B-15/Tile_+249_+141_1.jpg",
+          "textures/Tile_+249_+141_1.jpeg"
+        ],
+        [
+          "source/Kowloon-City-Plaza-11-NW-15B-15_nested/Kowloon-City-Plaza-11-NW-15B-15/Tile_+249_+141_2.jpg",
+          "textures/Tile_+249_+141_2.jpeg"
+        ],
+        [
+          "source/Kowloon-City-Plaza-11-NW-15B-15_nested/Kowloon-City-Plaza-11-NW-15B-15/Tile_+249_+141_3.jpg",
+          "textures/Tile_+249_+141_3.jpeg"
+        ],
+        [
+          "source/Kowloon-City-Plaza-11-NW-15B-15_nested/Kowloon-City-Plaza-11-NW-15B-15/Tile_+249_+141_4.jpg",
+          "textures/Tile_+249_+141_4.jpeg"
+        ]
+      ],
+      "mtls": [
+        "source/Kowloon-City-Plaza-11-NW-15B-15_nested/Kowloon-City-Plaza-11-NW-15B-15/Tile_+249_+141.mtl"
+      ],
+      "mtl_tex_refs_count": 5,
+      "mtl_missing_refs": [],
+      "license_files": [],
+      "license_hints": [],
+      "dae_info": []
+    },
+    {
+      "slug": "hk03_hong_kong_2",
+      "zip_name": "hong-kong (2).zip",
+      "exists": true,
+      "zip_bytes": 188199184,
+      "zip_sha256": "488fe4555e9a7e03df94d44bfae4e19099597fc8d81e22f1b6d554383dd96d49",
+      "staging_dir": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\_HK080_STAGING\\hk03_hong_kong_2",
+      "extract": {
+        "zip_file": "C:\\Users\\QUANG DUY\\Downloads\\hong-kong (2).zip",
+        "depth": 0,
+        "crc_ok": true,
+        "crc_bad_member": null,
+        "traversal_blocked": [],
+        "symlinks_blocked": [],
+        "size_limit_exceeded": false,
+        "file_limit_exceeded": false,
+        "extracted_count": 16,
+        "total_uncompressed_bytes": 188197102,
+        "nested_zips": [
+          {
+            "zip_file": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\_HK080_STAGING\\hk03_hong_kong_2\\source\\Hong_Kong.zip",
+            "depth": 1,
+            "crc_ok": true,
+            "crc_bad_member": null,
+            "traversal_blocked": [],
+            "symlinks_blocked": [],
+            "size_limit_exceeded": false,
+            "file_limit_exceeded": false,
+            "extracted_count": 16,
+            "total_uncompressed_bytes": 89409274,
+            "nested_zips": [],
+            "scripts_flagged": [],
+            "ext_counts": {
+              ".png": 12,
+              ".fbx": 1,
+              ".jpg": 3
+            }
+          }
+        ],
+        "scripts_flagged": [],
+        "ext_counts": {
+          ".zip": 1,
+          ".png": 12,
+          ".jpeg": 3
+        }
+      },
+      "license_status": "UNKNOWN_NO_LICENSE_FILE_INTERNAL_EVAL_ONLY",
+      "usage_policy": "INTERNAL_QA_AND_REFERENCE_ONLY_NO_COMMIT_NO_DISTRIBUTE",
+      "mesh_count": 1,
+      "unique_mesh_hashes": 1,
+      "duplicate_mesh_files": 0,
+      "meshes": [
+        {
+          "rel": "source/Hong_Kong_nested/Hong_Kong.fbx",
+          "ext": ".fbx",
+          "bytes": 31182288,
+          "sha256": "4e8affa0786811d8"
+        }
+      ],
+      "textures_count": 30,
+      "unique_texture_hashes": 30,
+      "duplicate_texture_files": 0,
+      "duplicate_texture_groups_sample": [],
+      "mtls": [],
+      "mtl_tex_refs_count": 0,
+      "mtl_missing_refs": [],
+      "license_files": [],
+      "license_hints": [],
+      "dae_info": []
+    },
+    {
+      "slug": "hk04_central_western_cmp",
+      "zip_name": "hong-kong-central-and-western-cmp.zip",
+      "exists": true,
+      "zip_bytes": 6979641,
+      "zip_sha256": "6bf583364560d49ab9b04a0061ab44a0a29f4fc994e8572de9bc601fbf7351ce",
+      "staging_dir": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\_HK080_STAGING\\hk04_central_western_cmp",
+      "extract": {
+        "zip_file": "C:\\Users\\QUANG DUY\\Downloads\\hong-kong-central-and-western-cmp.zip",
+        "depth": 0,
+        "crc_ok": true,
+        "crc_bad_member": null,
+        "traversal_blocked": [],
+        "symlinks_blocked": [],
+        "size_limit_exceeded": false,
+        "file_limit_exceeded": false,
+        "extracted_count": 1,
+        "total_uncompressed_bytes": 6979437,
+        "nested_zips": [],
+        "scripts_flagged": [],
+        "ext_counts": {
+          ".fbx": 1
+        }
+      },
+      "license_status": "UNKNOWN_NO_LICENSE_FILE_INTERNAL_EVAL_ONLY",
+      "usage_policy": "INTERNAL_QA_AND_REFERENCE_ONLY_NO_COMMIT_NO_DISTRIBUTE",
+      "mesh_count": 1,
+      "unique_mesh_hashes": 1,
+      "duplicate_mesh_files": 0,
+      "meshes": [
+        {
+          "rel": "source/cadmapper-hong-kong-central-and-western-hk.fbx",
+          "ext": ".fbx",
+          "bytes": 6979437,
+          "sha256": "8194515e43e812dc"
+        }
+      ],
+      "textures_count": 0,
+      "unique_texture_hashes": 0,
+      "duplicate_texture_files": 0,
+      "duplicate_texture_groups_sample": [],
+      "mtls": [],
+      "mtl_tex_refs_count": 0,
+      "mtl_missing_refs": [],
+      "license_files": [],
+      "license_hints": [],
+      "dae_info": []
+    },
+    {
+      "slug": "hk05_transformers_hk",
+      "zip_name": "transformers-forged-to-fight-hong-kong.zip",
+      "exists": true,
+      "zip_bytes": 27498111,
+      "zip_sha256": "be75a4b7600cb897c8b532acebebadcdb02e5e46c6bfff0b3f3701eff51028f5",
+      "staging_dir": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\_HK080_STAGING\\hk05_transformers_hk",
+      "extract": {
+        "zip_file": "C:\\Users\\QUANG DUY\\Downloads\\transformers-forged-to-fight-hong-kong.zip",
+        "depth": 0,
+        "crc_ok": true,
+        "crc_bad_member": null,
+        "traversal_blocked": [],
+        "symlinks_blocked": [],
+        "size_limit_exceeded": false,
+        "file_limit_exceeded": false,
+        "extracted_count": 1,
+        "total_uncompressed_bytes": 27497975,
+        "nested_zips": [
+          {
+            "zip_file": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\_HK080_STAGING\\hk05_transformers_hk\\source\\hongkong.zip",
+            "depth": 1,
+            "crc_ok": true,
+            "crc_bad_member": null,
+            "traversal_blocked": [],
+            "symlinks_blocked": [],
+            "size_limit_exceeded": false,
+            "file_limit_exceeded": false,
+            "extracted_count": 70,
+            "total_uncompressed_bytes": 29571850,
+            "nested_zips": [],
+            "scripts_flagged": [],
+            "ext_counts": {
+              ".png": 60,
+              ".fbx": 10
+            }
+          }
+        ],
+        "scripts_flagged": [],
+        "ext_counts": {
+          ".zip": 1
+        }
+      },
+      "license_status": "RESTRICTED_COMMERCIAL_IP_REFERENCE_ONLY",
+      "usage_policy": "LIGHTING_AND_COMPOSITION_REFERENCE_ONLY_NO_COMMIT_NO_DISTRIBUTE",
+      "mesh_count": 10,
+      "unique_mesh_hashes": 10,
+      "duplicate_mesh_files": 0,
+      "meshes": [
+        {
+          "rel": "source/hongkong_nested/hongkong/hongkong_merged.fbx",
+          "ext": ".fbx",
+          "bytes": 12211888,
+          "sha256": "5ef29dac365b1d99"
+        },
+        {
+          "rel": "source/hongkong_nested/hongkong/hongkong_timeofday_0_baked.fbx",
+          "ext": ".fbx",
+          "bytes": 43568,
+          "sha256": "bd52ace87ce91cbf"
+        },
+        {
+          "rel": "source/hongkong_nested/hongkong/hongkong_timeofday_0_deferred.fbx",
+          "ext": ".fbx",
+          "bytes": 367968,
+          "sha256": "6c945579464238a7"
+        },
+        {
+          "rel": "source/hongkong_nested/hongkong/hongkong_timeofday_0_forward.fbx",
+          "ext": ".fbx",
+          "bytes": 43584,
+          "sha256": "cb8734bccdd217af"
+        },
+        {
+          "rel": "source/hongkong_nested/hongkong/hongkong_timeofday_1_baked.fbx",
+          "ext": ".fbx",
+          "bytes": 54320,
+          "sha256": "485c1f0f3e6df747"
+        },
+        {
+          "rel": "source/hongkong_nested/hongkong/hongkong_timeofday_1_deferred.fbx",
+          "ext": ".fbx",
+          "bytes": 381104,
+          "sha256": "6aea623d56d7453a"
+        },
+        {
+          "rel": "source/hongkong_nested/hongkong/hongkong_timeofday_1_forward.fbx",
+          "ext": ".fbx",
+          "bytes": 54336,
+          "sha256": "6ee7b3eaa0d3e785"
+        },
+        {
+          "rel": "source/hongkong_nested/hongkong/hongkong_timeofday_2_baked.fbx",
+          "ext": ".fbx",
+          "bytes": 54320,
+          "sha256": "91ea911386701c8d"
+        },
+        {
+          "rel": "source/hongkong_nested/hongkong/hongkong_timeofday_2_deferred.fbx",
+          "ext": ".fbx",
+          "bytes": 378224,
+          "sha256": "623cf102c33f57ef"
+        },
+        {
+          "rel": "source/hongkong_nested/hongkong/hongkong_timeofday_2_forward.fbx",
+          "ext": ".fbx",
+          "bytes": 54336,
+          "sha256": "82d96fbe6c53ceb8"
+        }
+      ],
+      "textures_count": 60,
+      "unique_texture_hashes": 60,
+      "duplicate_texture_files": 0,
+      "duplicate_texture_groups_sample": [],
+      "mtls": [],
+      "mtl_tex_refs_count": 0,
+      "mtl_missing_refs": [],
+      "license_files": [],
+      "license_hints": [],
+      "dae_info": []
+    },
+    {
+      "slug": "hk06_monster_building",
+      "zip_name": "hong-kong-monster-building.zip",
+      "exists": true,
+      "zip_bytes": 5460213,
+      "zip_sha256": "4dc12610b5af3b0b3b9690498e263099adea8b14520290cf2f3f1625b4ac8e27",
+      "staging_dir": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\_HK080_STAGING\\hk06_monster_building",
+      "extract": {
+        "zip_file": "C:\\Users\\QUANG DUY\\Downloads\\hong-kong-monster-building.zip",
+        "depth": 0,
+        "crc_ok": true,
+        "crc_bad_member": null,
+        "traversal_blocked": [],
+        "symlinks_blocked": [],
+        "size_limit_exceeded": false,
+        "file_limit_exceeded": false,
+        "extracted_count": 2,
+        "total_uncompressed_bytes": 5459909,
+        "nested_zips": [
+          {
+            "zip_file": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\_HK080_STAGING\\hk06_monster_building\\source\\Slum.zip",
+            "depth": 1,
+            "crc_ok": true,
+            "crc_bad_member": null,
+            "traversal_blocked": [],
+            "symlinks_blocked": [],
+            "size_limit_exceeded": false,
+            "file_limit_exceeded": false,
+            "extracted_count": 2,
+            "total_uncompressed_bytes": 7375253,
+            "nested_zips": [],
+            "scripts_flagged": [],
+            "ext_counts": {
+              ".jpeg": 1,
+              ".dae": 1
+            }
+          }
+        ],
+        "scripts_flagged": [],
+        "ext_counts": {
+          ".zip": 1,
+          ".jpeg": 1
+        }
+      },
+      "license_status": "UNKNOWN_NO_LICENSE_FILE_INTERNAL_EVAL_ONLY",
+      "usage_policy": "INTERNAL_QA_AND_REFERENCE_ONLY_NO_COMMIT_NO_DISTRIBUTE",
+      "mesh_count": 1,
+      "unique_mesh_hashes": 1,
+      "duplicate_mesh_files": 0,
+      "meshes": [
+        {
+          "rel": "source/Slum_nested/model.dae",
+          "ext": ".dae",
+          "bytes": 4995536,
+          "sha256": "4f84434a3c985f6e"
+        }
+      ],
+      "textures_count": 2,
+      "unique_texture_hashes": 2,
+      "duplicate_texture_files": 0,
+      "duplicate_texture_groups_sample": [],
+      "mtls": [],
+      "mtl_tex_refs_count": 0,
+      "mtl_missing_refs": [],
+      "license_files": [],
+      "license_hints": [],
+      "dae_info": [
+        {
+          "rel": "source/Slum_nested/model.dae",
+          "authors": [],
+          "tools": [
+            "SketchUp 26.0.0"
+          ],
+          "copyright": [],
+          "init_from_count": 0,
+          "init_from_sample": []
+        }
+      ]
+    },
+    {
+      "slug": "hk07_night_street_scene",
+      "zip_name": "hong-kong-night-street-scene-free-game-ready.zip",
+      "exists": true,
+      "zip_bytes": 74087234,
+      "zip_sha256": "ddbeab0ee7e754ecff8b3af6afd2d57cd15c413a8a47bd589ab0841dcdee8939",
+      "staging_dir": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\_HK080_STAGING\\hk07_night_street_scene",
+      "extract": {
+        "zip_file": "C:\\Users\\QUANG DUY\\Downloads\\hong-kong-night-street-scene-free-game-ready.zip",
+        "depth": 0,
+        "crc_ok": true,
+        "crc_bad_member": null,
+        "traversal_blocked": [],
+        "symlinks_blocked": [],
+        "size_limit_exceeded": false,
+        "file_limit_exceeded": false,
+        "extracted_count": 101,
+        "total_uncompressed_bytes": 74073800,
+        "nested_zips": [
+          {
+            "zip_file": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\_HK080_STAGING\\hk07_night_street_scene\\source\\HongKong1.zip",
+            "depth": 1,
+            "crc_ok": true,
+            "crc_bad_member": null,
+            "traversal_blocked": [],
+            "symlinks_blocked": [],
+            "size_limit_exceeded": false,
+            "file_limit_exceeded": false,
+            "extracted_count": 149,
+            "total_uncompressed_bytes": 60158831,
+            "nested_zips": [],
+            "scripts_flagged": [],
+            "ext_counts": {
+              ".dae": 1,
+              ".jpg": 27,
+              ".png": 120,
+              ".bmp": 1
+            }
+          }
+        ],
+        "scripts_flagged": [],
+        "ext_counts": {
+          ".zip": 1,
+          ".png": 75,
+          ".jpeg": 25
+        }
+      },
+      "license_status": "UNKNOWN_NO_LICENSE_FILE_INTERNAL_EVAL_ONLY",
+      "usage_policy": "INTERNAL_QA_AND_REFERENCE_ONLY_NO_COMMIT_NO_DISTRIBUTE",
+      "mesh_count": 1,
+      "unique_mesh_hashes": 1,
+      "duplicate_mesh_files": 0,
+      "meshes": [
+        {
+          "rel": "source/HongKong1_nested/model.dae",
+          "ext": ".dae",
+          "bytes": 16454542,
+          "sha256": "7fe435ff14699b85"
+        }
+      ],
+      "textures_count": 248,
+      "unique_texture_hashes": 232,
+      "duplicate_texture_files": 16,
+      "duplicate_texture_groups_sample": [
+        [
+          "source/HongKong1_nested/model/_3465024-Steel-Roof-Metal-Texture-in-Gray-and-Rust-Colors-Stock-Photo.jpg",
+          "textures/_3465024-Steel-Roof-Metal-Texture-in-Gray-and-Rust-Colors-St.jpeg"
+        ],
+        [
+          "source/HongKong1_nested/model/_4_Time_Square_13.jpg",
+          "textures/_4_Time_Square_13.jpeg"
+        ],
+        [
+          "source/HongKong1_nested/model/Aircos0047_thumbhuge.jpg",
+          "textures/Aircos0047_thumbhuge.jpeg"
+        ],
+        [
+          "source/HongKong1_nested/model/Aircos0053_thumbhuge.jpg",
+          "textures/Aircos0053_thumbhuge.jpeg"
+        ],
+        [
+          "source/HongKong1_nested/model/Aircos0091_1_thumbhuge.jpg",
+          "textures/Aircos0091_1_thumbhuge.jpeg"
+        ],
+        [
+          "source/HongKong1_nested/model/Brick_Pavers_Herringbone.jpg",
+          "textures/Brick_Pavers_Herringbone.jpeg"
+        ],
+        [
+          "source/HongKong1_nested/model/contemporary-interior-doors.jpg",
+          "textures/contemporary-interior-doors.jpeg"
+        ],
+        [
+          "source/HongKong1_nested/model/light.png",
+          "source/HongKong1_nested/model/light1.png"
+        ]
+      ],
+      "mtls": [],
+      "mtl_tex_refs_count": 0,
+      "mtl_missing_refs": [],
+      "license_files": [],
+      "license_hints": [],
+      "dae_info": [
+        {
+          "rel": "source/HongKong1_nested/model.dae",
+          "authors": [
+            "Liew J"
+          ],
+          "tools": [
+            "SketchUp 15.3.331"
+          ],
+          "copyright": [],
+          "init_from_count": 0,
+          "init_from_sample": []
+        }
+      ]
+    },
+    {
+      "slug": "hk08_hong_kong_1",
+      "zip_name": "hong-kong (1).zip",
+      "exists": true,
+      "zip_bytes": 59407740,
+      "zip_sha256": "934b00f73e861e8dc004293c2cbdef27ac6e0bb3e5322a0ecd347fe1a7bc4f5d",
+      "staging_dir": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\_HK080_STAGING\\hk08_hong_kong_1",
+      "extract": {
+        "zip_file": "C:\\Users\\QUANG DUY\\Downloads\\hong-kong (1).zip",
+        "depth": 0,
+        "crc_ok": true,
+        "crc_bad_member": null,
+        "traversal_blocked": [],
+        "symlinks_blocked": [],
+        "size_limit_exceeded": false,
+        "file_limit_exceeded": false,
+        "extracted_count": 1,
+        "total_uncompressed_bytes": 59407604,
+        "nested_zips": [
+          {
+            "zip_file": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\_HK080_STAGING\\hk08_hong_kong_1\\source\\untitled.zip",
+            "depth": 1,
+            "crc_ok": true,
+            "crc_bad_member": null,
+            "traversal_blocked": [],
+            "symlinks_blocked": [],
+            "size_limit_exceeded": false,
+            "file_limit_exceeded": false,
+            "extracted_count": 2,
+            "total_uncompressed_bytes": 59407350,
+            "nested_zips": [],
+            "scripts_flagged": [],
+            "ext_counts": {
+              ".mtl": 1,
+              ".obj": 1
+            }
+          }
+        ],
+        "scripts_flagged": [],
+        "ext_counts": {
+          ".zip": 1
+        }
+      },
+      "license_status": "UNKNOWN_NO_LICENSE_FILE_INTERNAL_EVAL_ONLY",
+      "usage_policy": "INTERNAL_QA_AND_REFERENCE_ONLY_NO_COMMIT_NO_DISTRIBUTE",
+      "mesh_count": 1,
+      "unique_mesh_hashes": 1,
+      "duplicate_mesh_files": 0,
+      "meshes": [
+        {
+          "rel": "source/untitled_nested/untitled.obj",
+          "ext": ".obj",
+          "bytes": 59406961,
+          "sha256": "c17deda357046280"
+        }
+      ],
+      "textures_count": 0,
+      "unique_texture_hashes": 0,
+      "duplicate_texture_files": 0,
+      "duplicate_texture_groups_sample": [],
+      "mtls": [
+        "source/untitled_nested/untitled.mtl"
+      ],
+      "mtl_tex_refs_count": 1,
+      "mtl_missing_refs": [
+        "C:\\\\Users\\\\jacks\\\\AppData\\\\Local\\\\Temp\\\\blender_a16632\\\\ESRI_TOPO_WM.tif"
+      ],
+      "license_files": [],
+      "license_hints": [
+        {
+          "file": "source/untitled_nested/untitled.mtl",
+          "snippet": "# Blender MTL File: 'None' # Material Count: 2 newmtl None Ns 500 Ka 0.8 0.8 0.8 Kd 0."
+        },
+        {
+          "file": "source/untitled_nested/untitled.mtl",
+          "snippet": "\\Users\\\\jacks\\\\AppData\\\\Local\\\\Temp\\\\blender_a16632\\\\ESRI_TOPO_WM.tif"
+        }
+      ],
+      "dae_info": []
+    },
+    {
+      "slug": "hk09_evening",
+      "zip_name": "evening.zip",
+      "exists": true,
+      "zip_bytes": 50131877,
+      "zip_sha256": "8708062c2411464a304e778347cf2276bb811781d08ec3f42a4e4c154f15a3db",
+      "staging_dir": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\_HK080_STAGING\\hk09_evening",
+      "extract": {
+        "zip_file": "C:\\Users\\QUANG DUY\\Downloads\\evening.zip",
+        "depth": 0,
+        "crc_ok": true,
+        "crc_bad_member": null,
+        "traversal_blocked": [],
+        "symlinks_blocked": [],
+        "size_limit_exceeded": false,
+        "file_limit_exceeded": false,
+        "extracted_count": 2,
+        "total_uncompressed_bytes": 50131617,
+        "nested_zips": [
+          {
+            "zip_file": "C:\\Users\\QUANG DUY\\Documents\\TITAN_SYNC\\_HK080_STAGING\\hk09_evening\\source\\HONG KONG.zip",
+            "depth": 1,
+            "crc_ok": true,
+            "crc_bad_member": null,
+            "traversal_blocked": [],
+            "symlinks_blocked": [],
+            "size_limit_exceeded": false,
+            "file_limit_exceeded": false,
+            "extracted_count": 2,
+            "total_uncompressed_bytes": 44458935,
+            "nested_zips": [],
+            "scripts_flagged": [],
+            "ext_counts": {
+              ".fbx": 1,
+              ".jpg": 1
+            }
+          }
+        ],
+        "scripts_flagged": [],
+        "ext_counts": {
+          ".zip": 1,
+          ".jpeg": 1
+        }
+      },
+      "license_status": "UNKNOWN_NO_LICENSE_FILE_INTERNAL_EVAL_ONLY",
+      "usage_policy": "INTERNAL_QA_AND_REFERENCE_ONLY_NO_COMMIT_NO_DISTRIBUTE",
+      "mesh_count": 1,
+      "unique_mesh_hashes": 1,
+      "duplicate_mesh_files": 0,
+      "meshes": [
+        {
+          "rel": "source/HONG KONG_nested/HONG KONG.fbx",
+          "ext": ".fbx",
+          "bytes": 38691776,
+          "sha256": "bafe229f95ded5d7"
+        }
+      ],
+      "textures_count": 2,
+      "unique_texture_hashes": 2,
+      "duplicate_texture_files": 0,
+      "duplicate_texture_groups_sample": [],
+      "mtls": [],
+      "mtl_tex_refs_count": 0,
+      "mtl_missing_refs": [],
+      "license_files": [],
+      "license_hints": [],
+      "dae_info": []
+    }
+  ]
+}

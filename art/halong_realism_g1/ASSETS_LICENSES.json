@@ -1,0 +1,559 @@
+{
+  "policy": "CC0_AND_CC_BY_ONLY_NO_NC_ND_EDITORIAL",
+  "assets_downloaded": 13,
+  "errors": [],
+  "assets": [
+    {
+      "source": "Poly Haven",
+      "asset_id": "aerial_grass_rock",
+      "name": "Aerial Grass Rock",
+      "category": "PBR_Texture",
+      "slot": "limestone_cliff",
+      "page_url": "https://polyhaven.com/a/aerial_grass_rock",
+      "authors": [
+        "Rob Tuytel"
+      ],
+      "license": "CC0 1.0 Universal (Public Domain)",
+      "attribution": "Aerial Grass Rock by Rob Tuytel (CC0, polyhaven.com)",
+      "files": {
+        "Diffuse": {
+          "path": "art/halong_realism_g1/external_cc0/polyhaven_textures/limestone_cliff/aerial_grass_rock_Diffuse.png",
+          "bytes": 6322654,
+          "sha256": "375dcb05aaced6f6",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/aerial_grass_rock/aerial_grass_rock_diff_1k.png"
+        },
+        "nor_gl": {
+          "path": "art/halong_realism_g1/external_cc0/polyhaven_textures/limestone_cliff/aerial_grass_rock_nor_gl.png",
+          "bytes": 6366521,
+          "sha256": "23bf3adc3f0d2a59",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/aerial_grass_rock/aerial_grass_rock_nor_gl_1k.png"
+        },
+        "Rough": {
+          "path": "art/halong_realism_g1/external_cc0/polyhaven_textures/limestone_cliff/aerial_grass_rock_Rough.png",
+          "bytes": 2225970,
+          "sha256": "02b7f51dbd09652a",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/aerial_grass_rock/aerial_grass_rock_rough_1k.png"
+        },
+        "AO": {
+          "path": "art/halong_realism_g1/external_cc0/polyhaven_textures/limestone_cliff/aerial_grass_rock_AO.png",
+          "bytes": 2346389,
+          "sha256": "be3c756ffaff7384",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/aerial_grass_rock/aerial_grass_rock_ao_1k.png"
+        }
+      }
+    },
+    {
+      "source": "Poly Haven",
+      "asset_id": "mossy_rock",
+      "name": "Mossy Rock",
+      "category": "PBR_Texture",
+      "slot": "wet_moss_rock",
+      "page_url": "https://polyhaven.com/a/mossy_rock",
+      "authors": [
+        "Rob Tuytel"
+      ],
+      "license": "CC0 1.0 Universal (Public Domain)",
+      "attribution": "Mossy Rock by Rob Tuytel (CC0, polyhaven.com)",
+      "files": {
+        "Diffuse": {
+          "path": "art/halong_realism_g1/external_cc0/polyhaven_textures/wet_moss_rock/mossy_rock_Diffuse.png",
+          "bytes": 2286174,
+          "sha256": "f829810c87e0cc54",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/mossy_rock/mossy_rock_diff_1k.png"
+        },
+        "nor_gl": {
+          "path": "art/halong_realism_g1/external_cc0/polyhaven_textures/wet_moss_rock/mossy_rock_nor_gl.png",
+          "bytes": 2154481,
+          "sha256": "08b01ee4387e4bb3",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/mossy_rock/mossy_rock_nor_gl_1k.png"
+        },
+        "Rough": {
+          "path": "art/halong_realism_g1/external_cc0/polyhaven_textures/wet_moss_rock/mossy_rock_Rough.png",
+          "bytes": 740983,
+          "sha256": "ed620db809bf7208",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/mossy_rock/mossy_rock_rough_1k.png"
+        },
+        "AO": {
+          "path": "art/halong_realism_g1/external_cc0/polyhaven_textures/wet_moss_rock/mossy_rock_AO.png",
+          "bytes": 845250,
+          "sha256": "03d69f9736aae1b6",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/mossy_rock/mossy_rock_ao_1k.png"
+        }
+      }
+    },
+    {
+      "source": "Poly Haven",
+      "asset_id": "oak_wood_planks",
+      "name": "Oak Wood Planks",
+      "category": "PBR_Texture",
+      "slot": "boat_wood",
+      "page_url": "https://polyhaven.com/a/oak_wood_planks",
+      "authors": [
+        "Dimitrios Savva"
+      ],
+      "license": "CC0 1.0 Universal (Public Domain)",
+      "attribution": "Oak Wood Planks by Dimitrios Savva (CC0, polyhaven.com)",
+      "files": {
+        "Diffuse": {
+          "path": "art/halong_realism_g1/external_cc0/polyhaven_textures/boat_wood/oak_wood_planks_Diffuse.png",
+          "bytes": 5340364,
+          "sha256": "ef8de88ede59d184",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/oak_wood_planks/oak_wood_planks_diff_1k.png"
+        },
+        "nor_gl": {
+          "path": "art/halong_realism_g1/external_cc0/polyhaven_textures/boat_wood/oak_wood_planks_nor_gl.png",
+          "bytes": 4910752,
+          "sha256": "7d6b3a8a4982e3ad",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/oak_wood_planks/oak_wood_planks_nor_gl_1k.png"
+        },
+        "Rough": {
+          "path": "art/halong_realism_g1/external_cc0/polyhaven_textures/boat_wood/oak_wood_planks_Rough.png",
+          "bytes": 1954112,
+          "sha256": "b6e23346b1e2e28e",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/oak_wood_planks/oak_wood_planks_rough_1k.png"
+        },
+        "AO": {
+          "path": "art/halong_realism_g1/external_cc0/polyhaven_textures/boat_wood/oak_wood_planks_AO.png",
+          "bytes": 1860004,
+          "sha256": "59713fd7090f121d",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/oak_wood_planks/oak_wood_planks_ao_1k.png"
+        }
+      }
+    },
+    {
+      "source": "Poly Haven",
+      "asset_id": "rusty_metal",
+      "name": "Rusty Metal",
+      "category": "PBR_Texture",
+      "slot": "rusty_harbor_steel",
+      "page_url": "https://polyhaven.com/a/rusty_metal",
+      "authors": [
+        "Rob Tuytel"
+      ],
+      "license": "CC0 1.0 Universal (Public Domain)",
+      "attribution": "Rusty Metal by Rob Tuytel (CC0, polyhaven.com)",
+      "files": {
+        "Diffuse": {
+          "path": "art/halong_realism_g1/external_cc0/polyhaven_textures/rusty_harbor_steel/rusty_metal_Diffuse.png",
+          "bytes": 1733088,
+          "sha256": "14dfce08fc639630",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/rusty_metal/rusty_metal_diff_1k.png"
+        },
+        "nor_gl": {
+          "path": "art/halong_realism_g1/external_cc0/polyhaven_textures/rusty_harbor_steel/rusty_metal_nor_gl.png",
+          "bytes": 1478263,
+          "sha256": "985d2eb75d63fc87",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/rusty_metal/rusty_metal_nor_gl_1k.png"
+        },
+        "Rough": {
+          "path": "art/halong_realism_g1/external_cc0/polyhaven_textures/rusty_harbor_steel/rusty_metal_Rough.png",
+          "bytes": 1811734,
+          "sha256": "c487a41b2d9d337b",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/rusty_metal/rusty_metal_rough_1k.png"
+        },
+        "AO": {
+          "path": "art/halong_realism_g1/external_cc0/polyhaven_textures/rusty_harbor_steel/rusty_metal_AO.png",
+          "bytes": 743589,
+          "sha256": "d7ce62ddcff4a559",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/rusty_metal/rusty_metal_ao_1k.png"
+        }
+      }
+    },
+    {
+      "source": "Poly Haven",
+      "asset_id": "concrete_wall_001",
+      "name": "Concrete Wall 001",
+      "category": "PBR_Texture",
+      "slot": "harbor_concrete",
+      "page_url": "https://polyhaven.com/a/concrete_wall_001",
+      "authors": [
+        "Dimitrios Savva",
+        "Rico Cilliers"
+      ],
+      "license": "CC0 1.0 Universal (Public Domain)",
+      "attribution": "Concrete Wall 001 by Dimitrios Savva, Rico Cilliers (CC0, polyhaven.com)",
+      "files": {
+        "Diffuse": {
+          "path": "art/halong_realism_g1/external_cc0/polyhaven_textures/harbor_concrete/concrete_wall_001_Diffuse.png",
+          "bytes": 5792806,
+          "sha256": "6ec2a30458212eee",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/concrete_wall_001/concrete_wall_001_diff_1k.png"
+        },
+        "nor_gl": {
+          "path": "art/halong_realism_g1/external_cc0/polyhaven_textures/harbor_concrete/concrete_wall_001_nor_gl.png",
+          "bytes": 6183144,
+          "sha256": "7bf0ee7540ea244a",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/concrete_wall_001/concrete_wall_001_nor_gl_1k.png"
+        },
+        "Rough": {
+          "path": "art/halong_realism_g1/external_cc0/polyhaven_textures/harbor_concrete/concrete_wall_001_Rough.png",
+          "bytes": 2866058,
+          "sha256": "1f2f707019455bf1",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/concrete_wall_001/concrete_wall_001_rough_1k.png"
+        },
+        "AO": {
+          "path": "art/halong_realism_g1/external_cc0/polyhaven_textures/harbor_concrete/concrete_wall_001_AO.png",
+          "bytes": 2169171,
+          "sha256": "754def838a75515b",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/concrete_wall_001/concrete_wall_001_ao_1k.png"
+        }
+      }
+    },
+    {
+      "source": "Poly Haven",
+      "asset_id": "tire_pump",
+      "name": "Tire Pump",
+      "category": "3D_Model_GLTF",
+      "slot": "tire_fender",
+      "page_url": "https://polyhaven.com/a/tire_pump",
+      "authors": [
+        "Garrison Gager"
+      ],
+      "license": "CC0 1.0 Universal (Public Domain)",
+      "attribution": "Tire Pump by Garrison Gager (CC0, polyhaven.com)",
+      "files": {
+        "gltf": {
+          "path": "art/halong_realism_g1/external_cc0/polyhaven_models/tire_fender/tire_pump.gltf",
+          "bytes": 2735,
+          "sha256": "cd7a750472650da0",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/tire_pump/tire_pump_1k.gltf"
+        },
+        "textures/tire_pump_nor_gl_1k.jpg": {
+          "path": "art/halong_realism_g1/external_cc0/polyhaven_models/tire_fender/textures/tire_pump_nor_gl_1k.jpg",
+          "bytes": 569506,
+          "sha256": "c86d1e2f5606ee85",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/tire_pump/tire_pump_nor_gl_1k.jpg"
+        },
+        "tire_pump.bin": {
+          "path": "art/halong_realism_g1/external_cc0/polyhaven_models/tire_fender/tire_pump.bin",
+          "bytes": 193896,
+          "sha256": "e3a50810e9df1772",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/tire_pump/tire_pump.bin"
+        },
+        "textures/tire_pump_diff_1k.jpg": {
+          "path": "art/halong_realism_g1/external_cc0/polyhaven_models/tire_fender/textures/tire_pump_diff_1k.jpg",
+          "bytes": 337653,
+          "sha256": "881eea889b7206dc",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/tire_pump/tire_pump_diff_1k.jpg"
+        },
+        "textures/tire_pump_arm_1k.jpg": {
+          "path": "art/halong_realism_g1/external_cc0/polyhaven_models/tire_fender/textures/tire_pump_arm_1k.jpg",
+          "bytes": 562270,
+          "sha256": "987630f97ed7bb0f",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/tire_pump/tire_pump_arm_1k.jpg"
+        }
+      }
+    },
+    {
+      "source": "Poly Haven",
+      "asset_id": "Barrel_01",
+      "name": "Barrel_01",
+      "category": "3D_Model_GLTF",
+      "slot": "wooden_barrel",
+      "page_url": "https://polyhaven.com/a/Barrel_01",
+      "authors": [
+        "Jorge Camacho"
+      ],
+      "license": "CC0 1.0 Universal (Public Domain)",
+      "attribution": "Barrel_01 by Jorge Camacho (CC0, polyhaven.com)",
+      "files": {
+        "gltf": {
+          "path": "art/halong_realism_g1/external_cc0/polyhaven_models/wooden_barrel/Barrel_01.gltf",
+          "bytes": 2711,
+          "sha256": "e084945dedd6a337",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/Barrel_01/Barrel_01_1k.gltf"
+        },
+        "Barrel_01.bin": {
+          "path": "art/halong_realism_g1/external_cc0/polyhaven_models/wooden_barrel/Barrel_01.bin",
+          "bytes": 81756,
+          "sha256": "fe8369c1ac796059",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/Barrel_01/Barrel_01.bin"
+        },
+        "textures/Barrel_01_explosive_diff_1k.jpg": {
+          "path": "art/halong_realism_g1/external_cc0/polyhaven_models/wooden_barrel/textures/Barrel_01_explosive_diff_1k.jpg",
+          "bytes": 179308,
+          "sha256": "a7e5a7b03bbe0c9c",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/Barrel_01/Barrel_01_explosive_diff_1k.jpg"
+        },
+        "textures/Barrel_01_explosive_nor_gl_1k.jpg": {
+          "path": "art/halong_realism_g1/external_cc0/polyhaven_models/wooden_barrel/textures/Barrel_01_explosive_nor_gl_1k.jpg",
+          "bytes": 185578,
+          "sha256": "fa4750d64c6f568c",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/Barrel_01/Barrel_01_explosive_nor_gl_1k.jpg"
+        },
+        "textures/Barrel_01_explosive_arm_1k.jpg": {
+          "path": "art/halong_realism_g1/external_cc0/polyhaven_models/wooden_barrel/textures/Barrel_01_explosive_arm_1k.jpg",
+          "bytes": 243594,
+          "sha256": "eab507df7719f0e7",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/Barrel_01/Barrel_01_explosive_arm_1k.jpg"
+        }
+      }
+    },
+    {
+      "source": "Poly Haven",
+      "asset_id": "boulder_01",
+      "name": "Boulder 01",
+      "category": "3D_Model_GLTF",
+      "slot": "coastal_rock",
+      "page_url": "https://polyhaven.com/a/boulder_01",
+      "authors": [
+        "Rico Cilliers"
+      ],
+      "license": "CC0 1.0 Universal (Public Domain)",
+      "attribution": "Boulder 01 by Rico Cilliers (CC0, polyhaven.com)",
+      "files": {
+        "gltf": {
+          "path": "art/halong_realism_g1/external_cc0/polyhaven_models/coastal_rock/boulder_01.gltf",
+          "bytes": 2773,
+          "sha256": "51487934db898b4c",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/boulder_01/boulder_01_1k.gltf"
+        },
+        "textures/boulder_01_arm_1k.jpg": {
+          "path": "art/halong_realism_g1/external_cc0/polyhaven_models/coastal_rock/textures/boulder_01_arm_1k.jpg",
+          "bytes": 659386,
+          "sha256": "c57187c5746b6be9",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/boulder_01/boulder_01_arm_1k.jpg"
+        },
+        "textures/boulder_01_diff_1k.jpg": {
+          "path": "art/halong_realism_g1/external_cc0/polyhaven_models/coastal_rock/textures/boulder_01_diff_1k.jpg",
+          "bytes": 987467,
+          "sha256": "c38f0e918f6dc16b",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/boulder_01/boulder_01_diff_1k.jpg"
+        },
+        "boulder_01.bin": {
+          "path": "art/halong_realism_g1/external_cc0/polyhaven_models/coastal_rock/boulder_01.bin",
+          "bytes": 2938808,
+          "sha256": "7f5b06503d62bd95",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/boulder_01/boulder_01.bin"
+        },
+        "textures/boulder_01_nor_gl_1k.jpg": {
+          "path": "art/halong_realism_g1/external_cc0/polyhaven_models/coastal_rock/textures/boulder_01_nor_gl_1k.jpg",
+          "bytes": 1183552,
+          "sha256": "0810cf6e89d89bb6",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/boulder_01/boulder_01_nor_gl_1k.jpg"
+        }
+      }
+    },
+    {
+      "source": "Poly Haven",
+      "asset_id": "Lantern_01",
+      "name": "Lantern 01",
+      "category": "3D_Model_GLTF",
+      "slot": "harbor_lantern",
+      "page_url": "https://polyhaven.com/a/Lantern_01",
+      "authors": [
+        "Rajil Jose Macatangay"
+      ],
+      "license": "CC0 1.0 Universal (Public Domain)",
+      "attribution": "Lantern 01 by Rajil Jose Macatangay (CC0, polyhaven.com)",
+      "files": {
+        "gltf": {
+          "path": "art/halong_realism_g1/external_cc0/polyhaven_models/harbor_lantern/Lantern_01.gltf",
+          "bytes": 4866,
+          "sha256": "d3f8d7a7afec96d5",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/Lantern_01/Lantern_01_1k.gltf"
+        },
+        "textures/Lantern_01_brass_arm_1k.jpg": {
+          "path": "art/halong_realism_g1/external_cc0/polyhaven_models/harbor_lantern/textures/Lantern_01_brass_arm_1k.jpg",
+          "bytes": 229054,
+          "sha256": "479e7105b1707133",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/Lantern_01/Lantern_01_brass_arm_1k.jpg"
+        },
+        "Lantern_01.bin": {
+          "path": "art/halong_realism_g1/external_cc0/polyhaven_models/harbor_lantern/Lantern_01.bin",
+          "bytes": 864852,
+          "sha256": "cb0c7eaaea361546",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/Lantern_01/Lantern_01.bin"
+        },
+        "textures/Lantern_01_brass_nor_gl_1k.jpg": {
+          "path": "art/halong_realism_g1/external_cc0/polyhaven_models/harbor_lantern/textures/Lantern_01_brass_nor_gl_1k.jpg",
+          "bytes": 180646,
+          "sha256": "95f89554c659712c",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/Lantern_01/Lantern_01_brass_nor_gl_1k.jpg"
+        },
+        "textures/Lantern_01_brass_diff_1k.jpg": {
+          "path": "art/halong_realism_g1/external_cc0/polyhaven_models/harbor_lantern/textures/Lantern_01_brass_diff_1k.jpg",
+          "bytes": 140998,
+          "sha256": "d19d4c9417719a89",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/Lantern_01/Lantern_01_brass_diff_1k.jpg"
+        }
+      }
+    },
+    {
+      "source": "ambientCG",
+      "asset_id": "Ground111",
+      "name": "Ground 111",
+      "category": "PBR_Texture",
+      "slot": "acg_rock_cliff",
+      "page_url": "https://ambientcg.com/view?id=Ground111",
+      "authors": [
+        "Lennart Demes (ambientCG)"
+      ],
+      "license": "CC0 1.0 Universal (Public Domain)",
+      "attribution": "Ground111 by ambientCG (CC0 1.0, ambientcg.com)",
+      "download_url": "https://ambientcg.com/get?file=Ground111_1K-JPG.zip",
+      "zip_sha256": "ca2ce3b1fb92db61",
+      "files": {
+        "Ground111_1K-JPG_AmbientOcclusion.jpg": {
+          "path": "art/halong_realism_g1/external_cc0/ambientcg_textures/acg_rock_cliff/Ground111_1K-JPG_AmbientOcclusion.jpg",
+          "bytes": 738567
+        },
+        "Ground111_1K-JPG_Color.jpg": {
+          "path": "art/halong_realism_g1/external_cc0/ambientcg_textures/acg_rock_cliff/Ground111_1K-JPG_Color.jpg",
+          "bytes": 1872901
+        },
+        "Ground111_1K-JPG_Displacement.jpg": {
+          "path": "art/halong_realism_g1/external_cc0/ambientcg_textures/acg_rock_cliff/Ground111_1K-JPG_Displacement.jpg",
+          "bytes": 489663
+        },
+        "Ground111_1K-JPG_NormalDX.jpg": {
+          "path": "art/halong_realism_g1/external_cc0/ambientcg_textures/acg_rock_cliff/Ground111_1K-JPG_NormalDX.jpg",
+          "bytes": 2026843
+        },
+        "Ground111_1K-JPG_NormalGL.jpg": {
+          "path": "art/halong_realism_g1/external_cc0/ambientcg_textures/acg_rock_cliff/Ground111_1K-JPG_NormalGL.jpg",
+          "bytes": 2027069
+        },
+        "Ground111_1K-JPG_Roughness.jpg": {
+          "path": "art/halong_realism_g1/external_cc0/ambientcg_textures/acg_rock_cliff/Ground111_1K-JPG_Roughness.jpg",
+          "bytes": 800542
+        },
+        "Ground111.png": {
+          "path": "art/halong_realism_g1/external_cc0/ambientcg_textures/acg_rock_cliff/Ground111.png",
+          "bytes": 472461
+        }
+      }
+    },
+    {
+      "source": "ambientCG",
+      "asset_id": "Rock064",
+      "name": "Rock 064",
+      "category": "PBR_Texture",
+      "slot": "acg_moss_stone",
+      "page_url": "https://ambientcg.com/view?id=Rock064",
+      "authors": [
+        "Lennart Demes (ambientCG)"
+      ],
+      "license": "CC0 1.0 Universal (Public Domain)",
+      "attribution": "Rock064 by ambientCG (CC0 1.0, ambientcg.com)",
+      "download_url": "https://ambientcg.com/get?file=Rock064_1K-JPG.zip",
+      "zip_sha256": "560f23fdd24f4abe",
+      "files": {
+        "Rock064_1K-JPG_AmbientOcclusion.jpg": {
+          "path": "art/halong_realism_g1/external_cc0/ambientcg_textures/acg_moss_stone/Rock064_1K-JPG_AmbientOcclusion.jpg",
+          "bytes": 569344
+        },
+        "Rock064_1K-JPG_Color.jpg": {
+          "path": "art/halong_realism_g1/external_cc0/ambientcg_textures/acg_moss_stone/Rock064_1K-JPG_Color.jpg",
+          "bytes": 1674986
+        },
+        "Rock064_1K-JPG_Displacement.jpg": {
+          "path": "art/halong_realism_g1/external_cc0/ambientcg_textures/acg_moss_stone/Rock064_1K-JPG_Displacement.jpg",
+          "bytes": 277388
+        },
+        "Rock064_1K-JPG_NormalDX.jpg": {
+          "path": "art/halong_realism_g1/external_cc0/ambientcg_textures/acg_moss_stone/Rock064_1K-JPG_NormalDX.jpg",
+          "bytes": 1709758
+        },
+        "Rock064_1K-JPG_NormalGL.jpg": {
+          "path": "art/halong_realism_g1/external_cc0/ambientcg_textures/acg_moss_stone/Rock064_1K-JPG_NormalGL.jpg",
+          "bytes": 1710852
+        },
+        "Rock064_1K-JPG_Roughness.jpg": {
+          "path": "art/halong_realism_g1/external_cc0/ambientcg_textures/acg_moss_stone/Rock064_1K-JPG_Roughness.jpg",
+          "bytes": 700019
+        },
+        "Rock064.png": {
+          "path": "art/halong_realism_g1/external_cc0/ambientcg_textures/acg_moss_stone/Rock064.png",
+          "bytes": 443673
+        }
+      }
+    },
+    {
+      "source": "ambientCG",
+      "asset_id": "Metal064",
+      "name": "Metal 064",
+      "category": "PBR_Texture",
+      "slot": "acg_rust_metal",
+      "page_url": "https://ambientcg.com/view?id=Metal064",
+      "authors": [
+        "Lennart Demes (ambientCG)"
+      ],
+      "license": "CC0 1.0 Universal (Public Domain)",
+      "attribution": "Metal064 by ambientCG (CC0 1.0, ambientcg.com)",
+      "download_url": "https://ambientcg.com/get?file=Metal064_1K-JPG.zip",
+      "zip_sha256": "1628646a22490dd2",
+      "files": {
+        "Metal064_1K-JPG_Color.jpg": {
+          "path": "art/halong_realism_g1/external_cc0/ambientcg_textures/acg_rust_metal/Metal064_1K-JPG_Color.jpg",
+          "bytes": 1388796
+        },
+        "Metal064_1K-JPG_Displacement.jpg": {
+          "path": "art/halong_realism_g1/external_cc0/ambientcg_textures/acg_rust_metal/Metal064_1K-JPG_Displacement.jpg",
+          "bytes": 833850
+        },
+        "Metal064_1K-JPG_Metalness.jpg": {
+          "path": "art/halong_realism_g1/external_cc0/ambientcg_textures/acg_rust_metal/Metal064_1K-JPG_Metalness.jpg",
+          "bytes": 813452
+        },
+        "Metal064_1K-JPG_NormalDX.jpg": {
+          "path": "art/halong_realism_g1/external_cc0/ambientcg_textures/acg_rust_metal/Metal064_1K-JPG_NormalDX.jpg",
+          "bytes": 643192
+        },
+        "Metal064_1K-JPG_NormalGL.jpg": {
+          "path": "art/halong_realism_g1/external_cc0/ambientcg_textures/acg_rust_metal/Metal064_1K-JPG_NormalGL.jpg",
+          "bytes": 643386
+        },
+        "Metal064_1K-JPG_Roughness.jpg": {
+          "path": "art/halong_realism_g1/external_cc0/ambientcg_textures/acg_rust_metal/Metal064_1K-JPG_Roughness.jpg",
+          "bytes": 844428
+        },
+        "Metal064.png": {
+          "path": "art/halong_realism_g1/external_cc0/ambientcg_textures/acg_rust_metal/Metal064.png",
+          "bytes": 375095
+        }
+      }
+    },
+    {
+      "source": "ambientCG",
+      "asset_id": "Wood099",
+      "name": "Wood 099",
+      "category": "PBR_Texture",
+      "slot": "acg_wood_plank",
+      "page_url": "https://ambientcg.com/view?id=Wood099",
+      "authors": [
+        "Lennart Demes (ambientCG)"
+      ],
+      "license": "CC0 1.0 Universal (Public Domain)",
+      "attribution": "Wood099 by ambientCG (CC0 1.0, ambientcg.com)",
+      "download_url": "https://ambientcg.com/get?file=Wood099_1K-JPG.zip",
+      "zip_sha256": "0079225aac7c9367",
+      "files": {
+        "Wood099_1K-JPG_Color.jpg": {
+          "path": "art/halong_realism_g1/external_cc0/ambientcg_textures/acg_wood_plank/Wood099_1K-JPG_Color.jpg",
+          "bytes": 424563
+        },
+        "Wood099_1K-JPG_Displacement.jpg": {
+          "path": "art/halong_realism_g1/external_cc0/ambientcg_textures/acg_wood_plank/Wood099_1K-JPG_Displacement.jpg",
+          "bytes": 202329
+        },
+        "Wood099_1K-JPG_NormalDX.jpg": {
+          "path": "art/halong_realism_g1/external_cc0/ambientcg_textures/acg_wood_plank/Wood099_1K-JPG_NormalDX.jpg",
+          "bytes": 217931
+        },
+        "Wood099_1K-JPG_NormalGL.jpg": {
+          "path": "art/halong_realism_g1/external_cc0/ambientcg_textures/acg_wood_plank/Wood099_1K-JPG_NormalGL.jpg",
+          "bytes": 215632
+        },
+        "Wood099_1K-JPG_Roughness.jpg": {
+          "path": "art/halong_realism_g1/external_cc0/ambientcg_textures/acg_wood_plank/Wood099_1K-JPG_Roughness.jpg",
+          "bytes": 231050
+        },
+        "Wood099.png": {
+          "path": "art/halong_realism_g1/external_cc0/ambientcg_textures/acg_wood_plank/Wood099.png",
+          "bytes": 268684
+        }
+      }
+    }
+  ]
+}
